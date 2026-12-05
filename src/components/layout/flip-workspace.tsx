@@ -28,8 +28,8 @@ import { useActiveTool } from '@/hooks/use-active-tool';
 import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { triggerDownloadWithSmartlink, triggerSmartlinkOncePerSession } from '@/lib/ads-config';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 
 type OutputFormat = 'png' | 'jpg' | 'webp';
 type FlipMode = 'horizontal' | 'vertical' | 'both';
@@ -284,19 +284,18 @@ export function FlipWorkspace() {
 
   const handleDownload = useCallback(() => {
     if (!processedImage) return;
-    triggerDownloadWithSmartlink(() => {
-      const ext = outputFormat === 'jpg' ? 'jpg' : outputFormat;
-      const base = uploadedFile?.name?.replace(/\.[^.]+$/, '') || 'image';
-      const suffix =
-        mode === 'both' ? 'flip-both' : mode === 'vertical' ? 'flip-vertical' : 'flip-horizontal';
-      const link = document.createElement('a');
-      link.href = processedImage;
-      link.download = `${base}-${suffix}.${ext}`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      toast.success('Download started');
-    });
+    const ext = outputFormat === 'jpg' ? 'jpg' : outputFormat;
+    const base = uploadedFile?.name?.replace(/\.[^.]+$/, '') || 'image';
+    const suffix =
+      mode === 'both' ? 'flip-both' : mode === 'vertical' ? 'flip-vertical' : 'flip-horizontal';
+    const link = document.createElement('a');
+    link.href = processedImage;
+    link.download = `${base}-${suffix}.${ext}`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    toast.success('Download started');
+    recordDownloadSuccess();
   }, [mode, outputFormat, processedImage, uploadedFile]);
 
   /** Apply and download in one step — common for flip tools */
@@ -305,7 +304,7 @@ export function FlipWorkspace() {
       toast.error('Please upload an image first');
       return;
     }
-    triggerSmartlinkOncePerSession();
+    recordDownloadSuccess();
 
     setIsProcessing(true);
     setProgress(25);
@@ -364,7 +363,7 @@ export function FlipWorkspace() {
     'bg-[linear-gradient(45deg,#e5e7eb_25%,transparent_25%),linear-gradient(-45deg,#e5e7eb_25%,transparent_25%),linear-gradient(45deg,transparent_75%,#e5e7eb_75%),linear-gradient(-45deg,transparent_75%,#e5e7eb_75%)] bg-[length:16px_16px] bg-[position:0_0,0_8px,8px_-8px,-8px_0] dark:bg-[linear-gradient(45deg,#1f2937_25%,transparent_25%),linear-gradient(-45deg,#1f2937_25%,transparent_25%),linear-gradient(45deg,transparent_75%,#1f2937_75%),linear-gradient(-45deg,transparent_75%,#1f2937_75%)]';
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="container mx-auto px-4 py-8 lg:px-8">
+    <motion.div initial={false} animate={{ opacity: 1 }} className="container mx-auto px-4 py-8 lg:px-8">
       <ToolPageHeader
         title={activeTool.name}
         description={activeTool.description}
@@ -638,8 +637,7 @@ export function FlipWorkspace() {
               </Link>
             </div>
             <div className="flex flex-col items-center gap-3 border-t border-primary/15 p-4">
-              <SmartlinkButton />
-              <ResultScreenAd refreshKey={processedImage} />
+              <PostDownloadPanel refreshKey={processedImage} />
             </div>
           </motion.div>
         ) : null}

@@ -9,8 +9,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import { useState, useCallback, useEffect } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
@@ -461,15 +461,14 @@ export function MetadataWorkspace() {
 
   const handleDownload = useCallback(() => {
     if (!processedImage) return;
-    triggerDownloadWithSmartlink(() => {
-      const link = document.createElement('a');
-      link.href = processedImage;
-      link.download = outputName;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      toast.success('Download started');
-    });
+    const link = document.createElement('a');
+    link.href = processedImage;
+    link.download = outputName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    toast.success('Download started');
+    recordDownloadSuccess();
   }, [outputName, processedImage]);
 
   const handleReset = useCallback(() => {
@@ -492,7 +491,7 @@ export function MetadataWorkspace() {
   const categories = [...new Set(metadata.map((m) => m.category))];
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="container mx-auto px-4 lg:px-8 py-8">
+    <motion.div initial={false} animate={{ opacity: 1 }} className="container mx-auto px-4 lg:px-8 py-8">
       <ToolPageHeader
         title={activeTool.name}
         description={activeTool.description}
@@ -614,8 +613,7 @@ export function MetadataWorkspace() {
                 <img src={processedImage} alt="Processed metadata output" className="max-w-full max-h-full object-contain" />
               </div>
               <div className="flex flex-col items-center gap-3 border-t border-border p-4">
-                <SmartlinkButton />
-                <ResultScreenAd refreshKey={processedImage} />
+                <PostDownloadPanel refreshKey={processedImage} />
               </div>
             </div>
           )}

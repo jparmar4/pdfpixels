@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { allTools, allPdfTools, toolCategories } from '@/lib/tools-data';
+import { TOOL_COUNTS, allTools, toolCategories } from '@/lib/tools-data';
 import { geoRegions } from '@/lib/geo-data';
 import { ADSENSE_REVIEW_MODE } from '@/lib/seo';
 import { FooterContactInfo, FooterNewsletterForm } from './footer-client';
@@ -10,7 +10,7 @@ export function Footer() {
   const currentYear = new Date().getFullYear();
 
   const toolLinks = [
-    { name: `All PDF Tools (${allPdfTools.length})`, href: '/pdf-tools' },
+    { name: `All PDF Tools (${TOOL_COUNTS.pdf})`, href: '/pdf-tools' },
     ...toolLinkIds
       .map((id) => allTools.find((tool) => tool.id === id))
       .filter((t): t is NonNullable<typeof t> => t != null)
@@ -37,8 +37,8 @@ export function Footer() {
     { name: 'Contact Us', href: '/contact' },
     { name: 'Guides & Blog', href: '/blog' },
     { name: 'Free Pricing', href: '/pricing' },
-    { name: 'Privacy Policy', href: '/privacy' },
-    { name: 'Cookie Policy', href: '/privacy#cookies' },
+    { name: 'Privacy Policy', href: '/privacy-policy' },
+    { name: 'Cookie Policy', href: '/privacy-policy#cookies' },
     { name: 'Terms of Service', href: '/terms' },
     { name: 'Disclaimer', href: '/disclaimer' },
     { name: 'DMCA Policy', href: '/dmca' },
@@ -55,17 +55,21 @@ export function Footer() {
 
   const regionLinks = ADSENSE_REVIEW_MODE
     ? []
-    : geoRegions.map((region) => ({
-        name: region.name,
-        href: `/${region.code}`,
-      }));
+    : geoRegions
+        .filter((region) => region.code !== 'in')
+        .map((region) => ({
+          name: region.name,
+          href: `/${region.code}`,
+        }));
 
   const guideLinks = [
-    { name: 'Workflow recipes', href: '/workflows' },
+    { name: 'Business Workflows', href: '/workflows' },
+    { name: 'Embed Tools', href: '/embed' },
     { name: 'Free PDF templates', href: '/templates' },
     { name: 'PDF & image glossary', href: '/glossary' },
-    ...(ADSENSE_REVIEW_MODE ? [] : [{ name: 'Compare tools', href: '/compare' }]),
+    ...(ADSENSE_REVIEW_MODE ? [] : [{ name: 'Compare', href: '/compare' }]),
     { name: 'Use-case guides', href: '/use-cases' },
+    { name: 'Client-Side vs. Cloud PDF Benchmark', href: '/benchmarks/client-side-vs-cloud-pdf-tools' },
     { name: 'PDF size limits research (2026)', href: '/research/pdf-size-limits-2026' },
     { name: 'JPEG quality benchmark (2026)', href: '/research/compression-benchmark-2026' },
     { name: 'Blog & tutorials', href: '/blog' },
@@ -85,14 +89,14 @@ export function Footer() {
                 A faster front door for PDF and image workflows.
               </p>
               <p className="text-sm leading-6 text-muted-foreground">
-                PdfPixels provides {allTools.length}+ tools designed for fast, privacy-friendly document and image processing directly in your browser without requiring an account.
+                PdfPixels provides {TOOL_COUNTS.totalPlus} tools designed for fast, privacy-friendly document and image processing directly in your browser without requiring an account.
               </p>
               <FooterNewsletterForm />
             </div>
 
             <div className="flex flex-col gap-3 sm:flex-row">
               <Link href="/pdf-tools" className="btn-premium inline-flex h-11 items-center justify-center gap-2 rounded-2xl px-6 text-sm font-semibold">
-                Explore {allPdfTools.length} PDF Tools <span aria-hidden="true">→</span>
+                Explore {TOOL_COUNTS.pdf} PDF Tools <span aria-hidden="true">→</span>
               </Link>
               <Link
                 href="/tools"

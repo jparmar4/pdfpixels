@@ -171,8 +171,9 @@ export function attachApiSessionCookies(
   response: NextResponse,
   request: NextRequest,
   host: string,
-): void {
-  const token = createSignedApiToken(host);
+  providedToken?: string,
+): string {
+  const token = providedToken || createSignedApiToken(host);
   const secure = isHttpsRequest(request);
   const maxAge = Math.floor(API_TOKEN_TTL_MS / 1000);
 
@@ -192,4 +193,6 @@ export function attachApiSessionCookies(
     maxAge: Math.floor((API_TOKEN_TTL_MS - 30 * 60 * 1000) / 1000),
     secure,
   });
+
+  return token;
 }

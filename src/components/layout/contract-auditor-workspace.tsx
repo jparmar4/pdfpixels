@@ -13,10 +13,10 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import {
   auditPdfContractClient,
   generateSampleContractPdf,
@@ -83,20 +83,16 @@ export function ContractAuditorWorkspace() {
     ].join('\n');
     const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob);
-    triggerDownloadWithSmartlink(
-      () => {
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${report.fileName.replace(/\.pdf$/i, '')}-audit-report.md`;
-        a.click();
-        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      },
-      {
-        processedSize: blob.size,
-        formatLabel: 'Audit MD',
-        fileName: `${report.fileName.replace(/\.pdf$/i, '')}-audit-report.md`,
-      },
-    );
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${report.fileName.replace(/\.pdf$/i, '')}-audit-report.md`;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    recordDownloadSuccess({
+      processedSize: blob.size,
+      formatLabel: 'Audit MD',
+      fileName: `${report.fileName.replace(/\.pdf$/i, '')}-audit-report.md`,
+    });
   };
 
   const visibleFindings: ContractFinding[] = report
@@ -165,7 +161,6 @@ export function ContractAuditorWorkspace() {
                   <Download className="w-3.5 h-3.5" />
                   Export Audit Report (.MD)
                 </Button>
-                <SmartlinkButton className="min-h-8 py-1 text-xs rounded-xl" />
                 <Button size="sm" variant="ghost" onClick={handleReset} className="text-xs gap-1.5">
                   <RotateCcw className="w-3.5 h-3.5" />
                   Audit Another PDF
@@ -251,7 +246,7 @@ export function ContractAuditorWorkspace() {
             )}
           </div>
 
-          <ResultScreenAd
+          <PostDownloadPanel
             refreshKey={report.sha256}
             originalSize={report.wordCount * 6}
             formatLabel="Audit MD"

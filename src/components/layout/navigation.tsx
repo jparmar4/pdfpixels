@@ -23,12 +23,14 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { WORKFLOW_RECIPES } from '@/lib/workflow-recipes';
+import { BUSINESS_WORKFLOWS } from '@/lib/workflows';
 import {
+  TOOL_COUNTS,
   allTools,
-  toolCategories,
-  type Tool,
   allPdfTools,
   allImageTools,
+  toolCategories,
+  type Tool,
   pdfToolGroups,
   searchTools,
 } from '@/lib/tools-data';
@@ -276,7 +278,7 @@ export function Navigation() {
                 >
                   <FileText className="h-4 w-4 text-primary" />
                   PDF Tools
-                  <span className="rounded-full bg-primary/10 px-1.5 py-0.2 text-[10px] font-black text-primary">{allPdfTools.length}</span>
+                  <span className="rounded-full bg-primary/10 px-1.5 py-0.2 text-[10px] font-black text-primary">{TOOL_COUNTS.pdf}</span>
                   <ChevronRight
                     className={`h-3 w-3 opacity-60 transition-transform duration-300 ${
                       activeMegaCategory === 'pdf-tools' ? 'rotate-90' : 'group-hover:translate-y-0.5 group-hover:rotate-90'
@@ -340,8 +342,8 @@ export function Navigation() {
                   }`}
                 >
                   <Workflow className="h-3.5 w-3.5 text-primary" />
-                  Workflows
-                  <span className="rounded-full bg-primary/10 px-1.5 py-0.2 text-[10px] font-black text-primary">{WORKFLOW_RECIPES.length}</span>
+                  Business Workflows
+                  <span className="rounded-full bg-primary/10 px-1.5 py-0.2 text-[10px] font-black text-primary">{BUSINESS_WORKFLOWS.length + WORKFLOW_RECIPES.length}</span>
                 </Link>
                 {activeMegaCategory === 'workflows' && (
                   <span className="absolute inset-0 z-0 rounded-full bg-secondary shadow-sm ring-1 ring-border/20" />
@@ -441,16 +443,30 @@ export function Navigation() {
                 <div className="rounded-[1.75rem] border border-border/50 bg-card/95 p-6 shadow-premium">
                   <div className="mb-4 flex items-center justify-between border-b border-border/40 pb-3">
                     <div>
-                      <h3 className="text-base font-extrabold text-foreground">Multi-Step Workflow Recipes</h3>
-                      <p className="text-xs text-muted-foreground">Upload once to execute chained legal, tax, USCIS, e-commerce, and privacy pipelines.</p>
+                      <h3 className="text-base font-extrabold text-foreground">Business Workflows &amp; Automated Pipelines</h3>
+                      <p className="text-xs text-muted-foreground">Tier-1 playbooks and multi-step chains for US tax, 4×6 shipping, USCIS PDF/A, QuickBooks, and HIPAA/GDPR.</p>
                     </div>
                     <Link
                       href="/workflows"
                       onClick={dismissMega}
                       className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white shadow-sm hover:opacity-95"
                     >
-                      All {WORKFLOW_RECIPES.length} Workflows →
+                      All {BUSINESS_WORKFLOWS.length + WORKFLOW_RECIPES.length} Workflows →
                     </Link>
+                  </div>
+                  <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5 mb-4 pb-4 border-b border-border/40">
+                    {BUSINESS_WORKFLOWS.map((wf) => (
+                      <Link
+                        key={wf.slug}
+                        href={`/workflows/${wf.slug}`}
+                        onClick={dismissMega}
+                        className="group rounded-[1.25rem] border border-primary/25 bg-primary/[0.04] p-3 transition-all hover:border-primary/50 hover:bg-primary/[0.08]"
+                      >
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-primary">{wf.category}</p>
+                        <p className="text-xs font-bold text-foreground group-hover:text-primary mt-1 line-clamp-1">{wf.shortTitle}</p>
+                        <p className="text-[10px] text-muted-foreground mt-1 line-clamp-1">{wf.badge}</p>
+                      </Link>
+                    ))}
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     {WORKFLOW_RECIPES.map((recipe) => (
@@ -486,10 +502,10 @@ export function Navigation() {
                         </div>
                         <h3 className="text-lg font-extrabold text-foreground">PDF Super Suite</h3>
                         <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                          All {allPdfTools.length} free PDF tools: compress, merge, convert to Word &amp; Excel, sign, fill forms, and protect files.
+                          All {TOOL_COUNTS.pdf} free PDF tools: compress, merge, convert to Word &amp; Excel, sign, fill forms, and protect files.
                         </p>
                         <div className="mt-4 flex flex-wrap gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                          <span className="rounded-full border border-border/60 bg-card px-2 py-0.5 text-primary">{allPdfTools.length} Tools</span>
+                          <span className="rounded-full border border-border/60 bg-card px-2 py-0.5 text-primary">{TOOL_COUNTS.pdf} Tools</span>
                           <span className="rounded-full border border-border/60 bg-card px-2 py-0.5 text-success">100% Free</span>
                           <span className="rounded-full border border-border/60 bg-card px-2 py-0.5 text-info">No Signup</span>
                         </div>
@@ -500,7 +516,7 @@ export function Navigation() {
                           onClick={dismissMega}
                           className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary py-2.5 text-xs font-bold text-white shadow-sm hover:opacity-95 transition-all hover:scale-[1.02]"
                         >
-                          View All {allPdfTools.length} PDF Tools
+                          View All {TOOL_COUNTS.pdf} PDF Tools
                           <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
                       </div>
@@ -609,13 +625,13 @@ export function Navigation() {
                     <Button asChild className="btn-premium h-11 rounded-2xl shadow-primary/20">
                       <Link href="/pdf-tools" onClick={() => setMobileMenuOpen(false)}>
                         <FileText className="mr-2 h-4 w-4" />
-                        All PDF Tools ({allPdfTools.length})
+                        All PDF Tools ({TOOL_COUNTS.pdf})
                       </Link>
                     </Button>
                     <Button asChild variant="outline" className="h-11 rounded-2xl">
                       <Link href="/workflows" onClick={() => setMobileMenuOpen(false)}>
                         <Workflow className="mr-2 h-4 w-4 text-primary" />
-                        Workflows ({WORKFLOW_RECIPES.length})
+                        Business Workflows ({BUSINESS_WORKFLOWS.length + WORKFLOW_RECIPES.length})
                       </Link>
                     </Button>
                     <Button asChild variant="outline" className="h-11 rounded-2xl">
@@ -639,14 +655,14 @@ export function Navigation() {
                           <FileText className="h-4 w-4 text-primary" />
                           PDF Super Suite
                         </p>
-                        <p className="text-xs text-muted-foreground">{allPdfTools.length} free tools · Compress, merge, convert, sign &amp; protect</p>
+                        <p className="text-xs text-muted-foreground">{TOOL_COUNTS.pdf} free tools · Compress, merge, convert, sign &amp; protect</p>
                       </div>
                       <Link
                         href="/pdf-tools"
                         onClick={() => setMobileMenuOpen(false)}
                         className="rounded-full bg-primary px-3 py-1 text-[11px] font-bold text-white shadow-xs"
                       >
-                        View All {allPdfTools.length} →
+                        View All {TOOL_COUNTS.pdf} →
                       </Link>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
@@ -790,7 +806,7 @@ export function Navigation() {
                       : 'bg-background/80 text-muted-foreground hover:text-foreground'
                   }`}
                 >
-                  All ({allTools.length})
+                  All ({TOOL_COUNTS.total})
                 </button>
                 <button
                   type="button"
@@ -801,7 +817,7 @@ export function Navigation() {
                       : 'bg-background/80 text-muted-foreground hover:text-foreground'
                   }`}
                 >
-                  📄 PDF Tools ({allPdfTools.length})
+                  📄 PDF Tools ({TOOL_COUNTS.pdf})
                 </button>
                 <button
                   type="button"
@@ -812,7 +828,7 @@ export function Navigation() {
                       : 'bg-background/80 text-muted-foreground hover:text-foreground'
                   }`}
                 >
-                  🖼️ Image Tools ({allImageTools.length})
+                  🖼️ Image Tools ({TOOL_COUNTS.image})
                 </button>
                 <button
                   type="button"

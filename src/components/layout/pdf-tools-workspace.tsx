@@ -15,9 +15,8 @@ import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
 import { PrivateModeBadge } from './private-mode-badge';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { rotatePdfClient, watermarkPdfClient } from '@/lib/client-pdf-ops';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import { useState, useCallback, useEffect } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
@@ -795,11 +794,13 @@ export function PDFToolsWorkspace() {
                 let outFileName: string;
 
                 if (tid === 'pdf-rotate') {
+                    const { rotatePdfClient } = await import('@/lib/client-pdf-ops');
                     const rotated = await rotatePdfClient(uploadedFile, angle, rotatePages);
                     outBytes = rotated.bytes;
                     pageCount = rotated.pageCount;
                     outFileName = `${base}-rotated.pdf`;
                 } else {
+                    const { watermarkPdfClient } = await import('@/lib/client-pdf-ops');
                     const marked = await watermarkPdfClient(uploadedFile, {
                         text: wmText,
                         opacity: wmOpacity,
@@ -921,15 +922,14 @@ export function PDFToolsWorkspace() {
 
     const handleDownload = useCallback(() => {
         if (!result) return;
-        triggerDownloadWithSmartlink(() => {
-            const link = document.createElement('a');
-            link.href = result.pdfUrl;
-            link.download = result.fileName;
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            toast.success('Download started');
-        });
+        const link = document.createElement('a');
+        link.href = result.pdfUrl;
+        link.download = result.fileName;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        toast.success('Download started');
+        recordDownloadSuccess();
     }, [result]);
 
     const handleReset = useCallback(() => {
@@ -1001,9 +1001,7 @@ const ToolIcon = getToolIcon();
 if (!activeTool) return null;
 
 return (
-    <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
+    <div
         className="container mx-auto px-4 lg:px-8 py-8"
     >
         <ToolPageHeader
@@ -1134,9 +1132,8 @@ return (
                                     <Download className="w-4 h-4" />
                                     Download PDF
                                 </Button>
-                                <SmartlinkButton className="min-h-12" />
                             </div>
-                            <ResultScreenAd refreshKey={result.pdfUrl} />
+                            <PostDownloadPanel refreshKey={result.pdfUrl} />
                         </motion.div>
                     )}
                 </AnimatePresence>
@@ -1228,7 +1225,7 @@ return (
                 </div>
             </div>
         </div>
-    </motion.div>
+    </div>
 );
 }
 

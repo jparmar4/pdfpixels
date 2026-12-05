@@ -14,8 +14,8 @@ import {
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import { toast } from 'sonner';
 
 type Enhancement = 'original' | 'gray' | 'boosted' | 'bw';
@@ -275,15 +275,14 @@ export function ScanToPdfWorkspace() {
 
   const download = () => {
     if (!resultUrl) return;
-    triggerDownloadWithSmartlink(() => {
-      const link = document.createElement('a');
-      link.href = resultUrl;
-      link.download = resultName;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      toast.success('Download started');
-    });
+    const link = document.createElement('a');
+    link.href = resultUrl;
+    link.download = resultName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    toast.success('Download started');
+    recordDownloadSuccess();
   };
 
   const movePage = (index: number, dir: -1 | 1) => {
@@ -487,14 +486,8 @@ export function ScanToPdfWorkspace() {
                 <Download className="w-4 h-4" /> Download PDF
               </Button>
               <div className="flex flex-col items-center gap-3 pt-1">
-                <SmartlinkButton />
-                <ResultScreenAd refreshKey={resultUrl} />
+                <PostDownloadPanel refreshKey={resultUrl} />
               </div>
-            </div>
-          )}
-          {!resultUrl && pages.length > 0 && (
-            <div className="flex flex-col items-center">
-              <SmartlinkButton />
             </div>
           )}
         </div>

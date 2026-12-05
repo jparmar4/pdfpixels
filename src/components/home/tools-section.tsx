@@ -4,8 +4,7 @@ import { useDeferredValue, useEffect, useState, useMemo } from 'react';
 import { ArrowRight, ArrowUpRight, Clock, FileImage, Files, Minimize2, Search, ShieldCheck, Sparkles, Star, Wrench, X, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { CategorySection } from '@/components/layout/category-section';
-import { allTools, allPdfTools, allImageTools, toolCategories, ToolCategory, searchTools, searchPdfTools } from '@/lib/tools-data';
-import { HeaderAd, InContentAd } from '@/components/ads/ad-banner';
+import { TOOL_COUNTS, toolCategories, ToolCategory, searchTools, searchPdfTools } from '@/lib/tools-data';
 import { TypingText } from './typing-text';
 import { GeoRegion } from '@/lib/geo-data';
 
@@ -31,7 +30,7 @@ function ToolsHeader({
   const trustItems = [
     { icon: Zap, label: 'No signup' },
     { icon: ShieldCheck, label: 'Private & secure' },
-    { icon: Wrench, label: `${allTools.length}+ free tools` },
+    { icon: Wrench, label: `${TOOL_COUNTS.totalPlus} free tools` },
     { icon: Clock, label: 'Results in seconds' },
   ];
 
@@ -102,7 +101,7 @@ function ToolsHeader({
               name="q"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={`Search ${allTools.length}+ tools — try “compress pdf”`}
+              placeholder={`Search ${TOOL_COUNTS.totalPlus} tools — try “compress pdf”`}
               aria-label="Search tools"
               aria-controls="tools-directory"
               autoComplete="off"
@@ -295,9 +294,9 @@ function ToolsSectionInner({
   }, [activeTab, query]);
 
   const tabs: Array<{ id: 'all' | 'pdf' | 'image' | 'popular' | 'ai'; label: string; icon?: typeof Star }> = [
-    { id: 'all', label: `All tools (${allTools.length})` },
-    { id: 'pdf', label: `PDF tools (${allPdfTools.length})` },
-    { id: 'image', label: `Image tools (${allImageTools.length})` },
+    { id: 'all', label: `All tools (${TOOL_COUNTS.total})` },
+    { id: 'pdf', label: `PDF tools (${TOOL_COUNTS.pdf})` },
+    { id: 'image', label: `Image tools (${TOOL_COUNTS.image})` },
     { id: 'popular', label: 'Popular', icon: Star },
     { id: 'ai', label: 'AI tools', icon: Sparkles },
   ];
@@ -326,12 +325,6 @@ function ToolsSectionInner({
             <PopularToolsMiniGrid />
           </>
         )}
-      </div>
-
-      {/* Ad after primary content starts — better content-to-ad ratio for AdSense */}
-      <div className="container mx-auto px-4 lg:px-8 py-4">
-        <HeaderAd />
-        <InContentAd variant="dual-rectangle" eager instanceId="home-top-dual" className="mt-4" />
       </div>
 
       {/* Directory Category Filter Tabs */}
@@ -387,7 +380,7 @@ function ToolsSectionInner({
               onClick={() => setShowAllCategories(true)}
               className="btn-premium inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-semibold"
             >
-              Show all {filteredCategories.length} categories ({allTools.length}+ tools)
+              Show all {filteredCategories.length} categories ({TOOL_COUNTS.totalPlus} tools)
             </button>
             <Link
               href="/tools"
@@ -416,7 +409,7 @@ function ToolsSectionInner({
                 Reset all filters
               </button>
               <Link href="/pdf-tools" className="rounded-lg border border-border px-3.5 py-2 text-sm font-medium hover:border-primary/40 hover:text-primary transition-colors">
-                All {allPdfTools.length} PDF tools
+                All {TOOL_COUNTS.pdf} PDF tools
               </Link>
             </div>
           </div>

@@ -15,8 +15,8 @@ import {
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import { toast } from 'sonner';
 
 // ── Invoice data model ───────────────────────────────────────────────────────
@@ -420,15 +420,14 @@ export function InvoiceGeneratorWorkspace() {
   const download = () => {
     if (!resultUrl) return;
     const safeClient = (clientName || 'client').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
-    triggerDownloadWithSmartlink(() => {
-      const link = document.createElement('a');
-      link.href = resultUrl;
-      link.download = `${invoiceNumber || 'invoice'}-${safeClient}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      toast.success('Download started');
-    });
+    const link = document.createElement('a');
+    link.href = resultUrl;
+    link.download = `${invoiceNumber || 'invoice'}-${safeClient}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    toast.success('Download started');
+    recordDownloadSuccess();
   };
 
   if (!activeTool) return null;
@@ -642,8 +641,7 @@ export function InvoiceGeneratorWorkspace() {
 
           {resultUrl && (
             <div className="flex flex-col items-center gap-3">
-              <SmartlinkButton />
-              <ResultScreenAd refreshKey={resultUrl} />
+              <PostDownloadPanel refreshKey={resultUrl} />
             </div>
           )}
         </div>

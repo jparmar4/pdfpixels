@@ -1,7 +1,7 @@
-import { allTools } from '@/lib/tools-data';
+import { TOOL_COUNTS } from '@/lib/tools-data';
 import { DEFAULT_OG_IMAGE_PATH, absoluteUrl } from '@/lib/seo';
 
-const toolCountLabel = `${allTools.length}+`;
+const toolCountLabel = TOOL_COUNTS.totalPlus;
 
 export const siteConfig = {
   name: 'PdfPixels',
@@ -55,7 +55,7 @@ export const seoConfig = {
     'split pdf pages online free',
   ],
   targetLanguages: ['en', 'de', 'fr', 'es', 'pt', 'ja'],
-  targetCountries: ['US', 'GB', 'CA', 'AU', 'CH', 'NL', 'IT', 'SE', 'NO', 'DK', 'AT', 'BE', 'KR', 'IN', 'PH', 'NG', 'PK', 'BD', 'KE', 'AE', 'ZA', 'SG', 'IE', 'NZ', 'DE', 'FR', 'JP', 'ES', 'MX', 'BR', 'PT'],
+  targetCountries: ['US', 'GB', 'CA', 'AU', 'DE', 'FR', 'IE', 'NZ', 'SG', 'NL', 'CH', 'IT', 'SE', 'NO', 'DK', 'AT', 'BE', 'ES', 'PT', 'JP', 'KR', 'AE', 'ZA', 'MX', 'BR'],
   brandColor: '#4f46e5',
   credentials: {
     tools: toolCountLabel,
@@ -212,6 +212,24 @@ export const howToData = [
   },
 ];
 
+const DEFAULT_ORG_SAME_AS = [
+  'https://github.com/jparmar4/pdfpixels',
+  'https://www.producthunt.com/products/pdfpixels',
+  'https://alternativeto.net/software/pdfpixels/',
+  'https://www.linkedin.com/company/pdfpixels',
+  'https://www.youtube.com/@pdfpixels',
+];
+
+function resolveOrgSameAs(): string[] {
+  const raw = process.env.NEXT_PUBLIC_ORG_SAME_AS?.trim();
+  if (!raw) return DEFAULT_ORG_SAME_AS;
+  const parsed = raw
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => /^https?:\/\//i.test(entry));
+  return parsed.length > 0 ? Array.from(new Set(parsed)) : DEFAULT_ORG_SAME_AS;
+}
+
 export const organizationData = {
   name: 'PdfPixels',
   legalName: 'PdfPixels Technologies',
@@ -221,13 +239,7 @@ export const organizationData = {
   description: 'Free online PDF and image processing platform with browser and server workflows.',
   foundingDate: '2025',
   email: 'support@pdfpixels.com',
-  sameAs: [
-    'https://github.com/jparmar4/pdfpixels',
-    'https://x.com/pdfpixels',
-    'https://www.linkedin.com/company/pdfpixels',
-    'https://www.youtube.com/@pdfpixels',
-    'https://www.producthunt.com/products/pdfpixels',
-  ] as string[],
+  sameAs: resolveOrgSameAs(),
   contactPoint: {
     type: 'CustomerService',
     availableLanguage: ['English', 'German', 'French', 'Spanish', 'Portuguese', 'Japanese'],

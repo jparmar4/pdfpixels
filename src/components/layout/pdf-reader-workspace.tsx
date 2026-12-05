@@ -8,7 +8,7 @@ import { useActiveTool } from '@/hooks/use-active-tool';
 import { useConsumeChainedFile } from '@/hooks/use-consume-chained-file';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
 import { toast } from 'sonner';
 
 const MIN_SCALE = 0.5;
@@ -277,10 +277,9 @@ export function PDFReaderWorkspace() {
             <Button size="sm" variant="ghost" onClick={handleReset} className="text-xs text-muted-foreground">
               <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> Close document
             </Button>
-            <SmartlinkButton />
           </div>
 
-          <ResultScreenAd refreshKey={`${fileName || 'pdf'}-${pageNumber}`} />
+          <PostDownloadPanel refreshKey={`${fileName || 'pdf'}-${pageNumber}`} />
         </div>
       )}
     </div>

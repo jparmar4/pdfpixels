@@ -6,7 +6,7 @@ import {
 import { SitePageShell } from '@/components/layout/site-page-shell';
 import { Button } from '@/components/ui/button';
 import { AnimatedCounter } from './about-counter';
-import { allTools, allPdfTools, allImageTools, platformStats } from '@/lib/tools-data';
+import { TOOL_COUNTS, platformStats } from '@/lib/tools-data';
 
 /* ─── Data ────────────────────────────────────────────────────────── */
 const values = [
@@ -51,8 +51,8 @@ const timelineMilestones = [
   },
   {
     year: '2026 - Expansion',
-    title: `${allTools.length}+ Tools & Content`,
-    description: `Reached ${allTools.length}+ tools (${allPdfTools.length} PDF tools and ${allImageTools.length} image tools), launched workflow guides, comparison pages, and zero-wall core utilities.`,
+    title: `${TOOL_COUNTS.totalPlus} Tools & Content`,
+    description: `Reached ${TOOL_COUNTS.totalPlus} tools (${TOOL_COUNTS.pdf} PDF tools and ${TOOL_COUNTS.image} image tools), launched workflow guides, comparison pages, and zero-wall core utilities.`,
     icon: Wrench,
     color: 'from-violet-500/20 to-fuchsia-500/15',
     iconColor: 'text-violet-500',
@@ -196,7 +196,7 @@ export function AboutPageContent() {
       >
         <div className="text-center mb-10">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary mb-3">Our Journey</p>
-          <h2 className="text-3xl font-extrabold text-foreground md:text-4xl">From idea to {allTools.length}+ tools</h2>
+          <h2 className="text-3xl font-extrabold text-foreground md:text-4xl">From idea to {TOOL_COUNTS.totalPlus} tools</h2>
           <p className="mt-3 text-muted-foreground max-w-xl mx-auto">
             A brief look at the key milestones that shaped PdfPixels into the platform it is today.
           </p>

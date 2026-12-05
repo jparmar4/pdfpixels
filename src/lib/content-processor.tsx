@@ -1,8 +1,10 @@
 import Link from "next/link";
 import NextImage from "next/image";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { allTools } from "@/lib/tools-data";
 import { getPublicImageDimensions } from "@/lib/image-dims";
-import { InContentAd } from "@/components/ads/ad-banner";
+import { AdUnit } from "@/components/ads/ad-unit";
+import type { NextStepChainItem } from "@/lib/workflow-chains";
 
 // Map of keywords to tool URLs for auto-linking
 const keywordMap: Record<string, string> = {};
@@ -43,7 +45,42 @@ Object.assign(keywordMap, manualKeywords);
 
 type AlertType = 'NOTE' | 'TIP' | 'IMPORTANT' | 'WARNING' | 'CAUTION' | 'QUOTE';
 
-export function processContent(content: string): React.ReactNode[] {
+function InlineToolCtaCard({ item }: { item: NextStepChainItem }) {
+    const { tool, actionLabel } = item;
+    const isClient = tool.processing === 'client';
+    return (
+        <div className="not-prose my-8 rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/[0.06] via-card to-sky-500/[0.05] p-5 shadow-xs">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-primary">
+                        <span className="inline-flex items-center gap-1">
+                            <Sparkles className="h-3.5 w-3.5" />
+                            Recommended Interactive Tool
+                        </span>
+                        <span className="rounded-full border border-border/60 bg-background/80 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                            {isClient ? '100% Browser Private' : 'Free · No Signup'}
+                        </span>
+                    </div>
+                    <p className="text-base font-extrabold text-foreground">
+                        {tool.name} — {actionLabel}
+                    </p>
+                    <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2">
+                        {tool.description}
+                    </p>
+                </div>
+                <Link
+                    href={`/tools/${tool.slug}`}
+                    className="btn-premium inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white shadow-sm whitespace-nowrap"
+                >
+                    Open {tool.name}
+                    <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+            </div>
+        </div>
+    );
+}
+
+export function processContent(content: string, inlineTools?: NextStepChainItem[]): React.ReactNode[] {
     const lines = content.split('\n');
     const elements: React.ReactNode[] = [];
 
@@ -54,6 +91,33 @@ export function processContent(content: string): React.ReactNode[] {
 
     const linkedKeywords = new Set<string>();
     let h2Count = 0;
+    const totalH2Count = lines.reduce(
+        (acc, line) => (/^\s*(##\s|<h2[^>]*>)/i.test(line) ? acc + 1 : acc),
+        0,
+    );
+    const midArticleH2Target =
+        totalH2Count >= 4 ? Math.ceil(totalH2Count / 2) : totalH2Count >= 2 ? 2 : totalH2Count;
+
+    // Schedule 2-3 evenly spaced inline tool CTA cards avoiding the mid-article ad slot.
+    const ctas = inlineTools && inlineTools.length > 0 ? inlineTools : [];
+    const ctaPlacementMap = new Map<number, number>();
+    let appendEndCtaIndex: number | null = null;
+    if (ctas.length > 0 && totalH2Count >= 3) {
+        ctaPlacementMap.set(1, 0);
+        if (ctas.length >= 2) {
+            const secondH2 = midArticleH2Target === totalH2Count ? totalH2Count - 1 : totalH2Count;
+            if (secondH2 > 1 && secondH2 !== midArticleH2Target) {
+                ctaPlacementMap.set(secondH2, 1);
+            } else {
+                ctaPlacementMap.set(totalH2Count, 1);
+            }
+        }
+        if (ctas.length >= 3) {
+            appendEndCtaIndex = 2;
+        }
+    } else if (ctas.length > 0) {
+        appendEndCtaIndex = 0;
+    }
 
     const flushList = (key: string) => {
         if (listItems.length > 0) {
@@ -436,12 +500,20 @@ export function processContent(content: string): React.ReactNode[] {
         if (trimmedLine.startsWith('## ') || htmlH2Match) {
             flushList(`list-${index}`);
             h2Count++;
-            if (h2Count === 1 || h2Count === 3 || h2Count === 5 || h2Count === 7) {
+            if (midArticleH2Target > 0 && h2Count === midArticleH2Target) {
                 elements.push(
-                    <div key={`in-article-ad-${index}`} className="my-10 not-prose flex justify-center w-full">
-                        <InContentAd variant="dual-rectangle" eager={h2Count <= 2} instanceId={`blog-h2-${h2Count}`} />
+                    <div key={`in-article-ad-${index}`} className="my-8 not-prose flex justify-center w-full">
+                        <AdUnit placement="in-article" />
                     </div>
                 );
+            } else if (ctaPlacementMap.has(h2Count)) {
+                const ctaIdx = ctaPlacementMap.get(h2Count)!;
+                const ctaItem = ctas[ctaIdx];
+                if (ctaItem) {
+                    elements.push(
+                        <InlineToolCtaCard key={`inline-tool-cta-${ctaIdx}-${index}`} item={ctaItem} />
+                    );
+                }
             }
             const headingText = htmlH2Match
                 ? htmlH2Match[1].replace(/<[^>]+>/g, '').trim()
@@ -538,6 +610,12 @@ export function processContent(content: string): React.ReactNode[] {
     flushList('list-final');
     flushBlockquote('quote-final');
     flushTable('table-final');
+
+    if (appendEndCtaIndex !== null && ctas[appendEndCtaIndex]) {
+        elements.push(
+            <InlineToolCtaCard key={`inline-tool-cta-end`} item={ctas[appendEndCtaIndex]} />
+        );
+    }
 
     return elements;
 }

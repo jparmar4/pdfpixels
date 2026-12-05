@@ -29,8 +29,8 @@ import { useConsumeChainedFile } from '@/hooks/use-consume-chained-file';
 import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import { useAppStore } from '@/store/app-store';
 import { toast } from 'sonner';
 
@@ -249,24 +249,20 @@ export function BankStatementWorkspace() {
       const fileName = `${baseName}${suffixMap[format]}.${ext}`;
       const presetInfo = EXPORT_PRESETS.find((p) => p.id === format);
 
-      triggerDownloadWithSmartlink(
-        () => {
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = fileName;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-          toast.success(`Downloaded ${presetInfo?.label || format.toUpperCase()}!`);
-        },
-        {
-          originalSize: uploadedFile.size,
-          processedSize: blob.size,
-          formatLabel: format === 'xlsx' ? 'XLSX' : 'CSV',
-          fileName,
-        },
-      );
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast.success(`Downloaded ${presetInfo?.label || format.toUpperCase()}!`);
+      recordDownloadSuccess({
+        originalSize: uploadedFile.size,
+        processedSize: blob.size,
+        formatLabel: format === 'xlsx' ? 'XLSX' : 'CSV',
+        fileName,
+      });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : `Failed to download ${format.toUpperCase()}`);
     } finally {
@@ -368,7 +364,6 @@ export function BankStatementWorkspace() {
                   {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                   Download {activePreset.label}
                 </Button>
-                <SmartlinkButton className="min-h-9 py-1.5 text-xs rounded-xl" />
                 <Button size="sm" variant="ghost" onClick={handleReset} className="text-xs text-muted-foreground">
                   <RotateCcw className="w-4 h-4 mr-1" /> Start Over
                 </Button>
@@ -397,7 +392,7 @@ export function BankStatementWorkspace() {
           </div>
 
           {transactions.length > 0 && (
-            <ResultScreenAd
+            <PostDownloadPanel
               refreshKey={`${uploadedFile.name}-${transactions.length}`}
               originalSize={uploadedFile.size}
               formatLabel={exportFormat === 'xlsx' ? 'XLSX' : 'CSV'}

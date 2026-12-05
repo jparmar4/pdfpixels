@@ -6,10 +6,8 @@ import { AnimatedMeshBg } from '@/components/ui/animated-mesh-bg';
 
 
 import { Button } from '@/components/ui/button';
-import { HeaderAd, InContentAd, FooterAd, NativeAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { ToolSidebarAd } from '@/components/ads/tool-sidebar-ad';
 import { comparisonPages } from '@/lib/comparisons';
-import { getToolBySlug } from '@/lib/tools-data';
+import { getToolBySlug, type Tool } from '@/lib/tools-data';
 import { ADSENSE_REVIEW_MODE, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, absoluteUrl, getRobotsMetadata, organizationId } from '@/lib/seo';
 
 export function generateStaticParams() {
@@ -57,6 +55,15 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
 
   const tool = getToolBySlug(item.primaryToolSlug);
   if (!tool) notFound();
+
+  const relatedTools = Array.from(
+    new Map(
+      [item.primaryToolSlug, ...(item.relatedToolSlugs ?? [])]
+        .map((s) => getToolBySlug(s))
+        .filter((t): t is Tool => Boolean(t))
+        .map((t) => [t.slug, t]),
+    ).values(),
+  ).slice(0, 6);
 
   const ToolIcon = tool.icon;
   const altName = item.alternatives[0] || 'Competitor';
@@ -128,7 +135,7 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
       )}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }} />
 
-      <main id="main-content" className="min-h-screen bg-background xl:pr-[196px] 2xl:pr-[336px]">
+      <main id="main-content" className="min-h-screen bg-background">
         <section className="relative overflow-hidden border-b border-border/40">
           <AnimatedMeshBg />
           <div className="container relative z-10 mx-auto px-4 py-20 lg:px-8 md:py-28">
@@ -171,40 +178,61 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
 
         <div className="container mx-auto px-4 py-12 lg:px-8 lg:py-16">
           <div className="mx-auto max-w-5xl space-y-8">
-            {/* Top Leaderboard Ad */}
-            <HeaderAd className="mb-4" />
+            {/* Answer-first verdict block for direct AI citation & fast buyer scanning */}
+            <section
+              aria-labelledby="quick-verdict-heading"
+              className="rounded-[2rem] border border-primary/25 bg-primary/[0.04] p-6 shadow-sm md:p-8"
+            >
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-primary">
+                <Trophy className="h-4 w-4" />
+                <span>Quick Verdict</span>
+              </div>
+              <h2 id="quick-verdict-heading" className="mt-2 text-xl font-bold text-foreground md:text-2xl">
+                {item.title} — Summary
+              </h2>
+              <p id="answer-first-verdict" className="mt-3 text-base font-medium leading-relaxed text-foreground/95">
+                {item.verdict}
+              </p>
+            </section>
 
             <section className="rounded-[2rem] border border-border bg-card p-6 shadow-sm md:p-8">
               <h2 className="text-2xl font-bold text-foreground">Honest overview</h2>
               <p className="mt-4 text-sm leading-7 text-muted-foreground md:text-base">{item.overview}</p>
             </section>
 
-            <InContentAd variant="dual-rectangle" instanceId="compare-mid" />
-
             <section className="overflow-hidden rounded-[2rem] border border-border bg-card shadow-sm">
               <div className="border-b border-border bg-muted/30 p-6 md:p-8">
                 <h2 className="flex items-center gap-3 text-2xl font-bold text-foreground">
                   <GitCompareArrows className="h-6 w-6 text-primary" />
-                  Key differences
+                  Feature, privacy &amp; pricing comparison
                 </h2>
               </div>
-              <div className="divide-y divide-border">
-                {item.keyDifferences.map((row) => (
-                  <div key={row.topic} className="grid gap-4 p-6 md:grid-cols-3 md:p-8">
-                    <div>
-                      <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Topic</p>
-                      <p className="mt-2 font-semibold text-foreground">{row.topic}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold uppercase tracking-wider text-primary">PdfPixels</p>
-                      <p className="mt-2 text-sm leading-6 text-muted-foreground">{row.pdfpixels}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{altName}</p>
-                      <p className="mt-2 text-sm leading-6 text-muted-foreground">{row.alternative}</p>
-                    </div>
-                  </div>
-                ))}
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+                  <caption className="sr-only">{item.title} comparison matrix</caption>
+                  <thead>
+                    <tr className="border-b border-border bg-muted/20 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                      <th scope="col" className="px-6 py-4 w-48">Dimension</th>
+                      <th scope="col" className="px-6 py-4 text-primary">PdfPixels</th>
+                      <th scope="col" className="px-6 py-4">{altName}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {item.keyDifferences.map((row) => (
+                      <tr key={row.topic} className="hover:bg-muted/15 transition-colors">
+                        <th scope="row" className="px-6 py-4 font-semibold text-foreground align-top whitespace-nowrap">
+                          {row.topic}
+                        </th>
+                        <td className="px-6 py-4 text-foreground/90 leading-6 align-top">
+                          {row.pdfpixels}
+                        </td>
+                        <td className="px-6 py-4 text-muted-foreground leading-6 align-top">
+                          {row.alternative}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </section>
 
@@ -261,8 +289,6 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
               </div>
             </section>
 
-            <InContentAd variant="rectangle" instanceId="compare-pre-faq" />
-
             {item.faqs.length > 0 && (
               <section className="rounded-[2rem] border border-border bg-card p-6 shadow-sm md:p-8">
                 <h2 className="flex items-center gap-2 text-2xl font-bold text-foreground">
@@ -280,8 +306,25 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
               </section>
             )}
 
-            {/* Native Recommendation Ad */}
-            <NativeAd className="my-8" />
+            {relatedTools.length > 0 && (
+              <section className="rounded-[2rem] border border-border bg-card p-6 shadow-sm md:p-8 space-y-4">
+                <h2 className="text-xl font-bold text-foreground">
+                  Matching free PdfPixels tools
+                </h2>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {relatedTools.map((relTool) => (
+                    <Link
+                      key={relTool.slug}
+                      href={`/tools/${relTool.slug}`}
+                      className="group flex items-center justify-between gap-3 rounded-2xl border border-border/60 bg-background/80 px-4 py-3 text-sm font-semibold text-foreground transition-all hover:border-primary/40 hover:text-primary"
+                    >
+                      <span className="truncate">{relTool.name}</span>
+                      <ArrowRight className="h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
 
             <section className="flex flex-col flex-wrap items-center justify-center gap-4 pt-4 sm:flex-row">
               <Button asChild size="lg" className="btn-premium rounded-2xl px-8 shadow-xl shadow-primary/20 transition-all hover:-translate-y-1">
@@ -293,14 +336,11 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
               <Button asChild variant="outline" size="lg" className="rounded-2xl px-8 transition-all hover:-translate-y-1">
                 <Link href="/compare">View all comparisons</Link>
               </Button>
-              <SmartlinkButton />
             </section>
           </div>
         </div>
 
-        <FooterAd />
       </main>
-      <ToolSidebarAd />
     </>
   );
 }

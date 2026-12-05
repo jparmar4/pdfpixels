@@ -16,9 +16,8 @@ import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
 import { PrivateModeBadge } from './private-mode-badge';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
-import { signPdfClient } from '@/lib/client-pdf-ops';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
@@ -267,6 +266,7 @@ export function PDFSignWorkspace() {
     setProgress(25);
 
     try {
+      const { signPdfClient } = await import('@/lib/client-pdf-ops');
       const signed = await signPdfClient(uploadedFile, {
         signatureDataUrl: createdSigDataUrl,
         pageNumber: currentPage,
@@ -306,23 +306,19 @@ export function PDFSignWorkspace() {
 
   const handleDownload = () => {
     if (!resultUrl) return;
-    triggerDownloadWithSmartlink(
-      () => {
-        const a = document.createElement('a');
-        a.href = resultUrl;
-        a.download = resultFileName || 'signed-document.pdf';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        toast.success('Download started');
-      },
-      {
-        originalSize: uploadedFile?.size,
-        processedSize: signedSize,
-        formatLabel: 'PDF',
-        fileName: resultFileName,
-      },
-    );
+    const a = document.createElement('a');
+    a.href = resultUrl;
+    a.download = resultFileName || 'signed-document.pdf';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast.success('Download started');
+    recordDownloadSuccess({
+      originalSize: uploadedFile?.size,
+      processedSize: signedSize,
+      formatLabel: 'PDF',
+      fileName: resultFileName,
+    });
   };
 
   const handleReset = useCallback(() => {
@@ -701,8 +697,7 @@ export function PDFSignWorkspace() {
                   <Button onClick={handleDownload} className="w-full font-semibold gap-2 rounded-xl">
                     <Download className="w-4 h-4" /> Download Signed PDF
                   </Button>
-                  <SmartlinkButton className="w-full justify-center" />
-                  <ResultScreenAd
+                  <PostDownloadPanel
                     refreshKey={resultUrl}
                     originalSize={uploadedFile?.size}
                     processedSize={signedSize}

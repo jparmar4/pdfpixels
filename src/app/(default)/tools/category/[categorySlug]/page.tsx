@@ -18,8 +18,6 @@ import { toolCategories } from '@/lib/tools-data';
 import { normalizeDisplayText } from '@/lib/display-text';
 import { absoluteUrl, DEFAULT_OG_IMAGE_URL, getRobotsMetadata } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
-import { HeaderAd, FooterAd, InContentAd, NativeAd } from '@/components/ads/ad-banner';
-import { ToolSidebarAd } from '@/components/ads/tool-sidebar-ad';
 import { CategoryGridClient } from './category-grid-client';
 import { categoryContentData } from '@/lib/category-content-data';
 
@@ -163,7 +161,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
-      <main id="main-content" className="premium-page-bg min-h-screen bg-background pb-16 xl:pr-[196px] 2xl:pr-[336px]">
+      <main id="main-content" className="premium-page-bg min-h-screen bg-background pb-16">
         {/* Hero Section */}
         <section className="relative overflow-hidden border-b border-border/60 bg-gradient-to-b from-accent/60 to-background">
           <div className="absolute inset-0 hero-grid opacity-70" aria-hidden="true" />
@@ -214,10 +212,6 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
           </div>
         </section>
 
-        <div className="container mx-auto px-4 py-6 lg:px-8">
-          <HeaderAd />
-        </div>
-
         {/* Tools Grid */}
         <section className="container mx-auto px-4 py-8 lg:px-8">
           <div className="mb-7 flex items-end justify-between gap-4">
@@ -235,7 +229,6 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
             </Link>
           </div>
           <CategoryGridClient categorySlug={category.id} />
-          <InContentAd variant="dual-rectangle" instanceId="category-mid" className="my-8" />
         </section>
 
         {/* Rich Editorial & Guides Section */}
@@ -346,9 +339,6 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
                 </div>
               </div>
 
-              {/* Native Recommendations */}
-              <NativeAd className="my-10" />
-
               {/* Category FAQs */}
               <div className="rounded-3xl border border-border bg-card p-6 shadow-soft md:p-8">
                 <div className="flex items-center gap-3">
@@ -413,11 +403,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
           </div>
         </section>
 
-        <div className="container mx-auto px-4 py-6 lg:px-8">
-          <FooterAd />
-        </div>
       </main>
-      <ToolSidebarAd />
     </>
   );
 }

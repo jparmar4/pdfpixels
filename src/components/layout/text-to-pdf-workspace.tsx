@@ -14,8 +14,8 @@ import {
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import { toast } from 'sonner';
 
 export function TextToPDFWorkspace() {
@@ -72,15 +72,14 @@ export function TextToPDFWorkspace() {
 
   const download = () => {
     if (!resultUrl) return;
-    triggerDownloadWithSmartlink(() => {
-      const link = document.createElement('a');
-      link.href = resultUrl;
-      link.download = resultName;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      toast.success('Download started');
-    });
+    const link = document.createElement('a');
+    link.href = resultUrl;
+    link.download = resultName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    toast.success('Download started');
+    recordDownloadSuccess();
   };
 
   if (!activeTool) return null;
@@ -140,8 +139,7 @@ export function TextToPDFWorkspace() {
                 </Button>
               </div>
               <div className="flex flex-col items-center gap-3">
-                <SmartlinkButton />
-                <ResultScreenAd refreshKey={resultUrl} />
+                <PostDownloadPanel refreshKey={resultUrl} />
               </div>
             </div>
           )}

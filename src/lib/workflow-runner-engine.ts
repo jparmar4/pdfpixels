@@ -1,17 +1,7 @@
 'use client';
 
-import {
-  PDFCheckBox,
-  PDFDocument,
-  PDFDropdown,
-  PDFName,
-  PDFTextField,
-  StandardFonts,
-  rgb,
-} from 'pdf-lib';
 import { apiFetch } from '@/lib/api-client';
-import { computeSha256Hex, mergePdfsClient, signPdfClient } from '@/lib/client-pdf-ops';
-import { redactPdfCanvasClient, scanPdfPiiClient, type ClientRedactionItem } from '@/lib/client-pdf-redact';
+import type { ClientRedactionItem } from '@/lib/client-pdf-redact';
 import { normalizeHeicFile } from '@/lib/heic-client';
 import { requestProcessedImage } from '@/lib/image-process-client';
 import type { PiiCategory } from '@/lib/pii-patterns';
@@ -83,6 +73,7 @@ async function openPdfJsDoc(buffer: ArrayBuffer | Uint8Array) {
 
 async function renderPdfThumbAndCount(file: File): Promise<{ thumb?: string; pageCount: number }> {
   try {
+    const { PDFDocument } = await import('pdf-lib');
     const buffer = await file.arrayBuffer();
     const pdf = await PDFDocument.load(buffer, { ignoreEncryption: true });
     const pageCount = pdf.getPageCount();
@@ -112,6 +103,7 @@ async function renderPdfThumbAndCount(file: File): Promise<{ thumb?: string; pag
 }
 
 async function rasterizePdfGrayscaleClient(file: File, highContrast: boolean): Promise<File> {
+  const { PDFDocument } = await import('pdf-lib');
   const buffer = await file.arrayBuffer();
   const doc = await openPdfJsDoc(buffer);
   const outPdf = await PDFDocument.create();
@@ -159,6 +151,7 @@ async function rasterizePdfGrayscaleClient(file: File, highContrast: boolean): P
 }
 
 async function flattenAndStripMetadataClient(file: File, pdfaTag = false): Promise<File> {
+  const { PDFDocument, PDFName } = await import('pdf-lib');
   const bytes = await file.arrayBuffer();
   const pdf = await PDFDocument.load(bytes, { ignoreEncryption: true });
   try {
@@ -196,6 +189,7 @@ async function callBinaryPdfApi(endpoint: string, formData: FormData, fallbackNa
 }
 
 async function fillAcroFormClient(file: File, partyName: string): Promise<{ file: File; filledCount: number }> {
+  const { PDFCheckBox, PDFDocument, PDFDropdown, PDFTextField, StandardFonts, rgb } = await import('pdf-lib');
   const pdf = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
   let filledCount = 0;
   try {
@@ -278,6 +272,7 @@ async function imageFileToLetterPdf(file: File): Promise<File> {
     const jpgBlob = await new Promise<Blob>((res, rej) => {
       canvas.toBlob((b) => (b ? res(b) : rej(new Error('Image JPEG conversion failed'))), 'image/jpeg', 0.9);
     });
+    const { PDFDocument } = await import('pdf-lib');
     const doc = await PDFDocument.create();
     const embedded = await doc.embedJpg(await jpgBlob.arrayBuffer());
     const page = doc.addPage([612, 792]);
@@ -301,6 +296,7 @@ async function imageFileToLetterPdf(file: File): Promise<File> {
 }
 
 async function assembleUscisPacketClient(pdfFiles: File[]): Promise<{ file: File; totalPages: number }> {
+  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
   const out = await PDFDocument.create();
   const font = await out.embedFont(StandardFonts.Helvetica);
   const bold = await out.embedFont(StandardFonts.HelveticaBold);
@@ -595,6 +591,7 @@ export async function generateSampleFilesForRecipe(slug: string): Promise<File[]
     return [new File([blob], slug === 'us-passport-photo-print-sheet' ? 'sample-portrait.png' : 'sample-product.png', { type: 'image/png' })];
   }
 
+  const { PDFDocument, StandardFonts } = await import('pdf-lib');
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const pg = doc.addPage([612, 792]);
@@ -636,6 +633,12 @@ export async function executeWorkflowRecipe(
   callbacks: PipelineCallbacks,
 ): Promise<PipelineExecutionResult> {
   if (files.length === 0) throw new Error('Please upload at least one file to start the pipeline.');
+  const [{ computeSha256Hex, mergePdfsClient, signPdfClient }, { redactPdfCanvasClient, scanPdfPiiClient }, { PDFDocument }] =
+    await Promise.all([
+      import('@/lib/client-pdf-ops'),
+      import('@/lib/client-pdf-redact'),
+      import('pdf-lib'),
+    ]);
   const checkpoints: IntermediateCheckpoint[] = [];
   const companionFiles: Array<{ label: string; file: File; url: string }> = [];
 

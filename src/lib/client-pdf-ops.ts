@@ -1,9 +1,5 @@
 'use client';
 
-import JSZip from 'jszip';
-import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib';
-import { appendAuditTrailCertificatePage } from '@/lib/audit-trail-pdf';
-
 function sanitizeWinAnsiText(value: string): string {
   return value
     .replace(/[\u2018\u2019]/g, "'")
@@ -70,6 +66,7 @@ export async function mergePdfsClient(files: File[]): Promise<{
   pageCount: number;
   skipped: Array<{ name: string; reason: string }>;
 }> {
+  const { PDFDocument } = await import('pdf-lib');
   const merged = await PDFDocument.create();
   const skipped: Array<{ name: string; reason: string }> = [];
 
@@ -120,6 +117,7 @@ export async function splitPdfClient(
   partsCount?: number;
   partFiles?: Array<{ fileName: string; blob: Blob; pageNumber: number }>;
 }> {
+  const { PDFDocument } = await import('pdf-lib');
   const bytes = await file.arrayBuffer();
   const source = await PDFDocument.load(bytes, { ignoreEncryption: true });
   if (source.isEncrypted) {
@@ -211,6 +209,7 @@ export async function rotatePdfClient(
   angle: number,
   pagesSpec: string,
 ): Promise<{ bytes: Uint8Array; pageCount: number }> {
+  const { PDFDocument, degrees } = await import('pdf-lib');
   const bytes = await file.arrayBuffer();
   const pdf = await PDFDocument.load(bytes, { ignoreEncryption: true });
   if (pdf.isEncrypted) {
@@ -238,6 +237,7 @@ export async function watermarkPdfClient(
     rotation: number;
   },
 ): Promise<{ bytes: Uint8Array; pageCount: number }> {
+  const { PDFDocument, StandardFonts, degrees, rgb } = await import('pdf-lib');
   const bytes = await file.arrayBuffer();
   const pdf = await PDFDocument.load(bytes, { ignoreEncryption: true });
   if (pdf.isEncrypted) {
@@ -300,6 +300,7 @@ export async function signPdfClient(
   file: File,
   options: SignClientOptions,
 ): Promise<{ bytes: Uint8Array; certificateId?: string; sha256: string; pageCount: number }> {
+  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
   const inputBuffer = await file.arrayBuffer();
   const sha256 = await computeSha256Hex(inputBuffer);
   const pdf = await PDFDocument.load(inputBuffer, { ignoreEncryption: true });
@@ -354,6 +355,7 @@ export async function signPdfClient(
         ? `PP-CERT-${crypto.randomUUID().toUpperCase()}`
         : `PP-CERT-${Date.now().toString(36).toUpperCase()}`;
 
+    const { appendAuditTrailCertificatePage } = await import('@/lib/audit-trail-pdf');
     await appendAuditTrailCertificatePage(pdf, {
       certificateId,
       fileName: file.name,
@@ -399,6 +401,7 @@ export async function buildClientXlsxBlob(
   rows: Array<Array<string | number>>,
   numericCols: Set<number> = new Set(),
 ): Promise<Blob> {
+  const JSZip = (await import('jszip')).default;
   const zip = new JSZip();
   const safeSheetName = escapeXmlCell(sheetName.slice(0, 31) || 'Transactions');
 

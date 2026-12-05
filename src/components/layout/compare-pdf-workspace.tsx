@@ -21,7 +21,7 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { PrivateModeBadge } from './private-mode-badge';
 import { toast } from 'sonner';
@@ -565,8 +565,7 @@ export function ComparePdfWorkspace() {
 
         {(stats || pixelStats) && (
           <div className="flex flex-col items-center gap-3 pt-2">
-            <SmartlinkButton />
-            <ResultScreenAd refreshKey={stats?.similarity ?? pixelStats?.pct ?? 'diff'} />
+            <PostDownloadPanel refreshKey={stats?.similarity ?? pixelStats?.pct ?? 'diff'} />
           </div>
         )}
       </div>

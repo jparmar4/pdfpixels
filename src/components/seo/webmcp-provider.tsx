@@ -1,3 +1,5 @@
+import Script from 'next/script';
+
 const WEBMCP_INIT_SCRIPT = `(function(){
   function registerPdfPixelsWebMCP(){
     var mc = typeof navigator !== 'undefined' && navigator.modelContext;
@@ -71,9 +73,11 @@ const WEBMCP_INIT_SCRIPT = `(function(){
 
 export function WebMCPRegistration() {
   return (
-    <script
+    <Script
       id="pdfpixels-webmcp"
-      dangerouslySetInnerHTML={{ __html: WEBMCP_INIT_SCRIPT }}
-    />
+      strategy="afterInteractive"
+    >
+      {WEBMCP_INIT_SCRIPT}
+    </Script>
   );
 }

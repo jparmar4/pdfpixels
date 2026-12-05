@@ -1,8 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import JSZip from 'jszip';
-import { PDFDocument, StandardFonts } from 'pdf-lib';
 import {
   CheckCircle2,
   Cpu,
@@ -17,12 +15,12 @@ import {
   XCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { NativeAd, ResultScreenAd } from '@/components/ads/ad-banner';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import {
   processBatchItemBuffer,
   type BatchConvertTarget,
@@ -186,6 +184,7 @@ export function LocalFolderBatchWorkspace() {
 
   const handleLoadSampleFolder = async () => {
     try {
+      const { PDFDocument, StandardFonts } = await import('pdf-lib');
       const sampleFiles: File[] = [];
       for (let i = 1; i <= 2; i += 1) {
         const doc = await PDFDocument.create();
@@ -271,6 +270,7 @@ export function LocalFolderBatchWorkspace() {
 
     const worker = ensureWorker();
     let outDirHandle: FsDirHandle | null = null;
+    const JSZip = (await import('jszip')).default;
     const zipArchive = new JSZip();
     const outSubfolder = zipArchive.folder('optimized_pdfpixels');
 
@@ -383,24 +383,20 @@ export function LocalFolderBatchWorkspace() {
 
   const handleDownloadZip = () => {
     if (!zipDownloadUrl) return;
-    triggerDownloadWithSmartlink(
-      () => {
-        const a = document.createElement('a');
-        a.href = zipDownloadUrl;
-        a.download = 'optimized_pdfpixels.zip';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        toast.success('Downloaded optimized_pdfpixels.zip');
-      },
-      {
-        originalSize: metrics.orig,
-        processedSize: metrics.proc,
-        savedPercent: metrics.pct,
-        formatLabel: 'ZIP Folder',
-        fileName: 'optimized_pdfpixels.zip',
-      },
-    );
+    const a = document.createElement('a');
+    a.href = zipDownloadUrl;
+    a.download = 'optimized_pdfpixels.zip';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast.success('Downloaded optimized_pdfpixels.zip');
+    recordDownloadSuccess({
+      originalSize: metrics.orig,
+      processedSize: metrics.proc,
+      savedPercent: metrics.pct,
+      formatLabel: 'ZIP Folder',
+      fileName: 'optimized_pdfpixels.zip',
+    });
   };
 
   const handleReset = () => {
@@ -483,8 +479,6 @@ export function LocalFolderBatchWorkspace() {
             </div>
           </div>
 
-          {/* Zero-CLS Adsterra Native Slot #1 inside Studio */}
-          <NativeAd className="my-2" />
         </div>
 
         <div className="bg-card border rounded-[1.75rem] p-6 shadow-sm space-y-4 flex flex-col justify-between">
@@ -673,7 +667,7 @@ export function LocalFolderBatchWorkspace() {
           </div>
 
           {(writtenFolderCount > 0 || zipDownloadUrl) && (
-            <ResultScreenAd
+            <PostDownloadPanel
               refreshKey={zipDownloadUrl || `dir-${writtenFolderCount}`}
               originalSize={metrics.orig}
               processedSize={metrics.proc}

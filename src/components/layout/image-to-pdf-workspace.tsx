@@ -13,8 +13,8 @@ import { isImageUpload } from '@/lib/heic-detect';
 import { isHeicUpload, normalizeHeicFile } from '@/lib/heic-client';
 import { Badge } from '@/components/ui/badge';
 import { ToolLimitNotice } from './tool-limit-notice';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import {
   Select,
   SelectContent,
@@ -234,15 +234,14 @@ export function ImageToPDFWorkspace() {
 
   const handleDownload = useCallback(() => {
     if (result) {
-      triggerDownloadWithSmartlink(() => {
-        const link = document.createElement('a');
-        link.href = result.pdfUrl;
-        link.download = result.fileName;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        toast.success('Download started');
-      });
+      const link = document.createElement('a');
+      link.href = result.pdfUrl;
+      link.download = result.fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      toast.success('Download started');
+      recordDownloadSuccess();
     }
   }, [result]);
 
@@ -435,9 +434,8 @@ export function ImageToPDFWorkspace() {
                     <Download className="w-4 h-4" />
                     Download PDF
                   </Button>
-                  <SmartlinkButton className="min-h-12" />
                 </div>
-                <ResultScreenAd refreshKey={result.pdfUrl} />
+                <PostDownloadPanel refreshKey={result.pdfUrl} />
               </motion.div>
             )}
           </AnimatePresence>

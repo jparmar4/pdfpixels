@@ -41,30 +41,24 @@ export function websiteId() {
   return `${SITE_URL}/#website`;
 }
 
-/** Shared hreflang cluster: homepage is x-default, geo hubs are locale targets. */
+/** Shared hreflang cluster for global and Tier-1/Tier-2 hubs (/in is strictly isolated). */
 export function getGeoLanguageAlternates(): Record<string, string> {
   if (ADSENSE_REVIEW_MODE) return {};
-  const languages: Record<string, string> = {
-    en: '/',
-    'x-default': '/',
-  };
-  for (const region of geoRegions) {
-    languages[region.locale] = `/${region.code}`;
-  }
-  return languages;
-}
-
-/** Sitemap-ready absolute URL hreflang cluster for homepage and geo hubs. */
-export function getGeoSitemapAlternates(): { languages: Record<string, string> } | undefined {
-  if (ADSENSE_REVIEW_MODE) return undefined;
   const languages: Record<string, string> = {
     en: SITE_URL,
     'x-default': SITE_URL,
   };
   for (const region of geoRegions) {
-    languages[region.locale] = `${SITE_URL}/${region.code}`;
+    if (region.code === 'in') continue;
+    languages[region.locale] = absoluteUrl(`/${region.code}`);
   }
-  return { languages };
+  return languages;
+}
+
+/** Sitemap-ready absolute URL hreflang cluster for homepage and non-IN geo hubs. */
+export function getGeoSitemapAlternates(): { languages: Record<string, string> } | undefined {
+  if (ADSENSE_REVIEW_MODE) return undefined;
+  return { languages: getGeoLanguageAlternates() };
 }
 
 const homepageFeaturedToolIds = [

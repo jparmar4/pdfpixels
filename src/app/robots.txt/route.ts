@@ -38,9 +38,10 @@ const SEARCH_AND_AI_RETRIEVAL_BOTS = [
   'Applebot',
   'Applebot-Extended',
   'Amazonbot',
-  // AI Search & Live User-Fetch Crawlers (AEO / GEO retrieval — allowed)
+  // AI Search & Live Retrieval Crawlers (AEO / GEO discovery — explicitly allowed)
   'OAI-SearchBot',
   'ChatGPT-User',
+  'ClaudeBot',
   'Claude-SearchBot',
   'Claude-User',
   'Claude-Web',
@@ -57,11 +58,9 @@ const SEARCH_AND_AI_RETRIEVAL_BOTS = [
   'PhindBot',
 ];
 
-// Dedicated model-training crawlers — disallowed to align with Content-Signal: ai-train=no
-// (Google-Extended and Applebot-Extended are allowed above so Gemini & Apple Intelligence can ground & cite PdfPixels)
+// Dedicated bulk-scraping / third-party training crawlers (explicitly separated from AI search bots above)
 const AI_TRAINING_BOTS = [
   'GPTBot',
-  'ClaudeBot',
   'anthropic-ai',
   'Meta-ExternalAgent',
   'CCBot',
@@ -75,11 +74,7 @@ export const dynamic = 'force-static';
 export async function GET() {
   const lines: string[] = [
     '# PdfPixels robots.txt — Search, Answer Engine (AEO), Generative Engine (GEO) & Agent Discovery',
-    '# As a condition of accessing this website, you agree to abide by the following',
-    '# content signals (https://contentsignals.org/):',
-    '# (a) If a Content-Signal = yes, you may collect content for the corresponding use.',
-    '# (b) If a Content-Signal = no, you may not collect content for the corresponding use.',
-    '# (c) If a Content-Signal is not specified for a given use, no permission is granted.',
+    '# Explicitly allows Googlebot, Bingbot, OAI-SearchBot, PerplexityBot, and ClaudeBot for search & AI citations.',
     '',
     'User-Agent: Mediapartners-Google',
     'Allow: /',

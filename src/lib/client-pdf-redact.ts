@@ -1,6 +1,5 @@
 'use client';
 
-import { PDFDocument, PDFName } from 'pdf-lib';
 import {
   createEmptyPiiSummary,
   PII_PATTERN_SPECS,
@@ -123,7 +122,11 @@ export async function redactPdfCanvasClient(
     standardFontDataUrl: '/pdfjs/standard_fonts/',
   }).promise;
 
-  const outPdf = await PDFDocument.create();
+  const outPdf = await (async () => {
+    const { PDFDocument } = await import('pdf-lib');
+    return PDFDocument.create();
+  })();
+  const { PDFName } = await import('pdf-lib');
   const renderScale = 150 / 72; // crisp 150 DPI pixel raster scrub
 
   try {

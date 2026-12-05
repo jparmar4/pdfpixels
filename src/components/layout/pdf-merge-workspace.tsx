@@ -13,7 +13,6 @@ import { ToolLimitNotice } from './tool-limit-notice';
 import { PrivateModeBadge } from './private-mode-badge';
 import { ResultCard } from './result-card';
 import { useConsumeChainedFile } from '@/hooks/use-consume-chained-file';
-import { mergePdfsClient } from '@/lib/client-pdf-ops';
 
 interface PDFFile {
   file: File;
@@ -195,6 +194,7 @@ export function PDFMergeWorkspace() {
     setProgress(25);
 
     try {
+      const { mergePdfsClient } = await import('@/lib/client-pdf-ops');
       const merged = await mergePdfsClient(files.map((f) => f.file));
       setProgress(90);
 
@@ -277,9 +277,7 @@ export function PDFMergeWorkspace() {
   if (!activeTool) return null;
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+    <div
       aria-busy={isProcessing}
       className={`container mx-auto px-4 lg:px-8 py-8 ${files.length >= 2 && !result ? 'pb-24 md:pb-8' : ''}`}
     >
@@ -306,7 +304,7 @@ export function PDFMergeWorkspace() {
         {/* Left Panel - Upload & File List */}
         <div className="lg:col-span-2 space-y-6">
           {/* Drop Zone */}
-          <motion.div
+          <div
             onDragOver={(e) => e.preventDefault()}
             onDrop={handleDrop}
             role="button"
@@ -340,7 +338,7 @@ export function PDFMergeWorkspace() {
             </p>
 
             <Badge variant="secondary" className="mt-3">PDF Only</Badge>
-          </motion.div>
+          </div>
 
           <ToolLimitNotice limits={['PDF only', '2–20 files per merge', 'Max 50MB per file', 'Max 100MB total']} />
 
@@ -563,6 +561,6 @@ export function PDFMergeWorkspace() {
           </Button>
         </div>
       )}
-    </motion.div >
+    </div>
   );
 }

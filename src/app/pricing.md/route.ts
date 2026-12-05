@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { allTools, allPdfTools, allImageTools } from '@/lib/tools-data';
+import { TOOL_COUNTS } from '@/lib/tools-data';
 import { absoluteUrl } from '@/lib/seo';
 import { platformLimits } from '@/lib/limits';
 
@@ -8,13 +8,13 @@ export const dynamic = 'force-static';
 export async function GET() {
   const markdown = `# PdfPixels Pricing
 
-> Every tool on PdfPixels (${allTools.length}+ total: ${allPdfTools.length} PDF tools and ${allImageTools.length} image tools) is **100% free ($0)** with no paid tiers, no credit card checkout, no watermarks, and no signup required.
+> Every tool on PdfPixels (${TOOL_COUNTS.totalPlus} total: ${TOOL_COUNTS.pdf} PDF tools and ${TOOL_COUNTS.image} image tools) is **100% free ($0)** with no paid tiers, no credit card checkout, no watermarks, and no signup required.
 
 ## Plan Summary
 
 | Plan | Price | Access | Watermarks | Registration |
 | :--- | :--- | :--- | :--- | :--- |
-| Free (Only Tier) | $0 / forever | All ${allTools.length}+ PDF & image tools | None | Not required |
+| Free (Only Tier) | $0 / forever | All ${TOOL_COUNTS.totalPlus} PDF & image tools | None | Not required |
 
 ## Verified Processing Limits
 

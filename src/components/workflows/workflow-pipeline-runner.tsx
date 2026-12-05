@@ -17,12 +17,12 @@ import {
   Upload,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import type { PiiCategory } from '@/lib/pii-patterns';
 import { getWorkflowRecipe } from '@/lib/workflow-recipes';
 import {
@@ -159,28 +159,24 @@ export function WorkflowPipelineRunner({ slug }: { slug: string }) {
       totalInputBytes > 0
         ? Math.max(0, Math.round(((totalInputBytes - result.primaryFile.size) / totalInputBytes) * 100))
         : 0;
-    triggerDownloadWithSmartlink(
-      () => {
-        const a = document.createElement('a');
-        a.href = result.primaryUrl;
-        a.download = result.primaryFile.name;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        toast.success(`Downloaded ${result.primaryFile.name}`);
-      },
-      {
-        toolId: recipe.slug,
-        toolName: recipe.shortTitle,
-        originalSize: totalInputBytes,
-        processedSize: result.primaryFile.size,
-        savedPercent: savedPct,
-        formatLabel: result.formatLabel,
-        url: result.primaryUrl,
-        fileName: result.primaryFile.name,
-        file: result.primaryFile,
-      },
-    );
+    const a = document.createElement('a');
+    a.href = result.primaryUrl;
+    a.download = result.primaryFile.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast.success(`Downloaded ${result.primaryFile.name}`);
+    recordDownloadSuccess({
+      toolId: recipe.slug,
+      toolName: recipe.shortTitle,
+      originalSize: totalInputBytes,
+      processedSize: result.primaryFile.size,
+      savedPercent: savedPct,
+      formatLabel: result.formatLabel,
+      url: result.primaryUrl,
+      fileName: result.primaryFile.name,
+      file: result.primaryFile,
+    });
   };
 
   const handleReset = () => {
@@ -603,7 +599,6 @@ export function WorkflowPipelineRunner({ slug }: { slug: string }) {
                     {comp.label}
                   </Button>
                 ))}
-                <SmartlinkButton className="min-h-10 rounded-xl text-xs" />
                 <Button size="sm" variant="ghost" onClick={handleReset} className="gap-1.5">
                   <RotateCcw className="w-3.5 h-3.5" />
                   Reset
@@ -612,7 +607,7 @@ export function WorkflowPipelineRunner({ slug }: { slug: string }) {
             </div>
           </div>
 
-          <ResultScreenAd
+          <PostDownloadPanel
             refreshKey={result.primaryUrl}
             originalSize={totalInputBytes}
             processedSize={result.primaryFile.size}

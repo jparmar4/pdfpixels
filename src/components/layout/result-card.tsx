@@ -2,11 +2,13 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ArrowRight, CheckCircle2, Download, ShieldCheck, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { normalizeDisplayText } from '@/lib/display-text';
-import { InContentAd, ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
+import { cn } from '@/lib/utils';
+import { AdUnit } from '@/components/ads/ad-unit';
+import { AD_PROVIDER, recordDownloadSuccess } from '@/lib/ads-config';
 import { OptimizationVerificationSummary } from './optimization-verification-summary';
 import { WorkflowChainBar } from './workflow-chain-bar';
 import { useWorkflowStore } from '@/store/workflow-store';
@@ -49,6 +51,9 @@ export function ResultCard({
   resultUrl,
   resultFileName,
 }: ResultCardProps) {
+  const pathname = usePathname();
+  const isEmbed = Boolean(pathname?.startsWith('/embed'));
+  const showAdColumn = AD_PROVIDER !== 'none' && !isEmbed;
   const latestOutput = useWorkflowStore((s) => s.latestOutput);
   const effectiveUrl = resultUrl ?? latestOutput?.url ?? null;
   const runKey = `${effectiveUrl || ''}|${primaryMeta || ''}|${processedSize ?? ''}`;
@@ -57,7 +62,7 @@ export function ResultCard({
 
   const handleDownloadClick = () => {
     setDownloadedRunKey(runKey);
-    triggerDownloadWithSmartlink(onDownload, {
+    recordDownloadSuccess({
       url: effectiveUrl,
       fileName: resultFileName,
       originalSize,
@@ -67,6 +72,7 @@ export function ResultCard({
       dpiLabel,
       privacyStatus,
     });
+    onDownload();
   };
 
   return (
@@ -102,21 +108,39 @@ export function ResultCard({
           </div>
         </div>
 
-        {/* Optimization & Verification Summary paired beside the high-CPM 300x250 (ID 31811019) unit */}
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(280px,1fr)] lg:items-start">
-          <OptimizationVerificationSummary
-            originalSize={originalSize}
-            processedSize={processedSize}
-            savedPercent={savedPercent}
-            formatLabel={formatLabel}
-            dpiLabel={dpiLabel}
-            privacyStatus={privacyStatus}
-            resultUrl={effectiveUrl}
-            fileName={resultFileName}
-          />
-          <div className="min-w-0">
-            <ResultScreenAd suppressSummary suppressChainBar refreshKey={runKey} className="border-t-0 pt-0 mt-0" />
+        {/* Optimization & Verification Summary + Continue Your Workflow paired beside the post-download AdUnit */}
+        <div className={cn('grid gap-4 lg:items-start', showAdColumn && 'lg:grid-cols-[minmax(0,1fr)_minmax(300px,336px)]')}>
+          <div className="min-w-0 space-y-4">
+            <OptimizationVerificationSummary
+              originalSize={originalSize}
+              processedSize={processedSize}
+              savedPercent={savedPercent}
+              formatLabel={formatLabel}
+              dpiLabel={dpiLabel}
+              privacyStatus={privacyStatus}
+              resultUrl={effectiveUrl}
+              fileName={resultFileName}
+            />
+            {!isEmbed && (
+              <WorkflowChainBar
+                visible
+                downloaded={hasDownloaded}
+                className="!mt-0"
+                outputOverride={{
+                  url: effectiveUrl,
+                  fileName: resultFileName,
+                  originalSize,
+                  processedSize,
+                  savedPercent,
+                }}
+              />
+            )}
           </div>
+          {showAdColumn && (
+            <div className="min-w-0 w-full">
+              <AdUnit placement="post-download" refreshKey={runKey !== undefined ? String(runKey) : undefined} />
+            </div>
+          )}
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -128,8 +152,7 @@ export function ResultCard({
             <Download className="h-4 w-4" />
             {normalizeDisplayText(downloadLabel)}
           </Button>
-          <SmartlinkButton className="min-h-12" />
-          {nextActions.length > 0 ? (
+          {nextActions.length > 0 && !isEmbed ? (
             <div className="flex flex-1 flex-wrap gap-2">
               {nextActions.map((action) => (
                 <Link
@@ -144,19 +167,6 @@ export function ResultCard({
             </div>
           ) : null}
         </div>
-
-        <InContentAd variant="dual-rectangle" eager instanceId="result-card-dual" className="my-2" />
-
-        <WorkflowChainBar
-          visible={hasDownloaded}
-          outputOverride={{
-            url: effectiveUrl,
-            fileName: resultFileName,
-            originalSize,
-            processedSize,
-            savedPercent,
-          }}
-        />
       </div>
     </div>
   );

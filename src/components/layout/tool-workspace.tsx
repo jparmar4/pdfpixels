@@ -9,8 +9,8 @@ import { Slider } from '@/components/ui/slider';
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
@@ -381,17 +381,16 @@ export function ToolWorkspace() {
 
   const handleDownload = useCallback(() => {
     if (processedImage) {
-      triggerDownloadWithSmartlink(() => {
-        const base = uploadedFile?.name?.replace(/\.[^.]+$/, '') || 'image';
-        const ext = outputFormat === 'jpg' ? 'jpg' : outputFormat;
-        const link = document.createElement('a');
-        link.href = processedImage;
-        link.download = `${base}-${toolId || 'edited'}.${ext}`;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        toast.success('Download started');
-      });
+      const base = uploadedFile?.name?.replace(/\.[^.]+$/, '') || 'image';
+      const ext = outputFormat === 'jpg' ? 'jpg' : outputFormat;
+      const link = document.createElement('a');
+      link.href = processedImage;
+      link.download = `${base}-${toolId || 'edited'}.${ext}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      toast.success('Download started');
+      recordDownloadSuccess();
     }
   }, [processedImage, outputFormat, toolId, uploadedFile]);
 
@@ -466,7 +465,7 @@ export function ToolWorkspace() {
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
+      initial={false}
       animate={{ opacity: 1 }}
       className="container mx-auto px-4 lg:px-8 py-8"
     >
@@ -595,8 +594,7 @@ export function ToolWorkspace() {
                 />
               </div>
               <div className="p-4 border-t border-border flex flex-col items-center gap-3">
-                <SmartlinkButton />
-                <ResultScreenAd refreshKey={processedImage} />
+                <PostDownloadPanel refreshKey={processedImage} />
               </div>
             </motion.div>
           )}

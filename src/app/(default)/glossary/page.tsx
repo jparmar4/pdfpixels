@@ -5,7 +5,6 @@ import { SitePageShell } from '@/components/layout/site-page-shell';
 import { absoluteUrl, getRobotsMetadata, DEFAULT_OG_IMAGE_URL } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { glossaryTerms, getGlossaryCategories } from '@/lib/glossary';
-import { HeaderAd, InContentAd, NativeAd, FooterAd } from '@/components/ads/ad-banner';
 
 export const metadata: Metadata = {
   title: 'PDF & Image Glossary - Every Term Explained Simply',
@@ -52,8 +51,6 @@ export default function GlossaryHubPage() {
           iconName="file-text"
           stats={[{ label: 'Terms', value: String(glossaryTerms.length) }, { label: 'Topics', value: String(categories.length) }]}
         >
-        <HeaderAd className="my-6" />
-
         <div className="container mx-auto px-4 lg:px-8 max-w-6xl space-y-12 py-8">
           {categories.map((cat) => (
             <section key={cat.category} id={cat.category}>
@@ -81,9 +78,6 @@ export default function GlossaryHubPage() {
         </div>
         </SitePageShell>
 
-        <InContentAd variant="dual-rectangle" instanceId="glossary-hub-mid" className="my-8" />
-        <NativeAd className="my-8 max-w-5xl mx-auto px-4" />
-        <FooterAd />
       </div>
     </>
   );

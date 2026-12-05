@@ -309,7 +309,7 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
         {!uploadedFile ? (
           <motion.div
             key="dropzone"
-            initial={{ opacity: 0, scale: 0.985 }}
+            initial={false}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.985 }}
             role="button"

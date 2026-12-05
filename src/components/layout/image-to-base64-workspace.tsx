@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
 import { toast } from 'sonner';
 
 type OutputFormat = 'datauri' | 'html' | 'css' | 'json';
@@ -189,8 +189,7 @@ export function ImageToBase64Workspace() {
           </div>
 
           <div className="flex flex-col items-center gap-3 pt-2">
-            <SmartlinkButton />
-            <ResultScreenAd refreshKey={source.name} />
+            <PostDownloadPanel refreshKey={source.name} />
           </div>
         </div>
       )}

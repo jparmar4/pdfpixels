@@ -33,12 +33,20 @@ export function GuidesSection() {
               free editing workflows — written for real tasks.
             </p>
           </div>
-          <Link
-            href="/blog"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline underline-offset-4"
-          >
-            Browse all guides <span aria-hidden="true">→</span>
-          </Link>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link
+              href="/benchmarks/client-side-vs-cloud-pdf-tools"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground hover:text-primary underline-offset-4 hover:underline"
+            >
+              2026 PDF Benchmark Data <span aria-hidden="true">→</span>
+            </Link>
+            <Link
+              href="/blog"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline underline-offset-4"
+            >
+              Browse all guides <span aria-hidden="true">→</span>
+            </Link>
+          </div>
         </div>
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

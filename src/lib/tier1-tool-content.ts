@@ -237,32 +237,32 @@ function buildBankContent(bank: Tier1BankProfile): ToolContent {
 
 export const TIER1_TOOL_CONTENT_MAP: Record<string, ToolContent> = {
   'shipping-label-cropper': {
-    about: 'Shipping Label Cropper transforms standard 8.5×11" US Letter and A4 carrier sheets into ready-to-print 4×6 inch (100×150 mm) thermal labels. E-commerce sellers shipping via USPS Click-N-Ship, UPS, FedEx, eBay, Etsy, Poshmark, Mercari, Shopify, Amazon FBA, Royal Mail (UK), and DHL (DE/EU) commonly receive half-sheet or full-page PDFs with wasted white space or attached packing slips. Our vector PDF cropper trims barcode areas accurately without rasterizing, preserving crisp 300+ DPI barcodes calibrated for Rollo, Zebra, Munbyn, and DYMO LabelWriter 4XL printers—while also keeping Flipkart, Meesho, Amazon India, and India Post available under the India Marketplace Presets tab.',
+    about: 'Shipping Label Cropper transforms standard 8.5×11" US Letter and A4 carrier sheets into ready-to-print 4×6 inch (100×150 mm) thermal labels. E-commerce sellers shipping via USPS Click-N-Ship, UPS, FedEx, eBay, Etsy, Poshmark, Mercari, Shopify, Amazon FBA, Royal Mail (UK), and DHL (DE/EU) commonly receive half-sheet or full-page PDFs with wasted white space or attached packing slips. Our vector PDF cropper trims barcode areas accurately without rasterizing, preserving crisp 300+ DPI barcodes calibrated for Rollo, Zebra, Munbyn, and DYMO LabelWriter 4XL printers.',
     directAnswer: 'Crop 8.5×11" and A4 shipping sheets into exact 4×6" (100×150mm) thermal labels for USPS Click-N-Ship, UPS, FedEx, eBay, Etsy, Poshmark, Mercari, Shopify, Amazon FBA, Royal Mail, and DHL on Rollo, Zebra, Munbyn, and DYMO 4XL printers.',
     steps: [
-      { title: 'Upload your carrier or marketplace PDF', description: 'Drop single-order or multi-page batch PDFs from USPS, UPS, FedEx, eBay, Etsy, Poshmark, Royal Mail, DHL, or India marketplaces.' },
-      { title: 'Select your carrier preset & printer profile', description: 'Pick a Tier-1 carrier preset (or switch to India Marketplace Presets) and select Rollo, Zebra, Munbyn, DYMO 4XL, or 100×150mm.' },
+      { title: 'Upload your carrier or marketplace PDF', description: 'Drop single-order or multi-page batch PDFs from USPS, UPS, FedEx, eBay, Etsy, Poshmark, Shopify, Royal Mail, or DHL.' },
+      { title: 'Select your carrier preset & printer profile', description: 'Pick a carrier preset and select Rollo, Zebra, Munbyn, DYMO 4XL, or 100×150mm thermal output.' },
       { title: 'Toggle packing slip separation & orientation', description: 'Optionally split lower packing slips onto separate pages and rotate labels 90° or 180° for thermal feeder alignment.' },
       { title: 'Download your crisp 4×6" thermal PDF', description: 'Export vector-sharp barcode labels ready for immediate 100%-scale printing.' },
     ],
     features: [
-      'US/UK/EU Tier-1 presets: USPS Click-N-Ship, UPS, FedEx, eBay, Etsy, Poshmark, Mercari, Shopify, Amazon FBA, Royal Mail & DHL',
-      'Dedicated India Marketplace Presets tab for Flipkart, Meesho, Amazon Easy Ship & India Post',
+      'US, UK, Canada & EU presets: USPS Click-N-Ship, UPS, FedEx, eBay, Etsy, Poshmark, Mercari, Shopify, Amazon FBA, Royal Mail & DHL',
       'Calibrated thermal profiles for Rollo, Zebra GK420d/ZP450, Munbyn & DYMO LabelWriter 4XL (4×6 in / 100×150 mm)',
       'Auto-detects landscape 2-up carrier sheets vs top-half portrait shipping labels',
+      'Optional packing slip / invoice separation onto Page 2 for multi-section PDFs',
       'Vector pdf-lib cropping keeps QR codes and USPS/UPS barcodes razor-sharp with zero re-compression',
     ],
     useCases: [
       'Poshmark, eBay, Etsy & Mercari sellers printing daily orders on Rollo or Munbyn 4×6" thermal rolls without scissors and tape',
       'Shopify & WooCommerce merchants batch-cropping USPS Click-N-Ship, UPS, and FedEx multi-page order queues',
       'UK & EU sellers formatting Royal Mail Click & Drop and DHL Paketschein A4 PDFs onto 100×150 mm thermal rolls',
-      'Indian sellers quickly switching to the India Marketplace tab for Flipkart & Meesho GST invoice separation',
+      'Amazon FBA shippers preparing clean 4×6" box labels and thermal carrier sheets in seconds',
     ],
     faqs: [
-      { question: 'Does it work with USPS Click-N-Ship, Poshmark, eBay, and Etsy labels?', answer: 'Yes. Select the matching Tier-1 carrier preset to automatically crop half-sheet 8.5×11" portrait or landscape shipping labels directly onto 4×6" thermal pages.' },
-      { question: 'Which thermal printers are supported?', answer: 'It outputs exact 288×432 pt (4×6 inch) or 100×150 mm pages compatible with Rollo, Zebra, Munbyn, DYMO LabelWriter 4XL, Brother QL, and TSC/TVS thermal printers.' },
+      { question: 'Does it work with USPS Click-N-Ship, Poshmark, eBay, and Etsy labels?', answer: 'Yes. Select the matching carrier preset to automatically crop half-sheet 8.5×11" portrait or landscape shipping labels directly onto 4×6" thermal pages.' },
+      { question: 'Which thermal printers are supported?', answer: 'It outputs exact 288×432 pt (4×6 inch) or 100×150 mm pages compatible with Rollo, Zebra, Munbyn, DYMO LabelWriter 4XL, Brother QL, and desktop thermal printers.' },
       { question: 'Will barcodes become blurry after cropping?', answer: 'No. We embed and transform vector PDF objects directly via pdf-lib without bitmap screenshots, keeping every barcode 100% vector sharp.' },
-      { question: 'Where are Flipkart and Meesho presets?', answer: 'Click the "India Marketplace Presets" tab above the carrier grid to access Flipkart, Meesho, Amazon India, and India Post presets.' },
+      { question: 'Can I keep the packing slip on a separate page?', answer: 'Yes. Toggle the Separate Packing Slip option to output the cropped 4×6" shipping label on Page 1 and preserve the remaining half-sheet packing slip cleanly on Page 2.' },
     ],
     commonProblems: [
       { problem: 'Label prints too small on 4×6 paper', solution: 'Ensure your browser/OS print dialog is set to Scale: 100% (Actual Size) and Page Size: 4×6 in (100×150mm).' },
@@ -667,7 +667,7 @@ export const TIER1_TOOL_CONTENT_MAP: Record<string, ToolContent> = {
       { question: 'What does ATS-friendly actually mean?', answer: 'Applicant tracking systems parse resume files into structured data. Single-column layouts, standard section headings (Experience, Education, Skills), and real text — no tables, text boxes, or graphics — parse most reliably. This builder outputs exactly that structure.' },
       { question: 'Is the resume really free with no watermark?', answer: 'Yes. The PDF is clean, unbranded, and unlimited — there is no free-tier paywall, no account, and no template upsell.' },
       { question: 'Is my personal data (phone, email, work history) uploaded anywhere?', answer: 'No. The resume renders locally in your browser with pdf-lib. Nothing you type ever leaves your device — safer than web resume builders that store your career data on their servers.' },
-      { question: 'Should I choose Letter or A4?', answer: 'Use US Letter for applications in the United States and Canada, and A4 for the UK, Europe, India, and most other regions. The layout adapts automatically.' },
+      { question: 'Should I choose Letter or A4?', answer: 'Use US Letter for applications in the United States and Canada, and A4 for the UK, Europe, Australia, and most other regions. The layout adapts automatically.' },
       { question: 'Can I add or remove jobs and keep the formatting consistent?', answer: 'Yes — experience and education entries are structured blocks. Add, remove, or reorder them and the layout stays consistent, unlike editing a static template.' },
     ],
     supportedFormats: 'Output: Resume PDF (US Letter or A4)',

@@ -15,8 +15,8 @@ import {
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { triggerSmartlinkOncePerSession } from '@/lib/ads-config';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import { toast } from 'sonner';
 
 const MAX_IMAGES = 9;
@@ -130,7 +130,7 @@ export function PhotoCollageWorkspace() {
   const handleDownload = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas || images.length === 0) return;
-    triggerSmartlinkOncePerSession();
+    recordDownloadSuccess();
     const mime = format === 'png' ? 'image/png' : 'image/jpeg';
     canvas.toBlob(
       (blob) => {
@@ -372,8 +372,7 @@ export function PhotoCollageWorkspace() {
               </Button>
               {images.length > 0 && (
                 <div className="space-y-3 pt-2">
-                  <SmartlinkButton className="w-full justify-center" />
-                  <ResultScreenAd refreshKey={images.length} />
+                  <PostDownloadPanel refreshKey={images.length} />
                 </div>
               )}
             </div>

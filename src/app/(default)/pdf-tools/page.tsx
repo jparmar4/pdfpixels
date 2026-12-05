@@ -1,9 +1,7 @@
 import type { Metadata } from 'next';
-import { allPdfTools } from '@/lib/tools-data';
+import { TOOL_COUNTS, allPdfTools } from '@/lib/tools-data';
 import { SITE_URL, absoluteUrl, websiteId, DEFAULT_OG_IMAGE_URL } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
-import { HeaderAd, InContentAd, NativeAd, FooterAd } from '@/components/ads/ad-banner';
-import { ToolSidebarAd } from '@/components/ads/tool-sidebar-ad';
 import { PdfToolsClient } from './pdf-tools-client';
 
 export const metadata: Metadata = {
@@ -11,7 +9,7 @@ export const metadata: Metadata = {
     absolute: `All PDF Tools Online Free – Compress, Merge, Convert & Edit | ${siteConfig.name}`,
   },
   description:
-    `Free online suite of ${allPdfTools.length} PDF tools. Compress PDF to target KB, merge, split, convert to/from Word & Excel, sign, fill forms, and secure documents without software installation or signup.`,
+    `Free online suite of ${TOOL_COUNTS.pdf} PDF tools. Compress PDF to target KB, merge, split, convert to/from Word & Excel, sign, fill forms, and secure documents without software installation or signup.`,
   keywords: [
     'online pdf tools',
     'free pdf tools',
@@ -34,7 +32,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: `All PDF Tools Online Free – Compress, Merge, Convert & Edit | ${siteConfig.name}`,
     description:
-      `Free online suite of ${allPdfTools.length} PDF tools. Compress, merge, split, convert to Word/Excel, sign, and edit PDFs directly in your browser with zero registration.`,
+      `Free online suite of ${TOOL_COUNTS.pdf} PDF tools. Compress, merge, split, convert to Word/Excel, sign, and edit PDFs directly in your browser with zero registration.`,
     url: `${SITE_URL}/pdf-tools`,
     siteName: siteConfig.name,
     type: 'website',
@@ -51,7 +49,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: `All PDF Tools Online Free – Compress, Merge, Convert & Edit | ${siteConfig.name}`,
     description:
-      `Free online suite of ${allPdfTools.length} PDF tools. Compress, merge, split, convert to Word/Excel, sign, and edit PDFs directly in your browser with zero registration.`,
+      `Free online suite of ${TOOL_COUNTS.pdf} PDF tools. Compress, merge, split, convert to Word/Excel, sign, and edit PDFs directly in your browser with zero registration.`,
     images: [DEFAULT_OG_IMAGE_URL],
   },
 };
@@ -73,7 +71,7 @@ export default function PdfToolsPage() {
       priceCurrency: 'USD',
     },
     featureList: [
-      `${allPdfTools.length} free online PDF tools with client-side & server processing`,
+      `${TOOL_COUNTS.pdf} free online PDF tools with client-side & server processing`,
       'Fast PDF compression with custom target sizes (50KB, 100KB, 200KB, 500KB, 1MB)',
       'Merge, split, reorder, crop, and rotate PDF pages',
       'Convert PDF to Word, Excel, PPTX, JPG, PNG, and Text',
@@ -90,11 +88,11 @@ export default function PdfToolsPage() {
     url: pageUrl,
     name: 'All Online PDF Tools - Free Suite',
     description:
-      `Browse our complete suite of ${allPdfTools.length} free online PDF tools for organizing, compressing, converting, signing, and securing documents.`,
+      `Browse our complete suite of ${TOOL_COUNTS.pdf} free online PDF tools for organizing, compressing, converting, signing, and securing documents.`,
     isPartOf: { '@id': websiteId() },
     mainEntity: {
       '@type': 'ItemList',
-      numberOfItems: allPdfTools.length,
+      numberOfItems: TOOL_COUNTS.pdf,
       itemListElement: allPdfTools.map((tool, index) => ({
         '@type': 'ListItem',
         position: index + 1,
@@ -157,7 +155,7 @@ export default function PdfToolsPage() {
         name: 'Does PdfPixels work on iPhone, Android, and iPad?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: `Yes. All ${allPdfTools.length} PDF tools are fully responsive and work seamlessly inside Safari on iOS/iPadOS, Chrome on Android, as well as desktop Edge, Chrome, Safari, and Firefox. You can sign contracts, convert photos to PDF, or compress scans directly from your mobile phone.`,
+          text: `Yes. All ${TOOL_COUNTS.pdf} PDF tools are fully responsive and work seamlessly inside Safari on iOS/iPadOS, Chrome on Android, as well as desktop Edge, Chrome, Safari, and Firefox. You can sign contracts, convert photos to PDF, or compress scans directly from your mobile phone.`,
         },
       },
       {
@@ -223,14 +221,9 @@ export default function PdfToolsPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(howToCompressSchema).replace(/</g, '\\u003c') }}
       />
 
-      <main id="main-content" className="flex-1 xl:pr-[196px] 2xl:pr-[336px]">
-        <HeaderAd className="my-4" />
+      <main id="main-content" className="flex-1">
         <PdfToolsClient />
-        <InContentAd variant="dual-rectangle" instanceId="pdf-tools-hub-mid" className="my-8" />
-        <NativeAd className="my-10 max-w-5xl mx-auto px-4" />
-        <FooterAd className="my-6" />
       </main>
-      <ToolSidebarAd />
     </div>
   );
 }

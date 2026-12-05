@@ -54,7 +54,7 @@ export const useCasePages: UseCasePage[] = [
     targetToolSlug: 'compress-image',
     intent: 'compress image to 50kb',
     overview:
-      'A 50KB image limit is common on job sites, college applications, and many Indian government forms. It is usually enough for a clear passport-style portrait if you control resolution. Start around 600–900px on the long side for a face photo, then compress to 50KB. That balance keeps eyes, hairline, and text on ID cards readable while meeting the upload cap. PdfPixels targets exact KB values so you do not need trial-and-error quality sliders for every attempt.',
+      'A 50KB image limit is common on job sites, college applications, and strict official upload portals. It is usually enough for a clear passport-style portrait if you control resolution. Start around 600–900px on the long side for a face photo, then compress to 50KB. That balance keeps eyes, hairline, and text on ID cards readable while meeting the upload cap. PdfPixels targets exact KB values so you do not need trial-and-error quality sliders for every attempt.',
     whoItsFor: [
       'Job applicants uploading profile photos',
       'Students submitting application photos',
@@ -724,7 +724,7 @@ export const useCasePages: UseCasePage[] = [
     targetToolSlug: 'passport-size-photo',
     intent: 'create passport size photo free',
     overview:
-      'Studio passport photos are convenient but not always necessary for a first draft. With a clear selfie or portrait, a plain background, and correct crop ratios, you can produce a free passport-size photo at home for many applications. Rules differ by country and document: the classic US passport photo is 2×2 inches with the head between 1 and 1⅜ inches; India commonly uses 3.5×4.5 cm; many visa applications now specify pixel dimensions for digital uploads (the US diversity visa lottery, for example, wants a square image within a defined pixel range). Use PdfPixels to get dimensions right, then validate against the official checklist for your document type — acceptance depends on meeting the rules, not on who cropped the photo.',
+      'Studio passport photos are convenient but not always necessary for a first draft. With a clear selfie or portrait, a plain background, and correct crop ratios, you can produce a free passport-size photo at home for many applications. Rules differ by country and document: the classic US passport photo is 2×2 inches with the head between 1 and 1⅜ inches; the UK, EU/Schengen, Canada, and Australia commonly use 35×45 mm; many visa applications now specify pixel dimensions for digital uploads (the US diversity visa lottery, for example, wants a square image within a defined pixel range). Use PdfPixels to get dimensions right, then validate against the official checklist for your document type — acceptance depends on meeting the rules, not on who cropped the photo.',
     whoItsFor: [
       'Travelers drafting passport or visa photos',
       'Users renewing IDs with standard photo sizes',

@@ -6,10 +6,8 @@ import { JsonLdSchemas } from '@/components/seo/json-ld';
 import { WebMCPRegistration } from '@/components/seo/webmcp-provider';
 import { CookieConsentBanner } from '@/components/ads/cookie-consent';
 import { Analytics } from '@/components/ads/analytics';
-import { AdSenseScript } from '@/components/ads/adsense-script';
-import { DeferredSocialBar } from '@/components/ads/deferred-social-bar';
-import { DeferredPopunder } from '@/components/ads/deferred-popunder';
-import { adsenseConfig } from '@/lib/ads-config';
+import { AdSenseLoader } from '@/components/ads/ad-unit';
+import { AD_PROVIDER, adsenseConfig } from '@/lib/ads-config';
 import { Navigation } from '@/components/layout/navigation';
 import { Footer } from '@/components/layout/footer';
 import { ScrollToTop } from '@/components/home/scroll-to-top';
@@ -58,12 +56,15 @@ export function RootDocumentShell({
       {/* eslint-disable-next-line @next/next/no-head-element -- RootDocumentShell is imported directly by each locale RootLayout */}
       <head>
         <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
-        <link rel="dns-prefetch" href="https://pagead2.googlesyndication.com" />
-        <link rel="preconnect" href="https://bauval.org" crossOrigin="anonymous" />
-        <link rel="preconnect" href="https://abscloud.org" crossOrigin="anonymous" />
-        <link rel="preconnect" href="https://www.highperformanceformat.com" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://araplhn.org" />
-        <link rel="dns-prefetch" href="https://abscloud.org" />
+        {AD_PROVIDER === 'adsense' && (
+          <link rel="dns-prefetch" href="https://pagead2.googlesyndication.com" />
+        )}
+        {AD_PROVIDER === 'adsterra' && (
+          <>
+            <link rel="preconnect" href="https://bauval.org" crossOrigin="anonymous" />
+            <link rel="preconnect" href="https://www.highperformanceformat.com" crossOrigin="anonymous" />
+          </>
+        )}
         {adsenseConfig.clientId && (
           <meta name="google-adsense-account" content={adsenseConfig.clientId} />
         )}
@@ -95,9 +96,7 @@ export function RootDocumentShell({
           <ClickRipple />
           <SonnerToaster richColors closeButton position="top-center" offset={{ top: 84, bottom: 24 }} />
           <Analytics />
-          <AdSenseScript />
-          <DeferredSocialBar />
-          <DeferredPopunder />
+          <AdSenseLoader />
           <CookieConsentBanner />
         </ThemeProvider>
       </body>

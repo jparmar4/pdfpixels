@@ -200,7 +200,7 @@ export function BlurFaceWorkspace() {
   const activePreset = PRESETS.find((p) => Math.abs(p.strength - blurStrength) <= 8);
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="container mx-auto px-4 py-8 lg:px-8">
+    <motion.div initial={false} animate={{ opacity: 1 }} className="container mx-auto px-4 py-8 lg:px-8">
       <ToolPageHeader
         title={activeTool.name}
         description={activeTool.description}

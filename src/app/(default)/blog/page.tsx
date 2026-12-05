@@ -3,11 +3,10 @@ import Link from "next/link";
 import NextImage from "next/image";
 import { getBlogPostsForListing, getAllBlogCategories } from "@/config/blog";
 import { siteConfig } from "@/lib/seo-config";
-import { allTools } from "@/lib/tools-data";
+import { TOOL_COUNTS } from "@/lib/tools-data";
 import { Clock, ArrowRight, BookOpen, Sparkles, CalendarDays } from "lucide-react";
 import { AnimatedMeshBg } from "@/components/ui/animated-mesh-bg";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
-import { HeaderAd, InContentAd, FooterAd, NativeAd } from "@/components/ads/ad-banner";
 
 export const metadata: Metadata = {
     title: "Blog - Image & PDF Tips, Guides & Tutorials",
@@ -151,9 +150,6 @@ export default function BlogPage() {
                     </div>
                 )}
 
-                {/* Top Leaderboard Ad */}
-                <HeaderAd className="my-8" />
-
                 {/* Featured Post */}
                 {featuredPost && (
                     <section className="py-20 relative">
@@ -239,13 +235,6 @@ export default function BlogPage() {
                     </div>
                 )}
 
-                {/* In-content ad at the natural break between featured and grid */}
-                {otherPosts.length > 0 && (
-                    <div className="container mx-auto px-4 lg:px-8 max-w-5xl py-10">
-                        <InContentAd variant="dual-rectangle" instanceId="blog-index-mid" />
-                    </div>
-                )}
-
                 {/* Other Posts Grid */}
                 {otherPosts.length > 0 && (
                     <section className="py-24 bg-muted/10">
@@ -321,9 +310,6 @@ export default function BlogPage() {
                     </section>
                 )}
 
-                {/* Native Recommendation Ad */}
-                <NativeAd className="my-12 max-w-5xl mx-auto px-4" />
-
                 {/* CTA Section */}
                 <section className="py-32 border-t border-border/50 relative overflow-hidden">
                     <div className="absolute inset-0 bg-gradient-to-b from-transparent via-primary/[0.02] to-primary/5 -z-10" />
@@ -334,7 +320,7 @@ export default function BlogPage() {
                             Ready to <span className="gradient-text">Get Started</span>?
                         </h2>
                         <p className="text-lg md:text-xl text-muted-foreground font-medium mb-10 mx-auto leading-relaxed">
-                            Put these tips into action with our free suite of {allTools.length}+ image and PDF tools. No sign-ups required.
+                            Put these tips into action with our free suite of {TOOL_COUNTS.totalPlus} image and PDF tools. No sign-ups required.
                         </p>
                         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                             <Link
@@ -348,7 +334,6 @@ export default function BlogPage() {
                     </div>
                 </section>
 
-                <FooterAd />
             </main>
 
             

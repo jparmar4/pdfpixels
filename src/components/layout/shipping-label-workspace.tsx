@@ -17,8 +17,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
 import { FileUpload } from './file-upload';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { useConsumeChainedFile } from '@/hooks/use-consume-chained-file';
 import { toast } from 'sonner';
@@ -80,18 +80,22 @@ const PRINTER_PROFILES = [
 export function ShippingLabelCropWorkspace() {
   const { activeTool, uploadedFile, setUploadedFile, isProcessing, setIsProcessing, setProgress, reset } = useActiveTool();
 
-  const [regionTab, setRegionTab] = useState<'tier1' | 'india'>(() => {
-    if (typeof window !== 'undefined' && (window.location.pathname.startsWith('/in') || document.referrer.includes('/in'))) {
-      return 'india';
+  const [showIndiaPresets, setShowIndiaPresets] = useState(false);
+  const [regionTab, setRegionTab] = useState<'tier1' | 'india'>('tier1');
+  const [preset, setPreset] = useState<CarrierPreset>('usps');
+
+  useEffect(() => {
+    if (
+      typeof window !== 'undefined' &&
+      (window.location.pathname.startsWith('/in') ||
+        document.referrer.includes('/in') ||
+        window.location.search.includes('region=in'))
+    ) {
+      setShowIndiaPresets(true);
+      setRegionTab('india');
+      setPreset('flipkart');
     }
-    return 'tier1';
-  });
-  const [preset, setPreset] = useState<CarrierPreset>(() => {
-    if (typeof window !== 'undefined' && (window.location.pathname.startsWith('/in') || document.referrer.includes('/in'))) {
-      return 'flipkart';
-    }
-    return 'usps';
-  });
+  }, []);
   const [printer, setPrinter] = useState<string>('rollo-4x6');
   const [keepInvoice, setKeepInvoice] = useState<boolean>(false);
   const [rotation, setRotation] = useState<number>(0);
@@ -195,24 +199,20 @@ export function ShippingLabelCropWorkspace() {
   const handleDownload = () => {
     if (!downloadUrl) return;
     const activePrinter = PRINTER_PROFILES.find((p) => p.id === printer)?.label || '4×6" Thermal';
-    triggerDownloadWithSmartlink(
-      () => {
-        const a = document.createElement('a');
-        a.href = downloadUrl;
-        a.download = outputFileName || 'shipping-labels-4x6.pdf';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        toast.success('Downloaded ready-to-print thermal labels!');
-      },
-      {
-        originalSize: uploadedFile?.size,
-        processedSize,
-        formatLabel: 'PDF',
-        dpiLabel: activePrinter,
-        fileName: outputFileName,
-      },
-    );
+    const a = document.createElement('a');
+    a.href = downloadUrl;
+    a.download = outputFileName || 'shipping-labels-4x6.pdf';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast.success('Downloaded ready-to-print thermal labels!');
+    recordDownloadSuccess({
+      originalSize: uploadedFile?.size,
+      processedSize,
+      formatLabel: 'PDF',
+      dpiLabel: activePrinter,
+      fileName: outputFileName,
+    });
   };
 
   const activePresetInfo =
@@ -279,34 +279,44 @@ export function ShippingLabelCropWorkspace() {
                   </Badge>
                 </div>
 
-                <Tabs
-                  value={regionTab}
-                  onValueChange={(v) => {
-                    const next = v === 'india' ? 'india' : 'tier1';
-                    setRegionTab(next);
-                    if (next === 'india' && !INDIA_PRESETS.some((p) => p.id === preset)) {
-                      setPreset('flipkart');
-                    } else if (next === 'tier1' && !TIER1_PRESETS.some((p) => p.id === preset)) {
-                      setPreset('usps');
-                    }
-                  }}
-                >
-                  <TabsList className="grid w-full grid-cols-2 rounded-xl">
-                    <TabsTrigger value="tier1" className="text-xs font-semibold gap-1.5">
-                      <Globe2 className="w-3.5 h-3.5" />
-                      US / UK / EU Carriers
-                    </TabsTrigger>
-                    <TabsTrigger value="india" className="text-xs font-semibold">
-                      India Marketplace Presets
-                    </TabsTrigger>
-                  </TabsList>
-                  <TabsContent value="tier1" className="mt-3">
+                {showIndiaPresets ? (
+                  <Tabs
+                    value={regionTab}
+                    onValueChange={(v) => {
+                      const next = v === 'india' ? 'india' : 'tier1';
+                      setRegionTab(next);
+                      if (next === 'india' && !INDIA_PRESETS.some((p) => p.id === preset)) {
+                        setPreset('flipkart');
+                      } else if (next === 'tier1' && !TIER1_PRESETS.some((p) => p.id === preset)) {
+                        setPreset('usps');
+                      }
+                    }}
+                  >
+                    <TabsList className="grid w-full grid-cols-2 rounded-xl">
+                      <TabsTrigger value="tier1" className="text-xs font-semibold gap-1.5">
+                        <Globe2 className="w-3.5 h-3.5" />
+                        US / UK / EU Carriers
+                      </TabsTrigger>
+                      <TabsTrigger value="india" className="text-xs font-semibold">
+                        India Marketplace Presets
+                      </TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="tier1" className="mt-3">
+                      {renderPresetGrid(TIER1_PRESETS)}
+                    </TabsContent>
+                    <TabsContent value="india" className="mt-3">
+                      {renderPresetGrid(INDIA_PRESETS)}
+                    </TabsContent>
+                  </Tabs>
+                ) : (
+                  <div className="space-y-2.5">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                      <Globe2 className="w-3.5 h-3.5 text-primary" />
+                      <span>US / UK / CA / EU Carriers</span>
+                    </div>
                     {renderPresetGrid(TIER1_PRESETS)}
-                  </TabsContent>
-                  <TabsContent value="india" className="mt-3">
-                    {renderPresetGrid(INDIA_PRESETS)}
-                  </TabsContent>
-                </Tabs>
+                  </div>
+                )}
 
                 <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 flex items-center justify-between gap-4">
                   <div className="space-y-0.5">
@@ -415,8 +425,7 @@ export function ShippingLabelCropWorkspace() {
                       <Download className="w-4 h-4" />
                       Download 4×6 Thermal PDF
                     </Button>
-                    <SmartlinkButton className="w-full text-xs" />
-                    <ResultScreenAd
+                    <PostDownloadPanel
                       refreshKey={downloadUrl}
                       originalSize={uploadedFile.size}
                       processedSize={processedSize}

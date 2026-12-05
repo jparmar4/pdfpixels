@@ -139,7 +139,7 @@ export const toolContentMap: Record<string, ToolContent> = {
             'Immigration consultants processing bulk passport photos for clients',
         ],
         faqs: [
-            { question: 'What passport photo sizes are supported?', answer: 'The current presets are 35×45 mm (common for UK, India, and Schengen) and 2×2 inches (US). You can also type custom centimeters or inches at 300 DPI if your form lists a different size.' },
+            { question: 'What passport photo sizes are supported?', answer: 'The current presets are 35×45 mm (common for the UK, EU/Schengen, Canada, and Australia) and 2×2 inches (US). You can also type custom centimeters or inches at 300 DPI if your form lists a different size.' },
             { question: 'Can I print passport photos at home?', answer: 'You download one resized photo at 300 DPI. Print it on photo paper yourself, or take the file to a pharmacy or photo shop. The tool does not lay out a 4×6 sheet of copies.' },
             { question: 'Will my passport photo be accepted by the government?', answer: 'We only match the pixel size for the preset. Acceptance still depends on lighting, expression, background, and head position. Use a plain light wall and even lighting, then check the official rules for your country.' },
             { question: 'What file size should my passport photo be for online visa portals?', answer: 'Most government and visa portals impose strict file size limits, typically between 20 KB and 200 KB. After resizing your photo to the mandated dimensions with this tool, you can pass it through our Compress Image tool to hit the exact kilobyte threshold requested by the portal.' },
@@ -1418,7 +1418,7 @@ export const toolContentMap: Record<string, ToolContent> = {
         relatedTools: ['resize-signature', 'merge-photo-and-signature', 'add-text-to-image'],
     },
     'resize-signature': {
-        about: 'Resize Signature formats your digital handwritten signature to the exact physical dimensions or pixel specifications demanded by official application portals, banking paperwork, and government exam filings. Major recruitment boards and regulatory agencies (such as SSC, UPSC, IBPS, state civil services, and passport authorities) impose strict signature dimensions—most commonly 6.0 cm × 2.0 cm, 3.5 cm × 1.5 cm, or 140 × 60 pixels—along with tight file size constraints (often between 10 KB and 20 KB). Our signature resizer allows you to select millimeter, centimeter, or pixel units with custom DPI scaling, ensuring signature stroke lines remain crisp, continuous, and legible without horizontal distortion or pixelated blurring.',
+        about: 'Resize Signature formats your digital handwritten signature to the exact physical dimensions or pixel specifications demanded by official application portals, banking paperwork, and notarized filings. Passport offices, licensing boards, and financial institutions frequently enforce strict signature dimensions—most commonly 6.0 cm × 2.0 cm, 3.5 cm × 1.5 cm, or 140 × 60 pixels—along with tight file size constraints (often between 10 KB and 20 KB). Our signature resizer lets you select millimeter, centimeter, or pixel units with custom DPI scaling, keeping signature pen strokes crisp, continuous, and legible without horizontal distortion or blurring.',
         directAnswer: 'Resize Signature scales your digital signature image to exact millimeter, centimeter, or pixel dimensions, specifically calibrated to satisfy strict guidelines for government, banking, and exam forms.',
         steps: [
             { title: 'Upload signature photo', description: 'Upload a clear photo or scan of your handwritten signature on plain white paper.' },
@@ -1437,13 +1437,13 @@ export const toolContentMap: Record<string, ToolContent> = {
             'Client-side processing ensuring signatures remain private on your device',
         ],
         useCases: [
-            'Resizing signatures for Indian civil service, banking, and entrance exams (UPSC, SSC, JEE, NEET)',
+            'Resizing handwritten signatures for civil service, university admission, and licensing portals',
             'Formatting digital signatures for employment contracts, onboarding, and NDA forms',
             'Preparing official signatures for passport, visa, and driver license online renewals',
             'Creating scaled signature assets for PDF document signing software and email footers',
         ],
         faqs: [
-            { question: 'What is the standard signature size for government application forms?', answer: 'Most government portals (including UPSC, SSC, and state exam boards) specify a signature size of 6.0 cm width by 2.0 cm height (approximately 140 pixels by 60 pixels) at 200 DPI, typically with a file size between 10 KB and 20 KB.' },
+            { question: 'What is the standard signature size for government application forms?', answer: 'Most civil service, visa, and institutional portals specify a signature box around 6.0 cm width by 2.0 cm height or 3.5 cm × 1.5 cm (approximately 140 × 60 px at 200 DPI), typically with a JPEG file size between 10 KB and 20 KB.' },
             { question: 'How do I ensure my signature does not look pixelated or faint?', answer: 'Sign on clean white unlined paper using a dark blue or black ink pen. Crop out excess shadows before resizing, and use our tool to resample with smooth anti-aliasing so thin pen strokes remain unbroken.' },
             { question: 'Can I keep a transparent background on my resized signature?', answer: 'Yes! If you upload a transparent PNG signature, our tool maintains the alpha channel during resizing so you can place the signature cleanly over lines in digital documents.' },
             { question: 'Is it safe to process my personal signature on this website?', answer: 'Yes. The signature resize tool operates entirely client-side in your web browser. Your signature image is processed locally in your device memory and is never transmitted to or stored on our servers.' },
@@ -1471,7 +1471,7 @@ export const toolContentMap: Record<string, ToolContent> = {
             'Instant high-resolution export in JPG and PNG formats',
         ],
         useCases: [
-            'Preparing consolidated application photos for government job portals (UPSC, SSC, Banking, Railways)',
+            'Preparing consolidated application photos for civil service, licensing, and visa portals',
             'Assembling student verification cards for university semester exam registrations',
             'Generating combined identification records for corporate employee badges and security passes',
             'Meeting strict consolidated image guidelines for state licensure and legal certifications',
@@ -3331,7 +3331,7 @@ export const toolContentMap: Record<string, ToolContent> = {
         ],
         faqs: [
             { question: 'Why do government portals enforce a 200KB file limit?', answer: 'Agencies process millions of submissions annually. Limiting files to 200KB prevents server storage overload while remaining sufficient for clear, readable documents.' },
-            { question: 'How does 200KB compression handle official government passport and visa requirements?', answer: 'National visa portals (such as Indian e-Visa, Schengen Visa, and US consular appointment portals) strictly cap document uploads at 200KB or 300KB. Compress PDF to 200KB balances 150 DPI resolution with JPEG quality factor 75, ensuring applicant photos, dates of birth, and biometric barcodes remain clear enough for optical inspection and automated document scanners.' },
+            { question: 'How does 200KB compression handle official government passport and visa requirements?', answer: 'Immigration and visa portals (such as US consular, UK Visas, Canada IRCC, and Schengen appointment systems) strictly enforce 200KB or 300KB document upload limits. Compress PDF to 200KB balances 150 DPI resolution with JPEG quality factor 75, ensuring passport details, dates of birth, and barcodes remain sharp for automated document scanners.' },
             { question: 'What is the best way to verify that my PDF will be accepted by an upload portal?', answer: 'After downloading your compressed 200KB PDF, open it in your browser or Adobe Acrobat and zoom in to 150%. If all signature lines, rubber seals, and small 8pt legal text remain crisp and legible, your document will pass portal validation without human reviewer rejection.' },
             { question: 'Can I compress a 10-page document to 200KB?', answer: 'Yes, provided the document primarily contains text and scanned forms. For graphic-heavy documents, converting to grayscale first helps maximize quality.' },
             { question: 'Will this tool add any watermark to my official document?', answer: 'No. PdfPixels never adds watermarks or branding to your processed documents.' },

@@ -14,7 +14,7 @@ import {
   Layers,
   Wrench,
 } from 'lucide-react';
-import { toolCategories, allTools, aiTools, searchTools, allPdfTools, allImageTools } from '@/lib/tools-data';
+import { TOOL_COUNTS, toolCategories, allTools, searchTools, allPdfTools, allImageTools } from '@/lib/tools-data';
 import { useAppStore } from '@/store/app-store';
 import { normalizeDisplayText } from '@/lib/display-text';
 import { AnimatedMeshBg } from '@/components/ui/animated-mesh-bg';
@@ -133,10 +133,10 @@ export function ToolsClient() {
 
   const stats = useMemo(
     () => [
-      { label: 'Total Tools', value: allTools.length, icon: Wrench },
-      { label: 'Categories', value: toolCategories.length, icon: LayoutGrid },
-      { label: 'AI Powered', value: aiTools.length, icon: Sparkles },
-      { label: 'Popular', value: allTools.filter((t) => t.popular).length, icon: Layers },
+      { label: 'Total Tools', value: TOOL_COUNTS.total, icon: Wrench },
+      { label: 'Categories', value: TOOL_COUNTS.categories, icon: LayoutGrid },
+      { label: 'AI Powered', value: TOOL_COUNTS.ai, icon: Sparkles },
+      { label: 'Popular', value: TOOL_COUNTS.popular, icon: Layers },
     ],
     []
   );
@@ -237,7 +237,7 @@ export function ToolsClient() {
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
-              All Tools ({allTools.length})
+              All Tools ({TOOL_COUNTS.total})
             </button>
             <button
               onClick={() => setActiveCategory('pdf-tools')}
@@ -248,7 +248,7 @@ export function ToolsClient() {
               }`}
             >
               <FileText className="h-3.5 w-3.5" />
-              PDF Tools ({allPdfTools.length})
+              PDF Tools ({TOOL_COUNTS.pdf})
             </button>
             <button
               onClick={() => setActiveCategory('image-tools')}
@@ -259,7 +259,7 @@ export function ToolsClient() {
               }`}
             >
               <Sparkles className="h-3.5 w-3.5" />
-              Image Tools ({allImageTools.length})
+              Image Tools ({TOOL_COUNTS.image})
             </button>
             {toolCategories.map((cat) => (
               <button

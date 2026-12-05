@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { PDFDocument, degrees } from 'pdf-lib';
 import { CheckCircle2, Download, Grid3X3, Package, Printer, RotateCcw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -9,8 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { useConsumeChainedFile } from '@/hooks/use-consume-chained-file';
 import { FileUpload } from './file-upload';
@@ -72,6 +71,7 @@ export function AmazonFbaLabelWorkspace() {
     let active = true;
     (async () => {
       try {
+        const { PDFDocument } = await import('pdf-lib');
         const buf = await uploadedFile.arrayBuffer();
         const pdf = await PDFDocument.load(buf, { ignoreEncryption: true });
         if (active) setTotalPages(pdf.getPageCount());
@@ -95,6 +95,7 @@ export function AmazonFbaLabelWorkspace() {
     setProgress(15);
 
     try {
+      const { PDFDocument, degrees } = await import('pdf-lib');
       const buf = await uploadedFile.arrayBuffer();
       const srcPdf = await PDFDocument.load(buf, { ignoreEncryption: true });
       const pagesCount = srcPdf.getPageCount();
@@ -239,24 +240,20 @@ export function AmazonFbaLabelWorkspace() {
 
   const handleDownload = () => {
     if (!downloadUrl) return;
-    triggerDownloadWithSmartlink(
-      () => {
-        const a = document.createElement('a');
-        a.href = downloadUrl;
-        a.download = outputFileName || 'fba-thermal-labels.pdf';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        toast.success('Downloaded thermal FBA labels!');
-      },
-      {
-        originalSize: uploadedFile?.size,
-        processedSize,
-        formatLabel: 'PDF',
-        dpiLabel: mode === 'box-split' ? '4×6 Box Thermal' : 'Vector FNSKU Thermal',
-        fileName: outputFileName,
-      },
-    );
+    const a = document.createElement('a');
+    a.href = downloadUrl;
+    a.download = outputFileName || 'fba-thermal-labels.pdf';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast.success('Downloaded thermal FBA labels!');
+    recordDownloadSuccess({
+      originalSize: uploadedFile?.size,
+      processedSize,
+      formatLabel: 'PDF',
+      dpiLabel: mode === 'box-split' ? '4×6 Box Thermal' : 'Vector FNSKU Thermal',
+      fileName: outputFileName,
+    });
   };
 
   const handleReset = useCallback(() => {
@@ -398,8 +395,7 @@ export function AmazonFbaLabelWorkspace() {
                   <Download className="w-4 h-4" />
                   Download {outputFileName}
                 </Button>
-                <SmartlinkButton className="w-full justify-center" />
-                <ResultScreenAd
+                <PostDownloadPanel
                   refreshKey={downloadUrl}
                   originalSize={uploadedFile.size}
                   processedSize={processedSize}

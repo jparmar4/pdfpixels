@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import JSZip from 'jszip';
 import {
   CheckCircle2,
   Download,
@@ -12,10 +11,10 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import { apiFetch } from '@/lib/api-client';
 import { normalizeHeicFile } from '@/lib/heic-client';
 import { FileUpload } from './file-upload';
@@ -195,6 +194,7 @@ export function EcommercePhotoPackWorkspace() {
         el.src = cutoutUrl;
       });
 
+      const JSZip = (await import('jszip')).default;
       const zip = new JSZip();
       const created: GeneratedAsset[] = [];
 
@@ -272,23 +272,19 @@ export function EcommercePhotoPackWorkspace() {
 
   const handleDownloadZip = () => {
     if (!zipUrl) return;
-    triggerDownloadWithSmartlink(
-      () => {
-        const a = document.createElement('a');
-        a.href = zipUrl;
-        a.download = 'ecommerce-6-marketplace-pack.zip';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        toast.success('Downloaded ecommerce-6-marketplace-pack.zip');
-      },
-      {
-        originalSize: activeFile?.size,
-        processedSize: zipSize,
-        formatLabel: '6-Pack ZIP',
-        fileName: 'ecommerce-6-marketplace-pack.zip',
-      },
-    );
+    const a = document.createElement('a');
+    a.href = zipUrl;
+    a.download = 'ecommerce-6-marketplace-pack.zip';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast.success('Downloaded ecommerce-6-marketplace-pack.zip');
+    recordDownloadSuccess({
+      originalSize: activeFile?.size,
+      processedSize: zipSize,
+      formatLabel: '6-Pack ZIP',
+      fileName: 'ecommerce-6-marketplace-pack.zip',
+    });
   };
 
   const handleReset = () => {
@@ -397,11 +393,7 @@ export function EcommercePhotoPackWorkspace() {
                 ))}
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <SmartlinkButton />
-              </div>
-
-              <ResultScreenAd
+              <PostDownloadPanel
                 refreshKey={zipUrl || activeFile.name}
                 originalSize={activeFile.size}
                 processedSize={zipSize}

@@ -42,6 +42,7 @@ const dynamicRoutes = [
   /^\/opengraph-image/,
   /^\/llms\.txt$/,
   /^\/llms-full\.txt$/,
+  /^\/manifest\.webmanifest$/,
 ];
 
 function existsInternal(href) {

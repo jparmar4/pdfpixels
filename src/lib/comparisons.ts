@@ -3,6 +3,7 @@ export type ComparisonPage = {
   title: string;
   description: string;
   primaryToolSlug: string;
+  relatedToolSlugs?: string[];
   alternatives: string[];
   bestFor: string[];
   /** Unique editorial for quality/AdSense — avoid identical tables-only pages */
@@ -14,7 +15,287 @@ export type ComparisonPage = {
   faqs: { question: string; answer: string }[];
 };
 
+export const FLAGSHIP_COMPARISON_SLUGS = new Set([
+  'pdfpixels-vs-ilovepdf',
+  'pdfpixels-vs-smallpdf',
+  'pdfpixels-vs-adobe-acrobat-online',
+  'pdfpixels-vs-pdf24',
+]);
+
 export const comparisonPages: ComparisonPage[] = [
+  {
+    slug: 'pdfpixels-vs-ilovepdf',
+    title: 'PdfPixels vs iLovePDF (2026) — Privacy, Limits & Pricing Comparison',
+    description:
+      'Side-by-side comparison of PdfPixels vs iLovePDF covering client-side browser privacy, daily task limits, signup rules, file caps, and pricing.',
+    primaryToolSlug: 'merge-pdf',
+    relatedToolSlugs: ['merge-pdf', 'compress-pdf', 'split-pdf', 'pdf-to-word', 'sign-pdf', 'redact-pdf'],
+    alternatives: ['iLovePDF'],
+    bestFor: ['Zero-upload local privacy', 'No account or paywall friction', 'Mixed PDF + image days'],
+    overview:
+      'iLovePDF is a mature commercial PDF platform spanning web, desktop, and mobile apps. PdfPixels prioritizes instant browser-native execution so confidential merges, splits, e-signatures, tax forms, and permanent redactions run inside local device memory without uploading documents or hitting hourly free-tier caps. Both handle routine office conversions cleanly; the trade-off comes down to privacy residency, paywall tolerance, and whether you also need image optimization on the same site.',
+    whenToChooseUs: [
+      'You want confidential PDFs merged, split, redacted, or signed locally in browser RAM without uploading them.',
+      'You need unlimited quick runs without creating an account or bumping into hourly task limits.',
+      'Your workflow mixes PDFs with exact-KB image compression, HEIC conversion, or thermal label cropping.',
+    ],
+    whenToChooseAlt: [
+      'Your organization already pays for iLovePDF Desktop/Business licenses and centralized team seats.',
+      'You rely on iLovePDF mobile cloud sync to edit documents across Android/iOS folders.',
+      'You want one commercial vendor contract covering dedicated offline Windows/Mac installer apps.',
+    ],
+    keyDifferences: [
+      {
+        topic: 'Client-Side Privacy',
+        pdfpixels: 'Core tools (merge, split, rotate, watermark, redact, sign, W-9, USCIS) run 100% locally in browser memory via pdf-lib / pdfjs-dist with zero upload; server tools delete temp files immediately.',
+        alternative: 'Web workflows upload files to iLovePDF cloud servers; offline local execution requires paid Desktop plans.',
+      },
+      {
+        topic: 'Daily Task Limits',
+        pdfpixels: 'No daily or hourly task caps on client-side tools and free everyday access across all suites.',
+        alternative: 'Free web tier restricts simultaneous files, batch workflow runs, and heavier automated tasks before upselling Premium.',
+      },
+      {
+        topic: 'Account Required',
+        pdfpixels: 'No account, email signup, or credit card required.',
+        alternative: 'Optional for basic single-file runs; account login and subscription needed for elevated batch limits.',
+      },
+      {
+        topic: 'File Size Limits',
+        pdfpixels: 'Up to 50 MB per PDF (100 MB client-side merge batches, 2–20 files per merge) with dedicated 50 KB–1 MB portal compression presets.',
+        alternative: 'Free tier caps total uploaded file size and files per batch unless upgrading to iLovePDF Premium.',
+      },
+      {
+        topic: 'Price',
+        pdfpixels: '$0 forever across browser and web workflows — zero watermarks.',
+        alternative: 'Freemium model; Premium monthly/annual subscription unlocks higher limits, desktop tools, and OCR.',
+      },
+    ],
+    verdict:
+      'PdfPixels beats iLovePDF for quick, zero-account PDF tasks that execute locally in browser memory with no hourly free-tier caps. Both handle merging, splitting, and compression reliably; choose iLovePDF only when you depend on its desktop installer, team seats, or existing mobile cloud workflow.',
+    faqs: [
+      {
+        question: 'Is PdfPixels safer than iLovePDF for sensitive PDFs?',
+        answer: 'For local tools like Merge, Split, Redact, Sign, and Fill & Sign IRS W-9, PdfPixels processes everything in browser memory so zero bytes leave your device. Cloud-first web tools upload files to external servers by default.',
+      },
+      {
+        question: 'Does PdfPixels put watermarks or hourly task limits on PDFs?',
+        answer: 'No. Every PdfPixels export is watermark-free and runs without account walls or hourly task lockouts.',
+      },
+      {
+        question: 'Which platform offers exact KB PDF compression for strict portals?',
+        answer: 'PdfPixels includes dedicated 50 KB, 100 KB, 200 KB, 300 KB, 500 KB, and under-1 MB compressor routes alongside general quality presets.',
+      },
+      {
+        question: 'Can both convert PDFs to Word or Excel?',
+        answer: 'Yes. PdfPixels offers both PDF to Word, PDF to Excel, and a specialized Bank Statement PDF to CSV/Excel parser for QuickBooks and Xero.',
+      },
+    ],
+  },
+  {
+    slug: 'pdfpixels-vs-smallpdf',
+    title: 'PdfPixels vs Smallpdf (2026) — Privacy, Daily Limits & Pricing',
+    description:
+      'Compare PdfPixels vs Smallpdf on zero-upload client privacy, daily free task caps, signup walls, file limits, and total cost.',
+    primaryToolSlug: 'compress-pdf',
+    relatedToolSlugs: ['compress-pdf', 'compress-pdf-to-200kb', 'merge-pdf', 'sign-pdf', 'pdf-to-excel', 'unlock-pdf'],
+    alternatives: ['Smallpdf'],
+    bestFor: ['Unlimited daily runs', 'Zero signup gates', 'Browser-native privacy'],
+    overview:
+      'Smallpdf is widely recognized for clean UI and cloud convenience, yet its free tier enforces tight daily task limits that prompt users to log in or start a paid Pro trial. PdfPixels focuses on keeping high-intent PDF and image workflows free without account walls, pairing local client-side WebAssembly engines with transparent size-limit presets built for email, legal e-filing, and bookkeeping.',
+    whenToChooseUs: [
+      'You run more than a couple of PDF merges, splits, or compressions per day and dislike daily lockouts.',
+      'You want confidential files handled in local browser memory with zero third-party storage.',
+      'You need exact KB upload targets (100 KB / 200 KB / 500 KB / 1 MB) or QuickBooks/Xero bank statement CSV exports.',
+    ],
+    whenToChooseAlt: [
+      'Your company pays for Smallpdf Team seats with integrated cloud document history and Pro mobile apps.',
+      'You want multi-signer enterprise e-signature tracking stored inside a Smallpdf dashboard.',
+    ],
+    keyDifferences: [
+      {
+        topic: 'Client-Side Privacy',
+        pdfpixels: 'Zero-upload local processing for Merge, Split, Sign, Redact, Sanitize, and W-9; stateless TLS temp handling only for binary codecs.',
+        alternative: 'Cloud-first architecture where uploaded files pass through Smallpdf servers and temporary cloud storage.',
+      },
+      {
+        topic: 'Daily Task Limits',
+        pdfpixels: 'No daily task quota — compress, merge, split, and sign as needed without lockouts.',
+        alternative: 'Free tier typically restricts usage to a small number of daily free tasks before pausing exports.',
+      },
+      {
+        topic: 'Account Required',
+        pdfpixels: 'No registration or email verification needed.',
+        alternative: 'Prompts account signup and Pro trial activation once free quota is consumed.',
+      },
+      {
+        topic: 'File Size Limits',
+        pdfpixels: 'Up to 50 MB per PDF (100 MB client merges) plus Strong/Smallest size presets available free.',
+        alternative: 'Strong compression and pro conversion tiers require a paid Pro subscription.',
+      },
+      {
+        topic: 'Price',
+        pdfpixels: '$0 completely free — no hidden trial renewals.',
+        alternative: 'Freemium with Pro & Team monthly/annual subscriptions.',
+      },
+    ],
+    verdict:
+      'PdfPixels is better than Smallpdf when you want unlimited free PDF compression, merging, and signing without daily free-task caps or signup gates. Smallpdf suits paid teams needing shared cloud storage and Pro apps, while PdfPixels delivers faster zero-upload browser processing and exact KB presets.',
+    faqs: [
+      {
+        question: 'Why does Smallpdf ask me to upgrade after a couple of PDFs?',
+        answer: 'Smallpdf meters free daily tasks and reserves features like Strong Compression for paid Pro plans. PdfPixels keeps core PDF workflows open at $0 without daily task quotas.',
+      },
+      {
+        question: 'Can PdfPixels compress PDFs as effectively as Smallpdf Pro?',
+        answer: 'Yes. PdfPixels offers three tuned quality/DPI profiles (High quality, Recommended, and Smallest size) plus automated KB-target retries powered by Ghostscript and qpdf.',
+      },
+      {
+        question: 'Does PdfPixels require uploading contracts to sign or merge them?',
+        answer: 'No. Both Merge PDF and Sign PDF (including SHA-256 ESIGN audit trails) run directly in your browser using pdf-lib.',
+      },
+      {
+        question: 'Does PdfPixels work without installing a Chrome extension or desktop app?',
+        answer: 'Yes. Everything runs in any modern desktop or mobile browser and can also be installed as a lightweight PWA.',
+      },
+    ],
+  },
+  {
+    slug: 'pdfpixels-vs-adobe-acrobat-online',
+    title: 'PdfPixels vs Adobe Acrobat Online (2026) — Privacy, Cost & Friction',
+    description:
+      'Factual comparison of PdfPixels vs Adobe Acrobat Online: account prompts, subscription pricing, HIPAA/GDPR local redaction, and speed.',
+    primaryToolSlug: 'sign-pdf',
+    relatedToolSlugs: ['sign-pdf', 'redact-pdf', 'compress-pdf', 'merge-pdf', 'pdf-to-word', 'fill-pdf'],
+    alternatives: ['Adobe Acrobat Online'],
+    bestFor: ['Zero-login convenience', '$0 HIPAA-safe local redaction', 'No Adobe ID popups'],
+    overview:
+      'Adobe Acrobat defined the PDF format and remains essential for heavy print preflighting and licensed enterprise creative departments. However, Adobe Acrobat Online restricts anonymous usage behind Adobe ID sign-ins and monthly Acrobat Standard/Pro paywalls for tools like redaction and unlimited editing. PdfPixels replaces everyday Acrobat web chores with instant, login-free tools that respect local browser privacy.',
+    whenToChooseUs: [
+      'You refuse to create an Adobe account or enter credit card details just to merge, compress, or sign a document.',
+      'You need permanent HIPAA/GDPR pixel-level PDF redaction without transmitting PHI to Adobe servers.',
+      'You want fast single-session tax forms (W-9), USCIS packets, or bank-statement CSV extraction.',
+    ],
+    whenToChooseAlt: [
+      'Your enterprise already funds full Adobe Creative Cloud / Acrobat Pro seats across compliance teams.',
+      'You require deep interactive JavaScript AcroForm engineering, preflight color proofing, or multi-party enterprise routing.',
+    ],
+    keyDifferences: [
+      {
+        topic: 'Client-Side Privacy',
+        pdfpixels: 'Client-side redaction, signing, merging, splitting, and W-9 flattening never upload documents to third-party servers.',
+        alternative: 'Files upload to Adobe Document Cloud so web editors can render and prompt user sign-in.',
+      },
+      {
+        topic: 'Daily Task Limits',
+        pdfpixels: 'Unlimited free runs across core PDF and image workflows.',
+        alternative: 'Strict free trial task limits across Acrobat Online before paywalling further exports.',
+      },
+      {
+        topic: 'Account Required',
+        pdfpixels: 'Zero account required — immediate download on completion.',
+        alternative: 'Frequently requires signing into an Adobe account to download processed files or reuse tools.',
+      },
+      {
+        topic: 'File Size Limits',
+        pdfpixels: 'Up to 50 MB PDFs and 100 MB batch merges free in browser memory.',
+        alternative: 'Unpaid web tools enforce tighter document limits and restrict advanced tools like Redact/Compare to Pro.',
+      },
+      {
+        topic: 'Price',
+        pdfpixels: '$0 free — includes ESIGN audit certificates, PII redaction, Bates stamping, and PDF/A.',
+        alternative: 'Acrobat Standard and Pro require ongoing monthly/annual per-user subscriptions.',
+      },
+    ],
+    verdict:
+      'Choose PdfPixels over Adobe Acrobat Online for fast, login-free PDF merging, compression, signing, and HIPAA-safe local redaction at zero cost. Adobe Acrobat Online triggers Adobe ID sign-ins and monthly subscriptions for advanced tools, whereas PdfPixels keeps core workflows free without accounts, watermarks, or software installs.',
+    faqs: [
+      {
+        question: 'Can PdfPixels sign and redact PDFs without Adobe Acrobat Pro?',
+        answer: 'Yes. PdfPixels Sign PDF appends an ESIGN/eIDAS SHA-256 audit page locally in browser memory, and Redact PDF permanently raster-scrubs SSNs, EINs, and IBANs with zero server uploads.',
+      },
+      {
+        question: 'Does PdfPixels ask for an Adobe-style login before downloading?',
+        answer: 'Never. Files download immediately once processing finishes, with no email capture or trial wall.',
+      },
+      {
+        question: 'Can PdfPixels convert files to archival PDF/A like Acrobat Pro?',
+        answer: 'Yes. The free PDF to PDF/A converter outputs standardized ISO 19005 archival documents suitable for court e-filing and USCIS submissions.',
+      },
+      {
+        question: 'When is paid Adobe Acrobat still worth keeping?',
+        answer: 'Organizations needing commercial print CMYK separation inspection, complex interactive XFA forms, or organization-wide Adobe cloud seat administration may still want Acrobat Pro.',
+      },
+    ],
+  },
+  {
+    slug: 'pdfpixels-vs-pdf24',
+    title: 'PdfPixels vs PDF24 Tools (2026) — Browser Privacy, UX & Features',
+    description:
+      'Compare PdfPixels vs PDF24 Tools: browser-native cross-platform client processing vs Windows desktop app, compliance workflows, and speed.',
+    primaryToolSlug: 'compress-pdf',
+    relatedToolSlugs: ['compress-pdf', 'merge-pdf', 'split-pdf', 'redact-pdf', 'fill-sign-irs-w9-pdf', 'uscis-pdf-packet-merger'],
+    alternatives: ['PDF24'],
+    bestFor: ['Client-side web processing on Mac/Mobile', 'Tier-1 compliance workflows', 'Modern UI & image tools'],
+    overview:
+      'PDF24 Tools is respected for keeping web PDF tools genuinely free without dark-pattern paywalls, paired with an offline Windows desktop suite (PDF24 Creator). However, PDF24’s web interface still uploads documents to remote servers, whereas its offline Creator does not run on macOS, Linux, ChromeOS, or iOS. PdfPixels brings offline-grade browser execution directly into any modern browser while adding Tier-1 business workflows and image utilities.',
+    whenToChooseUs: [
+      'You use macOS, Linux, Chromebook, iPad, or mobile and still want local zero-upload PDF processing in your browser.',
+      'You need specialized workflows like QuickBooks Bank Statement to CSV, 4x6 FBA thermal labels, IRS W-9 signing, or PII redaction.',
+      'You want integrated AI background removal, passport photo sheets, and exact-KB image compressors in one suite.',
+    ],
+    whenToChooseAlt: [
+      'You run Windows exclusively and want a dedicated offline desktop EXE installer (PDF24 Creator).',
+      'You specifically need PDF24’s virtual Windows PDF printer driver.',
+    ],
+    keyDifferences: [
+      {
+        topic: 'Client-Side Privacy',
+        pdfpixels: 'Runs Merge, Split, Sign, Redact, Sanitize & W-9 locally inside browser RAM across Windows, macOS, Linux, and mobile.',
+        alternative: 'Web tools upload documents to PDF24 cloud servers; local processing is limited to the Windows PDF24 Creator app.',
+      },
+      {
+        topic: 'Daily Task Limits',
+        pdfpixels: 'No daily task quotas or countdown timers.',
+        alternative: 'Generous free usage across web tools without aggressive paywalls.',
+      },
+      {
+        topic: 'Account Required',
+        pdfpixels: 'Zero signup across every tool.',
+        alternative: 'Zero signup across web and Windows Creator.',
+      },
+      {
+        topic: 'File Size Limits',
+        pdfpixels: 'Up to 50 MB per PDF plus 50 KB–1 MB exact targets, local 500-file batch folder processing, and full image suite.',
+        alternative: 'Web uploads process through remote queues; PDF-focused without a broad image/ecommerce workflow suite.',
+      },
+      {
+        topic: 'Price',
+        pdfpixels: '$0 forever for web and PWA workflows.',
+        alternative: '$0 free web tools and free Windows desktop software.',
+      },
+    ],
+    verdict:
+      'PdfPixels and PDF24 Tools both offer generous free PDF utilities without strict task limits, so privacy architecture and cross-platform polish decide the winner. Choose PdfPixels for browser-native execution on macOS, Windows, and mobile plus Tax/USCIS workflows; pick PDF24 for its classic Windows desktop installer.',
+    faqs: [
+      {
+        question: 'Does PdfPixels require installing software on Windows like PDF24 Creator?',
+        answer: 'No. PdfPixels runs directly inside Chrome, Edge, Safari, and Firefox on Windows, macOS, Linux, iOS, and Android, and can optionally be installed as a zero-footprint PWA.',
+      },
+      {
+        question: 'Are PDF24 web tools client-side like PdfPixels?',
+        answer: 'PDF24’s online browser tools upload documents to PDF24 servers for processing (only PDF24 Creator runs offline on Windows). PdfPixels executes core PDF tools locally inside your browser tab.',
+      },
+      {
+        question: 'Both tools are free — what can PdfPixels do that PDF24 web does not?',
+        answer: 'PdfPixels adds automated PII redaction scanning, QuickBooks QBO/OFX/statement CSV extraction, 4x6 FBA shipping label cropping, passport photo sheets, and C2PA credentials inspection.',
+      },
+      {
+        question: 'Which compresses scanned PDFs smaller?',
+        answer: 'Both use server Ghostscript/image resampling pipelines for heavy scans; PdfPixels adds instant presets tuned specifically for 100 KB, 200 KB, 500 KB, and 1 MB upload limits.',
+      },
+    ],
+  },
   {
     slug: 'pdfpixels-vs-ilovepdf-merge-pdf',
     title: 'PdfPixels vs iLovePDF for Merge PDF',
@@ -451,7 +732,7 @@ export const comparisonPages: ComparisonPage[] = [
       },
       {
         question: 'What size should my passport photo be?',
-        answer: 'Common presets are 35×45 mm (UK, India, Schengen) and 2×2 inches (US), usually at 300 DPI. Confirm your document’s exact requirement before submitting.',
+        answer: 'Common presets are 35×45 mm (UK, EU/Schengen, Australia) and 2×2 inches (US), usually at 300 DPI. Confirm your document’s exact requirement before submitting.',
       },
     ],
   },

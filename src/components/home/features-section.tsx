@@ -1,5 +1,6 @@
-import { CheckCircle2, Files, Server, ShieldCheck, Sparkles, Zap } from 'lucide-react';
-import { allTools } from '@/lib/tools-data';
+import Link from 'next/link';
+import { ArrowRight, CheckCircle2, Files, Server, ShieldCheck, Sparkles, Zap } from 'lucide-react';
+import { TOOL_COUNTS } from '@/lib/tools-data';
 
 const trustBullets = [
   {
@@ -27,7 +28,7 @@ const trustBullets = [
 
 const valueCards = [
   {
-    value: `${allTools.length}+`,
+    value: TOOL_COUNTS.totalPlus,
     label: 'Tools ready',
     description: 'Broad coverage for compression, conversion, editing, and document workflows.',
     icon: Files,
@@ -102,6 +103,18 @@ export function FeaturesSection() {
                     <p className="mt-1.5 text-[13px] leading-5 text-muted-foreground">{bullet.description}</p>
                   </div>
                 ))}
+              </div>
+
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/[0.04] px-4 py-3 text-sm">
+                <p className="font-medium text-foreground/90">
+                  See measured speed, GDPR/HIPAA privacy, and paywall data:
+                </p>
+                <Link
+                  href="/benchmarks/client-side-vs-cloud-pdf-tools"
+                  className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline underline-offset-4"
+                >
+                  Client-Side vs. Cloud PDF Benchmark <ArrowRight className="h-4 w-4" />
+                </Link>
               </div>
             </div>
           </div>

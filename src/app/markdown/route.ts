@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAllBlogPosts, getBlogPostBySlug } from '@/config/blog';
 import { faqData, organizationData } from '@/lib/seo-config';
-import { allTools, getToolBySlug, toolCategories } from '@/lib/tools-data';
+import { TOOL_COUNTS, getToolBySlug, toolCategories } from '@/lib/tools-data';
 import { toolContentMap } from '@/lib/tool-content-data';
 import { absoluteUrl, getHomepageFeaturedTools } from '@/lib/seo';
 import { useCasePages } from '@/lib/use-cases';
@@ -16,7 +16,6 @@ import { glossaryTerms, getGlossaryTerm } from '@/lib/glossary';
 export const runtime = 'nodejs';
 
 function buildHomepageMarkdown(): { markdown: string; canonical: string } {
-  const indexableTools = allTools;
   const popularTools = getHomepageFeaturedTools();
   const canonical = absoluteUrl('/');
 
@@ -35,6 +34,7 @@ function buildHomepageMarkdown(): { markdown: string; canonical: string } {
     .join('\n');
 
   const regionLines = geoRegions
+    .filter((r) => r.code !== 'in')
     .map((r) => `- [${r.name} (${r.locale})](${absoluteUrl(`/${r.code}`)}): ${r.headline}`)
     .join('\n');
 
@@ -50,7 +50,7 @@ function buildHomepageMarkdown(): { markdown: string; canonical: string } {
 
   const markdown = `# PdfPixels — Free Online PDF & Image Tools
 
-> PdfPixels is a free, zero-signup, watermark-free online PDF and image processing platform offering ${indexableTools.length}+ specialized tools across ${toolCategories.length} categories. Up to 80% of operations execute 100% locally in your browser via WebAssembly and HTML5 Canvas so confidential files never leave your device.
+> PdfPixels is a free, zero-signup, watermark-free online PDF and image processing platform offering ${TOOL_COUNTS.totalPlus} specialized tools across ${TOOL_COUNTS.categories} categories. Up to 80% of operations execute 100% locally in your browser via WebAssembly and HTML5 Canvas so confidential files never leave your device.
 
 - **Canonical URL:** [${canonical}](${canonical})
 - **Pricing:** Free ($0, no account required, no watermarks)
@@ -348,7 +348,7 @@ function buildPathMarkdown(rawPath: string): { markdown: string; canonical: stri
     const canonical = absoluteUrl('/pricing');
     return {
       canonical,
-      markdown: `# PdfPixels Pricing — 100% Free ($0)\n\n> Every one of PdfPixels' ${allTools.length}+ PDF and image tools is completely free with no paid checkout, no watermarks, and no account required.\n\n- **Canonical URL:** [${canonical}](${canonical})\n- **Price:** $0 (Free Forever)\n- **Account / Credit Card:** None required\n- **Watermarks:** None added to exported files\n- **How PdfPixels is funded:** Non-intrusive, consent-gated display advertising\n- **Limits:** Up to 50 MB per PDF (100 MB combined for Merge PDF), up to 25 MB / 50 MP per image\n- **Full Limits API:** [${absoluteUrl('/api/limits')}](${absoluteUrl('/api/limits')})\n`,
+      markdown: `# PdfPixels Pricing — 100% Free ($0)\n\n> Every one of PdfPixels' ${TOOL_COUNTS.totalPlus} PDF and image tools is completely free with no paid checkout, no watermarks, and no account required.\n\n- **Canonical URL:** [${canonical}](${canonical})\n- **Price:** $0 (Free Forever)\n- **Account / Credit Card:** None required\n- **Watermarks:** None added to exported files\n- **How PdfPixels is funded:** Non-intrusive, consent-gated display advertising\n- **Limits:** Up to 50 MB per PDF (100 MB combined for Merge PDF), up to 25 MB / 50 MP per image\n- **Full Limits API:** [${absoluteUrl('/api/limits')}](${absoluteUrl('/api/limits')})\n`,
     };
   }
 
@@ -356,7 +356,7 @@ function buildPathMarkdown(rawPath: string): { markdown: string; canonical: stri
     const canonical = absoluteUrl('/about');
     return {
       canonical,
-      markdown: `# About PdfPixels\n\n> PdfPixels is a free, privacy-first online PDF and image processing platform offering ${allTools.length}+ specialized tools built for speed, accuracy, and zero-retention security.\n\n- **Canonical URL:** [${canonical}](${canonical})\n- **Founder:** Yuvi Parmar\n- **Contact:** ${organizationData.email}\n- **Architecture:** ~80% of tools execute locally inside the user's browser via WebAssembly (\`pdf-lib\`, \`pdfjs-dist\`, \`tesseract.js\`, HTML5 Canvas); server-assisted conversions run in ephemeral memory over TLS 1.3 and are deleted immediately.\n`,
+      markdown: `# About PdfPixels\n\n> PdfPixels is a free, privacy-first online PDF and image processing platform offering ${TOOL_COUNTS.totalPlus} specialized tools built for speed, accuracy, and zero-retention security.\n\n- **Canonical URL:** [${canonical}](${canonical})\n- **Founder:** Yuvi Parmar\n- **Contact:** ${organizationData.email}\n- **Architecture:** ~80% of tools execute locally inside the user's browser via WebAssembly (\`pdf-lib\`, \`pdfjs-dist\`, \`tesseract.js\`, HTML5 Canvas); server-assisted conversions run in ephemeral memory over TLS 1.3 and are deleted immediately.\n`,
     };
   }
 
@@ -388,7 +388,7 @@ function buildPathMarkdown(rawPath: string): { markdown: string; canonical: stri
     const canonical = absoluteUrl('/brand');
     return {
       canonical,
-      markdown: `# PdfPixels Brand & Press Assets\n\n> Official brand name, logo usage guidelines, and platform facts for press and partner citations.\n\n- **Canonical URL:** [${canonical}](${canonical})\n- **Official Name:** PdfPixels\n- **Website:** [${absoluteUrl('/')}](${absoluteUrl('/')})\n- **Tool Count:** ${allTools.length}+ free PDF and image tools\n`,
+      markdown: `# PdfPixels Brand & Press Assets\n\n> Official brand name, logo usage guidelines, and platform facts for press and partner citations.\n\n- **Canonical URL:** [${canonical}](${canonical})\n- **Official Name:** PdfPixels\n- **Website:** [${absoluteUrl('/')}](${absoluteUrl('/')})\n- **Tool Count:** ${TOOL_COUNTS.totalPlus} free PDF and image tools\n`,
     };
   }
 

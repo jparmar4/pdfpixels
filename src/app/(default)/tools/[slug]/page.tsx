@@ -4,17 +4,18 @@ import { Suspense } from 'react';
 import { notFound, redirect } from 'next/navigation';
 import { ArrowRight, BookOpen, ChevronRight, GitCompareArrows, Layers3, LayoutTemplate, type LucideIcon } from 'lucide-react';
 import { ToolContentSection } from '@/components/layout/tool-content-section';
+import { ToolGeoSection } from '@/components/seo/tool-geo-section';
 import { ToolPageClient } from '@/components/layout/tool-page-client';
-import { ToolSidebarAd } from '@/components/ads/tool-sidebar-ad';
-import { HeaderAd, InContentAd, FooterAd, NativeAd } from '@/components/ads/ad-banner';
-import { adsConfig, adsenseConfig } from '@/lib/ads-config';
+import { AdUnit } from '@/components/ads/ad-unit';
 import { ErrorBoundary } from '@/components/ui/error-boundary';
 import { comparisonPages } from '@/lib/comparisons';
 import { normalizeDisplayText } from '@/lib/display-text';
 import { siteConfig } from '@/lib/seo-config';
-import { absoluteUrl, dedupeKeywords, SITE_CONTENT_UPDATED, ADSENSE_REVIEW_MODE } from '@/lib/seo';
+import { absoluteUrl, dedupeKeywords, organizationId, SITE_CONTENT_UPDATED, ADSENSE_REVIEW_MODE } from '@/lib/seo';
 import { toolLanguageAlternates } from '@/lib/localized-tools';
 import { toolContentMap } from '@/lib/tool-content-data';
+import { buildToolSeoMetadata } from '@/lib/tool-seo';
+import { buildToolGeoData, resolveToolContent } from '@/lib/tool-geo';
 import { getPostsForTool } from '@/config/blog';
 import { allTools, getToolBySlug, getToolById, toolCategories, type Tool } from '@/lib/tools-data';
 import { useCasePages } from '@/lib/use-cases';
@@ -201,16 +202,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
 
   const cleanName = normalizeDisplayText(tool.name);
-  const cleanDescription = normalizeDisplayText(tool.description);
   const isAI = tool.isAI;
-  // Per-tool SERP override when the generic pattern under-performs.
-  const title = tool.seoTitle
-    ? normalizeDisplayText(tool.seoTitle)
-    : `Free ${cleanName} Online - No Sign Up Required`;
-  const description = tool.seoDescription
-    ? normalizeDisplayText(tool.seoDescription)
-    : `${cleanDescription} Use our fast, secure, and completely free online ${cleanName.toLowerCase()} tool. Works instantly on Windows, Mac, and Mobile with no signup or installation needed.`;
+  const content = toolContentMap[tool.slug];
+  const { title, description } = buildToolSeoMetadata(tool, content?.supportedFormats);
   const canonicalUrl = absoluteUrl(`/tools/${tool.slug}`);
+  const languageAlternates = toolLanguageAlternates(tool.slug);
   const keywords = dedupeKeywords([
     ...tool.keywords.map((keyword) => normalizeDisplayText(keyword)),
     cleanName,
@@ -226,8 +222,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     description,
     keywords,
     alternates: {
-      canonical: `/tools/${tool.slug}`,
-      ...(toolLanguageAlternates(tool.slug) ? { languages: toolLanguageAlternates(tool.slug) } : {}),
+      canonical: canonicalUrl,
+      ...(languageAlternates ? { languages: languageAlternates } : {}),
       // Advertise the LLM-friendly Markdown twin of this page (answer engines
       // prefer structured text over rendered HTML).
       types: { 'text/markdown': `/tools/${tool.slug}/markdown` },
@@ -278,11 +274,9 @@ function getToolJsonLd(tool: ReturnType<typeof getToolBySlug>) {
   const cleanDescription = normalizeDisplayText(tool.description);
   const url = absoluteUrl(`/tools/${tool.slug}`);
   const isAI = tool.isAI;
-  // Freshness signal for crawlers + AI answer engines (all evergreen tool
-  // pages share the last-reviewed timestamp; bump SITE_CONTENT_UPDATED when
-  // tool content actually changes).
   const updatedIso = SITE_CONTENT_UPDATED.toISOString();
-  const contentData = toolContentMap[tool.slug] || (tool.slug.includes('statement-to-excel') ? toolContentMap['bank-statement-to-excel'] : undefined);
+  const contentData = resolveToolContent(tool, toolContentMap);
+  const geoData = buildToolGeoData(tool, contentData);
   const features = contentData?.features ?? [];
   const howToSteps = contentData?.steps?.length
     ? contentData.steps.map((step, index) => ({
@@ -317,123 +311,82 @@ function getToolJsonLd(tool: ReturnType<typeof getToolBySlug>) {
           text: 'Run the workflow and download the finished file once processing completes.',
         },
       ];
-  const faqEntities = contentData?.faqs?.length
-    ? contentData.faqs.map((faq) => ({
-        '@type': 'Question' as const,
-        name: normalizeDisplayText(faq.question),
-        acceptedAnswer: {
-          '@type': 'Answer' as const,
-          text: normalizeDisplayText(faq.answer),
-        },
-      }))
-    : [
-        {
-          '@type': 'Question' as const,
-          name: `Is ${cleanName} free to use?`,
-          acceptedAnswer: {
-            '@type': 'Answer' as const,
-            text: `Yes. ${cleanName} on PdfPixels is available as a free online workflow with no signup required for core usage.`,
-          },
-        },
-        {
-          '@type': 'Question' as const,
-          name: `How does ${cleanName} work?`,
-          acceptedAnswer: {
-            '@type': 'Answer' as const,
-            text: `Open ${cleanName} on PdfPixels, upload the required file, adjust the settings, and download the processed result.`,
-          },
-        },
-      ];
 
-  return [
-    {
-      '@context': 'https://schema.org',
-      '@type': 'WebPage',
-      '@id': `${url}#webpage`,
-      url,
-      name: cleanName,
-      description: cleanDescription,
-      datePublished: updatedIso,
-      dateModified: updatedIso,
-      isPartOf: {
-        '@id': `${absoluteUrl('/')}/#website`,
-      },
-      primaryImageOfPage: {
-        '@type': 'ImageObject',
-        url: absoluteUrl(`/tools/${tool.slug}/opengraph-image`),
-        width: 1200,
-        height: 630,
-      },
-      speakable: {
-        '@type': 'SpeakableSpecification',
-        cssSelector: contentData?.directAnswer
-          ? ['.tool-hero-title', '.tool-hero-description', '#direct-answer']
-          : ['.tool-hero-title', '.tool-hero-description'],
-      },
-      mainEntity: {
-        '@id': `${url}#software`,
-      },
+  const faqEntities = geoData.faqs.map((faq) => ({
+    '@type': 'Question' as const,
+    name: faq.question,
+    acceptedAnswer: {
+      '@type': 'Answer' as const,
+      text: faq.answer,
     },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'SoftwareApplication',
-      '@id': `${url}#software`,
-      name: cleanName,
-      description: cleanDescription,
-      url,
-      applicationCategory: 'UtilitiesApplication',
-      operatingSystem: 'Any',
-      isAccessibleForFree: true,
-      inLanguage: 'en-US',
-      offers: {
-        '@type': 'Offer',
-        price: '0',
-        priceCurrency: 'USD',
-        availability: 'https://schema.org/InStock',
-      },
-      provider: {
-        '@id': `${absoluteUrl('/')}/#organization`,
-      },
-      featureList: features.length > 0 ? features : tool.keywords,
-      ...(isAI ? { additionalType: 'https://schema.org/AIApplication' } : {}),
-    },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'HowTo',
-      name: `How to use ${cleanName}`,
-      description: `Step-by-step guide for using the ${cleanName} workflow on PdfPixels.`,
-      datePublished: updatedIso,
-      dateModified: updatedIso,
-      totalTime: isAI ? 'PT30S' : 'PT2M',
-      step: howToSteps,
-      tool: {
-        '@type': 'HowToTool',
-        name: 'PdfPixels',
-      },
-    },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'FAQPage',
-      mainEntity: faqEntities,
-    },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Home', item: absoluteUrl('/') },
-        { '@type': 'ListItem', position: 2, name: 'Tools', item: absoluteUrl('/tools') },
-        // Category level strengthens the tool → category internal-link graph
-        // that crawlers use for discovery of /tools/category/* hubs.
-        ...(() => {
-          const category = toolCategories.find((c) => c.id === tool.category);
-          return category
-            ? [{ '@type': 'ListItem', position: 3, name: normalizeDisplayText(category.name), item: absoluteUrl(`/tools/category/${category.id}`) }]
-            : [];
-        })(),
-        { '@type': 'ListItem', position: 4, name: cleanName, item: url },
-      ],
-    },
+  }));
+
+  const category = toolCategories.find((c) => c.id === tool.category);
+  const breadcrumbEntries = [
+    { name: 'Home', item: absoluteUrl('/') },
+    { name: 'Tools', item: absoluteUrl('/tools') },
+    ...(category ? [{ name: normalizeDisplayText(category.name), item: absoluteUrl(`/tools/category/${category.id}`) }] : []),
+    { name: cleanName, item: url },
   ];
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'SoftwareApplication',
+        '@id': `${url}#software`,
+        name: cleanName,
+        description: geoData.answerSummary || cleanDescription,
+        url,
+        image: absoluteUrl(`/tools/${tool.slug}/opengraph-image`),
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'Web',
+        isAccessibleForFree: true,
+        inLanguage: 'en-US',
+        dateModified: updatedIso,
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'USD',
+          availability: 'https://schema.org/InStock',
+        },
+        provider: {
+          '@id': organizationId(),
+        },
+        featureList: features.length > 0 ? features : tool.keywords,
+        ...(isAI ? { additionalType: 'https://schema.org/AIApplication' } : {}),
+      },
+      {
+        '@type': 'HowTo',
+        '@id': `${url}#howto`,
+        name: `How to use ${cleanName}`,
+        description: `Step-by-step guide for using the ${cleanName} workflow on PdfPixels.`,
+        datePublished: updatedIso,
+        dateModified: updatedIso,
+        totalTime: isAI ? 'PT30S' : 'PT2M',
+        step: howToSteps,
+        tool: {
+          '@type': 'HowToTool',
+          name: 'PdfPixels',
+        },
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${url}#faq`,
+        mainEntity: faqEntities,
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${url}#breadcrumb`,
+        itemListElement: breadcrumbEntries.map((entry, idx) => ({
+          '@type': 'ListItem' as const,
+          position: idx + 1,
+          name: entry.name,
+          item: entry.item,
+        })),
+      },
+    ],
+  };
 }
 
 export default async function ToolPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -449,7 +402,8 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
   }
 
   const cleanToolName = normalizeDisplayText(tool.name);
-  const schemas = getToolJsonLd(tool);
+  const content = resolveToolContent(tool, toolContentMap);
+  const schemaGraph = getToolJsonLd(tool);
   const relatedTools = allTools.filter((candidate) => candidate.category === tool.category && candidate.slug !== tool.slug).slice(0, 6);
   const relatedUseCases = useCasePages.filter((useCase) => useCase.targetToolSlug === tool.slug).slice(0, 4);
   const relatedComparisons = ADSENSE_REVIEW_MODE
@@ -457,17 +411,12 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
     : comparisonPages.filter((comparison) => comparison.primaryToolSlug === tool.slug).slice(0, 3);
   const relatedPosts = getPostsForTool(tool.slug).slice(0, 3);
 
-  const hasActiveSidebarAd =
-    (adsenseConfig.enabled && Boolean(adsenseConfig.slots.sidebar)) ||
-    Boolean(adsConfig.slots.sidebar) ||
-    adsConfig.testMode;
-
   return (
     <>
-      <main id="main-content" className={hasActiveSidebarAd ? 'xl:pr-[196px] 2xl:pr-[336px]' : undefined}>
-        {schemas?.map((schema, index) => (
-          <script key={index} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }} />
-        ))}
+      <main id="main-content">
+        {schemaGraph && (
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaGraph).replace(/</g, '\\u003c') }} />
+        )}
 
         {/* Server-rendered breadcrumb. Mirrors the BreadcrumbList JSON-LD. */}
         <nav aria-label="Breadcrumb" className="container mx-auto px-4 pt-6 lg:px-8">
@@ -510,25 +459,28 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
           </ol>
         </nav>
 
-        {/* Top Leaderboard Ad */}
-        <HeaderAd className="my-4" />
-
         <ErrorBoundary>
           <Suspense fallback={<WorkspaceLoading tool={tool} containerClass={WORKSPACE_CONTAINER_CLASS[tool.id] || (tool.id.includes('statement-to-excel') ? 'container mx-auto px-4 lg:px-8 max-w-5xl' : undefined)} />}>
             <ToolPageClient key={tool.id} toolId={tool.id} toolName={cleanToolName} toolDescription={normalizeDisplayText(tool.description)} />
           </Suspense>
         </ErrorBoundary>
 
-        {/* High-performing Adsterra 300x250 (ID 31811019) directly below the active tool card */}
-        <InContentAd variant="dual-rectangle" eager instanceId="tool-workspace" className="my-6" />
+        <div className="container mx-auto px-4 lg:px-8 max-w-5xl">
+          <AdUnit placement="below-tool" className="my-6" />
+        </div>
 
-        {/* Primary high-viewability Native Banner below the 300x250 slot (above long-form SEO guide) */}
-        <NativeAd className="my-6 max-w-5xl mx-auto px-4" />
-
-        <ToolSidebarAd />
+        {/* GEO / AEO answer-first overview, specs table & 5 FAQs */}
+        <ToolGeoSection tool={tool} content={content} />
 
         {/* Editorial content (indexable) */}
-        <ToolContentSection toolSlug={tool.slug} toolName={cleanToolName} isAI={tool.isAI} processing={tool.processing} />
+        <ToolContentSection
+          toolSlug={tool.slug}
+          toolName={cleanToolName}
+          isAI={tool.isAI}
+          processing={tool.processing}
+          hideDirectAnswer
+          hideFaqs
+        />
 
         {(relatedTools.length > 0 || relatedUseCases.length > 0 || relatedComparisons.length > 0 || relatedPosts.length > 0) ? (
           <section className="container mx-auto px-4 pb-12 lg:px-8">
@@ -607,8 +559,6 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
           </section>
         ) : null}
 
-        {/* Footer leaderboard & dual 300x250 ad */}
-        <FooterAd className="my-6" />
       </main>
     </>
   );

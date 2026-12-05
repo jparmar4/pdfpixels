@@ -21,8 +21,8 @@ import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Slider } from '@/components/ui/slider';
 import { ToolLimitNotice } from './tool-limit-notice';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { triggerDownloadWithSmartlink, triggerSmartlinkOncePerSession } from '@/lib/ads-config';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 
 type EffectMeta = {
   emoji: string;
@@ -665,24 +665,23 @@ export function EffectWorkspace() {
 
   const handleDownload = useCallback(() => {
     if (!processedImage) return;
-    triggerDownloadWithSmartlink(() => {
-      const base = uploadedFile?.name?.replace(/\.[^.]+$/, '') || 'image';
-      const suffix =
-        toolId === 'black-white'
-          ? 'bw'
-          : toolId === 'grayscale'
-            ? 'grayscale'
-            : toolId === 'pixelate'
-              ? 'pixelate'
-              : toolId || 'effect';
-      const link = document.createElement('a');
-      link.href = processedImage;
-      link.download = `${base}-${suffix}.png`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      toast.success('Download started');
-    });
+    const base = uploadedFile?.name?.replace(/\.[^.]+$/, '') || 'image';
+    const suffix =
+      toolId === 'black-white'
+        ? 'bw'
+        : toolId === 'grayscale'
+          ? 'grayscale'
+          : toolId === 'pixelate'
+            ? 'pixelate'
+            : toolId || 'effect';
+    const link = document.createElement('a');
+    link.href = processedImage;
+    link.download = `${base}-${suffix}.png`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    toast.success('Download started');
+    recordDownloadSuccess();
   }, [processedImage, toolId, uploadedFile]);
 
   const handleProcessAndDownload = useCallback(async () => {
@@ -690,7 +689,7 @@ export function EffectWorkspace() {
       toast.error('Please upload an image first');
       return;
     }
-    triggerSmartlinkOncePerSession();
+    recordDownloadSuccess();
     setIsProcessing(true);
     setProgress(20);
     try {
@@ -821,7 +820,7 @@ export function EffectWorkspace() {
           : ['Browser-side · private', 'PNG export'];
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="container mx-auto px-4 py-8 lg:px-8">
+    <motion.div initial={false} animate={{ opacity: 1 }} className="container mx-auto px-4 py-8 lg:px-8">
       <ToolPageHeader
         title={activeTool.name}
         description={activeTool.description}
@@ -966,8 +965,7 @@ export function EffectWorkspace() {
                 </div>
               )}
               <div className="flex flex-col items-center gap-3 border-t border-primary/15 p-4">
-                <SmartlinkButton />
-                <ResultScreenAd refreshKey={processedImage} />
+                <PostDownloadPanel refreshKey={processedImage} />
               </div>
             </motion.div>
           ) : null}

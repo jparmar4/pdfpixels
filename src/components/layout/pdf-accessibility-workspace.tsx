@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { PDFDocument, PDFName, PDFString } from 'pdf-lib';
 import {
   Accessibility,
   AlertTriangle,
@@ -19,8 +18,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { useConsumeChainedFile } from '@/hooks/use-consume-chained-file';
 import { FileUpload } from './file-upload';
@@ -83,6 +82,7 @@ export function PdfAccessibilityWorkspace() {
     setProgress(15);
 
     try {
+      const { PDFDocument, PDFName, PDFString } = await import('pdf-lib');
       const buf = await file.arrayBuffer();
       const pdf = await PDFDocument.load(buf, { ignoreEncryption: true });
       const pageCount = pdf.getPageCount();
@@ -247,6 +247,7 @@ export function PdfAccessibilityWorkspace() {
     if (!uploadedFile) return;
     setIsProcessing(true);
     try {
+      const { PDFDocument, PDFName } = await import('pdf-lib');
       const buf = await uploadedFile.arrayBuffer();
       const pdf = await PDFDocument.load(buf, { ignoreEncryption: true });
 
@@ -310,23 +311,19 @@ export function PdfAccessibilityWorkspace() {
 
   const handleDownloadFixedPdf = () => {
     if (!fixedUrl) return;
-    triggerDownloadWithSmartlink(
-      () => {
-        const a = document.createElement('a');
-        a.href = fixedUrl;
-        a.download = fixedFileName || 'ada-compliant.pdf';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        toast.success('Downloaded remediated PDF');
-      },
-      {
-        originalSize: uploadedFile?.size,
-        processedSize: fixedSize,
-        formatLabel: 'PDF/UA',
-        fileName: fixedFileName,
-      },
-    );
+    const a = document.createElement('a');
+    a.href = fixedUrl;
+    a.download = fixedFileName || 'ada-compliant.pdf';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast.success('Downloaded remediated PDF');
+    recordDownloadSuccess({
+      originalSize: uploadedFile?.size,
+      processedSize: fixedSize,
+      formatLabel: 'PDF/UA',
+      fileName: fixedFileName,
+    });
   };
 
   const handleReset = () => {
@@ -417,8 +414,7 @@ export function PdfAccessibilityWorkspace() {
                   <Download className="w-4 h-4" />
                   Download ADA / WCAG Fixed PDF
                 </Button>
-                <SmartlinkButton className="w-full justify-center" />
-                <ResultScreenAd
+                <PostDownloadPanel
                   refreshKey={fixedUrl}
                   originalSize={uploadedFile.size}
                   processedSize={fixedSize}

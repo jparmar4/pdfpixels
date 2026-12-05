@@ -5,8 +5,8 @@ import { Download, RotateCcw, FileImage, CheckCircle2, Smartphone, Layers } from
 import { Button } from '@/components/ui/button';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import { useConsumeChainedFile } from '@/hooks/use-consume-chained-file';
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { toast } from 'sonner';
@@ -84,15 +84,14 @@ export function HeicToPdfWorkspace() {
 
   const handleDownload = () => {
     if (!downloadUrl) return;
-    triggerDownloadWithSmartlink(() => {
-      const a = document.createElement('a');
-      a.href = downloadUrl;
-      a.download = pdfFileName || 'converted-photos.pdf';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      toast.success('Downloaded compiled PDF!');
-    });
+    const a = document.createElement('a');
+    a.href = downloadUrl;
+    a.download = pdfFileName || 'converted-photos.pdf';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast.success('Downloaded compiled PDF!');
+    recordDownloadSuccess();
   };
 
   return (
@@ -226,8 +225,7 @@ export function HeicToPdfWorkspace() {
 
               {downloadUrl && (
                 <div className="flex flex-col items-center gap-3 pt-2 border-t">
-                  <SmartlinkButton />
-                  <ResultScreenAd refreshKey={downloadUrl} />
+                  <PostDownloadPanel refreshKey={downloadUrl} />
                 </div>
               )}
             </div>

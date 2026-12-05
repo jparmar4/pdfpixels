@@ -28,8 +28,8 @@ import { useActiveTool } from '@/hooks/use-active-tool';
 import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 
 type BgMode = 'auto' | 'transparent' | 'white' | 'black';
 type OutputFormat = 'png' | 'jpg' | 'webp';
@@ -346,17 +346,16 @@ export function RotateWorkspace() {
 
   const handleDownload = useCallback(() => {
     if (!processedImage) return;
-    triggerDownloadWithSmartlink(() => {
-      const ext = exportFormat === 'jpg' ? 'jpg' : exportFormat;
-      const base = uploadedFile?.name?.replace(/\.[^.]+$/, '') || 'image';
-      const link = document.createElement('a');
-      link.href = processedImage;
-      link.download = `${base}-${isFlipTool ? 'flipped' : 'rotated'}.${ext}`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      toast.success('Download started');
-    });
+    const ext = exportFormat === 'jpg' ? 'jpg' : exportFormat;
+    const base = uploadedFile?.name?.replace(/\.[^.]+$/, '') || 'image';
+    const link = document.createElement('a');
+    link.href = processedImage;
+    link.download = `${base}-${isFlipTool ? 'flipped' : 'rotated'}.${ext}`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    toast.success('Download started');
+    recordDownloadSuccess();
   }, [exportFormat, isFlipTool, processedImage, uploadedFile]);
 
   const handleReset = useCallback(() => {
@@ -386,7 +385,7 @@ export function RotateWorkspace() {
         : 'bg-[linear-gradient(45deg,#e5e7eb_25%,transparent_25%),linear-gradient(-45deg,#e5e7eb_25%,transparent_25%),linear-gradient(45deg,transparent_75%,#e5e7eb_75%),linear-gradient(-45deg,transparent_75%,#e5e7eb_75%)] bg-[length:16px_16px] bg-[position:0_0,0_8px,8px_-8px,-8px_0] dark:bg-[linear-gradient(45deg,#1f2937_25%,transparent_25%),linear-gradient(-45deg,#1f2937_25%,transparent_25%),linear-gradient(45deg,transparent_75%,#1f2937_75%),linear-gradient(-45deg,transparent_75%,#1f2937_75%)]';
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="container mx-auto px-4 py-8 lg:px-8">
+    <motion.div initial={false} animate={{ opacity: 1 }} className="container mx-auto px-4 py-8 lg:px-8">
       <ToolPageHeader
         title={activeTool.name}
         description={activeTool.description}
@@ -738,8 +737,7 @@ export function RotateWorkspace() {
               />
             </div>
             <div className="flex flex-col items-center gap-3 border-t border-primary/15 p-4">
-              <SmartlinkButton />
-              <ResultScreenAd refreshKey={processedImage} />
+              <PostDownloadPanel refreshKey={processedImage} />
             </div>
           </motion.div>
         ) : null}

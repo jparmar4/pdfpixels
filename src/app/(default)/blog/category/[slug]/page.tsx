@@ -8,7 +8,6 @@ import { allTools } from "@/lib/tools-data";
 import { Clock, ArrowRight, BookOpen, CalendarDays, FolderOpen } from "lucide-react";
 import { AnimatedMeshBg } from "@/components/ui/animated-mesh-bg";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
-import { HeaderAd, InContentAd, FooterAd, NativeAd } from "@/components/ads/ad-banner";
 
 interface CategoryPageProps {
     params: Promise<{ slug: string }>;
@@ -162,8 +161,6 @@ export default async function BlogCategoryPage({ params }: CategoryPageProps) {
                     </div>
                 )}
 
-                <HeaderAd className="my-8" />
-
                 {/* Posts Grid */}
                 <section className="py-12">
                     <div className="container mx-auto px-4 lg:px-8 max-w-6xl">
@@ -236,11 +233,6 @@ export default async function BlogCategoryPage({ params }: CategoryPageProps) {
                     </div>
                 </section>
 
-                <InContentAd variant="dual-rectangle" instanceId="blog-category-mid" className="my-8" />
-
-                {/* Native Recommendation Ad */}
-                <NativeAd className="my-12 max-w-5xl mx-auto px-4" />
-
                 {/* CTA Section */}
                 <section className="py-24 border-t border-border/50 relative overflow-hidden">
                     <div className="absolute inset-0 bg-gradient-to-b from-transparent via-primary/[0.02] to-primary/5 -z-10" />
@@ -261,7 +253,6 @@ export default async function BlogCategoryPage({ params }: CategoryPageProps) {
                     </div>
                 </section>
 
-                <FooterAd />
             </main>
         </>
     );

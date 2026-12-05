@@ -1,10 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { AdsterraNativeBanner, InContentAd, ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { adsterraConfig, recordDownloadSuccess, triggerDownloadWithSmartlink, triggerSmartlinkOncePerSession } from '@/lib/ads-config';
+import { AdUnit } from '@/components/ads/ad-unit';
+import { AD_PROVIDER, recordDownloadSuccess } from '@/lib/ads-config';
 import { OptimizationVerificationSummary } from './optimization-verification-summary';
 import { WorkflowChainBar } from './workflow-chain-bar';
 import { useActiveTool } from '@/hooks/use-active-tool';
@@ -32,10 +33,12 @@ export function ToolResultBar({
   const [downloadedUrl, setDownloadedUrl] = useState<string | null>(null);
   const hasDownloaded = Boolean(downloadUrl && downloadedUrl === downloadUrl);
 
+  const pathname = usePathname();
+  const isEmbed = Boolean(pathname?.startsWith('/embed'));
+
   if (!error && !downloadUrl && !summary) return null;
 
-  const has300x250 = adsterraConfig.enabled && Boolean(adsterraConfig.slots.banner300x250.key);
-  const hasNative = adsterraConfig.enabled && Boolean(adsterraConfig.slots.nativeBanner.scriptSrc);
+  const showAdColumn = AD_PROVIDER !== 'none' && !isEmbed;
 
   return (
     <div className="space-y-3" role="status" aria-live="polite">
@@ -47,24 +50,26 @@ export function ToolResultBar({
       {summary ? <p className="text-sm font-medium text-foreground">{summary}</p> : null}
       {downloadUrl ? (
         <div className="space-y-4">
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(300px,1fr)] lg:items-start">
-            <OptimizationVerificationSummary
-              resultUrl={downloadUrl}
-              fileName={downloadName}
-              originalSize={originalSize}
-              processedSize={processedSize}
-            />
-            {has300x250 ? (
-              <div className="min-w-0">
-                <ResultScreenAd suppressSummary suppressChainBar refreshKey={downloadUrl} className="border-t-0 pt-0 mt-0" />
-              </div>
-            ) : hasNative ? (
-              <div className="min-w-0">
-                <AdsterraNativeBanner eager compact className="my-0" />
-              </div>
-            ) : (
-              <div className="min-w-0">
-                <ResultScreenAd suppressSummary suppressChainBar refreshKey={downloadUrl} className="border-t-0 pt-0 mt-0" />
+          <div className={`grid gap-4 lg:items-start${showAdColumn ? ' lg:grid-cols-[minmax(0,1fr)_minmax(300px,336px)]' : ''}`}>
+            <div className="min-w-0 space-y-4">
+              <OptimizationVerificationSummary
+                resultUrl={downloadUrl}
+                fileName={downloadName}
+                originalSize={originalSize}
+                processedSize={processedSize}
+              />
+              {!isEmbed && (
+                <WorkflowChainBar
+                  visible
+                  downloaded={hasDownloaded}
+                  className="!mt-0"
+                  outputOverride={{ url: downloadUrl, fileName: downloadName }}
+                />
+              )}
+            </div>
+            {showAdColumn && (
+              <div className="min-w-0 w-full">
+                <AdUnit placement="post-download" refreshKey={downloadUrl} />
               </div>
             )}
           </div>
@@ -77,28 +82,19 @@ export function ToolResultBar({
                 onClick={(event) => {
                   setDownloadedUrl(downloadUrl);
                   const payload = { url: downloadUrl, fileName: downloadName };
+                  recordDownloadSuccess(payload);
                   if (!onDownload) {
-                    recordDownloadSuccess(payload);
-                    triggerSmartlinkOncePerSession();
                     return;
                   }
                   event.preventDefault();
-                  triggerDownloadWithSmartlink(onDownload, payload);
+                  onDownload();
                 }}
               >
                 <Download className="mr-2 h-4 w-4" />
                 {ui.result.download}
               </a>
             </Button>
-            <SmartlinkButton />
           </div>
-
-          <InContentAd variant="dual-rectangle" eager instanceId="tool-result-bar-dual" className="my-2" />
-
-          <WorkflowChainBar
-            visible={hasDownloaded}
-            outputOverride={{ url: downloadUrl, fileName: downloadName }}
-          />
         </div>
       ) : null}
     </div>

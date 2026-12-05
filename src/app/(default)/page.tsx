@@ -7,17 +7,16 @@ import { FeaturesSection } from '@/components/home/features-section';
 import { GuidesSection } from '@/components/home/guides-section';
 import { AnswerEngineSection } from '@/components/home/answer-engine-section';
 import { AIContentSection } from '@/components/seo/ai-content';
-import { InContentAd, FooterAd, NativeAd } from '@/components/ads/ad-banner';
 
 import { Metadata } from 'next';
 import { siteConfig, seoConfig } from '@/lib/seo-config';
-import { getGeoLanguageAlternates, DEFAULT_OG_IMAGE_URL } from '@/lib/seo';
+import { getGeoLanguageAlternates, DEFAULT_OG_IMAGE_URL, SITE_URL } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: { absolute: `${siteConfig.name} - Free Online PDF & Image Tools` },
   description: seoConfig.description,
   alternates: {
-    canonical: '/',
+    canonical: SITE_URL,
     languages: getGeoLanguageAlternates(),
   },
   openGraph: {
@@ -50,16 +49,12 @@ export default function Home() {
         <HomePageSchemas />
         <ToolsSection />
         <StatsBanner />
-        <InContentAd variant="dual-rectangle" eager instanceId="home-mid" className="my-8" />
         <HowItWorks />
         <FeaturesSection />
         <GuidesSection />
-        <NativeAd className="my-10 max-w-5xl mx-auto px-4" />
         <AnswerEngineSection />
-        <InContentAd variant="dual-rectangle" eager instanceId="home-pre-faq" className="my-8" />
         <FAQSection />
         <AIContentSection />
-        <FooterAd className="my-8" />
       </main>
     </div>
   );

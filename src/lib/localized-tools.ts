@@ -2237,22 +2237,31 @@ export function getLocalizedTool(locale: LocaleCode, slug: string): LocalizedToo
 }
 
 export function toolLanguageAlternates(slug: string): Record<string, string> | undefined {
-  if (ADSENSE_REVIEW_MODE || !isLocalizedToolSlug(slug)) return undefined;
-  return {
-    en: `/tools/${slug}`,
-    'x-default': `/tools/${slug}`,
-    ...Object.fromEntries(LOCALIZED_LOCALES.map((locale) => [
-      packs[locale].hreflang, `/${locale}/tools/${slug}`,
-    ])),
+  if (ADSENSE_REVIEW_MODE) return undefined;
+  const canonicalUrl = absoluteUrl(`/tools/${slug}`);
+  const languages: Record<string, string> = {
+    en: canonicalUrl,
+    'x-default': canonicalUrl,
   };
+  if (isLocalizedToolSlug(slug)) {
+    for (const locale of LOCALIZED_LOCALES) {
+      languages[packs[locale].hreflang] = absoluteUrl(`/${locale}/tools/${slug}`);
+    }
+  }
+  return languages;
 }
 
 export function toolSitemapAlternates(slug: string) {
   const languages = toolLanguageAlternates(slug);
   if (!languages) return undefined;
-  return { languages: Object.fromEntries(
-    Object.entries(languages).map(([language, path]) => [language, absoluteUrl(path)]),
-  ) };
+  return {
+    languages: Object.fromEntries(
+      Object.entries(languages).map(([language, path]) => [
+        language,
+        path.startsWith('http') ? path : absoluteUrl(path),
+      ]),
+    ),
+  };
 }
 
 export function localizedSitemapEntries() {

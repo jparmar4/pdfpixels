@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import type { PDFDocument } from 'pdf-lib';
 
 function sanitizeCertificateText(value: string): string {
   return value
@@ -23,6 +23,7 @@ export async function appendAuditTrailCertificatePage(
   pdf: PDFDocument,
   meta: AuditTrailMetadata,
 ): Promise<void> {
+  const { StandardFonts, rgb } = await import('pdf-lib');
   const fontBold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const fontRegular = await pdf.embedFont(StandardFonts.Helvetica);
   const fontMono = await pdf.embedFont(StandardFonts.Courier);

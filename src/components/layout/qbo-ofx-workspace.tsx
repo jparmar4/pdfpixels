@@ -14,9 +14,8 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
-import { buildClientXlsxBlob } from '@/lib/client-pdf-ops';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import {
   formatOfxCsv,
   parseOfxQboQfx,
@@ -90,6 +89,7 @@ export function QboOfxWorkspace() {
           t.checkNum,
           t.fitid,
         ]);
+        const { buildClientXlsxBlob } = await import('@/lib/client-pdf-ops');
         blob = await buildClientXlsxBlob(`${parsed.accountType} Export`, headers, rows, new Set([4, 5, 6]));
         outName = `${base}.xlsx`;
       } else {
@@ -100,24 +100,20 @@ export function QboOfxWorkspace() {
       }
 
       const url = URL.createObjectURL(blob);
-      triggerDownloadWithSmartlink(
-        () => {
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = outName;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-          toast.success(`Downloaded ${outName}`);
-        },
-        {
-          originalSize: fileSize,
-          processedSize: blob.size,
-          formatLabel: selectedPreset === 'xlsx' ? 'XLSX' : 'CSV',
-          fileName: outName,
-        },
-      );
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = outName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast.success(`Downloaded ${outName}`);
+      recordDownloadSuccess({
+        originalSize: fileSize,
+        processedSize: blob.size,
+        formatLabel: selectedPreset === 'xlsx' ? 'XLSX' : 'CSV',
+        fileName: outName,
+      });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Export failed');
     } finally {
@@ -227,7 +223,6 @@ export function QboOfxWorkspace() {
                   <Download className="w-4 h-4" />
                   Export {preset.toUpperCase()}
                 </Button>
-                <SmartlinkButton className="min-h-9 text-xs" />
                 <Button variant="ghost" size="sm" onClick={handleReset}>
                   <RotateCcw className="w-4 h-4 mr-1" /> New File
                 </Button>
@@ -258,7 +253,7 @@ export function QboOfxWorkspace() {
             </div>
           </div>
 
-          <ResultScreenAd
+          <PostDownloadPanel
             refreshKey={`${fileName}-${parsed.transactions.length}`}
             originalSize={fileSize}
             formatLabel={preset === 'xlsx' ? 'XLSX' : 'CSV'}

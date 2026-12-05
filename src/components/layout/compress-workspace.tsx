@@ -155,7 +155,7 @@ export function CompressWorkspace() {
   const isIncrease = activeTool.id === 'increase-image-size';
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="container mx-auto max-w-5xl px-4 py-8 lg:px-8 md:py-12">
+    <motion.div initial={false} animate={{ opacity: 1 }} className="container mx-auto max-w-5xl px-4 py-8 lg:px-8 md:py-12">
       <ToolPageHeader
         title={activeTool.name}
         description={activeTool.description}

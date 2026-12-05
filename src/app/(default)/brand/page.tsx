@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { SitePageShell } from '@/components/layout/site-page-shell';
 import { absoluteUrl, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, getRobotsMetadata } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
-import { allTools } from '@/lib/tools-data';
+import { TOOL_COUNTS } from '@/lib/tools-data';
 import { platformLimits, LIMITS_LAST_REVIEWED } from '@/lib/limits';
 
 export const metadata: Metadata = {
@@ -69,7 +69,7 @@ export default function BrandPage() {
   ];
 
   const facts: Array<[string, string]> = [
-    ['Tools available', `${allTools.length} free PDF, image, conversion, and AI workflows`],
+    ['Tools available', `${TOOL_COUNTS.total} free PDF, image, conversion, and AI workflows`],
     ['Account required', 'No — core workflows start without signup'],
     ['PDF uploads', `${l.pdf.maxFileMb} MB per file; merge up to ${l.pdf.merge.maxFiles} files / ${l.pdf.merge.maxTotalMb} MB total / ${l.pdf.merge.maxTotalPages} pages`],
     ['Image uploads', `${l.image.maxFileMb} MB per file, ${l.image.maxMegapixels} MP max; OCR up to ${l.image.ocr.maxFileMb} MB; AI tools up to ${l.ai.maxFileMb} MB`],
@@ -91,7 +91,7 @@ export default function BrandPage() {
         iconName="sparkles"
         align="center"
         stats={[
-          { label: 'Free tools', value: `${allTools.length}+` },
+          { label: 'Free tools', value: TOOL_COUNTS.totalPlus },
           { label: 'Signup required', value: 'No' },
           { label: 'Machine reference', value: '/llms-full.txt' },
         ]}

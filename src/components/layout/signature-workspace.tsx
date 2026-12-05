@@ -8,8 +8,8 @@ import { Input } from '@/components/ui/input';
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
@@ -275,15 +275,14 @@ export function SignatureWorkspace() {
   const handleDownload = useCallback(() => {
     const src = processedImage || signatureData;
     if (!src) return;
-    triggerDownloadWithSmartlink(() => {
-      const link = document.createElement('a');
-      link.href = src;
-      link.download = `${toolId}-${Date.now()}.png`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      toast.success('Download started');
-    });
+    const link = document.createElement('a');
+    link.href = src;
+    link.download = `${toolId}-${Date.now()}.png`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    toast.success('Download started');
+    recordDownloadSuccess();
   }, [processedImage, signatureData, toolId]);
 
   const handleReset = useCallback(() => {
@@ -300,7 +299,7 @@ export function SignatureWorkspace() {
   const fonts = ['Georgia', 'Times New Roman', 'Palatino Linotype', 'Brush Script MT', 'Segoe Script', 'Comic Sans MS', 'Caveat', 'cursive'];
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="container mx-auto px-4 lg:px-8 py-8">
+    <motion.div initial={false} animate={{ opacity: 1 }} className="container mx-auto px-4 lg:px-8 py-8">
       <ToolPageHeader
         title={activeTool.name}
         description={activeTool.description}
@@ -396,8 +395,7 @@ export function SignatureWorkspace() {
                 <img src={processedImage || signatureData || ''} alt="Signature result" className="max-h-64 max-w-full object-contain" />
               </div>
               <div className="flex flex-col items-center gap-3 border-t border-primary/15 p-4">
-                <SmartlinkButton />
-                <ResultScreenAd refreshKey={processedImage || signatureData || undefined} />
+                <PostDownloadPanel refreshKey={processedImage || signatureData || undefined} />
               </div>
             </motion.div>
           ) : null}

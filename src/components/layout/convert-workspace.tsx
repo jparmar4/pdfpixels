@@ -356,7 +356,7 @@ export function ConvertWorkspace() {
   if (!activeTool) return null;
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="container mx-auto px-4 py-8 lg:px-8">
+    <motion.div initial={false} animate={{ opacity: 1 }} className="container mx-auto px-4 py-8 lg:px-8">
       <ToolPageHeader title={activeTool.name} description={activeTool.description} icon={ArrowLeftRight} onReset={handleReset}>
         {processedImage && !isPdfToImage ? (
           <div className="rounded-full border border-border/60 bg-background/80 p-1 shadow-soft">

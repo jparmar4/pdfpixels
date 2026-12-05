@@ -2,7 +2,7 @@ import { MetadataRoute } from 'next';
 import { getAllBlogPosts, getAllBlogCategories, consolidatedBlogSlugs } from '@/config/blog';
 import { templates } from '@/lib/templates';
 import { glossaryTerms } from '@/lib/glossary';
-import { comparisonPages } from '@/lib/comparisons';
+import { comparisonPages, FLAGSHIP_COMPARISON_SLUGS } from '@/lib/comparisons';
 import { ADSENSE_REVIEW_MODE, SITE_CONTENT_UPDATED, absoluteUrl, getGeoSitemapAlternates } from '@/lib/seo';
 import { allTools, toolCategories } from '@/lib/tools-data';
 import { useCasePages } from '@/lib/use-cases';
@@ -10,6 +10,7 @@ import { geoRegions } from '@/lib/geo-data';
 import { localizedSitemapEntries, toolSitemapAlternates } from '@/lib/localized-tools';
 import { INDIAN_EXAM_PRESETS } from '@/lib/indian-exams-data';
 import { WORKFLOW_RECIPES } from '@/lib/workflow-recipes';
+import { BUSINESS_WORKFLOWS } from '@/lib/workflows';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const evergreen = SITE_CONTENT_UPDATED;
@@ -85,6 +86,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: evergreen,
       changeFrequency: 'monthly',
       priority: 0.6,
+    },
+    {
+      url: absoluteUrl('/benchmarks/client-side-vs-cloud-pdf-tools'),
+      lastModified: evergreen,
+      changeFrequency: 'monthly',
+      priority: 0.85,
+    },
+    {
+      url: absoluteUrl('/embed'),
+      lastModified: evergreen,
+      changeFrequency: 'monthly',
+      priority: 0.85,
     },
     {
       url: absoluteUrl('/research/pdf-size-limits-2026'),
@@ -191,7 +204,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: absoluteUrl(`/compare/${comparison.slug}`),
     lastModified: evergreen,
     changeFrequency: 'weekly' as const,
-    priority: 0.7,
+    priority: FLAGSHIP_COMPARISON_SLUGS.has(comparison.slug) ? 0.85 : 0.7,
   }));
 
   const categoryEntries: MetadataRoute.Sitemap = toolCategories.map((category) => ({
@@ -201,14 +214,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.82,
   }));
 
-  // Locale-targeted geo hubs. Each carries a unique regional hero, local
-  // tips, and regional FAQ, and declares the full hreflang cluster.
+  // Locale-targeted geo hubs. /in is isolated strictly to en-IN, while
+  // global & Tier-1/Tier-2 hubs share the non-India hreflang cluster.
   const geoEntries: MetadataRoute.Sitemap = geoRegions.map((region) => ({
     url: absoluteUrl(`/${region.code}`),
     lastModified: evergreen,
     changeFrequency: 'weekly' as const,
     priority: 0.8,
-    alternates: geoAlternates,
+    alternates:
+      region.code === 'in'
+        ? ADSENSE_REVIEW_MODE
+          ? undefined
+          : { languages: { 'en-IN': absoluteUrl('/in') } }
+        : geoAlternates,
   }));
 
   const indianExamEntries: MetadataRoute.Sitemap = INDIAN_EXAM_PRESETS.map((exam) => ({
@@ -216,6 +234,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     lastModified: evergreen,
     changeFrequency: 'weekly' as const,
     priority: 0.85,
+    alternates: ADSENSE_REVIEW_MODE
+      ? undefined
+      : { languages: { 'en-IN': absoluteUrl(`/in/${exam.slug}`) } },
   }));
 
   const workflowEntries: MetadataRoute.Sitemap = [
@@ -225,11 +246,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'weekly' as const,
       priority: 0.9,
     },
+    ...BUSINESS_WORKFLOWS.map((workflow) => ({
+      url: absoluteUrl(`/workflows/${workflow.slug}`),
+      lastModified: evergreen,
+      changeFrequency: 'weekly' as const,
+      priority: 0.9,
+    })),
     ...WORKFLOW_RECIPES.map((recipe) => ({
       url: absoluteUrl(`/workflows/${recipe.slug}`),
       lastModified: evergreen,
       changeFrequency: 'weekly' as const,
-      priority: 0.85,
+      priority: 0.9,
     })),
   ];
 

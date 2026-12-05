@@ -1,7 +1,5 @@
 'use client';
 
-import { PDFDocument, StandardFonts } from 'pdf-lib';
-
 export type ClauseSeverity = 'high' | 'medium' | 'info';
 export type ClauseCategory = 'date' | 'payment' | 'risk';
 
@@ -220,6 +218,7 @@ export async function auditPdfContractClient(file: File): Promise<ContractAuditR
 }
 
 export async function generateSampleContractPdf(): Promise<File> {
+  const { PDFDocument, StandardFonts } = await import('pdf-lib');
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const pg = doc.addPage([612, 792]);

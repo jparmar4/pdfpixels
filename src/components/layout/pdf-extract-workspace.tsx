@@ -11,8 +11,8 @@ import { useActiveTool } from '@/hooks/use-active-tool';
 import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import { useState, useCallback, useEffect } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
@@ -167,15 +167,14 @@ export function PDFExtractWorkspace() {
 
   const handleDownload = () => {
     if (!resultUrl) return;
-    triggerDownloadWithSmartlink(() => {
-      const a = document.createElement('a');
-      a.href = resultUrl;
-      a.download = resultFileName || 'extracted-document.pdf';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      toast.success('Download started');
-    });
+    const a = document.createElement('a');
+    a.href = resultUrl;
+    a.download = resultFileName || 'extracted-document.pdf';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast.success('Download started');
+    recordDownloadSuccess();
   };
 
   return (
@@ -331,8 +330,7 @@ export function PDFExtractWorkspace() {
                   <Button onClick={handleDownload} className="w-full font-semibold gap-2 rounded-xl">
                     <Download className="w-4 h-4" /> Download Extracted PDF
                   </Button>
-                  <SmartlinkButton className="w-full justify-center" />
-                  <ResultScreenAd refreshKey={resultUrl} />
+                  <PostDownloadPanel refreshKey={resultUrl} />
                 </motion.div>
               )}
             </div>

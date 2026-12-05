@@ -1,5 +1,5 @@
 import type { AgentToRendererMessage } from '@a2ui/web_core/v1_0';
-import { allTools, getToolBySlug, toolCategories, type Tool } from '@/lib/tools-data';
+import { TOOL_COUNTS, allTools, getToolBySlug, toolCategories, type Tool } from '@/lib/tools-data';
 import { toolContentMap } from '@/lib/tool-content-data';
 import { WORKFLOW_RECIPES, type WorkflowRecipe } from '@/lib/workflow-recipes';
 import { LIMITS_LAST_REVIEWED, platformLimits } from '@/lib/limits';
@@ -348,7 +348,7 @@ export function buildToolSearchA2uiSurface(options: {
         dataModel: {
           query: displayQuery,
           count: matches.length,
-          totalTools: allTools.length,
+          totalTools: TOOL_COUNTS.total,
           directoryUrl: absoluteUrl('/tools'),
           tools: matches,
         },
@@ -1130,7 +1130,7 @@ export function buildPlatformLimitsA2uiSurface(options?: {
         ],
         dataModel: {
           reviewedAt: LIMITS_LAST_REVIEWED,
-          totalTools: allTools.length,
+          totalTools: TOOL_COUNTS.total,
           privacyUrl: absoluteUrl('/privacy'),
           pdf: {
             standard: `**Standard PDF Upload:** Up to **${l.pdf.maxFileMb} MB** per file across core PDF tools.`,

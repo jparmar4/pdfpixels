@@ -21,7 +21,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { allPdfTools, pdfToolGroups, searchPdfTools, type Tool } from '@/lib/tools-data';
+import { TOOL_COUNTS, allPdfTools, pdfToolGroups, searchPdfTools, type Tool } from '@/lib/tools-data';
 import { useAppStore } from '@/store/app-store';
 import { normalizeDisplayText } from '@/lib/display-text';
 import { AnimatedMeshBg } from '@/components/ui/animated-mesh-bg';
@@ -120,7 +120,7 @@ export function PdfToolsClient() {
           <div className="mx-auto max-w-4xl">
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-primary shadow-sm">
               <Sparkles className="h-3.5 w-3.5" />
-              All {allPdfTools.length} Free Online PDF Tools • Zero Signup
+              All {TOOL_COUNTS.pdf} Free Online PDF Tools • Zero Signup
             </div>
 
             <h1 className="text-balance text-4xl font-extrabold tracking-tight text-foreground md:text-5xl lg:text-6xl leading-[1.08]">
@@ -142,7 +142,7 @@ export function PdfToolsClient() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={`Search ${allPdfTools.length} PDF tools (e.g. compress, merge, word, excel, sign, protect)...`}
+                  placeholder={`Search ${TOOL_COUNTS.pdf} PDF tools (e.g. compress, merge, word, excel, sign, protect)...`}
                   aria-label="Search all PDF tools"
                   className="block w-full rounded-2xl border border-border/70 bg-card/85 py-4 pl-14 pr-12 text-base font-medium shadow-[0_12px_40px_-20px_rgba(99,102,241,0.35)] backdrop-blur-sm transition-all placeholder:text-muted-foreground/60 focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
@@ -189,7 +189,7 @@ export function PdfToolsClient() {
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
-              All PDF Tools ({allPdfTools.length})
+              All PDF Tools ({TOOL_COUNTS.pdf})
             </button>
 
             {pdfToolGroups.map((group) => {
@@ -331,7 +331,7 @@ export function PdfToolsClient() {
                 }}
                 className="btn-premium mt-5 rounded-xl px-5 py-2.5 text-xs font-bold text-white shadow-sm"
               >
-                Show All {allPdfTools.length} PDF Tools
+                Show All {TOOL_COUNTS.pdf} PDF Tools
               </button>
             </div>
         )}
@@ -367,7 +367,7 @@ export function PdfToolsClient() {
               <div>
                 <h3 className="text-sm font-bold text-foreground">No Subscriptions</h3>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Save hundreds per year over Adobe Acrobat Pro. All {allPdfTools.length} PDF tools are completely free to use.
+                  Save hundreds per year over Adobe Acrobat Pro. All {TOOL_COUNTS.pdf} PDF tools are completely free to use.
                 </p>
               </div>
             </div>
@@ -610,7 +610,7 @@ export function PdfToolsClient() {
               </span>
             </summary>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              Yes. All {allPdfTools.length} PDF tools are fully responsive and work seamlessly inside Safari on iOS/iPadOS, Chrome on Android, as well as desktop Edge, Chrome, Safari, and Firefox. You can sign contracts, convert photos to PDF, or compress scans directly from your mobile phone.
+              Yes. All {TOOL_COUNTS.pdf} PDF tools are fully responsive and work seamlessly inside Safari on iOS/iPadOS, Chrome on Android, as well as desktop Edge, Chrome, Safari, and Firefox. You can sign contracts, convert photos to PDF, or compress scans directly from your mobile phone.
             </p>
           </details>
 

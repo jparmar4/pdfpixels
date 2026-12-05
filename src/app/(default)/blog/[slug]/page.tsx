@@ -6,11 +6,11 @@ import { getBlogPostBySlug, getRelatedPosts, getAllBlogPosts, getAdjacentPosts, 
 import { siteConfig, organizationData } from "@/lib/seo-config";
 import { organizationId } from "@/lib/seo";
 import { processContent } from "@/lib/content-processor";
+import { getInlineCtaToolsForBlogPost } from "@/lib/workflow-chains";
 import { ReadingProgressBar } from "@/components/blog/ReadingProgressBar";
 import { ProcessContentWithToc } from "@/components/blog/ProcessContentWithToc";
 import { ShareButtons } from "@/components/blog/ShareButtons";
 import { ArticleNavigation } from "@/components/blog/ArticleNavigation";
-import { HeaderAd, InContentAd, FooterAd, NativeAd, SmartlinkButton, StickyRectangleAd } from "@/components/ads/ad-banner";
 import { ArrowLeft, Clock, Calendar, CalendarClock, ArrowRight, User, Sparkles } from "lucide-react";
 
 // Generate static params (exclude consolidated/redirected slugs handled by next.config.ts 301s)
@@ -125,6 +125,7 @@ export default async function BlogPostPage({
 
     const relatedPosts = getRelatedPosts(slug, 3);
     const { prev: prevPost, next: nextPost } = getAdjacentPosts(slug);
+    const inlineCtaTools = getInlineCtaToolsForBlogPost(post);
 
     const isoDate = Number.isNaN(Date.parse(post.date)) ? post.date : new Date(post.date).toISOString();
     const isoModifiedDate = post.dateModified
@@ -426,11 +427,7 @@ export default async function BlogPostPage({
                     </div>
                 )}
 
-                {/* Top Leaderboard Ad */}
-                <HeaderAd className="my-8" />
-                <InContentAd variant="dual-rectangle" eager instanceId="blog-top-dual" className="my-6" />
-
-                {/* Main Content + Sticky Desktop 300x250 Rail */}
+                {/* Main Content + Sticky Desktop Sidebar */}
                 <div className="container mx-auto px-4 sm:px-6 lg:px-10 py-12 lg:py-16">
                     <div className="max-w-6xl mx-auto lg:grid lg:grid-cols-[minmax(0,1fr)_316px] lg:gap-10 lg:items-start">
                         <div className="min-w-0">
@@ -454,12 +451,7 @@ export default async function BlogPostPage({
                                 prose-pre:bg-slate-900 dark:prose-pre:bg-slate-950 prose-pre:rounded-xl prose-pre:shadow-lg
                                 prose-code:text-primary-foreground prose-code:bg-primary/10 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded-md prose-code:text-sm prose-code:before:content-[''] prose-code:after:content-['']
                                 prose-pre:prose-code:bg-transparent prose-pre:prose-code:px-0 prose-pre:prose-code:py-0">
-                                {processContent(post.content)}
-                            </div>
-
-                            {/* High-performing Adsterra 300x250 (ID 31811019) post-article slot */}
-                            <div className="my-12">
-                                <InContentAd variant="dual-rectangle" instanceId="blog-post-mid" />
+                                {processContent(post.content, inlineCtaTools)}
                             </div>
 
                             {/* Tags */}
@@ -507,11 +499,6 @@ export default async function BlogPostPage({
                                 </div>
                             </div>
 
-                            {/* Adsterra 300x250 (ID 31811019) before FAQ */}
-                            <div className="my-10">
-                                <InContentAd variant="dual-rectangle" eager instanceId="blog-pre-faq" />
-                            </div>
-
                             {/* FAQ Section */}
                             {post.faq && post.faq.length > 0 && (
                                 <div className="mt-16 p-6 md:p-8 bg-muted/50 rounded-2xl border border-border">
@@ -538,8 +525,8 @@ export default async function BlogPostPage({
                         />
                         </div>
 
-                        {/* Sticky Desktop Right Sidebar: High-RPM 300x250 (ID 31811019) + Direct Tool Funnel */}
-                        <aside className="hidden lg:block lg:sticky lg:top-24 space-y-5" aria-label="Recommended tools and sponsored slot">
+                        {/* Sticky Desktop Right Sidebar: Direct Tool Funnel */}
+                        <aside className="hidden lg:block lg:sticky lg:top-24 space-y-5" aria-label="Recommended tools">
                             <div className="rounded-2xl border border-primary/25 bg-card/90 p-5 shadow-soft backdrop-blur-md space-y-3">
                                 <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-primary">
                                     <Sparkles className="w-3 h-3" /> Free Browser Tool
@@ -558,16 +545,10 @@ export default async function BlogPostPage({
                                 </Link>
                             </div>
 
-                            <div className="rounded-2xl border border-border/50 bg-card/90 p-3 shadow-soft backdrop-blur-md flex flex-col items-center">
-                                <StickyRectangleAd instanceId="blog-sticky-300x250" eager />
-                            </div>
                         </aside>
                     </div>
 
                     <div className="max-w-6xl mx-auto">
-                        {/* Native Recommendations Ad */}
-                        <NativeAd className="my-14" />
-
                         {/* Related Articles */}
                         <div className="mt-16">
                             {relatedPosts.length > 0 && (
@@ -644,14 +625,12 @@ export default async function BlogPostPage({
                                         Explore Tools
                                         <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                                     </Link>
-                                    <SmartlinkButton className="min-h-12" />
                                 </div>
                             </div>
                         </div>
                     </div>
                 </section>
 
-                <FooterAd />
             </main>
 
             

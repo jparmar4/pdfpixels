@@ -1,8 +1,6 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
-import JSZip from 'jszip';
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import {
   ChevronRight,
   FileText,
@@ -17,7 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { useConsumeChainedFile } from '@/hooks/use-consume-chained-file';
 import { PrivateModeBadge } from './private-mode-badge';
@@ -84,6 +82,7 @@ export function UscisPacketWorkspace() {
       const f = pdfs[i];
       let pageCount = 1;
       try {
+        const { PDFDocument } = await import('pdf-lib');
         const buf = await f.arrayBuffer();
         const doc = await PDFDocument.load(buf, { ignoreEncryption: true });
         if (doc.isEncrypted) {
@@ -149,6 +148,7 @@ export function UscisPacketWorkspace() {
     setProgress(10);
 
     try {
+      const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
       const packetPdf = await PDFDocument.create();
       const fontBold = await packetPdf.embedFont(StandardFonts.HelveticaBold);
       const fontReg = await packetPdf.embedFont(StandardFonts.Helvetica);
@@ -288,6 +288,7 @@ export function UscisPacketWorkspace() {
 
       // If output exceeds USCIS portal threshold (e.g., 24 MB / 12 MB), auto-split into ZIP volumes
       if (fullBytes.byteLength > thresholdBytes && totalPages > 1) {
+        const JSZip = (await import('jszip')).default;
         const zip = new JSZip();
         let partNum = 1;
         let currentStart = 0;
@@ -369,23 +370,19 @@ export function UscisPacketWorkspace() {
 
   const handleDownload = () => {
     if (!result) return;
-    triggerDownloadWithSmartlink(
-      () => {
-        const a = document.createElement('a');
-        a.href = result.url;
-        a.download = result.fileName;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        toast.success('Download started');
-      },
-      {
-        originalSize: result.originalSize,
-        processedSize: result.processedSize,
-        formatLabel: result.isZip ? 'ZIP' : 'PDF',
-        fileName: result.fileName,
-      },
-    );
+    const a = document.createElement('a');
+    a.href = result.url;
+    a.download = result.fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast.success('Download started');
+    recordDownloadSuccess({
+      originalSize: result.originalSize,
+      processedSize: result.processedSize,
+      formatLabel: result.isZip ? 'ZIP' : 'PDF',
+      fileName: result.fileName,
+    });
   };
 
   const handleReset = () => {

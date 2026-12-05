@@ -41,7 +41,7 @@ const nextConfig: NextConfig = {
     } : false,
   },
 
-  serverExternalPackages: ['pdfjs-dist', '@napi-rs/canvas', 'heic-convert', 'heic-decode', 'libheif-js', 'jpeg-js', 'pngjs'],
+  serverExternalPackages: ['pdfjs-dist', '@napi-rs/canvas', 'onnxruntime-node', 'heic-convert', 'heic-decode', 'libheif-js', 'jpeg-js', 'pngjs'],
 
   outputFileTracingIncludes: {
     '/api/pdf/*': [
@@ -96,15 +96,10 @@ const nextConfig: NextConfig = {
   // Headers for caching, security, and SEO
   async headers() {
     return [
-      // Security headers for all pages
+      // Standard security & discovery headers for all routes
       {
         source: '/:path*',
         headers: [
-          // Prevent clickjacking
-          {
-            key: 'X-Frame-Options',
-            value: 'SAMEORIGIN',
-          },
           // Prevent MIME type sniffing
           {
             key: 'X-Content-Type-Options',
@@ -126,11 +121,6 @@ const nextConfig: NextConfig = {
             key: 'Permissions-Policy',
             value: 'camera=(self), microphone=(), geolocation=(), browsing-topics=()',
           },
-          // Content Security Policy (configured for Adsterra, Google Analytics, and ad exchanges)
-          {
-            key: 'Content-Security-Policy',
-            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' data:; connect-src 'self' https: blob: data:; frame-src 'self' https: data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';",
-          },
           // Content Signals for AI crawlers & agents (https://contentsignals.org/)
           {
             key: 'Content-Signal',
@@ -147,6 +137,30 @@ const nextConfig: NextConfig = {
             value: '</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", </.well-known/mcp/server-card.json>; rel="mcp-server"; type="application/json", </llms.txt>; rel="describedby"; type="text/plain", </openapi.json>; rel="service-desc"; type="application/openapi+json"',
           },
           // X-Powered-By is already disabled via poweredByHeader: false
+        ],
+      },
+      // Clickjacking protection for all site pages (excludes /embed/[slug] iframe widgets)
+      {
+        source: '/((?!embed/).*)',
+        headers: [
+          {
+            key: 'X-Frame-Options',
+            value: 'SAMEORIGIN',
+          },
+          {
+            key: 'Content-Security-Policy',
+            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' data:; connect-src 'self' https: blob: data:; frame-src 'self' https: data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';",
+          },
+        ],
+      },
+      // Allow external websites to iframe `/embed/:slug` tool widgets safely
+      {
+        source: '/embed/:path+',
+        headers: [
+          {
+            key: 'Content-Security-Policy',
+            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' data:; connect-src 'self' https: blob: data:; frame-src 'self' https: data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors *;",
+          },
         ],
       },
       // Next.js hashed build assets — immutable forever. This is the critical
@@ -349,6 +363,19 @@ const nextConfig: NextConfig = {
         ],
       },
       // Manifest
+      {
+        source: '/manifest.webmanifest',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=86400',
+          },
+          {
+            key: 'Content-Type',
+            value: 'application/manifest+json',
+          },
+        ],
+      },
       {
         source: '/manifest.json',
         headers: [

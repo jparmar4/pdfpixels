@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { SITE_CONTENT_UPDATED } from '@/lib/seo';
-import { allTools, toolCategories } from '@/lib/tools-data';
+import { TOOL_COUNTS } from '@/lib/tools-data';
 
 export const dynamic = 'force-static';
 
@@ -14,8 +14,8 @@ export async function GET() {
       mcpEndpoint: 'https://www.pdfpixels.com/api/mcp',
       openapiEndpoint: 'https://www.pdfpixels.com/openapi.json',
       limitsEndpoint: 'https://www.pdfpixels.com/api/limits',
-      toolsCount: allTools.length,
-      categoriesCount: toolCategories.length,
+      toolsCount: TOOL_COUNTS.total,
+      categoriesCount: TOOL_COUNTS.categories,
       updatedAt: SITE_CONTENT_UPDATED.toISOString(),
     },
     {

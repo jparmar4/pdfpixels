@@ -8,8 +8,8 @@ import { useActiveTool } from '@/hooks/use-active-tool';
 import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import { useState, useCallback, useEffect } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
@@ -93,18 +93,17 @@ export function PDFToTextWorkspace() {
 
   const handleDownloadTxt = () => {
     if (!extractedText) return;
-    triggerDownloadWithSmartlink(() => {
-      const blob = new Blob([extractedText], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = uploadedFile ? uploadedFile.name.replace(/\.pdf$/i, '.txt') : 'extracted-text.txt';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      toast.success('Downloaded .txt file');
-    });
+    const blob = new Blob([extractedText], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = uploadedFile ? uploadedFile.name.replace(/\.pdf$/i, '.txt') : 'extracted-text.txt';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast.success('Downloaded .txt file');
+    recordDownloadSuccess();
   };
 
   return (
@@ -175,8 +174,7 @@ export function PDFToTextWorkspace() {
 
           {extractedText && (
             <div className="flex flex-col items-center gap-3 pt-2">
-              <SmartlinkButton />
-              <ResultScreenAd refreshKey={charCount} />
+              <PostDownloadPanel refreshKey={charCount} />
             </div>
           )}
         </div>

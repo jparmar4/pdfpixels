@@ -2,8 +2,6 @@ import { allTools } from '@/lib/tools-data';
 import { collectionItemListJsonLd } from '@/app/jsonld-helpers';
 import { SITE_URL } from '@/lib/seo';
 import { ToolsClient } from './tools-client';
-import { HeaderAd, InContentAd, FooterAd, NativeAd } from '@/components/ads/ad-banner';
-import { ToolSidebarAd } from '@/components/ads/tool-sidebar-ad';
 
 export default function ToolsPage() {
   const items = allTools.map((tool) => ({
@@ -25,14 +23,9 @@ export default function ToolsPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
-      <main id="main-content" className="flex-1 xl:pr-[196px] 2xl:pr-[336px]">
-        <HeaderAd className="my-6" />
+      <main id="main-content" className="flex-1">
         <ToolsClient />
-        <InContentAd variant="dual-rectangle" instanceId="tools-hub-mid" className="my-8" />
-        <NativeAd className="my-12 max-w-5xl mx-auto px-4" />
-        <FooterAd className="my-6" />
       </main>
-      <ToolSidebarAd />
     </div>
   );
 }

@@ -13,7 +13,6 @@ import {
   Type,
   Upload,
 } from 'lucide-react';
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,10 +20,8 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
-import { appendAuditTrailCertificatePage } from '@/lib/audit-trail-pdf';
-import { computeSha256Hex } from '@/lib/client-pdf-ops';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import { PdfPagePreview } from './pdf-page-preview';
 import { PrivateModeBadge } from './private-mode-badge';
 import { ToolLimitNotice } from './tool-limit-notice';
@@ -35,6 +32,7 @@ type FormTemplateType = 'w9' | 'w8ben';
 type TaxClassification = 'individual' | 'ccorp' | 'scorp' | 'partnership' | 'trust' | 'llc';
 
 async function createBlankTaxTemplatePdf(formType: FormTemplateType): Promise<File> {
+  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
   const doc = await PDFDocument.create();
   const page = doc.addPage([612, 792]);
   const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -174,6 +172,7 @@ export function IrsW9Workspace() {
     setPdfFile(file);
     setResultUrl(null);
     try {
+      const { PDFDocument } = await import('pdf-lib');
       const buf = await file.arrayBuffer();
       const doc = await PDFDocument.load(buf, { ignoreEncryption: true });
       const fields = doc.getForm().getFields();
@@ -230,6 +229,12 @@ export function IrsW9Workspace() {
     }
     setIsProcessing(true);
     try {
+      const [{ PDFDocument, StandardFonts, rgb }, { computeSha256Hex }, { appendAuditTrailCertificatePage }] =
+        await Promise.all([
+          import('pdf-lib'),
+          import('@/lib/client-pdf-ops'),
+          import('@/lib/audit-trail-pdf'),
+        ]);
       const targetFile = pdfFile ?? (await createBlankTaxTemplatePdf(formType));
       if (!pdfFile) setPdfFile(targetFile);
 
@@ -365,23 +370,19 @@ export function IrsW9Workspace() {
 
   const handleDownload = () => {
     if (!resultUrl) return;
-    triggerDownloadWithSmartlink(
-      () => {
-        const a = document.createElement('a');
-        a.href = resultUrl;
-        a.download = resultName;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        toast.success('Downloaded completed tax PDF!');
-      },
-      {
-        originalSize: pdfFile?.size || resultSize,
-        processedSize: resultSize,
-        formatLabel: 'PDF',
-        fileName: resultName,
-      },
-    );
+    const a = document.createElement('a');
+    a.href = resultUrl;
+    a.download = resultName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast.success('Downloaded completed tax PDF!');
+    recordDownloadSuccess({
+      originalSize: pdfFile?.size || resultSize,
+      processedSize: resultSize,
+      formatLabel: 'PDF',
+      fileName: resultName,
+    });
   };
 
   const handleReset = () => {
@@ -659,8 +660,7 @@ export function IrsW9Workspace() {
                 <Download className="w-4 h-4" />
                 Download {resultName}
               </Button>
-              <SmartlinkButton className="w-full justify-center" />
-              <ResultScreenAd
+              <PostDownloadPanel
                 refreshKey={resultUrl}
                 originalSize={pdfFile?.size || resultSize}
                 processedSize={resultSize}

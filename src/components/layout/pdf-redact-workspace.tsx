@@ -13,9 +13,8 @@ import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
 import { PrivateModeBadge } from './private-mode-badge';
-import { ResultScreenAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
-import { redactPdfCanvasClient, scanPdfPiiClient } from '@/lib/client-pdf-redact';
+import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import type { PiiCategory, PiiSummary } from '@/lib/pii-patterns';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { toast } from 'sonner';
@@ -129,6 +128,7 @@ export function PDFRedactWorkspace() {
     }
     setIsScanningPii(true);
     try {
+      const { scanPdfPiiClient } = await import('@/lib/client-pdf-redact');
       const scanResult = await scanPdfPiiClient(uploadedFile, categories);
       const detectedItems: RedactionItem[] = scanResult.detected.map((d) => ({
         id: d.id,
@@ -229,6 +229,7 @@ export function PDFRedactWorkspace() {
     setProgress(25);
 
     try {
+      const { redactPdfCanvasClient } = await import('@/lib/client-pdf-redact');
       const scrubbed = await redactPdfCanvasClient(uploadedFile, redactions);
       setProgress(100);
       const copy = new Uint8Array(scrubbed.bytes.byteLength);
@@ -251,24 +252,20 @@ export function PDFRedactWorkspace() {
 
   const handleDownload = () => {
     if (!resultUrl) return;
-    triggerDownloadWithSmartlink(
-      () => {
-        const a = document.createElement('a');
-        a.href = resultUrl;
-        a.download = resultFileName || 'redacted-document.pdf';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        toast.success('Download started');
-      },
-      {
-        originalSize: uploadedFile?.size,
-        processedSize: redactedSize,
-        formatLabel: 'PDF',
-        dpiLabel: '150 DPI Raster',
-        fileName: resultFileName,
-      },
-    );
+    const a = document.createElement('a');
+    a.href = resultUrl;
+    a.download = resultFileName || 'redacted-document.pdf';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast.success('Download started');
+    recordDownloadSuccess({
+      originalSize: uploadedFile?.size,
+      processedSize: redactedSize,
+      formatLabel: 'PDF',
+      dpiLabel: '150 DPI Raster',
+      fileName: resultFileName,
+    });
   };
 
   const currentPageRedactions = redactions.filter(r => r.pageNumber === currentPage);
@@ -567,8 +564,7 @@ export function PDFRedactWorkspace() {
                   <Button onClick={handleDownload} className="w-full font-semibold gap-2 rounded-xl">
                     <Download className="w-4 h-4" /> Download Redacted PDF
                   </Button>
-                  <SmartlinkButton className="w-full justify-center" />
-                  <ResultScreenAd
+                  <PostDownloadPanel
                     refreshKey={resultUrl}
                     originalSize={uploadedFile?.size}
                     processedSize={redactedSize}

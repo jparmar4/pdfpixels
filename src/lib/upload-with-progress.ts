@@ -1,4 +1,4 @@
-import { ensureApiSession } from '@/lib/api-client';
+import { ensureApiSession, getCachedApiSessionToken } from '@/lib/api-client';
 
 export type UploadResult = {
   status: number;
@@ -22,6 +22,10 @@ function sendUploadXhr(
     signal?.addEventListener('abort', abort);
     xhr.open('POST', url);
     xhr.withCredentials = true;
+    const token = getCachedApiSessionToken();
+    if (token) {
+      xhr.setRequestHeader('x-pdfpixels-token', token);
+    }
     xhr.responseType = 'arraybuffer';
     xhr.upload.onprogress = (event) => {
       if (!onProgress || !event.lengthComputable || event.total <= 0) return;

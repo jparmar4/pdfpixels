@@ -4,7 +4,6 @@ import { toolContentMap } from '@/lib/tool-content-data';
 import { getToolBySlug, type Tool } from '@/lib/tools-data';
 import { blogPosts, consolidatedBlogSlugs } from '@/config/blog';
 import { FAQAccordion } from '@/components/layout/faq-accordion';
-import { InContentAd } from '@/components/ads/ad-banner';
 
 /* ── Gradient accent line for section headers ── */
 function SectionHeader({ icon: Icon, iconColor = 'text-primary', children }: {
@@ -214,11 +213,13 @@ function findRelatedArticles(toolSlug: string, toolName: string): typeof blogPos
 }
 
 /* ── Main Component ── */
-export function ToolContentSection({ toolSlug, toolName, isAI, processing }: {
+export function ToolContentSection({ toolSlug, toolName, isAI, processing, hideDirectAnswer = false, hideFaqs = false }: {
   toolSlug: string;
   toolName: string;
   isAI?: boolean;
   processing: 'client' | 'server' | 'ai';
+  hideDirectAnswer?: boolean;
+  hideFaqs?: boolean;
 }) {
   const content = toolContentMap[toolSlug];
   const relatedArticles = findRelatedArticles(toolSlug, toolName);
@@ -237,8 +238,6 @@ export function ToolContentSection({ toolSlug, toolName, isAI, processing }: {
             {isAI && ' Powered by advanced AI technology for professional-quality results.'}
             {' '}No registration, no watermarks, completely free.
           </p>
-
-          <InContentAd variant="dual-rectangle" instanceId="guide-fallback" className="my-8" />
 
           {/* Related articles even in fallback */}
           {relatedArticles.length > 0 && (
@@ -278,7 +277,7 @@ export function ToolContentSection({ toolSlug, toolName, isAI, processing }: {
           <SectionHeader icon={Sparkles} iconColor="text-primary">
             About {toolName}
           </SectionHeader>
-          {content.directAnswer && (
+          {!hideDirectAnswer && content.directAnswer && (
             <p id="direct-answer" className="text-foreground font-medium text-base leading-relaxed mt-4 mb-3 border-l-4 border-primary/60 pl-4 py-1">
               {content.directAnswer}
             </p>
@@ -287,8 +286,6 @@ export function ToolContentSection({ toolSlug, toolName, isAI, processing }: {
             {content.about}
           </p>
         </div>
-
-        <InContentAd variant="dual-rectangle" eager instanceId="guide-top" className="my-4" />
 
         {/* Key Features */}
         <div>
@@ -363,9 +360,6 @@ export function ToolContentSection({ toolSlug, toolName, isAI, processing }: {
           </div>
         </div>
 
-        {/* High-performing Adsterra 300x250 (ID 31811019) between How to Use and FAQ */}
-        <InContentAd variant="dual-rectangle" instanceId="guide-mid" className="my-4" />
-
         {/* Common Problems */}
         {content.commonProblems && content.commonProblems.length > 0 && (
           <div>
@@ -384,7 +378,7 @@ export function ToolContentSection({ toolSlug, toolName, isAI, processing }: {
         )}
 
         {/* FAQ Accordion */}
-        {content.faqs.length > 0 && (
+        {!hideFaqs && content.faqs.length > 0 && (
           <div>
             <SubHeader icon={BookOpen} iconColor="text-amber-500">
               Frequently Asked Questions
@@ -410,9 +404,6 @@ export function ToolContentSection({ toolSlug, toolName, isAI, processing }: {
             </div>
           )}
         </div>
-
-        {/* Adsterra 300x250 (ID 31811019) before Related Tools */}
-        <InContentAd variant="dual-rectangle" instanceId="guide-pre-related" className="my-4" />
 
         {/* Related Tools */}
         {relatedTools.length > 0 && (

@@ -1,5 +1,3 @@
-import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib';
-
 export type BatchOperation = 'compress' | 'convert' | 'watermark' | 'bates';
 export type BatchConvertTarget = 'webp' | 'jpg' | 'png' | 'pdf';
 
@@ -103,6 +101,7 @@ async function processImageWithOffscreenCanvas(input: BatchProcessInput): Promis
 
     if (options.operation === 'convert' && options.convertTarget === 'pdf') {
       const jpgBuffer = await encodeCanvas(canvas, 'image/jpeg', Math.max(0.5, options.quality));
+      const { PDFDocument } = await import('pdf-lib');
       const pdf = await PDFDocument.create();
       const embedded = await pdf.embedJpg(jpgBuffer);
       const page = pdf.addPage([width, height]);
@@ -157,6 +156,7 @@ async function processImageWithOffscreenCanvas(input: BatchProcessInput): Promis
 }
 
 async function processPdfInBrowser(input: BatchProcessInput): Promise<BatchProcessOutput> {
+  const { PDFDocument, StandardFonts, degrees, rgb } = await import('pdf-lib');
   const { name, bytes, options, fileIndex } = input;
   const baseName = name.replace(/\.pdf$/i, '') || 'document';
   const pdf = await PDFDocument.load(bytes, { ignoreEncryption: true });

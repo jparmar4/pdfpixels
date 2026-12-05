@@ -2,10 +2,13 @@ import type { Metadata } from 'next';
 
 import { DEFAULT_OG_IMAGE_URL } from '@/lib/seo';
 import { seoConfig, siteConfig } from '@/lib/seo-config';
-import { allTools, aiTools, toolCategories } from '@/lib/tools-data';
+import { TOOL_COUNTS } from '@/lib/tools-data';
 
 export const metadata: Metadata = {
-  title: `Free Online PDF & Image Tools - ${allTools.length}+ Tools`,
+  title: {
+    default: `Free Online PDF & Image Tools - ${TOOL_COUNTS.totalPlus} Tools`,
+    template: `%s | ${siteConfig.name}`,
+  },
   description:
     'Browse PdfPixels free online PDF and image tools for compression, conversion, resizing, merging, splitting, background removal, OCR, metadata cleanup, and document preparation.',
   keywords: [
@@ -24,7 +27,7 @@ export const metadata: Metadata = {
     type: 'website',
     url: `${siteConfig.url}/tools`,
     siteName: siteConfig.name,
-    title: `Free Online PDF & Image Tools - ${allTools.length}+ Tools | ${siteConfig.name}`,
+    title: `Free Online PDF & Image Tools - ${TOOL_COUNTS.totalPlus} Tools | ${siteConfig.name}`,
     description:
       'Find free tools for PDFs, images, AI enhancement, OCR, compression, conversion, and everyday upload preparation.',
     images: [
@@ -38,14 +41,14 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: `Free Online PDF & Image Tools - ${allTools.length}+ Tools | ${siteConfig.name}`,
+    title: `Free Online PDF & Image Tools - ${TOOL_COUNTS.totalPlus} Tools | ${siteConfig.name}`,
     description: 'Browse free PDF, image, AI, OCR, compression, and conversion tools on PdfPixels.',
     images: [DEFAULT_OG_IMAGE_URL],
   },
   other: {
-    'tool-count': String(allTools.length),
-    'tool-categories': String(toolCategories.length),
-    'ai-tool-count': String(aiTools.length),
+    'tool-count': String(TOOL_COUNTS.total),
+    'tool-categories': String(TOOL_COUNTS.categories),
+    'ai-tool-count': String(TOOL_COUNTS.ai),
   },
 };
 

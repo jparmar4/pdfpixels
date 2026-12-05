@@ -14,8 +14,7 @@ import { toast } from 'sonner';
 import { ToolLimitNotice } from './tool-limit-notice';
 import { PrivateModeBadge } from './private-mode-badge';
 import { ResultCard } from './result-card';
-import { splitPdfClient } from '@/lib/client-pdf-ops';
-import { triggerDownloadWithSmartlink } from '@/lib/ads-config';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Select,
@@ -143,6 +142,7 @@ export function PDFSplitWorkspace() {
     setProgress(25);
 
     try {
+      const { splitPdfClient } = await import('@/lib/client-pdf-ops');
       const splitOut = await splitPdfClient(file, {
         mode,
         pageRange,
@@ -208,15 +208,14 @@ export function PDFSplitWorkspace() {
     const url = pdfUrl || result?.pdfUrl;
     const name = fileName || result?.fileName;
     if (url && name) {
-      triggerDownloadWithSmartlink(() => {
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = name;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        toast.success('Download started');
-      });
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      toast.success('Download started');
+      recordDownloadSuccess();
     }
   }, [result]);
 
@@ -270,9 +269,7 @@ export function PDFSplitWorkspace() {
   if (!activeTool) return null;
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+    <div
       aria-busy={isProcessing}
       className={`container mx-auto px-4 lg:px-8 py-8 ${file && !result ? 'pb-24 md:pb-8' : ''}`}
     >
@@ -655,7 +652,7 @@ export function PDFSplitWorkspace() {
           </Button>
         </div>
       )}
-    </motion.div >
+    </div>
   );
 }
 

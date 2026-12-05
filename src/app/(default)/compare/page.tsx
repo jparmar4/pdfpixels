@@ -6,8 +6,6 @@ import { CompareClient } from './CompareClient';
 import { collectionItemListJsonLd } from '@/app/jsonld-helpers';
 import { ADSENSE_REVIEW_MODE, SITE_URL, absoluteUrl, DEFAULT_OG_IMAGE_URL, getRobotsMetadata } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
-import { HeaderAd, InContentAd, NativeAd, FooterAd } from '@/components/ads/ad-banner';
-import { ToolSidebarAd } from '@/components/ads/tool-sidebar-ad';
 
 export const metadata: Metadata = {
     title: 'Tool Comparisons & Guides',
@@ -59,7 +57,7 @@ export default function CompareIndexPage() {
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
             />
 
-            <main id="main-content" className="min-h-screen bg-background xl:pr-[196px] 2xl:pr-[336px]">
+            <main id="main-content" className="min-h-screen bg-background">
                 {/* Hero Section */}
                 <section className="relative overflow-hidden border-b border-border/40 min-h-[35vh] flex flex-col justify-center">
                     <AnimatedMeshBg />
@@ -91,8 +89,6 @@ export default function CompareIndexPage() {
                     </div>
                 </section>
 
-                <HeaderAd className="my-4" />
-
                 {/* Content */}
                 <section className="py-12 lg:py-16">
                     <div className="container mx-auto px-4 lg:px-8 max-w-6xl">
@@ -100,11 +96,7 @@ export default function CompareIndexPage() {
                     </div>
                 </section>
 
-                <InContentAd variant="dual-rectangle" instanceId="compare-hub-mid" className="my-8" />
-                <NativeAd className="my-10 max-w-5xl mx-auto px-4" />
-                <FooterAd className="my-6" />
             </main>
-            <ToolSidebarAd />
         </>
     );
 }

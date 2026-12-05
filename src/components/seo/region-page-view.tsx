@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { geoRegions, getRegionByCode } from '@/lib/geo-data';
-import { allPdfTools } from '@/lib/tools-data';
+import { TOOL_COUNTS } from '@/lib/tools-data';
 import { INDIAN_EXAM_PRESETS } from '@/lib/indian-exams-data';
 import { siteConfig } from '@/lib/seo-config';
 import {
@@ -21,23 +21,37 @@ import { HowItWorks } from '@/components/home/how-it-works';
 import { TestimonialsSection } from '@/components/home/testimonials-section';
 import { FeaturesSection } from '@/components/home/features-section';
 import { CTASection } from '@/components/home/cta-section';
-import { HeaderAd, InContentAd, NativeAd, FooterAd } from '@/components/ads/ad-banner';
-import { ToolSidebarAd } from '@/components/ads/tool-sidebar-ad';
+
+function truncateMetaDescription(text: string, maxLength = 160): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLength) return clean;
+  const sliced = clean.slice(0, maxLength - 1);
+  const lastSpace = sliced.lastIndexOf(' ');
+  const boundary = lastSpace > Math.floor(maxLength * 0.6) ? sliced.slice(0, lastSpace) : sliced;
+  return `${boundary.replace(/[,:;—-]+$/, '').trim()}.`;
+}
 
 export function regionMetadata(regionCode: string): Metadata {
   const region = getRegionByCode(regionCode);
   if (!region) return {};
 
+  const isIndiaRegion = region.code === 'in';
   const url = `/${region.code}`;
+  const canonicalUrl = absoluteUrl(url);
   const title = region.headline;
-  const description = region.intro.slice(0, 160);
+  const description = truncateMetaDescription(region.intro, 160);
+  const languages = ADSENSE_REVIEW_MODE
+    ? undefined
+    : isIndiaRegion
+      ? { 'en-IN': canonicalUrl }
+      : getGeoLanguageAlternates();
 
   return {
     title,
     description,
     alternates: {
-      canonical: url,
-      languages: getGeoLanguageAlternates(),
+      canonical: canonicalUrl,
+      ...(languages ? { languages } : {}),
     },
     openGraph: {
       title,
@@ -114,7 +128,7 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      <main id="main-content" className="flex-1 xl:pr-[196px] 2xl:pr-[336px]">
+      <main id="main-content" className="flex-1">
         {regionSchemas.map((schema, index) => (
           <script
             key={`region-schema-${index}`}
@@ -122,8 +136,6 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
             dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }}
           />
         ))}
-
-        <HeaderAd className="my-4" />
 
         <section className="border-b border-border/50 bg-background">
           <div className="container mx-auto max-w-6xl px-4 py-12 lg:px-8 md:py-16">
@@ -170,7 +182,7 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
                   </span>
                 </div>
                 <h2 className="text-lg font-bold text-foreground">
-                  Need all {allPdfTools.length} PDF Tools in {region.name}?
+                  Need all {TOOL_COUNTS.pdf} PDF Tools in {region.name}?
                 </h2>
                 <p className="text-sm text-muted-foreground max-w-2xl">
                   Instantly access our full PDF workstation: merge, compress, split, convert to/from Office, sign documents, and OCR with client-side privacy protection.
@@ -180,7 +192,7 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
                 href="/pdf-tools"
                 className="inline-flex items-center justify-center whitespace-nowrap rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 transition-colors"
               >
-                Explore All {allPdfTools.length} PDF Tools →
+                Explore All {TOOL_COUNTS.pdf} PDF Tools →
               </Link>
             </div>
 
@@ -231,19 +243,21 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
               </div>
             )}
 
-            <nav aria-label="Other regional hubs" className="mt-8 flex flex-wrap gap-2">
-              {geoRegions
-                .filter((item) => item.code !== region.code)
-                .map((item) => (
-                  <Link
-                    key={item.code}
-                    href={`/${item.code}`}
-                    className="rounded-full border border-border/60 bg-background px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-primary/30 hover:text-primary"
-                  >
-                    {item.name}
-                  </Link>
-                ))}
-            </nav>
+            {region.code !== 'in' && (
+              <nav aria-label="Other regional hubs" className="mt-8 flex flex-wrap gap-2">
+                {geoRegions
+                  .filter((item) => item.code !== region.code && item.code !== 'in')
+                  .map((item) => (
+                    <Link
+                      key={item.code}
+                      href={`/${item.code}`}
+                      className="rounded-full border border-border/60 bg-background px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-primary/30 hover:text-primary"
+                    >
+                      {item.name}
+                    </Link>
+                  ))}
+              </nav>
+            )}
 
             <div className="mt-10 grid gap-6 lg:grid-cols-2">
               <div className="rounded-2xl border border-border/60 bg-muted/20 p-6">
@@ -273,18 +287,13 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
 
         <ToolsSection region={region} />
         <StatsBanner />
-        <InContentAd variant="dual-rectangle" instanceId="region-mid" className="my-8" />
         <HowItWorks />
         <AnswerEngineSection />
-        <NativeAd className="my-10 max-w-5xl mx-auto px-4" />
         <TestimonialsSection />
         <FeaturesSection />
-        <InContentAd variant="rectangle" instanceId="region-pre-faq" className="my-8" />
         <FAQSection />
         <CTASection />
-        <FooterAd className="my-6" />
       </main>
-      <ToolSidebarAd />
     </div>
   );
 }

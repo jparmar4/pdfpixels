@@ -5,6 +5,7 @@ import {
   API_TOKEN_COOKIE,
   API_TOKEN_HEADER,
   attachApiSessionCookies,
+  createSignedApiToken,
   getRequestHost,
   isHeavyProcessingApiPath,
   verifySameOriginRequest,
@@ -66,11 +67,12 @@ export default function proxy(request: NextRequest) {
       );
     }
 
+    const token = createSignedApiToken(requestHost);
     const response = NextResponse.json(
-      { ok: true },
+      { ok: true, token },
       { headers: { 'Cache-Control': 'no-store, private, max-age=0' } }
     );
-    attachApiSessionCookies(response, request, requestHost);
+    attachApiSessionCookies(response, request, requestHost, token);
     return response;
   }
 

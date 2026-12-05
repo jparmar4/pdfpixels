@@ -286,7 +286,7 @@ export function ResizeWorkspace() {
   if (!activeTool) return null;
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="container mx-auto px-4 py-8 lg:px-8">
+    <motion.div initial={false} animate={{ opacity: 1 }} className="container mx-auto px-4 py-8 lg:px-8">
       <ToolPageHeader title={activeTool.name} description={activeTool.description} icon={Maximize2} onReset={handleReset}>
         {processedImage ? (
           <Button onClick={handleDownload} className="btn-premium rounded-2xl">

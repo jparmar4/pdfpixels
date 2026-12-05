@@ -144,7 +144,7 @@ export const toolCategories: ToolCategory[] = [
       {
         id: 'passport-photo',
         slug: 'passport-size-photo',
-        seoTitle: "Passport Photo Maker Online Free - US, EU and IN Sizes",
+        seoTitle: "Passport Photo Maker Online Free - US, UK & EU Sizes",
         name: 'Passport Photo Maker',
         description: 'Create passport & ID photos for any country. Auto-crop to official sizes.',
         icon: IdCard,
@@ -247,7 +247,7 @@ export const toolCategories: ToolCategory[] = [
       {
         id: 'pdf-merge',
         slug: 'merge-pdf',
-        seoTitle: "Merge PDF Files Free - Combine PDFs in One Click",
+        seoTitle: 'Merge PDF Files Free – Private Browser, No Signup',
         name: 'Merge PDF',
         description: 'Combine multiple PDF files in 100% Client-Side Private Mode (zero server upload). Drag, reorder, and merge free with no signup.',
         icon: Merge,
@@ -535,7 +535,7 @@ export const toolCategories: ToolCategory[] = [
         id: 'compress-pdf-to-50kb',
         slug: 'compress-pdf-to-50kb',
         name: 'Compress PDF to 50KB',
-        description: 'Compress PDF files to 50KB or less for the strictest exam portals and government forms with tiny upload limits.',
+        description: 'Compress PDF files to 50KB or less for strict application portals, institutional forms, and tight upload limits.',
         icon: Minimize2,
         category: 'pdf-optimize',
         keywords: ['compress pdf to 50kb', 'reduce pdf size to 50kb', 'pdf 50kb compressor', 'compress pdf under 50kb', '50 kb pdf file for form upload'],
@@ -2034,4 +2034,43 @@ export const platformStats = {
   accountWallsCount: 0,
   accountWallsLabel: '0',
 } as const;
+
+/** Single live registry count helper used across UI, metadata, and structured data. */
+export function getToolRegistryCounts() {
+  const total = allTools.length;
+  const pdf = allPdfTools.length;
+  const image = allImageTools.length;
+  const ai = aiTools.length;
+  const categories = toolCategories.length;
+  const popular = popularTools.length;
+  const formats = SUPPORTED_FILE_FORMATS.length;
+
+  return {
+    total,
+    totalPlus: `${total}+`,
+    pdf,
+    pdfPlus: `${pdf}+`,
+    image,
+    imagePlus: `${image}+`,
+    ai,
+    categories,
+    popular,
+    formats,
+    formatsPlus: `${Math.floor(formats / 10) * 10}+`,
+  } as const;
+}
+
+export const TOOL_COUNTS = getToolRegistryCounts();
+
+export function formatToolCount(
+  kind: 'total' | 'pdf' | 'image' | 'ai' | 'categories' | 'popular' | 'formats' = 'total',
+  options?: { plus?: boolean },
+): string {
+  const counts = getToolRegistryCounts();
+  if (kind === 'formats') {
+    return options?.plus === false ? String(counts.formats) : counts.formatsPlus;
+  }
+  const value = counts[kind];
+  return options?.plus ? `${value}+` : String(value);
+}
 

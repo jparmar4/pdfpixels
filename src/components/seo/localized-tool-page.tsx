@@ -2,9 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ToolPageClient } from '@/components/layout/tool-page-client';
-import { HeaderAd, InContentAd, NativeAd, FooterAd } from '@/components/ads/ad-banner';
-import { ToolSidebarAd } from '@/components/ads/tool-sidebar-ad';
-import { adsConfig, adsenseConfig } from '@/lib/ads-config';
+import { AdUnit } from '@/components/ads/ad-unit';
 import { SetHtmlLang } from '@/components/seo/set-html-lang';
 import {
   getLocalePack,
@@ -27,7 +25,7 @@ export function localizedMetadata(locale: LocaleCode, slug: string): Metadata {
     title: copy.title,
     description: copy.description,
     alternates: {
-      canonical: `/${locale}/tools/${slug}`,
+      canonical: canonicalUrl,
       languages,
     },
     openGraph: {
@@ -71,10 +69,6 @@ export function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; slug: 
     es: 'Español',
     pt: 'Português',
   };
-  const hasActiveSidebarAd =
-    (adsenseConfig.enabled && Boolean(adsenseConfig.slots.sidebar)) ||
-    Boolean(adsConfig.slots.sidebar) ||
-    adsConfig.testMode;
 
   const localizedSchemas = [
     {
@@ -156,10 +150,11 @@ export function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; slug: 
     <main
       id="main-content"
       lang={pack.htmlLang}
-      className={[
-        locale === 'jp' ? "[font-family:var(--font-inter),'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif]" : '',
-        hasActiveSidebarAd ? 'xl:pr-[196px] 2xl:pr-[336px]' : '',
-      ].filter(Boolean).join(' ') || undefined}
+      className={
+        locale === 'jp'
+          ? "[font-family:var(--font-inter),'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',Meiryo,sans-serif]"
+          : undefined
+      }
     >
       <SetHtmlLang lang={pack.htmlLang} />
       {localizedSchemas.map((schema, index) => (
@@ -202,10 +197,10 @@ export function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; slug: 
         </div>
       </div>
 
-      <HeaderAd className="my-4" />
       <ToolPageClient toolId={tool.id} toolName={copy.name} toolDescription={copy.description} locale={locale} />
-      <InContentAd variant="dual-rectangle" eager instanceId="loc-top" className="my-8" />
-      <ToolSidebarAd />
+      <div className="container mx-auto px-4 lg:px-8 max-w-5xl">
+        <AdUnit placement="below-tool" className="my-6" />
+      </div>
 
       <article className="container mx-auto max-w-5xl px-4 lg:px-8 py-10 space-y-12">
         <section className="rounded-[2rem] border border-border/60 bg-card/75 p-6 md:p-8 shadow-soft space-y-5">
@@ -237,8 +232,6 @@ export function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; slug: 
             ))}
           </div>
         </section>
-
-        <InContentAd variant="rectangle" instanceId="loc-mid" className="my-4" />
 
         <section className="grid gap-8 lg:grid-cols-12 items-start">
           <div className="lg:col-span-5 rounded-2xl border border-border/60 bg-card/75 p-6 shadow-soft space-y-4">
@@ -302,8 +295,6 @@ export function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; slug: 
           </div>
         </section>
       </article>
-      <NativeAd className="my-8 max-w-5xl mx-auto px-4" />
-      <FooterAd className="my-6" />
     </main>
   );
 }

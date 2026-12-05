@@ -12,8 +12,6 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { getToolBySlug, allTools, toolCategories } from '@/lib/tools-data';
 import { useCasePages, type UseCasePage } from '@/lib/use-cases';
-import { HeaderAd, InContentAd, FooterAd, NativeAd, SmartlinkButton } from '@/components/ads/ad-banner';
-import { ToolSidebarAd } from '@/components/ads/tool-sidebar-ad';
 
 interface UseCaseDetailContentProps {
   entry: UseCasePage;
@@ -46,7 +44,7 @@ export function UseCaseDetailContent({
   const categoryName = category?.name || 'Tools';
 
   return (
-    <div className="premium-page-bg min-h-screen bg-background text-foreground xl:pr-[196px] 2xl:pr-[336px]">
+    <div className="premium-page-bg min-h-screen bg-background text-foreground">
       <main id="main-content" className="flex-1">
         <section className="relative overflow-hidden border-b border-border/40">
           <div className="hero-grid absolute inset-0 opacity-60" />
@@ -113,9 +111,6 @@ export function UseCaseDetailContent({
         </section>
 
         <div className="container mx-auto max-w-5xl px-4 py-8 lg:px-8">
-          {/* Top Leaderboard Ad */}
-          <HeaderAd className="mb-8" />
-
           {/* Unique overview — primary quality signal */}
           <section className="section-panel rounded-[2rem] p-6 md:p-8">
             <h2 className="text-2xl font-bold text-foreground">Why this workflow matters</h2>
@@ -133,8 +128,6 @@ export function UseCaseDetailContent({
               ))}
             </ul>
           </section>
-
-          <InContentAd variant="dual-rectangle" instanceId="usecase-mid" />
 
           <section className="mt-6">
             <div className="section-panel rounded-[2rem] p-6 md:p-8">
@@ -267,9 +260,6 @@ export function UseCaseDetailContent({
             </section>
           )}
 
-          {/* Native Recommendation Ad */}
-          <NativeAd className="my-8" />
-
           {peerUseCases.length > 0 && (
             <section className="mt-6">
               <div className="section-panel rounded-[2rem] p-6 md:p-8">
@@ -310,7 +300,6 @@ export function UseCaseDetailContent({
             </section>
           )}
 
-          <InContentAd variant="rectangle" instanceId="usecase-pre-cta" />
           <section className="aurora-bg mt-6 overflow-hidden rounded-[2rem]">
             <div className="relative z-10 px-6 py-12 text-center md:px-10 md:py-14">
               <h2 className="text-2xl font-extrabold text-foreground md:text-3xl">
@@ -335,15 +324,12 @@ export function UseCaseDetailContent({
                 >
                   <Link href="/blog">Read guides</Link>
                 </Button>
-                <SmartlinkButton />
               </div>
             </div>
           </section>
         </div>
       </main>
 
-      <FooterAd />
-      <ToolSidebarAd />
     </div>
   );
 }

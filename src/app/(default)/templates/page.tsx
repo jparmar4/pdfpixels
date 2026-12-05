@@ -5,7 +5,6 @@ import { SitePageShell } from '@/components/layout/site-page-shell';
 import { absoluteUrl, getRobotsMetadata, DEFAULT_OG_IMAGE_URL } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { templates } from '@/lib/templates';
-import { HeaderAd, InContentAd, NativeAd, FooterAd } from '@/components/ads/ad-banner';
 
 export const metadata: Metadata = {
   title: 'Free Invoice & Resume Templates (PDF) - Download, No Signup',
@@ -119,8 +118,6 @@ export default function TemplatesHubPage() {
             { label: 'Price', value: '$0' },
           ]}
         >
-        <HeaderAd className="my-6" />
-
         <Section
           id="invoice-templates"
           title="Invoice templates"
@@ -128,7 +125,6 @@ export default function TemplatesHubPage() {
           items={invoices}
           blurb="Print-and-fill or adapt the worked examples — each invoice template includes the totals block and payment-terms notes your clients' finance teams expect."
         />
-        <InContentAd variant="dual-rectangle" instanceId="templates-mid" className="my-6" />
 
         <Section
           id="resume-templates"
@@ -138,8 +134,6 @@ export default function TemplatesHubPage() {
           blurb="Single-column, ATS-friendly resume layouts — from filled examples to a blank skeleton. Real selectable text that job portals parse reliably."
         />
         </SitePageShell>
-
-        <NativeAd className="my-10 max-w-5xl mx-auto px-4" />
 
         <section className="py-16 border-t border-border/50">
           <div className="container mx-auto px-4 lg:px-8 max-w-3xl text-center">
@@ -160,7 +154,6 @@ export default function TemplatesHubPage() {
           </div>
         </section>
 
-        <FooterAd />
       </div>
     </>
   );

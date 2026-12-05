@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Bot, ChevronRight, Code2, Cpu, FileJson, ShieldCheck } from 'lucide-react';
-import { FooterAd, HeaderAd, InContentAd, NativeAd } from '@/components/ads/ad-banner';
 import { McpInteractiveHub } from '@/components/mcp/mcp-interactive-hub';
 import { Badge } from '@/components/ui/badge';
 import { DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, absoluteUrl, getRobotsMetadata } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
-import { allTools } from '@/lib/tools-data';
+import { TOOL_COUNTS } from '@/lib/tools-data';
 
 export const metadata: Metadata = {
   title: 'MCP Server, Google A2UI v1.0 & OpenAPI Hub for AI Agents',
@@ -90,7 +89,7 @@ export default function McpHubPage() {
             </h1>
 
             <p className="text-base text-muted-foreground max-w-3xl leading-relaxed">
-              Give Claude Desktop, Cursor, Windsurf, and A2A clients native access to {allTools.length}+ PDF/image capabilities, interactive declarative <strong>Google A2UI v1.0</strong> surfaces (<code className="font-mono text-primary">/api/a2ui</code>), workflow recommendations, and OpenAPI 3.1 endpoints over zero-auth Streamable HTTP (<code className="font-mono text-primary">/api/mcp</code>).
+              Give Claude Desktop, Cursor, Windsurf, and A2A clients native access to {TOOL_COUNTS.totalPlus} PDF/image capabilities, interactive declarative <strong>Google A2UI v1.0</strong> surfaces (<code className="font-mono text-primary">/api/a2ui</code>), workflow recommendations, and OpenAPI 3.1 endpoints over zero-auth Streamable HTTP (<code className="font-mono text-primary">/api/mcp</code>).
             </p>
 
             <div className="flex flex-wrap gap-3 pt-2 text-xs">
@@ -113,13 +112,9 @@ export default function McpHubPage() {
           </div>
         </section>
 
-        <HeaderAd className="my-6" />
-
         <section className="container mx-auto px-4 lg:px-8 py-4 max-w-5xl">
           <McpInteractiveHub />
         </section>
-
-        <NativeAd className="my-8 max-w-5xl mx-auto px-4" />
 
         <section className="container mx-auto px-4 lg:px-8 max-w-5xl space-y-6">
           <div className="section-panel rounded-[2rem] border border-border/50 bg-card/80 p-6 md:p-8 space-y-4">
@@ -146,10 +141,8 @@ export default function McpHubPage() {
             </div>
           </div>
 
-          <InContentAd variant="dual-rectangle" instanceId="mcp-hub-mid" className="my-6" />
         </section>
 
-        <FooterAd className="my-6" />
       </main>
     </>
   );

@@ -21,6 +21,7 @@
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
     "db:reset": "prisma migrate reset",
+    "submit-indexnow": "node scripts/submit-indexnow.mjs",
     "submit-sitemap": "node scripts/submit-sitemap.mjs"
   },
   "dependencies": {

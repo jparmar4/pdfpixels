@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { BadgeCheck, Globe, Shield, Sparkles, Wrench, FileType, SearchCheck } from 'lucide-react';
-import { allTools } from '@/lib/tools-data';
+import { TOOL_COUNTS } from '@/lib/tools-data';
 import { seoConfig } from '@/lib/seo-config';
 import { getHomepageFeaturedTools } from '@/lib/seo';
 
@@ -9,7 +9,7 @@ const featuredTools = getHomepageFeaturedTools();
 const factCards = [
   {
     label: 'Tools available',
-    value: `${allTools.length}+`,
+    value: TOOL_COUNTS.totalPlus,
     detail: 'Coverage across PDF, image, conversion, and AI workflows.',
   },
   {

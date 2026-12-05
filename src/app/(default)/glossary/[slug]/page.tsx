@@ -7,7 +7,6 @@ import { absoluteUrl, getRobotsMetadata, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDA
 import { siteConfig } from '@/lib/seo-config';
 import { glossaryTerms, getGlossaryTerm, getRelatedGlossaryTerms, getGlossaryCategories } from '@/lib/glossary';
 import { getToolBySlug } from '@/lib/tools-data';
-import { HeaderAd, InContentAd, NativeAd, FooterAd } from '@/components/ads/ad-banner';
 
 interface GlossaryTermPageProps {
   params: Promise<{ slug: string }>;
@@ -85,8 +84,6 @@ export default async function GlossaryTermPage({ params }: GlossaryTermPageProps
           description={term.shortDef}
           iconName="file-text"
         >
-        <HeaderAd className="my-6" />
-
         <div className="container mx-auto px-4 lg:px-8 max-w-4xl py-8">
           <nav aria-label="Breadcrumb" className="mb-6">
             <Link href="/glossary" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-primary transition-colors">
@@ -102,10 +99,6 @@ export default async function GlossaryTermPage({ params }: GlossaryTermPageProps
               </p>
             ))}
           </article>
-
-          {tools.length > 0 && (
-            <InContentAd variant="dual-rectangle" instanceId={`glossary-${term.slug}`} className="my-8" />
-          )}
 
           {tools.length > 0 && (
             <section className="mt-10">
@@ -150,8 +143,6 @@ export default async function GlossaryTermPage({ params }: GlossaryTermPageProps
         </div>
         </SitePageShell>
 
-        <NativeAd className="my-8 max-w-5xl mx-auto px-4" />
-        <FooterAd />
       </div>
     </>
   );

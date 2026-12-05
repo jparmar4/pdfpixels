@@ -3,8 +3,6 @@ import { collectionItemListJsonLd } from '@/app/jsonld-helpers';
 import { SITE_URL, absoluteUrl, DEFAULT_OG_IMAGE_URL, getRobotsMetadata } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { useCasePages } from '@/lib/use-cases';
-import { HeaderAd, InContentAd, NativeAd, FooterAd } from '@/components/ads/ad-banner';
-import { ToolSidebarAd } from '@/components/ads/tool-sidebar-ad';
 import { UseCasesClient } from './use-cases-client';
 
 export const metadata: Metadata = {
@@ -58,14 +56,9 @@ export default function UseCasesIndexPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
-      <main id="main-content" className="flex-1 xl:pr-[196px] 2xl:pr-[336px]">
-        <HeaderAd className="my-4" />
+      <main id="main-content" className="flex-1">
         <UseCasesClient />
-        <InContentAd variant="dual-rectangle" instanceId="usecases-hub-mid" className="my-8" />
-        <NativeAd className="my-10 max-w-5xl mx-auto px-4" />
-        <FooterAd className="my-6" />
       </main>
-      <ToolSidebarAd />
     </div>
   );
 }

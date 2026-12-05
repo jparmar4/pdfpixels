@@ -7,7 +7,6 @@ import { absoluteUrl, getRobotsMetadata, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDA
 import { siteConfig } from '@/lib/seo-config';
 import { templates, getTemplateBySlug } from '@/lib/templates';
 import { getToolBySlug } from '@/lib/tools-data';
-import { HeaderAd, InContentAd, NativeAd, FooterAd, StickyRectangleAd, SmartlinkButton } from '@/components/ads/ad-banner';
 
 interface TemplatePageProps {
   params: Promise<{ slug: string }>;
@@ -100,8 +99,6 @@ export default async function TemplateDetailPage({ params }: TemplatePageProps) 
             ...(funnelTool ? [{ label: `Open the ${funnelTool.name} tool`, href: `/tools/${funnelTool.slug}`, variant: 'outline' as const }] : []),
           ]}
         >
-        <HeaderAd className="my-6" />
-
         <div className="container mx-auto px-4 lg:px-8 max-w-6xl grid lg:grid-cols-[1fr_360px] gap-8 items-start py-8">
           {/* Main content */}
           <div className="space-y-8">
@@ -143,8 +140,6 @@ export default async function TemplateDetailPage({ params }: TemplatePageProps) 
               </ol>
             </section>
 
-            <InContentAd variant="dual-rectangle" instanceId={`template-${template.slug}-mid`} className="my-6" />
-
             <section>
               <h2 className="text-2xl font-extrabold tracking-tight mb-4">Frequently asked questions</h2>
               <div className="space-y-4">
@@ -171,12 +166,7 @@ export default async function TemplateDetailPage({ params }: TemplatePageProps) 
               >
                 <Download className="w-4 h-4" /> Download PDF
               </a>
-              <SmartlinkButton className="w-full text-xs" />
               <p className="text-[11px] text-muted-foreground text-center">No signup · no watermark · works offline</p>
-            </div>
-
-            <div className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-md p-3 shadow-premium flex flex-col items-center">
-              <StickyRectangleAd instanceId={`template-sidebar-${template.slug}`} eager />
             </div>
 
             {funnelTool && (
@@ -208,8 +198,6 @@ export default async function TemplateDetailPage({ params }: TemplatePageProps) 
         </div>
         </SitePageShell>
 
-        <NativeAd className="my-10 max-w-5xl mx-auto px-4" />
-        <FooterAd />
       </div>
     </>
   );

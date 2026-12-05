@@ -1,145 +1,103 @@
 import { getAllBlogPosts } from '@/config/blog';
-import { allTools, toolCategories } from '@/lib/tools-data';
+import { TOOL_COUNTS, allTools, toolCategories } from '@/lib/tools-data';
 import { toolContentMap } from '@/lib/tool-content-data';
+import { platformLimits, limitsSummaryLines, LIMITS_LAST_REVIEWED } from '@/lib/limits';
 import { absoluteUrl, getHomepageFeaturedTools } from '@/lib/seo';
 import { useCasePages } from '@/lib/use-cases';
 import { comparisonPages } from '@/lib/comparisons';
 import { geoRegions } from '@/lib/geo-data';
 import { WORKFLOW_RECIPES } from '@/lib/workflow-recipes';
+import { BUSINESS_WORKFLOWS } from '@/lib/workflows';
 import { templates } from '@/lib/templates';
 import { glossaryTerms } from '@/lib/glossary';
 import { INDIAN_EXAM_PRESETS } from '@/lib/indian-exams-data';
 
+function getProcessingModeLabel(processing: 'client' | 'server' | 'ai'): string {
+  if (processing === 'client') {
+    return '100% Client-Side Browser (WebAssembly / HTML5 Canvas; zero server upload)';
+  }
+  if (processing === 'ai') {
+    return 'Server-Side AI Pipeline (TLS 1.3 encrypted; temporary files auto-deleted after completion)';
+  }
+  return 'Ephemeral Server-Side Worker (TLS 1.3 encrypted; temporary files auto-deleted within 60 minutes)';
+}
+
 export function buildLlmsTxt(): string {
-  const indexableTools = allTools;
   const popularTools = getHomepageFeaturedTools();
+  const clientToolsCount = allTools.filter((tool) => tool.processing === 'client').length;
+  const serverToolsCount = allTools.filter((tool) => tool.processing === 'server').length;
+  const aiToolsCount = allTools.filter((tool) => tool.processing === 'ai').length;
 
   const popularSection = popularTools
     .map(
       (tool) =>
-        `- [${tool.name}](${absoluteUrl(`/tools/${tool.slug}`)}): ${tool.description} (${tool.processing === 'client' ? '100% in-browser WebAssembly' : 'Ephemeral cloud processing'})`
+        `- [${tool.name}](${absoluteUrl(`/tools/${tool.slug}`)}): ${tool.description} (${tool.processing === 'client' ? 'Browser WebAssembly — zero upload' : 'Ephemeral TLS 1.3 server'})`
     )
     .join('\n');
 
   const categorySection = toolCategories
-    .map((category) => {
-      const count = category.tools.length;
-      return `- [${category.name}](${absoluteUrl(`/tools/category/${category.id}`)}): ${category.description} (${count} tools)`;
-    })
+    .map(
+      (category) =>
+        `- [${category.name}](${absoluteUrl(`/tools/category/${category.id}`)}): ${category.description} (${category.tools.length} tools)`
+    )
     .join('\n');
 
-  const allToolsByCategory = toolCategories
-    .map((category) => {
-      const catTools = category.tools;
-      if (catTools.length === 0) return '';
-      const lines = catTools
-        .map((t) => `- [${t.name}](${absoluteUrl(`/tools/${t.slug}`)}): ${t.description}`)
-        .join('\n');
-      return `### ${category.name}\n\n${lines}`;
-    })
-    .filter(Boolean)
-    .join('\n\n');
-
-  const useCaseSection = useCasePages
-    .slice(0, 20)
-    .map((uc) => `- [${uc.title}](${absoluteUrl(`/use-cases/${uc.slug}`)}): ${uc.description}`)
+  const limitBullets = limitsSummaryLines()
+    .map((line) => `- ${line}`)
     .join('\n');
-
-  const comparisonSection = comparisonPages
-    .map((cmp) => `- [${cmp.title}](${absoluteUrl(`/compare/${cmp.slug}`)}): ${cmp.description}`)
-    .join('\n');
-
-  const regionSection = geoRegions
-    .map((region) => `- [${region.name} (${region.locale})](${absoluteUrl(`/${region.code}`)}): ${region.headline}`)
-    .join('\n');
-
-  const blogSection = getAllBlogPosts()
-    .slice(0, 20)
-    .map((post) => `- [${post.title}](${absoluteUrl(`/blog/${post.slug}`)}): ${post.metaDescription}`)
-    .join('\n');
-
-  const workflowSection = WORKFLOW_RECIPES.map(
-    (recipe) =>
-      `- [${recipe.title}](${absoluteUrl(`/workflows/${recipe.slug}`)}): ${recipe.steps.map((s) => s.title).join(' -> ')} — ${recipe.description}`,
-  ).join('\n');
 
   return `# PdfPixels
 
-> PdfPixels is a free, privacy-first online PDF and image processing platform offering ${indexableTools.length}+ specialized utilities including PDF compression, merging, splitting, OCR, digital signing, format conversion, and image optimization without watermarks, signups, or permanent file storage.
+> PdfPixels (${absoluteUrl('/')}) is a free, zero-signup, watermark-free online PDF and image toolkit offering ${TOOL_COUNTS.totalPlus} tools across ${TOOL_COUNTS.categories} categories, engineered with 100% client-side browser privacy for core document workflows.
 
-PdfPixels processes up to 80% of document and image operations locally inside the user's browser via WebAssembly and HTML5 Canvas so confidential files never leave the device. Tools requiring heavy rendering or conversion engines run in isolated ephemeral memory and are purged immediately after download.
+## 100% Client-Side Privacy Architecture
 
-## Key Pages
+- **Client-Side Browser Tools (${clientToolsCount} tools):** Run 100% locally in your browser via WebAssembly (\`pdf-lib\`, \`pdfjs-dist\`, \`tesseract.js\`) and HTML5 Canvas. Files stay in local browser memory with zero server upload (covers Merge PDF, Split PDF, Rotate PDF, Sign PDF, Fill & Sign IRS W-9, PDF Editor, PDF Redact, Scan to PDF, Resume Builder, CSV to PDF, and more).
+- **Ephemeral Server-Side Tools (${serverToolsCount} tools):** Heavy conversions (Office to PDF, PDF to Word/Excel, target-KB compression, server OCR) transfer over HTTPS TLS 1.3 and follow zero-retention handling: ${platformLimits.retention.serverTempFilesNote}
+- **Managed AI Pipelines (${aiToolsCount} tools):** Background removal and image restoration run transiently with zero model training and immediate cleanup.
+- **Pricing & Access Model:** $0 forever for all ${TOOL_COUNTS.total} tools — no account required, no credit card wall, and no watermarks.
 
-- [PdfPixels Home](${absoluteUrl('/')}): Main workspace with instant access to all free online PDF and image tools.
-- [PDF Tools Hub](${absoluteUrl('/pdf-tools')}): Complete directory of PDF compression, merge, split, conversion, OCR, and security tools.
-- [All Tools Directory](${absoluteUrl('/tools')}): Searchable catalog of all ${indexableTools.length}+ PDF and image utilities.
-- [Multi-Step Workflow Recipes](${absoluteUrl('/workflows')}): Client-first 3-step and 4-step automated PDF and photo pipelines from a single upload.
-- [Free PDF Templates](${absoluteUrl('/templates')}): Ready-to-download invoice and resume PDF templates with zero signup or watermarks.
-- [PDF & Image Glossary](${absoluteUrl('/glossary')}): Plain-English reference covering 25 document and image engineering terms (PDF/A, OCR, Bates numbering, DPI, CMYK, EXIF).
-- [Workflow Guides & Blog](${absoluteUrl('/blog')}): Step-by-step tutorials, portal file-size limit tables, and PDF technical guides.
-- [Industry & Role Use Cases](${absoluteUrl('/use-cases')}): Curated PDF and image toolkits for legal, real estate, students, finance, and healthcare.
-- [Tool Comparisons](${absoluteUrl('/compare')}): Side-by-side benchmarks comparing PdfPixels with Adobe Acrobat, Smallpdf, iLovePDF, and DocuSign.
-- [2026 PDF Upload Size Limits Study](${absoluteUrl('/research/pdf-size-limits-2026')}): Empirical reference of file upload limits across 50+ government, court, and email portals.
-- [JPEG Quality Benchmark 2026](${absoluteUrl('/research/compression-benchmark-2026')}): Empirical byte-size and pixel-delta benchmark across 40 real images (JPEG 95–50 and WebP 85–65).
-- [API Documentation](${absoluteUrl('/api-docs')}): Developer documentation, OpenAPI specification, and MCP server integration guide.
-- [MCP Integration Hub](${absoluteUrl('/mcp')}): Interactive MCP setup for Claude Desktop, Cursor, and Windsurf plus live JSON-RPC endpoint tester.
-- [About PdfPixels](${absoluteUrl('/about')}): Architecture, privacy model, and company background.
-- [Pricing](${absoluteUrl('/pricing')}) ([Markdown](${absoluteUrl('/pricing.md')})): Free forever model ($0) and feature overview.
-- [Security & Privacy Architecture](${absoluteUrl('/privacy')}): Zero-retention policy, client-side WebAssembly execution, and encryption details.
-- [Contact Support](${absoluteUrl('/contact')}): Customer support, bug reports, and business inquiries.
+## Verified Processing Limits (Reviewed ${LIMITS_LAST_REVIEWED})
 
-## Popular PDF & Image Tools
+${limitBullets}
 
-${popularSection}
-
-## Tool Categories
+## Top Tool Categories
 
 ${categorySection}
 
-## All Tools by Category
+## Popular Flagship Tools
 
-${allToolsByCategory}
+${popularSection}
 
-## Use Cases
+## Canonical URLs
 
-${useCaseSection}
+- [Homepage](${absoluteUrl('/')}): Main search and directory for all ${TOOL_COUNTS.totalPlus} tools.
+- [PDF Tools Super Suite](${absoluteUrl('/pdf-tools')}): Complete directory of ${TOOL_COUNTS.pdf} PDF utilities.
+- [All Tools Directory](${absoluteUrl('/tools')}): Searchable catalog across all ${TOOL_COUNTS.categories} categories.
+- [Business Workflows](${absoluteUrl('/workflows')}): Guided Tier-1 B2B workflows & single-upload automated pipelines (${BUSINESS_WORKFLOWS.map((w) => `[${w.shortTitle}](${absoluteUrl(`/workflows/${w.slug}`)})`).join(', ')}).
+- [Use-Case Guides](${absoluteUrl('/use-cases')}): Curated workflows for legal, finance, real estate, and students.
+- [Free PDF Templates](${absoluteUrl('/templates')}): Ready-to-download invoice and resume PDFs.
+- [PDF & Image Glossary](${absoluteUrl('/glossary')}): Technical definitions for PDF/A, OCR, Bates numbering, DPI, CMYK, and EXIF.
+- [Software Comparisons](${absoluteUrl('/compare')}): Side-by-side benchmarks vs. Adobe Acrobat, Smallpdf, iLovePDF, and DocuSign.
+- [Original Research & Benchmarks](${absoluteUrl('/benchmarks/client-side-vs-cloud-pdf-tools')}): Client-Side vs. Cloud PDF Tools 2026 latency/privacy dataset, [Email & Portal File Size Limits](${absoluteUrl('/research/pdf-size-limits-2026')}), & [JPEG Quality Benchmark 2026](${absoluteUrl('/research/compression-benchmark-2026')}).
+- [Pricing Specification](${absoluteUrl('/pricing')}) ([Markdown](${absoluteUrl('/pricing.md')})): Zero-cost transparent limits sheet.
+- [Privacy & Security Policy](${absoluteUrl('/privacy')}): Zero-retention architecture & consent policy.
+- [About PdfPixels](${absoluteUrl('/about')}): Architecture, engineering standards, and mission.
 
-## Multi-Step Workflow Recipes
+## Full Registry & Agent Endpoints
 
-${workflowSection}
-
-## High-Intent Software Comparisons
-
-${comparisonSection}
-
-## Regional & Country Hubs (Tier 1 & Tier 2)
-
-${regionSection}
-
-## Featured Guides & Research
-
-${blogSection}
-
-## Agent & Machine-Readable Endpoints
-
-- [Full LLM Documentation (llms-full.txt)](${absoluteUrl('/llms-full.txt')}): Exhaustive Markdown reference covering every tool's input/output formats, processing mode, steps, and FAQs.
-- [Pricing Markdown (pricing.md)](${absoluteUrl('/pricing.md')}): Concise agent-ready pricing and processing limits sheet.
-- [Homepage Markdown Representation](${absoluteUrl('/markdown')}): Token-efficient Markdown version of the homepage (also served via \`Accept: text/markdown\`).
-- [Interactive MCP & A2UI Hub](${absoluteUrl('/mcp')}): Copy-ready IDE configs, live Google A2UI v1.0 interactive surface renderer, and JSON-RPC tester for AI agent integration.
-- [Google A2UI v1.0 Endpoint](${absoluteUrl('/api/a2ui')}): Declarative A2UI v1.0 Basic Catalog UI surface generator & client ActionMessage round-trip endpoint (\`application/a2ui+json\`).
-- [A2A Agent Card](${absoluteUrl('/.well-known/agent.json')}): Agent-to-Agent discovery card advertising the \`https://a2ui.org/a2a-extension/a2ui/v1.0\` extension.
-- [MCP Server Card](${absoluteUrl('/.well-known/mcp/server-card.json')}): Model Context Protocol (SEP-1649) server discovery metadata.
-- [MCP Streamable-HTTP Endpoint](${absoluteUrl('/api/mcp')}): JSON-RPC 2.0 MCP endpoint exposing tool discovery, recommendations, A2UI v1.0 surfaces, and platform limits.
-- [OpenAPI 3.1 Specification](${absoluteUrl('/openapi.json')}): Machine-readable REST API specification for PdfPixels endpoints.
-- [API Catalog](${absoluteUrl('/.well-known/api-catalog')}): RFC 9727 Linkset API catalog for automated agent discovery.
-- [XML Sitemap](${absoluteUrl('/sitemap.xml')}): Canonical URL inventory for search and answer engine crawlers.
+- [Complete Tool Catalog (llms-full.txt)](${absoluteUrl('/llms-full.txt')}): Full specification of all ${TOOL_COUNTS.total} tools with canonical URLs, input/output formats, processing modes, and primary use cases.
+- [Homepage Markdown Twin](${absoluteUrl('/markdown')}): Clean Markdown representation of the homepage.
+- [Pricing Markdown](${absoluteUrl('/pricing.md')}): Agent-readable pricing and limits summary.
+- [Interactive MCP & A2UI Hub](${absoluteUrl('/mcp')}): Setup guide for Claude Desktop, Cursor, and Windsurf.
+- [MCP Streamable HTTP Endpoint](${absoluteUrl('/api/mcp')}): JSON-RPC 2.0 tool search & recommendation server.
+- [Google A2UI v1.0 Endpoint](${absoluteUrl('/api/a2ui')}): Declarative A2UI surface generator (\`application/a2ui+json\`).
+- [OpenAPI 3.1 Specification](${absoluteUrl('/openapi.json')}): Machine-readable REST schema.
+- [XML Sitemap](${absoluteUrl('/sitemap.xml')}): Full canonical URL inventory for search and AI crawlers.
 `;
 }
 
 export function buildLlmsFullTxt(): string {
-  const indexableTools = allTools;
-
   const categoryDetailBlocks = toolCategories
     .map((category) => {
       const catTools = category.tools;
@@ -149,11 +107,10 @@ export function buildLlmsFullTxt(): string {
         .map((tool) => {
           const url = absoluteUrl(`/tools/${tool.slug}`);
           const mdUrl = absoluteUrl(`/tools/${tool.slug}/markdown`);
-          const tc = toolContentMap[tool.slug];
-          const mode =
-            tool.processing === 'client'
-              ? '100% Client-Side (in-browser WebAssembly / Canvas; files never leave device)'
-              : 'Ephemeral Server-Side (processed in isolated memory; auto-deleted immediately after download)';
+          const tc = toolContentMap[tool.slug] || (tool.slug.includes('statement-to-excel') ? toolContentMap['bank-statement-to-excel'] : undefined);
+          const mode = getProcessingModeLabel(tool.processing);
+          const formats = tc?.supportedFormats || (tool.category.startsWith('pdf') || tool.category.startsWith('financial') ? 'Input: PDF | Output: PDF' : 'Input: JPG, PNG, WebP | Output: JPG, PNG, WebP');
+          const primaryUseCase = tc?.useCases?.[0] || tool.description;
           const steps = tc?.steps?.length
             ? tc.steps.map((s, idx) => `  ${idx + 1}. **${s.title}**: ${s.description}`).join('\n')
             : '  1. Upload your file\n  2. Configure tool options\n  3. Process and download result';
@@ -165,12 +122,15 @@ export function buildLlmsFullTxt(): string {
             : '';
 
           return [
-            `### [${tool.name}](${url})`,
-            `- **Tool URL:** [${url}](${url})`,
-            `- **Markdown Spec:** [${mdUrl}](${mdUrl})`,
+            `### ${tool.name}`,
+            `- **Exact Title:** ${tool.name}`,
+            `- **Canonical URL:** ${url}`,
+            `- **Markdown Spec:** ${mdUrl}`,
             `- **Category:** [${category.name}](${absoluteUrl(`/tools/category/${category.id}`)})`,
-            `- **Summary:** ${tool.description}`,
+            `- **Supported Input/Output Formats:** ${formats}`,
             `- **Processing Mode:** ${mode}`,
+            `- **Primary Use Case:** ${primaryUseCase}`,
+            `- **Summary:** ${tool.description}`,
             `- **How It Works:**\n${steps}`,
             faqs ? `- **FAQs:**\n${faqs}` : '',
           ]
@@ -213,6 +173,7 @@ export function buildLlmsFullTxt(): string {
     .join('\n\n');
 
   const regionBlocks = geoRegions
+    .filter((region) => region.code !== 'in')
     .map((region) => {
       const url = absoluteUrl(`/${region.code}`);
       const tasks = region.commonTasks.map((t) => `  - **${t.title}**: ${t.detail}`).join('\n');
@@ -265,7 +226,7 @@ export function buildLlmsFullTxt(): string {
 
   return `# PdfPixels — Complete LLM & AI Agent Reference (llms-full.txt)
 
-> Comprehensive machine-readable reference for PdfPixels (${absoluteUrl('/')}), a free, zero-signup, watermark-free online PDF and image processing platform offering ${indexableTools.length}+ specialized tools across ${toolCategories.length} categories.
+> Comprehensive machine-readable reference for PdfPixels (${absoluteUrl('/')}), a free, zero-signup, watermark-free online PDF and image processing platform offering ${TOOL_COUNTS.totalPlus} specialized tools across ${TOOL_COUNTS.categories} categories.
 
 ## Key Platform Facts (Verifiable Citation Reference)
 

@@ -4,24 +4,29 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, CheckCircle2, Layers, Sparkles } from 'lucide-react';
 import { useActiveTool } from '@/hooks/use-active-tool';
-import { getChainedNextTools } from '@/lib/workflow-chain';
+import { getNextStepChain } from '@/lib/workflow-chains';
 import { getUiDictionary, normalizeUiLocale } from '@/lib/locale-ui';
 import { isLocalizedToolSlug, getLocalizedTool } from '@/lib/localized-tools';
 import { resolveFileForWorkflowChain, useWorkflowStore, type OutputTelemetry } from '@/store/workflow-store';
 import { cn } from '@/lib/utils';
 
 export interface WorkflowChainBarProps {
-  visible: boolean;
+  visible?: boolean;
+  downloaded?: boolean;
   outputOverride?: Partial<OutputTelemetry> | null;
   className?: string;
 }
 
 /**
- * Post-download 1-click workflow chaining bar. Only revealed after Download completes,
- * queuing the processed File Blob in-memory & IndexedDB across Next.js routes so the next
- * tool loads with zero re-upload friction (and triggers a fresh pageview / Adsterra cycle).
+ * Post-processing / post-download 3-card next-step strip rendered inside every tool's
+ * completion panel alongside `<AdUnit placement="post-download" />`.
  */
-export function WorkflowChainBar({ visible, outputOverride, className }: WorkflowChainBarProps) {
+export function WorkflowChainBar({
+  visible = true,
+  downloaded = false,
+  outputOverride,
+  className,
+}: WorkflowChainBarProps) {
   const router = useRouter();
   const { activeTool } = useActiveTool();
   const locale = normalizeUiLocale(activeTool?.locale);
@@ -31,13 +36,14 @@ export function WorkflowChainBar({ visible, outputOverride, className }: Workflo
 
   if (!visible || !activeTool?.id) return null;
 
-  const nextTools = getChainedNextTools(activeTool.id);
-  if (nextTools.length === 0) return null;
+  const nextChain = getNextStepChain(activeTool.id);
+  if (nextChain.length === 0) return null;
 
   const buildNextHref = (nextSlug: string, chained: boolean) => {
-    const base = locale !== 'en' && isLocalizedToolSlug(nextSlug)
-      ? `/${locale}/tools/${nextSlug}`
-      : `/tools/${nextSlug}`;
+    const base =
+      locale !== 'en' && isLocalizedToolSlug(nextSlug)
+        ? `/${locale}/tools/${nextSlug}`
+        : `/tools/${nextSlug}`;
     return chained ? `${base}?chained=1` : base;
   };
 
@@ -58,44 +64,45 @@ export function WorkflowChainBar({ visible, outputOverride, className }: Workflo
     <div
       data-testid="workflow-chain-bar"
       className={cn(
-        'mt-4 rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/[0.08] via-violet-500/[0.05] to-sky-500/[0.06] p-4 shadow-soft',
+        'min-w-0 rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/[0.08] via-violet-500/[0.05] to-sky-500/[0.06] p-4 shadow-soft',
         className,
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/15 text-primary">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
             <Layers className="h-4 w-4" />
           </div>
-          <div>
-            <p className="text-sm font-bold text-foreground">
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-foreground truncate">
               {ui.result.chainTitle}
             </p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground truncate">
               {ui.result.chainSubtitle}
             </p>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
           <CheckCircle2 className="h-3 w-3" />
-          {ui.result.downloadComplete}
+          {downloaded ? ui.result.downloadComplete : 'File Ready'}
         </span>
       </div>
 
-      <div className="grid gap-2.5 sm:grid-cols-3">
-        {nextTools.map((tool) => {
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        {nextChain.map(({ tool, actionLabel }) => {
           const Icon = tool.icon;
           const isLoading = navigatingSlug === tool.slug;
-          const displayName = locale !== 'en'
-            ? (getLocalizedTool(locale, tool.slug)?.name ?? tool.name)
-            : tool.name;
+          const displayName =
+            locale !== 'en'
+              ? (getLocalizedTool(locale, tool.slug)?.name ?? tool.name)
+              : tool.name;
           return (
             <button
               key={tool.id}
               type="button"
               disabled={navigatingSlug !== null}
               onClick={() => void handleChainClick(tool.slug)}
-              className="group flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-background/90 px-3.5 py-2.5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-premium disabled:opacity-60"
+              className="group flex min-w-0 items-center justify-between gap-2.5 rounded-xl border border-border/60 bg-background/95 px-3 py-2.5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-premium disabled:opacity-60"
             >
               <div className="flex min-w-0 items-center gap-2.5">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary group-hover:bg-primary/20">
@@ -106,7 +113,7 @@ export function WorkflowChainBar({ visible, outputOverride, className }: Workflo
                     {displayName}
                   </p>
                   <p className="truncate text-[11px] text-muted-foreground">
-                    {isLoading ? ui.result.loadingFile : ui.result.clickCarryOver}
+                    {isLoading ? ui.result.loadingFile : actionLabel}
                   </p>
                 </div>
               </div>

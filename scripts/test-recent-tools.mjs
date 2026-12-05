@@ -723,20 +723,27 @@ assert.ok(useCasePages.some(u => u.slug === 'compress-pdf-for-uscis-upload'), 'u
 assert.ok(useCasePages.some(u => u.slug === 'bates-numbering-pdf-legal-filing'), 'bates numbering legal filing use case exists');
 assert.ok(useCasePages.some(u => u.slug === 'combine-bank-statements-for-mortgage'), 'combine bank statements for mortgage use case exists');
 
-// Verify Adsterra & Ads Configuration
-const { adsterraConfig, adsenseConfig, adsConfig, hasConfiguredAdSlot } = await import('../src/lib/ads-config.ts');
-assert.ok(adsterraConfig.enabled, 'Adsterra enabled as primary ad network');
-assert.ok(adsConfig.enabled, 'Global ads enabled when Adsterra is active');
-assert.ok(hasConfiguredAdSlot(), 'At least one active ad slot configured');
+// Verify SEO-Safe Ad Provider Configuration
+const {
+  AD_PROVIDER,
+  getAdProvider,
+  adsterraConfig,
+  adsenseConfig,
+  adsConfig,
+  hasConfiguredAdSlot,
+} = await import('../src/lib/ads-config.ts');
+assert.ok(['adsterra', 'adsense', 'none'].includes(AD_PROVIDER), 'AD_PROVIDER is valid');
+assert.equal(getAdProvider(), AD_PROVIDER, 'getAdProvider matches AD_PROVIDER');
+assert.equal(adsConfig.enabled, AD_PROVIDER !== 'none', 'Global ads flag tracks AD_PROVIDER');
 assert.ok(adsterraConfig.scriptHost.startsWith('https://'), 'Adsterra anti-adblock scriptHost configured');
-assert.ok(adsterraConfig.smartlink.startsWith('https://'), 'Adsterra smartlink configured');
 assert.ok(adsterraConfig.slots.banner728x90.key && adsterraConfig.slots.banner300x250.key, 'Adsterra banner keys configured');
-assert.ok(adsterraConfig.slots.nativeBanner.scriptSrc && adsterraConfig.slots.socialBar.scriptSrc, 'Adsterra native and social bar configured');
-assert.ok(
-  adsterraConfig.slots.popunder.scriptSrc.includes('abscloud.org/1/893e27ddba5b4b20f76e839a457f8ca0') &&
-    adsConfig.slots.popunder.includes('abscloud.org/1/893e27ddba5b4b20f76e839a457f8ca0'),
-  'Adsterra popunder configured with abscloud.org script',
-);
+assert.ok(adsterraConfig.slots.nativeBanner.scriptSrc, 'Adsterra native banner configured');
+assert.ok(!('smartlink' in adsterraConfig), 'Intrusive smartlink removed from config');
+assert.ok(!('socialBar' in adsterraConfig.slots), 'Intrusive social bar removed from config');
+assert.ok(!('popunder' in adsterraConfig.slots), 'Intrusive popunder removed from config');
+if (AD_PROVIDER !== 'none') {
+  assert.ok(hasConfiguredAdSlot(), 'At least one active ad slot configured when ads are enabled');
+}
 assert.ok(!adsenseConfig.clientId || adsenseConfig.clientId.startsWith('ca-pub-'), 'AdSense client ID format valid');
 
 // Verify 100% toolContentMap coverage + Tier-1 Discover blog guides & cover dimensions
