@@ -5,7 +5,7 @@ import { ArrowRight, CheckCircle2, ChevronRight, Globe2, HelpCircle, Layers3, Lo
 import { AdUnit } from '@/components/ads/ad-unit';
 import { Badge } from '@/components/ui/badge';
 import { WorkflowPipelineRunner } from '@/components/workflows/workflow-pipeline-runner';
-import { ADSENSE_REVIEW_MODE, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, absoluteUrl, getRobotsMetadata } from '@/lib/seo';
+import { ADSENSE_REVIEW_MODE, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, absoluteUrl, getRobotsMetadata, organizationId } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { WORKFLOW_RECIPES, getWorkflowRecipe } from '@/lib/workflow-recipes';
 import { BUSINESS_WORKFLOWS, getBusinessWorkflow, type BusinessWorkflow } from '@/lib/workflows';
@@ -389,6 +389,18 @@ export default async function WorkflowDetailPage({
       operatingSystem: 'Web',
       url: pageUrl,
       description: recipe.description,
+      isAccessibleForFree: true,
+      inLanguage: 'en-US',
+      image: {
+        '@type': 'ImageObject',
+        url: DEFAULT_OG_IMAGE_URL,
+        width: 1200,
+        height: 630,
+      },
+      dateModified: SITE_CONTENT_UPDATED.toISOString(),
+      provider: {
+        '@id': organizationId(),
+      },
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     },
     {

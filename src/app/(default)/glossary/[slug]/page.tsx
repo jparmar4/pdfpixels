@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowRight, Wrench, BookMarked, ChevronLeft } from 'lucide-react';
+import { AdUnit } from '@/components/ads/ad-unit';
 import { SitePageShell } from '@/components/layout/site-page-shell';
-import { absoluteUrl, getRobotsMetadata, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED } from '@/lib/seo';
+import { absoluteUrl, getRobotsMetadata, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, websiteId } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { glossaryTerms, getGlossaryTerm, getRelatedGlossaryTerms, getGlossaryCategories } from '@/lib/glossary';
 import { getToolBySlug } from '@/lib/tools-data';
@@ -60,7 +61,12 @@ export default async function GlossaryTermPage({ params }: GlossaryTermPageProps
         name: term.term,
         description: term.shortDef,
         url: absoluteUrl(`/glossary/${term.slug}`),
-        inDefinedTermSet: { '@type': 'DefinedTermSet', name: 'PdfPixels Glossary', url: absoluteUrl('/glossary') },
+        inDefinedTermSet: {
+          '@type': 'DefinedTermSet',
+          name: 'PdfPixels Glossary',
+          url: absoluteUrl('/glossary'),
+          isPartOf: { '@id': websiteId() },
+        },
         dateModified: SITE_CONTENT_UPDATED.toISOString(),
       },
       {
@@ -140,6 +146,7 @@ export default async function GlossaryTermPage({ params }: GlossaryTermPageProps
               </div>
             </section>
           )}
+          <AdUnit placement="below-tool" className="my-8" />
         </div>
         </SitePageShell>
 

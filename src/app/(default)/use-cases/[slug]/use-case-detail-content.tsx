@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { getToolBySlug, allTools, toolCategories } from '@/lib/tools-data';
 import { useCasePages, type UseCasePage } from '@/lib/use-cases';
+import { AdUnit } from '@/components/ads/ad-unit';
 
 interface UseCaseDetailContentProps {
   entry: UseCasePage;
@@ -161,6 +162,8 @@ export function UseCaseDetailContent({
               </div>
             </div>
           </section>
+
+          <AdUnit placement="in-article" className="my-8" />
 
           <section className="section-panel mt-6 rounded-[2rem] p-6 md:p-8">
             <h2 className="flex items-center gap-2 text-2xl font-bold text-foreground">

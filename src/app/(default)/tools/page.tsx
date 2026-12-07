@@ -2,6 +2,7 @@ import { allTools } from '@/lib/tools-data';
 import { collectionItemListJsonLd } from '@/app/jsonld-helpers';
 import { SITE_URL } from '@/lib/seo';
 import { ToolsClient } from './tools-client';
+import { AdUnit } from '@/components/ads/ad-unit';
 
 export default function ToolsPage() {
   const items = allTools.map((tool) => ({
@@ -25,6 +26,9 @@ export default function ToolsPage() {
       />
       <main id="main-content" className="flex-1">
         <ToolsClient />
+        <div className="container mx-auto px-4 lg:px-8 max-w-5xl">
+          <AdUnit placement="below-tool" className="my-6" />
+        </div>
       </main>
     </div>
   );

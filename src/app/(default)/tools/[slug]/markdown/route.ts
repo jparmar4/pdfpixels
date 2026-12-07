@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getToolBySlug } from '@/lib/tools-data';
 import { toolContentMap } from '@/lib/tool-content-data';
+import { buildToolGeoData, resolveToolContent } from '@/lib/tool-geo';
 import { platformLimits } from '@/lib/limits';
 import { absoluteUrl, SITE_URL } from '@/lib/seo';
 import { normalizeDisplayText } from '@/lib/display-text';
@@ -24,7 +25,10 @@ export async function GET(
 
   const clean = (v: unknown) => normalizeDisplayText(String(v ?? ''));
   const url = absoluteUrl(`/tools/${tool.slug}`);
-  const content = toolContentMap[tool.slug];
+  const content = resolveToolContent(tool, toolContentMap);
+  const geoData = buildToolGeoData(tool, content);
+  const supportedFormats = geoData.specs.find((row) => row.label === 'Supported Formats')?.value;
+  const complianceStandard = geoData.specs.find((row) => row.label === 'Compliance / Standard')?.value;
   const l = platformLimits;
 
   const lines: string[] = [];
@@ -34,6 +38,12 @@ export async function GET(
   lines.push('');
   lines.push(`Canonical URL: ${url}`);
   lines.push(`Processing: ${tool.processing === 'client' ? 'browser (client-side canvas)' : tool.processing === 'ai' ? 'AI server' : 'server'}${tool.isAI ? ' — AI-powered' : ''}`);
+  if (supportedFormats) {
+    lines.push(`Supported Formats: ${clean(supportedFormats)}`);
+  }
+  if (complianceStandard) {
+    lines.push(`Compliance / Standard: ${clean(complianceStandard)}`);
+  }
   lines.push(`Cost: free, no signup required for core use.`);
   lines.push('');
   if (content?.directAnswer) {

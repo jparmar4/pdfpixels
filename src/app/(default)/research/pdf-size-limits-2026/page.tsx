@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { AdUnit } from '@/components/ads/ad-unit';
 import { SitePageShell } from '@/components/layout/site-page-shell';
-import { absoluteUrl, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, getRobotsMetadata } from '@/lib/seo';
+import { absoluteUrl, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, getRobotsMetadata, organizationId } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { platformLimits } from '@/lib/limits';
 
@@ -18,6 +19,8 @@ export const metadata: Metadata = {
       'Citable reference: Gmail 25MB and Outlook 20MB attachment limits, typical portal caps from 10MB down to 100KB, and exactly how to shrink PDFs and photos to fit.',
     url: absoluteUrl('/research/pdf-size-limits-2026'),
     type: 'article',
+    publishedTime: '2026-09-20T00:00:00.000Z',
+    modifiedTime: SITE_CONTENT_UPDATED.toISOString(),
     siteName: siteConfig.name,
     images: [
       {
@@ -36,6 +39,10 @@ export const metadata: Metadata = {
     images: [DEFAULT_OG_IMAGE_URL],
   },
   robots: getRobotsMetadata(true),
+  other: {
+    'article:published_time': '2026-09-20T00:00:00.000Z',
+    'article:modified_time': SITE_CONTENT_UPDATED.toISOString(),
+  },
 };
 
 const faqs = [
@@ -76,13 +83,15 @@ export default function ResearchPage() {
       mainEntityOfPage: url,
       datePublished: '2026-09-20',
       dateModified: SITE_CONTENT_UPDATED.toISOString(),
-      author: { '@type': 'Organization', name: 'PdfPixels', url: absoluteUrl('/') },
-      publisher: {
-        '@type': 'Organization',
-        name: 'PdfPixels',
-        url: absoluteUrl('/'),
-        logo: { '@type': 'ImageObject', url: absoluteUrl('/icon-512.png'), width: 512, height: 512 },
+      image: {
+        '@type': 'ImageObject',
+        url: DEFAULT_OG_IMAGE_URL,
+        width: 1200,
+        height: 630,
       },
+      isAccessibleForFree: true,
+      author: { '@id': organizationId() },
+      publisher: { '@id': organizationId() },
       inLanguage: 'en',
     },
     {
@@ -201,6 +210,8 @@ export default function ResearchPage() {
           </ul>
         </section>
 
+        <AdUnit placement="in-article" className="my-8" />
+
         <section className="mt-8 section-panel rounded-[2rem] p-6 md:p-8">
           <h2 className="text-2xl font-bold text-foreground">Frequently asked questions</h2>
           <div className="mt-4 space-y-3">
@@ -216,6 +227,7 @@ export default function ResearchPage() {
         <section className="mt-8 section-panel rounded-[2rem] p-6 md:p-8">
           <h2 className="text-2xl font-bold text-foreground">Deeper guides</h2>
           <ul className="mt-4 space-y-2.5 text-sm leading-6 text-muted-foreground">
+            <li><Link href="/blog/compress-pdf-to-100kb-online-free" className="font-semibold text-primary hover:underline">Compress PDF to 100KB online free (exact portal size fix)</Link></li>
             <li><Link href="/blog/reduce-pdf-size-gmail-25mb-fix" className="font-semibold text-primary hover:underline">Reduce PDF size for Gmail’s 25MB limit</Link></li>
             <li><Link href="/blog/how-to-send-large-pdf-files-through-email" className="font-semibold text-primary hover:underline">How to send large PDFs through email</Link></li>
             <li><Link href="/blog/compress-pdf-under-1mb" className="font-semibold text-primary hover:underline">Compress PDF under 1MB</Link></li>

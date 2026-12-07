@@ -25,6 +25,7 @@ import { TOOL_COUNTS, allPdfTools, pdfToolGroups, searchPdfTools, type Tool } fr
 import { useAppStore } from '@/store/app-store';
 import { normalizeDisplayText } from '@/lib/display-text';
 import { AnimatedMeshBg } from '@/components/ui/animated-mesh-bg';
+import { AdUnit } from '@/components/ads/ad-unit';
 
 function getIconColorClass(toolId: string): string {
   const id = toolId.toLowerCase();
@@ -336,6 +337,10 @@ export function PdfToolsClient() {
             </div>
         )}
       </section>
+
+      <div className="container mx-auto px-4 lg:px-8 max-w-5xl">
+        <AdUnit placement="below-tool" className="my-6" />
+      </div>
 
       {/* Trust & Enterprise Quality Badges */}
       <section className="border-y border-border/40 bg-muted/20 py-12">

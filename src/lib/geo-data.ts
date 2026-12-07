@@ -521,6 +521,21 @@ export const geoRegions: GeoRegion[] = [
         detail: 'Combine certificates and translations into one submission PDF.',
         href: '/tools/merge-pdf',
       },
+      {
+        title: 'Bank statement PDF to Excel',
+        detail: 'Extract UAE corporate and personal bank statements into structured Excel and Xero/QuickBooks CSV.',
+        href: '/tools/bank-statement-to-excel',
+      },
+      {
+        title: 'e-Sign & redact contracts',
+        detail: 'Sign tenancy or HR agreements in browser and black out Emirates ID or passport numbers.',
+        href: '/tools/sign-pdf',
+      },
+      {
+        title: 'Archival PDF/A & OCR',
+        detail: 'Convert official submissions to ISO PDF/A or extract searchable text from scanned documents.',
+        href: '/tools/pdf-to-pdfa',
+      },
     ],
     localNotes: [
       'UAE application systems and typing centres each publish their own specs — confirm current ICP/GDRFA guidance before submitting.',
@@ -605,6 +620,21 @@ export const geoRegions: GeoRegion[] = [
         detail: 'Compress certificates and transcripts for strict upload forms.',
         href: '/tools/compress-pdf',
       },
+      {
+        title: 'Bank statement to Excel / Xero',
+        detail: 'Convert Singapore bank and corporate card PDF statements into clean XLSX or Xero/QuickBooks CSV.',
+        href: '/tools/bank-statement-to-excel',
+      },
+      {
+        title: 'Sign & redact PDPA documents',
+        detail: 'Add e-signatures or permanently redact NRIC/FIN numbers locally in your browser.',
+        href: '/tools/redact-pdf',
+      },
+      {
+        title: 'OCR & archival PDF/A',
+        detail: 'Turn scanned corporate filings into searchable text or ISO 19005 PDF/A compliance.',
+        href: '/tools/pdf-to-pdfa',
+      },
     ],
     localNotes: [
       'Singapore agencies and banks publish precise specs per application — the form is the authority, not general size guides.',
@@ -646,6 +676,21 @@ export const geoRegions: GeoRegion[] = [
         title: 'ID-style photo crops',
         detail: 'Prepare 35×45 mm style portraits before checking official guidance.',
         href: '/tools/passport-size-photo',
+      },
+      {
+        title: 'Bank statement to Excel / Xero',
+        detail: 'Convert Irish bank PDF statements into clean Excel (.xlsx) and Xero/QuickBooks CSV ledgers.',
+        href: '/tools/bank-statement-to-excel',
+      },
+      {
+        title: 'e-Sign & redact PPSN PDFs',
+        detail: 'Sign tenancy or HR forms online or permanently redact PPSN and IBAN fields under GDPR.',
+        href: '/tools/sign-pdf',
+      },
+      {
+        title: 'Redact & OCR scanned bills',
+        detail: 'Black out sensitive account lines permanently or recognize text from scanned statements.',
+        href: '/tools/redact-pdf',
       },
     ],
     localNotes: [
@@ -689,6 +734,21 @@ export const geoRegions: GeoRegion[] = [
         detail: 'Convert iPhone photos to JPG when an upload field refuses them.',
         href: '/tools/heic-to-jpg',
       },
+      {
+        title: 'Bank statement to Excel / Xero',
+        detail: 'Convert NZ bank PDF statements into Xero, MYOB, or QuickBooks CSV and Excel spreadsheets.',
+        href: '/tools/bank-statement-to-excel',
+      },
+      {
+        title: 'Sign tenancy & IRD PDFs',
+        detail: 'Add electronic signatures to contracts and forms 100% locally in your browser.',
+        href: '/tools/sign-pdf',
+      },
+      {
+        title: 'Redact sensitive IDs & OCR',
+        detail: 'Permanently scrub IRD numbers and account details before sharing scanned PDFs.',
+        href: '/tools/redact-pdf',
+      },
     ],
     localNotes: [
       'NZ agencies and landlords each publish their own specs — the specific application is the authority.',
@@ -730,6 +790,21 @@ export const geoRegions: GeoRegion[] = [
         title: 'Texterkennung (OCR) für Scans',
         detail: 'Gescannten Text aus Dokumenten durchsuchbar und kopierbar machen.',
         href: '/de/tools/ocr-pdf',
+      },
+      {
+        title: 'Kontoauszug in Excel / DATEV CSV',
+        detail: 'Bankauszüge im PDF-Format sauber in Excel (.xlsx) oder CSV für Steuerberater & Buchhaltung exportieren.',
+        href: '/de/tools/bank-statement-to-excel',
+      },
+      {
+        title: 'PDF rechtssicher online signieren',
+        detail: 'Verträge und Anträge nach eIDAS-Standard lokal im Browser unterschreiben.',
+        href: '/de/tools/sign-pdf',
+      },
+      {
+        title: 'DSGVO-Schwärzung & PDF/A-Archiv',
+        detail: 'IBAN, Steuer-ID und vertrauliche Daten dauerhaft unkenntlich machen oder für beA/GoBD nach PDF/A wandeln.',
+        href: '/de/tools/redact-pdf',
       },
     ],
     localNotes: [
@@ -773,6 +848,21 @@ export const geoRegions: GeoRegion[] = [
         detail: 'Rendre vos photos d’iPhone lisibles sur tous les systèmes Windows et portails.',
         href: '/fr/tools/heic-to-jpg',
       },
+      {
+        title: 'Relevé bancaire PDF en Excel / CSV',
+        detail: 'Convertissez vos relevés bancaires en tableaux Excel ou CSV pour la comptabilité.',
+        href: '/fr/tools/bank-statement-to-excel',
+      },
+      {
+        title: 'Signer un PDF en ligne (eIDAS)',
+        detail: 'Ajoutez votre signature électronique sur vos contrats et baux directement dans le navigateur.',
+        href: '/fr/tools/sign-pdf',
+      },
+      {
+        title: 'Biffer des données sensibles (RGPD)',
+        detail: 'Masquez définitivement IBAN, numéros fiscaux et informations privées avant envoi.',
+        href: '/fr/tools/redact-pdf',
+      },
     ],
     localNotes: [
       'Les téléservices publics français exigent souvent des fichiers de moins de 2 Mo ou 5 Mo par document.',
@@ -814,6 +904,21 @@ export const geoRegions: GeoRegion[] = [
         title: 'スキャンPDFの文字をOCR認識',
         detail: '紙のスキャンデータから文字を抽出してテキスト化・検索可能にします。',
         href: '/jp/tools/ocr-pdf',
+      },
+      {
+        title: '銀行取引明細・通帳PDFをExcelへ',
+        detail: '入出金明細やカード明細PDFを確定申告・会計ソフト向けのExcel（.xlsx）・CSVに変換します。',
+        href: '/jp/tools/bank-statement-to-excel',
+      },
+      {
+        title: '契約書・申込書PDFに電子署名',
+        detail: 'ブラウザ内で安全に電子サインを追加し、サーバー送信なしでPDFを仕上げます。',
+        href: '/jp/tools/sign-pdf',
+      },
+      {
+        title: '電子帳簿・長期保存向けPDF/A変換',
+        detail: '官公庁提出や長期アーカイブ用にISO 19005準拠のPDF/A形式へ変換します。',
+        href: '/jp/tools/pdf-to-pdfa',
       },
     ],
     localNotes: [
@@ -857,6 +962,21 @@ export const geoRegions: GeoRegion[] = [
         detail: 'Reconocer texto en imágenes y documentos escaneados fácilmente.',
         href: '/es/tools/ocr-pdf',
       },
+      {
+        title: 'Extractos bancarios PDF a Excel / CSV',
+        detail: 'Convierte movimientos bancarios a hojas Excel o CSV para contabilidad y asesorías.',
+        href: '/es/tools/bank-statement-to-excel',
+      },
+      {
+        title: 'Firmar contratos y trámites en PDF',
+        detail: 'Estampa tu firma electrónica directamente en el navegador conforme a eIDAS.',
+        href: '/es/tools/sign-pdf',
+      },
+      {
+        title: 'Convertir a PDF/A oficial (LexNET)',
+        detail: 'Genera archivos ISO 19005 PDF/A listos para juzgados, universidades y sedes públicas.',
+        href: '/es/tools/pdf-to-pdfa',
+      },
     ],
     localNotes: [
       'Las sedes electrónicas rechazan frecuentemente archivos que superan los límites de tamaño permitidos.',
@@ -898,6 +1018,21 @@ export const geoRegions: GeoRegion[] = [
         title: 'Converter fotos do celular (HEIC) para JPG',
         detail: 'Abrir e enviar fotos do iPhone em qualquer computador Windows com facilidade.',
         href: '/pt/tools/heic-to-jpg',
+      },
+      {
+        title: 'Extrato bancário PDF para Excel / CSV',
+        detail: 'Transforme extratos bancários e faturas em planilhas Excel para contabilidade.',
+        href: '/pt/tools/bank-statement-to-excel',
+      },
+      {
+        title: 'Assinar contratos e recibos em PDF',
+        detail: 'Assine documentos digitalmente direto no navegador sem imprimir ou instalar programas.',
+        href: '/pt/tools/sign-pdf',
+      },
+      {
+        title: 'Converter PDF para PDF/A (PJe / Gov.br)',
+        detail: 'Garanta conformidade ISO 19005 PDF/A para petições eletrônicas e arquivo permanente.',
+        href: '/pt/tools/pdf-to-pdfa',
       },
     ],
     localNotes: [
@@ -941,6 +1076,21 @@ export const geoRegions: GeoRegion[] = [
         detail: 'AHV-Nummern, Kontodaten und sensible Passagen vor dem Versand dauerhaft unkenntlich machen.',
         href: '/de/tools/redact-pdf',
       },
+      {
+        title: 'Verträge digital signieren',
+        detail: 'PDF-Verträge und Formulare lokal im Browser ohne Server-Upload unterschreiben.',
+        href: '/de/tools/sign-pdf',
+      },
+      {
+        title: 'Archivierung im Standard PDF/A',
+        detail: 'Dokumente in ISO 19005 PDF/A für Behörden, Gerichte und Treuhand-Ablagen umwandeln.',
+        href: '/de/tools/pdf-to-pdfa',
+      },
+      {
+        title: 'OCR-Texterkennung für Scans',
+        detail: 'Gescannte Belege und Verträge in durchsuchbaren, kopierbaren Text umwandeln.',
+        href: '/de/tools/ocr-pdf',
+      },
     ],
     localNotes: [
       'Ideal für Treuhänder, KMU und Verwaltungen in Zürich, Genf, Basel und Bern — ohne Software-Installation.',
@@ -982,6 +1132,21 @@ export const geoRegions: GeoRegion[] = [
         title: 'PDF digitaal ondertekenen & invullen',
         detail: 'Vul formulieren in en plaats een handtekening zonder printer of betaald abonnement.',
         href: '/tools/sign-pdf',
+      },
+      {
+        title: 'BSN & gevoelige tekst zwart maken',
+        detail: 'Verwijder BSN-nummers, IBAN en persoonsgegevens permanent uit PDF-documenten.',
+        href: '/tools/redact-pdf',
+      },
+      {
+        title: 'OCR-tekstherkenning voor scans',
+        detail: 'Zet gescande facturen en brieven om naar selecteerbare en doorzoekbare tekst.',
+        href: '/tools/ocr-pdf',
+      },
+      {
+        title: 'PDF/A voor archivering',
+        detail: 'Converteer dossiers naar ISO 19005 PDF/A voor duurzame zakelijke en fiscale opslag.',
+        href: '/tools/pdf-to-pdfa',
       },
     ],
     localNotes: [
@@ -1025,6 +1190,21 @@ export const geoRegions: GeoRegion[] = [
         detail: 'Estrai tabelle, fatture ed estratti conto PDF in fogli Excel (.xlsx) o CSV.',
         href: '/tools/bank-statement-to-excel',
       },
+      {
+        title: 'Firma PDF online in sicurezza',
+        detail: 'Apponi la tua firma su contratti e moduli direttamente dal browser senza registrazione.',
+        href: '/tools/sign-pdf',
+      },
+      {
+        title: 'Oscura dati sensibili (GDPR)',
+        detail: 'Rimuovi in modo permanente codice fiscale, IBAN e dati riservati prima dell’invio.',
+        href: '/tools/redact-pdf',
+      },
+      {
+        title: 'Converti in PDF/A per PA e PEC',
+        detail: 'Crea file conformi ISO 19005 PDF/A richiesti per bandi, tribunali e archiviazione.',
+        href: '/tools/pdf-to-pdfa',
+      },
     ],
     localNotes: [
       'Conforme al GDPR: elaborazione locale nel browser o cancellazione automatica dai server entro 60 minuti.',
@@ -1066,6 +1246,21 @@ export const geoRegions: GeoRegion[] = [
         title: 'Estados de cuenta y facturas a Excel',
         detail: 'Convierte tablas y estados de cuenta PDF a Excel o CSV para tu contabilidad.',
         href: '/es/tools/bank-statement-to-excel',
+      },
+      {
+        title: 'Firmar contratos y recibos PDF',
+        detail: 'Firma documentos electrónicamente desde el navegador sin imprimir ni escanear.',
+        href: '/es/tools/sign-pdf',
+      },
+      {
+        title: 'Censurar RFC, CURP y datos bancarios',
+        detail: 'Oculta información confidencial de forma permanente antes de compartir archivos.',
+        href: '/es/tools/redact-pdf',
+      },
+      {
+        title: 'OCR para PDFs escaneados',
+        detail: 'Extrae texto seleccionable de actas, constancias y recibos escaneados.',
+        href: '/es/tools/ocr-pdf',
       },
     ],
     localNotes: [
@@ -1109,6 +1304,21 @@ export const geoRegions: GeoRegion[] = [
         detail: 'Stryk över personnummer och signera hyresavtal eller kundkontrakt direkt i webbläsaren.',
         href: '/tools/redact-pdf',
       },
+      {
+        title: 'Signera PDF-avtal online',
+        detail: 'Rita eller ladda upp din signatur och signera avtal lokalt utan konto.',
+        href: '/tools/sign-pdf',
+      },
+      {
+        title: 'Konvertera till PDF/A för arkivering',
+        detail: 'Skapa ISO 19005 PDF/A-filer för bokföring, myndigheter och långtidslagring.',
+        href: '/tools/pdf-to-pdfa',
+      },
+      {
+        title: 'OCR-textigenkänning för skannade PDF',
+        detail: 'Gör inskannade kvitton och avtal sökbara och kopierbara på sekunder.',
+        href: '/tools/ocr-pdf',
+      },
     ],
     localNotes: [
       'GDPR-säkert arbetsflöde: vanliga PDF- och bildverktyg körs lokalt i din webbläsare utan molnlagring.',
@@ -1150,6 +1360,21 @@ export const geoRegions: GeoRegion[] = [
         title: 'Signer og sladd fødselsnummer i PDF',
         detail: 'Fjern sensitiv tekst permanent eller signer kontrakter digitalt uten programvareinstallasjon.',
         href: '/tools/sign-pdf',
+      },
+      {
+        title: 'Sladd sensitive opplysninger permanent',
+        detail: 'Masker fødselsnummer, kontonummer og taushetsbelagte felter sikkert i nettleseren.',
+        href: '/tools/redact-pdf',
+      },
+      {
+        title: 'Konverter til PDF/A-arkivformat',
+        detail: 'Gjør regnskapsbilag og offentlige innsendinger klare etter ISO 19005 PDF/A-standard.',
+        href: '/tools/pdf-to-pdfa',
+      },
+      {
+        title: 'OCR-tekstgjennkjenning for skanning',
+        detail: 'Hent ut søkbar og redigerbar tekst fra skannede kontrakter og kvitteringer.',
+        href: '/tools/ocr-pdf',
       },
     ],
     localNotes: [
@@ -1193,6 +1418,21 @@ export const geoRegions: GeoRegion[] = [
         detail: 'Fjern personfølsomme oplysninger permanent eller underskriv aftaler direkte online.',
         href: '/tools/redact-pdf',
       },
+      {
+        title: 'Underskriv PDF-aftaler online',
+        detail: 'Sæt digital signatur på kontrakter og fuldmagter sikkert i din browser.',
+        href: '/tools/sign-pdf',
+      },
+      {
+        title: 'Konverter til PDF/A-arkivstandard',
+        detail: 'Gør årsregnskaber og bilag klar til langtidsopbevaring i ISO 19005 PDF/A.',
+        href: '/tools/pdf-to-pdfa',
+      },
+      {
+        title: 'OCR-tekstudtræk fra skannede PDF’er',
+        detail: 'Omdan billedskanninger af bilag og breve til søgbar og kopierbar tekst.',
+        href: '/tools/ocr-pdf',
+      },
     ],
     localNotes: [
       'GDPR-venlig behandling: de fleste værktøjer kører lokalt i browseren uden at gemme dine dokumenter.',
@@ -1234,6 +1474,21 @@ export const geoRegions: GeoRegion[] = [
         title: 'PDF dauerhaft schwärzen & signieren',
         detail: 'SV-Nummern, IBANs und vertrauliche Stellen DSGVO-konform unkenntlich machen oder unterschreiben.',
         href: '/de/tools/redact-pdf',
+      },
+      {
+        title: 'PDF rechtssicher unterschreiben',
+        detail: 'Verträge und Anträge mit elektronischer Signatur direkt im Browser unterzeichnen.',
+        href: '/de/tools/sign-pdf',
+      },
+      {
+        title: 'PDF/A für Gerichte & Behörden',
+        detail: 'Schriftsätze und Belege in ISO 19005 PDF/A für ERV und Langzeitarchivierung umwandeln.',
+        href: '/de/tools/pdf-to-pdfa',
+      },
+      {
+        title: 'OCR-Texterkennung für Belege',
+        detail: 'Gescannte Rechnungen und Bescheide in durchsuchbaren Text verwandeln.',
+        href: '/de/tools/ocr-pdf',
       },
     ],
     localNotes: [
@@ -1277,6 +1532,21 @@ export const geoRegions: GeoRegion[] = [
         detail: 'Verwijder gevoelige gegevens definitief uit een PDF of plaats snel uw handtekening online.',
         href: '/tools/redact-pdf',
       },
+      {
+        title: 'PDF digitaal ondertekenen',
+        detail: 'Onderteken contracten, huuraktes en formulieren rechtstreeks in de browser.',
+        href: '/tools/sign-pdf',
+      },
+      {
+        title: 'PDF/A voor archivering',
+        detail: 'Converteer bedrijfsdossiers en boekhouding naar de ISO 19005 PDF/A-norm.',
+        href: '/tools/pdf-to-pdfa',
+      },
+      {
+        title: 'OCR-tekstherkenning voor scans',
+        detail: 'Maak ingescande attesten en facturen meteen doorzoekbaar en kopieerbaar.',
+        href: '/tools/ocr-pdf',
+      },
     ],
     localNotes: [
       'AVG / GDPR-vriendelijk: veel bewerkingen gebeuren lokaal in uw eigen browser zonder bestandsopslag.',
@@ -1318,6 +1588,21 @@ export const geoRegions: GeoRegion[] = [
         title: 'ID photo 3.5×4.5cm & passport resizing',
         detail: 'Crop portrait photos for visa, resident card, and Korean passport photo dimension guidelines.',
         href: '/tools/passport-size-photo',
+      },
+      {
+        title: 'e-Sign contracts & forms',
+        detail: 'Sign business agreements and HR documents 100% locally in your browser.',
+        href: '/tools/sign-pdf',
+      },
+      {
+        title: 'Redact sensitive IDs & PII',
+        detail: 'Permanently black out resident numbers, bank digits, and confidential clauses.',
+        href: '/tools/redact-pdf',
+      },
+      {
+        title: 'OCR & archival PDF/A',
+        detail: 'Extract searchable text from scanned certificates or convert to ISO 19005 PDF/A.',
+        href: '/tools/pdf-to-pdfa',
       },
     ],
     localNotes: [

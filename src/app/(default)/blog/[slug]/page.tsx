@@ -4,9 +4,10 @@ import NextImage from "next/image";
 import Link from "next/link";
 import { getBlogPostBySlug, getRelatedPosts, getAllBlogPosts, getAdjacentPosts, getCoverDimensions, consolidatedBlogSlugs } from "@/config/blog";
 import { siteConfig, organizationData } from "@/lib/seo-config";
-import { organizationId } from "@/lib/seo";
+import { organizationId, websiteId } from "@/lib/seo";
 import { processContent } from "@/lib/content-processor";
 import { getInlineCtaToolsForBlogPost } from "@/lib/workflow-chains";
+import { AdUnit } from "@/components/ads/ad-unit";
 import { ReadingProgressBar } from "@/components/blog/ReadingProgressBar";
 import { ProcessContentWithToc } from "@/components/blog/ProcessContentWithToc";
 import { ShareButtons } from "@/components/blog/ShareButtons";
@@ -145,6 +146,10 @@ export default async function BlogPostPage({
     const articleSchema = {
         "@context": "https://schema.org",
         "@type": ["BlogPosting", "Article"],
+        "@id": `${postUrl}#article`,
+        isPartOf: {
+            "@id": websiteId(),
+        },
         headline: post.title,
         description: post.metaDescription,
         isAccessibleForFree: true,
@@ -545,6 +550,7 @@ export default async function BlogPostPage({
                                 </Link>
                             </div>
 
+                            <AdUnit placement="sidebar" />
                         </aside>
                     </div>
 

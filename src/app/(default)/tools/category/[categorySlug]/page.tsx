@@ -18,6 +18,7 @@ import { toolCategories } from '@/lib/tools-data';
 import { normalizeDisplayText } from '@/lib/display-text';
 import { absoluteUrl, DEFAULT_OG_IMAGE_URL, getRobotsMetadata } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
+import { AdUnit } from '@/components/ads/ad-unit';
 import { CategoryGridClient } from './category-grid-client';
 import { categoryContentData } from '@/lib/category-content-data';
 
@@ -134,6 +135,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
           '@type': 'ListItem',
           position: 3,
           name: cleanName,
+          item: url,
         },
       ],
     },
@@ -230,6 +232,10 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
           </div>
           <CategoryGridClient categorySlug={category.id} />
         </section>
+
+        <div className="container mx-auto px-4 lg:px-8">
+          <AdUnit placement="below-tool" className="my-6" />
+        </div>
 
         {/* Rich Editorial & Guides Section */}
         {content && (

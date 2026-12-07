@@ -7,7 +7,7 @@ import { WebMCPRegistration } from '@/components/seo/webmcp-provider';
 import { CookieConsentBanner } from '@/components/ads/cookie-consent';
 import { Analytics } from '@/components/ads/analytics';
 import { AdSenseLoader } from '@/components/ads/ad-unit';
-import { AD_PROVIDER, adsenseConfig } from '@/lib/ads-config';
+import { AD_PROVIDER, adsenseConfig, adsterraConfig } from '@/lib/ads-config';
 import { Navigation } from '@/components/layout/navigation';
 import { Footer } from '@/components/layout/footer';
 import { ScrollToTop } from '@/components/home/scroll-to-top';
@@ -61,8 +61,10 @@ export function RootDocumentShell({
         )}
         {AD_PROVIDER === 'adsterra' && (
           <>
-            <link rel="preconnect" href="https://bauval.org" crossOrigin="anonymous" />
-            <link rel="preconnect" href="https://www.highperformanceformat.com" crossOrigin="anonymous" />
+            <link rel="preconnect" href={adsterraConfig.scriptHost} crossOrigin="anonymous" />
+            {adsterraConfig.fallbackScriptHost !== adsterraConfig.scriptHost && (
+              <link rel="preconnect" href={adsterraConfig.fallbackScriptHost} crossOrigin="anonymous" />
+            )}
           </>
         )}
         {adsenseConfig.clientId && (

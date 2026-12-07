@@ -17,16 +17,71 @@ function attributes(tag) {
   return Object.fromEntries([...tag.matchAll(/([\w:-]+)="([^"]*)"/g)].map((m) => [m[1].toLowerCase(), m[2]]));
 }
 
-function readSignals(file) {
+function collectJsonLdNodes(value, out = []) {
+  if (!value || typeof value !== 'object') return out;
+  if (Array.isArray(value)) {
+    for (const item of value) collectJsonLdNodes(item, out);
+    return out;
+  }
+  if (value['@type']) {
+    out.push(value);
+  }
+  if (Array.isArray(value['@graph'])) {
+    collectJsonLdNodes(value['@graph'], out);
+  }
+  for (const [key, child] of Object.entries(value)) {
+    if (key === '@graph' || key === '@context' || key === '@type') continue;
+    if (child && typeof child === 'object') {
+      collectJsonLdNodes(child, out);
+    }
+  }
+  return out;
+}
+
+function hasSchemaType(node, targetTypes) {
+  const raw = node?.['@type'];
+  if (!raw) return false;
+  const list = Array.isArray(raw) ? raw : [raw];
+  return list.some((t) => targetTypes.includes(t));
+}
+
+function hasValidSchemaImage(image) {
+  if (!image) return false;
+  if (typeof image === 'string') return image.trim().length > 0;
+  if (Array.isArray(image)) return image.length > 0 && image.some((item) => hasValidSchemaImage(item));
+  if (typeof image === 'object') return typeof image.url === 'string' && image.url.trim().length > 0;
+  return false;
+}
+
+function extractJsonLd(html, route) {
+  const blocks = [...html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
+  const nodes = [];
+  for (let i = 0; i < blocks.length; i++) {
+    const raw = blocks[i][1].trim();
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (err) {
+      assert.fail(`${route}: invalid JSON-LD in <script> #${i + 1}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    collectJsonLdNodes(parsed, nodes);
+  }
+  return { scriptCount: blocks.length, nodes };
+}
+
+function readSignals(file, route) {
   const html = readFileSync(file, 'utf8');
   const links = [...html.matchAll(/<link\b[^>]*>/g)].map((m) => attributes(m[0]));
   const metas = [...html.matchAll(/<meta\b[^>]*>/g)].map((m) => attributes(m[0]));
+  const jsonLd = extractJsonLd(html, route);
   return {
     canonical: links.find((link) => link.rel === 'canonical')?.href,
     noindex: metas.some((meta) => /^(robots|googlebot)$/i.test(meta.name ?? '') && /\bnoindex\b/i.test(meta.content ?? '')),
     maxImagePreviewLarge: metas.some((meta) => (meta.name ?? '').toLowerCase() === 'robots' && /max-image-preview:large/i.test(meta.content ?? '')),
     ogImage: metas.find((meta) => (meta.property ?? '').toLowerCase() === 'og:image')?.content,
     languages: links.filter((link) => link.rel === 'alternate' && link.hreflang),
+    jsonLd,
+    hasAdMarkup: html.includes('aria-label="Sponsored content"') || html.includes('adsbygoogle') || html.includes('bauval.org'),
   };
 }
 
@@ -37,7 +92,7 @@ function walk(directory) {
     if (entry.isDirectory()) walk(file);
     else if (entry.name.endsWith('.html')) {
       const route = '/' + path.relative(app, file).replaceAll('\\', '/').replace(/\.html$/, '').replace(/^index$/, '');
-      pages.set(route, readSignals(file));
+      pages.set(route, readSignals(file, route));
     }
   }
 }
@@ -84,4 +139,59 @@ if (german.noindex) {
   assert.equal(german.languages.length, 0, 'Review mode must omit translated hreflang');
   assert.equal(pages.get('/')?.languages.length, 0, 'Review mode must omit geo hreflang');
 }
-console.log(`SEO passed: ${urls.length} sitemap URLs, ${pages.size} rendered pages, ${alternates} hreflang links.`);
+
+// Verify representative pages emit valid parseable JSON-LD blocks
+const REPRESENTATIVE_JSONLD_ROUTES = [
+  '/',
+  '/tools/compress-pdf',
+  '/blog/compress-pdf-to-100kb-online-free',
+  '/research/pdf-size-limits-2026',
+  '/research/compression-benchmark-2026',
+  '/compare/pdfpixels-vs-ilovepdf-compress-pdf',
+  '/templates/blank-invoice-template',
+  '/us',
+  '/de',
+];
+const ARTICLE_TYPES = ['Article', 'BlogPosting', 'ScholarlyArticle'];
+for (const route of REPRESENTATIVE_JSONLD_ROUTES) {
+  const page = pages.get(route);
+  assert.ok(page, `Representative route missing from build: ${route}`);
+  assert.ok(page.jsonLd.scriptCount > 0, `Representative route missing JSON-LD scripts: ${route}`);
+  assert.ok(page.jsonLd.nodes.length > 0, `Representative route has zero JSON-LD nodes: ${route}`);
+}
+for (const articleRoute of [
+  '/blog/compress-pdf-to-100kb-online-free',
+  '/research/pdf-size-limits-2026',
+  '/research/compression-benchmark-2026',
+  '/compare/pdfpixels-vs-ilovepdf-compress-pdf',
+  '/templates/blank-invoice-template',
+]) {
+  const page = pages.get(articleRoute);
+  assert.ok(
+    page.jsonLd.nodes.some((node) => hasSchemaType(node, ARTICLE_TYPES)),
+    `Representative article route missing Article/BlogPosting/ScholarlyArticle JSON-LD node: ${articleRoute}`,
+  );
+}
+
+// Verify all Article/BlogPosting/ScholarlyArticle nodes on /blog/*, /research/*, /templates/* include image and dateModified
+let verifiedArticleNodes = 0;
+for (const [route, page] of pages) {
+  if (route.startsWith('/embed/')) {
+    assert.ok(!page.hasAdMarkup, `${route}: /embed/* route must never render ad markup`);
+  }
+  if (route.startsWith('/blog/') || route.startsWith('/research/') || route.startsWith('/templates/')) {
+    for (const node of page.jsonLd.nodes) {
+      if (hasSchemaType(node, ARTICLE_TYPES)) {
+        assert.ok(hasValidSchemaImage(node.image), `${route}: ${JSON.stringify(node['@type'])} JSON-LD node missing image`);
+        assert.ok(
+          typeof node.dateModified === 'string' && !Number.isNaN(new Date(node.dateModified).getTime()),
+          `${route}: ${JSON.stringify(node['@type'])} JSON-LD node missing valid dateModified`,
+        );
+        verifiedArticleNodes++;
+      }
+    }
+  }
+}
+assert.ok(verifiedArticleNodes > 0, 'Expected at least one Article/BlogPosting/ScholarlyArticle JSON-LD node in /blog/*, /research/*, /templates/*');
+
+console.log(`SEO passed: ${urls.length} sitemap URLs, ${pages.size} rendered pages, ${alternates} hreflang links, ${verifiedArticleNodes} article JSON-LD nodes.`);

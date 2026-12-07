@@ -33,8 +33,22 @@ type WindowWithAds = Window & {
   cancelIdleCallback?: (id: number) => void;
 };
 
-function getPlacementMinHeightClass(placement: AdPlacement): string {
-  return placement === 'below-tool' ? 'min-h-[90px]' : 'min-h-[250px]';
+function getPlacementContainerClass(placement: AdPlacement): string {
+  if (placement === 'below-tool') {
+    return 'min-h-[68px] min-[480px]:min-h-[78px] md:min-h-[108px]';
+  }
+  if (placement === 'sidebar') {
+    return 'min-h-[268px] max-w-[300px] mx-auto';
+  }
+  return 'min-h-[268px]';
+}
+
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }
 
 function resolveLeaderboardSpec(viewportWidth: number): LeaderboardSpec {
@@ -94,18 +108,42 @@ function buildAdsterraBannerSrcDoc(key: string, width: number, height: number): 
           };
           var s = document.createElement('script');
           s.type = 'text/javascript';
-          s.src = '${fallbackSrc}';
+          s.src = ${JSON.stringify(fallbackSrc).replace(/</g, '\\u003c')};
           document.body.appendChild(s);
         } catch (e) {}
       }
     </script>
-    <script type="text/javascript" src="${primarySrc}" onerror="__ppLoadFallback()"></script>
+    <script type="text/javascript" src="${escapeHtmlAttr(primarySrc)}" onerror="__ppLoadFallback()"></script>
   </body>
 </html>`;
 }
 
-function buildAdsterraNativeSrcDoc(scriptSrc: string, containerId: string): string {
+function buildAdsterraNativeSrcDoc(
+  scriptSrc: string,
+  containerId: string,
+  fallbackScriptSrc?: string,
+): string {
   const safeContainer = containerId.replace(/[^a-zA-Z0-9_-]/g, '');
+  const safePrimarySrc = escapeHtmlAttr(scriptSrc);
+  const safeFallbackSrc = fallbackScriptSrc?.trim() || '';
+  const fallbackScriptBlock = safeFallbackSrc
+    ? `<script type="text/javascript">
+      var __ppNativeFallbackAttempted = false;
+      function __ppLoadNativeFallback() {
+        if (__ppNativeFallbackAttempted) return;
+        __ppNativeFallbackAttempted = true;
+        try {
+          var s = document.createElement('script');
+          s.async = true;
+          s.setAttribute('data-cfasync', 'false');
+          s.src = ${JSON.stringify(safeFallbackSrc).replace(/</g, '\\u003c')};
+          document.body.appendChild(s);
+        } catch (e) {}
+      }
+    </script>`
+    : '';
+  const onErrorAttr = safeFallbackSrc ? ' onerror="__ppLoadNativeFallback()"' : '';
+
   return `<!DOCTYPE html>
 <html lang="en">
   <head>
@@ -124,7 +162,8 @@ function buildAdsterraNativeSrcDoc(scriptSrc: string, containerId: string): stri
   </head>
   <body>
     <div id="${safeContainer}"></div>
-    <script async="async" data-cfasync="false" src="${scriptSrc}"></script>
+    ${fallbackScriptBlock}
+    <script async="async" data-cfasync="false" src="${safePrimarySrc}"${onErrorAttr}></script>
   </body>
 </html>`;
 }
@@ -158,11 +197,13 @@ function useLazyAdGate(
   containerRef: React.RefObject<HTMLElement | null>,
   enabled: boolean,
   isProcessing: boolean,
+  refreshKey?: string,
 ): { ready: boolean; viewportWidth: number } {
   const [inView, setInView] = useState(false);
   const [pageIdle, setPageIdle] = useState(false);
   const [latchedReady, setLatchedReady] = useState(false);
   const [viewportWidth, setViewportWidth] = useState<number>(1024);
+  const prevRefreshKeyRef = useRef<string | undefined>(refreshKey);
 
   useEffect(() => {
     if (!enabled) return;
@@ -242,16 +283,20 @@ function useLazyAdGate(
   }, [enabled, pageIdle]);
 
   useEffect(() => {
-    if (!enabled) {
+    if (prevRefreshKeyRef.current !== refreshKey) {
+      prevRefreshKeyRef.current = refreshKey;
+      setLatchedReady(false);
+    }
+    if (!enabled || isProcessing) {
       setLatchedReady(false);
       return;
     }
-    if (inView && pageIdle && !isProcessing) {
+    if (inView && pageIdle) {
       setLatchedReady(true);
     }
-  }, [enabled, inView, pageIdle, isProcessing]);
+  }, [enabled, inView, pageIdle, isProcessing, refreshKey]);
 
-  return { ready: latchedReady && enabled, viewportWidth };
+  return { ready: latchedReady && enabled && !isProcessing, viewportWidth };
 }
 
 function AdSensePlacementUnit({
@@ -271,12 +316,14 @@ function AdSensePlacementUnit({
       ? adsenseConfig.slots.belowTool
       : placement === 'post-download'
         ? adsenseConfig.slots.postDownload
-        : adsenseConfig.slots.inArticle;
+        : placement === 'sidebar'
+          ? adsenseConfig.slots.sidebar || adsenseConfig.slots.postDownload
+          : adsenseConfig.slots.inArticle;
 
   const isEnabled = Boolean(
     adsenseConfig.enabled && adsenseConfig.clientId && consentChecked && consentAllowed,
   );
-  const { ready } = useLazyAdGate(containerRef, isEnabled, isProcessing);
+  const { ready } = useLazyAdGate(containerRef, isEnabled, isProcessing, refreshKey);
   const instanceKey = `${pathname}-${placement}-${refreshKey ?? 'default'}`;
 
   useEffect(() => {
@@ -303,20 +350,27 @@ function AdSensePlacementUnit({
       ref={containerRef}
       aria-label="Sponsored content"
       className={cn(
-        'w-full flex items-center justify-center overflow-hidden',
-        getPlacementMinHeightClass(placement),
+        'w-full flex flex-col items-center justify-start overflow-hidden',
+        getPlacementContainerClass(placement),
         className,
       )}
     >
+      <span className="h-[18px] leading-[18px] text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground/70 select-none">
+        Advertisement
+      </span>
       {ready ? (
         <ins
           ref={insRef}
           key={instanceKey}
-          className="adsbygoogle"
+          className={cn(
+            'adsbygoogle w-full',
+            placement === 'below-tool'
+              ? 'min-h-[50px] min-[480px]:min-h-[60px] md:min-h-[90px]'
+              : 'min-h-[250px]',
+          )}
           style={{
             display: 'block',
             width: '100%',
-            minHeight: placement === 'below-tool' ? '90px' : '250px',
           }}
           data-ad-client={adsenseConfig.clientId}
           {...(slotId ? { 'data-ad-slot': slotId } : {})}
@@ -346,7 +400,7 @@ function AdsterraPlacementUnit({
   const { consentAllowed, consentChecked } = useAdConsent();
 
   const isEnabled = Boolean(adsterraConfig.enabled && consentChecked && consentAllowed);
-  const { ready, viewportWidth } = useLazyAdGate(containerRef, isEnabled, isProcessing);
+  const { ready, viewportWidth } = useLazyAdGate(containerRef, isEnabled, isProcessing, refreshKey);
 
   if (!adsterraConfig.enabled || !consentAllowed) {
     return null;
@@ -366,7 +420,7 @@ function AdsterraPlacementUnit({
           width={spec.width}
           height={spec.height}
           loading="lazy"
-          style={{ border: 'none', overflow: 'hidden', maxWidth: '100%', height: spec.height }}
+          style={{ border: 'none', overflow: 'hidden', maxWidth: '100%', height: spec.height, display: 'block' }}
           srcDoc={buildAdsterraBannerSrcDoc(spec.key, spec.width, spec.height)}
         />
       );
@@ -381,10 +435,11 @@ function AdsterraPlacementUnit({
           width="100%"
           height={250}
           loading="lazy"
-          style={{ border: 'none', overflow: 'hidden', width: '100%', maxWidth: '960px', height: 250 }}
+          style={{ border: 'none', overflow: 'hidden', width: '100%', maxWidth: '960px', height: 250, display: 'block' }}
           srcDoc={buildAdsterraNativeSrcDoc(
             adsterraConfig.slots.nativeBanner.scriptSrc,
             adsterraConfig.slots.nativeBanner.containerId,
+            adsterraConfig.slots.nativeBanner.fallbackScriptSrc,
           )}
         />
       );
@@ -401,7 +456,7 @@ function AdsterraPlacementUnit({
         width={rect.width}
         height={rect.height}
         loading="lazy"
-        style={{ border: 'none', overflow: 'hidden', maxWidth: '100%', height: rect.height }}
+        style={{ border: 'none', overflow: 'hidden', maxWidth: '100%', height: rect.height, display: 'block' }}
         srcDoc={buildAdsterraBannerSrcDoc(rect.key, rect.width, rect.height)}
       />
     );
@@ -412,11 +467,14 @@ function AdsterraPlacementUnit({
       ref={containerRef}
       aria-label="Sponsored content"
       className={cn(
-        'w-full flex items-center justify-center overflow-hidden',
-        getPlacementMinHeightClass(placement),
+        'w-full flex flex-col items-center justify-start overflow-hidden',
+        getPlacementContainerClass(placement),
         className,
       )}
     >
+      <span className="h-[18px] leading-[18px] text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground/70 select-none">
+        Advertisement
+      </span>
       {renderInnerFrame()}
     </div>
   );

@@ -7,6 +7,7 @@ import { FeaturesSection } from '@/components/home/features-section';
 import { GuidesSection } from '@/components/home/guides-section';
 import { AnswerEngineSection } from '@/components/home/answer-engine-section';
 import { AIContentSection } from '@/components/seo/ai-content';
+import { AdUnit } from '@/components/ads/ad-unit';
 
 import { Metadata } from 'next';
 import { siteConfig, seoConfig } from '@/lib/seo-config';
@@ -49,6 +50,9 @@ export default function Home() {
         <HomePageSchemas />
         <ToolsSection />
         <StatsBanner />
+        <div className="container mx-auto px-4 lg:px-8 max-w-5xl">
+          <AdUnit placement="below-tool" className="my-6" />
+        </div>
         <HowItWorks />
         <FeaturesSection />
         <GuidesSection />

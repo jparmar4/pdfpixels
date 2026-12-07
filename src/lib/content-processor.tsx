@@ -97,6 +97,8 @@ export function processContent(content: string, inlineTools?: NextStepChainItem[
     );
     const midArticleH2Target =
         totalH2Count >= 4 ? Math.ceil(totalH2Count / 2) : totalH2Count >= 2 ? 2 : totalH2Count;
+    const secondInArticleH2Target =
+        totalH2Count >= 6 ? totalH2Count - 1 : 0;
 
     // Schedule 2-3 evenly spaced inline tool CTA cards avoiding the mid-article ad slot.
     const ctas = inlineTools && inlineTools.length > 0 ? inlineTools : [];
@@ -500,7 +502,10 @@ export function processContent(content: string, inlineTools?: NextStepChainItem[
         if (trimmedLine.startsWith('## ') || htmlH2Match) {
             flushList(`list-${index}`);
             h2Count++;
-            if (midArticleH2Target > 0 && h2Count === midArticleH2Target) {
+            if (
+                (midArticleH2Target > 0 && h2Count === midArticleH2Target) ||
+                (secondInArticleH2Target > 0 && h2Count === secondInArticleH2Target)
+            ) {
                 elements.push(
                     <div key={`in-article-ad-${index}`} className="my-8 not-prose flex justify-center w-full">
                         <AdUnit placement="in-article" />

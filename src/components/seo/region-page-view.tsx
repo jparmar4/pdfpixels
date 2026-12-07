@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { geoRegions, getRegionByCode } from '@/lib/geo-data';
 import { TOOL_COUNTS } from '@/lib/tools-data';
 import { INDIAN_EXAM_PRESETS } from '@/lib/indian-exams-data';
+import { getBusinessWorkflow } from '@/lib/workflows';
 import { siteConfig } from '@/lib/seo-config';
 import {
   absoluteUrl,
@@ -13,6 +14,7 @@ import {
   DEFAULT_OG_IMAGE_URL,
   ADSENSE_REVIEW_MODE,
 } from '@/lib/seo';
+import { AdUnit } from '@/components/ads/ad-unit';
 import { ToolsSection } from '@/components/home/tools-section';
 import { StatsBanner } from '@/components/home/stats-banner';
 import { AnswerEngineSection } from '@/components/home/answer-engine-section';
@@ -21,6 +23,275 @@ import { HowItWorks } from '@/components/home/how-it-works';
 import { TestimonialsSection } from '@/components/home/testimonials-section';
 import { FeaturesSection } from '@/components/home/features-section';
 import { CTASection } from '@/components/home/cta-section';
+
+export const REGIONAL_WORKFLOW_SLUGS = [
+  'irs-w9-1099-tax-pdf-prep',
+  'bank-statement-pdf-to-quickbooks-csv',
+  'uscis-court-efiling-pdf-packet',
+  'hipaa-gdpr-safe-pdf-redaction',
+  'amazon-fba-shopify-4x6-thermal-label',
+] as const;
+
+type RegionalWorkflowSlug = (typeof REGIONAL_WORKFLOW_SLUGS)[number];
+type RegionLangKey = 'en' | 'de' | 'es' | 'fr' | 'pt' | 'ja' | 'nl' | 'it' | 'sv' | 'nb' | 'da';
+
+interface RegionUiCopy {
+  homeLabel: string;
+  openToolLabel: string;
+  pdfSuiteBadge: string;
+  pdfSuiteTag: string;
+  pdfSuiteHeading: (regionName: string, count: number) => string;
+  pdfSuiteDesc: string;
+  pdfSuiteCta: (count: number) => string;
+  localTipsHeading: (regionName: string) => string;
+  faqHeading: (regionName: string) => string;
+  otherRegionsAria: string;
+  workflowsHeading: string;
+  workflowLabels: Record<RegionalWorkflowSlug, string>;
+}
+
+const REGION_UI_DICTIONARY: Record<RegionLangKey, RegionUiCopy> = {
+  en: {
+    homeLabel: 'Home',
+    openToolLabel: 'Open tool →',
+    pdfSuiteBadge: 'PDF Suite',
+    pdfSuiteTag: 'All-in-One Hub',
+    pdfSuiteHeading: (regionName, count) => `Need all ${count} PDF Tools in ${regionName}?`,
+    pdfSuiteDesc:
+      'Instantly access our full PDF workstation: merge, compress, split, convert to/from Office, sign documents, and OCR with client-side privacy protection.',
+    pdfSuiteCta: (count) => `Explore All ${count} PDF Tools →`,
+    localTipsHeading: (regionName) => `Local tips for ${regionName}`,
+    faqHeading: (regionName) => `FAQ for ${regionName}`,
+    otherRegionsAria: 'Other regional hubs',
+    workflowsHeading: 'High-value business workflows',
+    workflowLabels: {
+      'irs-w9-1099-tax-pdf-prep': getBusinessWorkflow('irs-w9-1099-tax-pdf-prep')?.shortTitle ?? 'IRS W-9 & 1099 Tax PDF Prep',
+      'bank-statement-pdf-to-quickbooks-csv':
+        getBusinessWorkflow('bank-statement-pdf-to-quickbooks-csv')?.shortTitle ?? 'Bank Statement to QuickBooks CSV',
+      'uscis-court-efiling-pdf-packet':
+        getBusinessWorkflow('uscis-court-efiling-pdf-packet')?.shortTitle ?? 'USCIS & Court e-Filing Packet',
+      'hipaa-gdpr-safe-pdf-redaction':
+        getBusinessWorkflow('hipaa-gdpr-safe-pdf-redaction')?.shortTitle ?? 'HIPAA & GDPR Safe Redaction',
+      'amazon-fba-shopify-4x6-thermal-label':
+        getBusinessWorkflow('amazon-fba-shopify-4x6-thermal-label')?.shortTitle ?? 'Amazon FBA & Shopify 4×6 Labels',
+    },
+  },
+  de: {
+    homeLabel: 'Startseite',
+    openToolLabel: 'Tool öffnen →',
+    pdfSuiteBadge: 'PDF-Suite',
+    pdfSuiteTag: 'Komplett-Plattform',
+    pdfSuiteHeading: (regionName, count) => `Alle ${count} PDF-Tools für ${regionName} nutzen?`,
+    pdfSuiteDesc:
+      'Sofortiger Zugriff auf die komplette PDF-Workstation: zusammenführen, komprimieren, teilen, in Office konvertieren, signieren und OCR mit lokalem Datenschutz.',
+    pdfSuiteCta: (count) => `Alle ${count} PDF-Tools entdecken →`,
+    localTipsHeading: (regionName) => `Lokale Tipps für ${regionName}`,
+    faqHeading: (regionName) => `Häufige Fragen (FAQ) für ${regionName}`,
+    otherRegionsAria: 'Weitere regionale Hubs',
+    workflowsHeading: 'Wichtige Business-Workflows',
+    workflowLabels: {
+      'irs-w9-1099-tax-pdf-prep': 'US-Steuerformulare W-9 & 1099 vorbereiten',
+      'bank-statement-pdf-to-quickbooks-csv': 'Kontoauszug PDF in QuickBooks / Excel CSV',
+      'uscis-court-efiling-pdf-packet': 'Behörden- & Gerichts-PDF-Paket (PDF/A)',
+      'hipaa-gdpr-safe-pdf-redaction': 'DSGVO- & HIPAA-sicheres PDF-Schwärzen',
+      'amazon-fba-shopify-4x6-thermal-label': 'Amazon FBA & Shopify 4×6 Thermo-Etiketten',
+    },
+  },
+  es: {
+    homeLabel: 'Inicio',
+    openToolLabel: 'Abrir herramienta →',
+    pdfSuiteBadge: 'Suite PDF',
+    pdfSuiteTag: 'Centro todo en uno',
+    pdfSuiteHeading: (regionName, count) => `¿Necesitas las ${count} herramientas PDF en ${regionName}?`,
+    pdfSuiteDesc:
+      'Accede al instante a nuestra estación PDF completa: unir, comprimir, dividir, convertir Office, firmar documentos y OCR con privacidad en el navegador.',
+    pdfSuiteCta: (count) => `Explorar las ${count} herramientas PDF →`,
+    localTipsHeading: (regionName) => `Consejos locales para ${regionName}`,
+    faqHeading: (regionName) => `Preguntas frecuentes para ${regionName}`,
+    otherRegionsAria: 'Otros centros regionales',
+    workflowsHeading: 'Flujos de trabajo empresariales',
+    workflowLabels: {
+      'irs-w9-1099-tax-pdf-prep': 'Formularios fiscales W-9 y 1099 en PDF',
+      'bank-statement-pdf-to-quickbooks-csv': 'Extracto bancario PDF a QuickBooks y Excel',
+      'uscis-court-efiling-pdf-packet': 'Expedientes judiciales y PDF/A oficial',
+      'hipaa-gdpr-safe-pdf-redaction': 'Censura segura RGPD e HIPAA en PDF',
+      'amazon-fba-shopify-4x6-thermal-label': 'Etiquetas térmicas 4×6 Amazon FBA y Shopify',
+    },
+  },
+  fr: {
+    homeLabel: 'Accueil',
+    openToolLabel: 'Ouvrir l’outil →',
+    pdfSuiteBadge: 'Suite PDF',
+    pdfSuiteTag: 'Hub tout-en-un',
+    pdfSuiteHeading: (regionName, count) => `Besoin des ${count} outils PDF pour ${regionName} ?`,
+    pdfSuiteDesc:
+      'Accédez instantanément à toute la suite PDF : fusionner, compresser, diviser, convertir Office, signer et OCR avec confidentialité côté client.',
+    pdfSuiteCta: (count) => `Explorer les ${count} outils PDF →`,
+    localTipsHeading: (regionName) => `Conseils locaux pour ${regionName}`,
+    faqHeading: (regionName) => `Questions fréquentes pour ${regionName}`,
+    otherRegionsAria: 'Autres portails régionaux',
+    workflowsHeading: 'Flux de travail professionnels',
+    workflowLabels: {
+      'irs-w9-1099-tax-pdf-prep': 'Préparation fiscale PDF W-9 et 1099',
+      'bank-statement-pdf-to-quickbooks-csv': 'Relevé bancaire PDF vers QuickBooks et Excel',
+      'uscis-court-efiling-pdf-packet': 'Dossiers juridiques et archivage PDF/A',
+      'hipaa-gdpr-safe-pdf-redaction': 'Biffure PDF conforme RGPD et HIPAA',
+      'amazon-fba-shopify-4x6-thermal-label': 'Étiquettes thermiques 4×6 Amazon FBA et Shopify',
+    },
+  },
+  pt: {
+    homeLabel: 'Início',
+    openToolLabel: 'Abrir ferramenta →',
+    pdfSuiteBadge: 'Suíte PDF',
+    pdfSuiteTag: 'Central completa',
+    pdfSuiteHeading: (regionName, count) => `Precisa das ${count} ferramentas de PDF em ${regionName}?`,
+    pdfSuiteDesc:
+      'Acesse na hora nossa estação completa de PDF: juntar, comprimir, dividir, converter Office, assinar documentos e OCR com privacidade no navegador.',
+    pdfSuiteCta: (count) => `Explorar as ${count} ferramentas PDF →`,
+    localTipsHeading: (regionName) => `Dicas locais para ${regionName}`,
+    faqHeading: (regionName) => `Perguntas frequentes para ${regionName}`,
+    otherRegionsAria: 'Outros portais regionais',
+    workflowsHeading: 'Fluxos de trabalho empresariais',
+    workflowLabels: {
+      'irs-w9-1099-tax-pdf-prep': 'Preparação fiscal PDF W-9 e 1099',
+      'bank-statement-pdf-to-quickbooks-csv': 'Extrato bancário PDF para QuickBooks e Excel',
+      'uscis-court-efiling-pdf-packet': 'Protocolo jurídico e arquivo PDF/A',
+      'hipaa-gdpr-safe-pdf-redaction': 'Tarja segura LGPD, GDPR e HIPAA em PDF',
+      'amazon-fba-shopify-4x6-thermal-label': 'Etiquetas térmicas 4×6 Amazon FBA e Shopify',
+    },
+  },
+  ja: {
+    homeLabel: 'ホーム',
+    openToolLabel: 'ツールを開く →',
+    pdfSuiteBadge: 'PDFスイート',
+    pdfSuiteTag: 'オールインワン',
+    pdfSuiteHeading: (regionName, count) => `${regionName}で全${count}種類のPDFツールを使いますか？`,
+    pdfSuiteDesc:
+      '結合・圧縮・分割・Office変換・電子署名・OCRなど全PDF機能をブラウザのプライバシー保護付きで今すぐ利用できます。',
+    pdfSuiteCta: (count) => `全${count}種類のPDFツールを見る →`,
+    localTipsHeading: (regionName) => `${regionName}向けの実務ヒント`,
+    faqHeading: (regionName) => `${regionName}に関するよくある質問（FAQ）`,
+    otherRegionsAria: 'その他の地域ハブ',
+    workflowsHeading: '実務向けビジネスワークフロー',
+    workflowLabels: {
+      'irs-w9-1099-tax-pdf-prep': '米国税務書類 W-9・1099 PDF準備',
+      'bank-statement-pdf-to-quickbooks-csv': '銀行明細PDFをQuickBooks・Excel CSVへ変換',
+      'uscis-court-efiling-pdf-packet': '電子申請・裁判所提出用PDF/Aパケット作成',
+      'hipaa-gdpr-safe-pdf-redaction': 'HIPAA・GDPR準拠の安全なPDF黒塗り（墨消し）',
+      'amazon-fba-shopify-4x6-thermal-label': 'Amazon FBA・Shopify向け4×6サーマルラベル作成',
+    },
+  },
+  nl: {
+    homeLabel: 'Start',
+    openToolLabel: 'Tool openen →',
+    pdfSuiteBadge: 'PDF-suite',
+    pdfSuiteTag: 'Alles-in-één hub',
+    pdfSuiteHeading: (regionName, count) => `Alle ${count} PDF-tools in ${regionName} nodig?`,
+    pdfSuiteDesc:
+      'Direct toegang tot de volledige PDF-werkplek: samenvoegen, comprimeren, splitsen, Office-conversie, ondertekenen en OCR met lokale privacy.',
+    pdfSuiteCta: (count) => `Bekijk alle ${count} PDF-tools →`,
+    localTipsHeading: (regionName) => `Lokale tips voor ${regionName}`,
+    faqHeading: (regionName) => `Veelgestelde vragen voor ${regionName}`,
+    otherRegionsAria: 'Andere regionale hubs',
+    workflowsHeading: 'Zakelijke PDF-workflows',
+    workflowLabels: {
+      'irs-w9-1099-tax-pdf-prep': 'Fiscale PDF-formulieren W-9 & 1099 voorbereiden',
+      'bank-statement-pdf-to-quickbooks-csv': 'Bankafschrift PDF naar QuickBooks & Excel CSV',
+      'uscis-court-efiling-pdf-packet': 'Juridische dossiers & PDF/A-archivering',
+      'hipaa-gdpr-safe-pdf-redaction': 'AVG/GDPR-veilig PDF zwart maken',
+      'amazon-fba-shopify-4x6-thermal-label': 'Amazon FBA & Shopify 4×6 thermische labels',
+    },
+  },
+  it: {
+    homeLabel: 'Home',
+    openToolLabel: 'Apri strumento →',
+    pdfSuiteBadge: 'Suite PDF',
+    pdfSuiteTag: 'Hub tutto in uno',
+    pdfSuiteHeading: (regionName, count) => `Servono tutti i ${count} strumenti PDF per ${regionName}?`,
+    pdfSuiteDesc:
+      'Accesso immediato alla workstation PDF completa: unisci, comprimi, dividi, converti Office, firma documenti e OCR con protezione della privacy nel browser.',
+    pdfSuiteCta: (count) => `Esplora tutti i ${count} strumenti PDF →`,
+    localTipsHeading: (regionName) => `Consigli locali per ${regionName}`,
+    faqHeading: (regionName) => `Domande frequenti per ${regionName}`,
+    otherRegionsAria: 'Altri portali regionali',
+    workflowsHeading: 'Flussi di lavoro aziendali',
+    workflowLabels: {
+      'irs-w9-1099-tax-pdf-prep': 'Moduli fiscali W-9 e 1099 in PDF',
+      'bank-statement-pdf-to-quickbooks-csv': 'Estratto conto PDF in QuickBooks ed Excel CSV',
+      'uscis-court-efiling-pdf-packet': 'Fascicoli giudiziari e archivio PDF/A',
+      'hipaa-gdpr-safe-pdf-redaction': 'Oscuramento sicuro PDF conforme GDPR',
+      'amazon-fba-shopify-4x6-thermal-label': 'Etichette termiche 4×6 Amazon FBA e Shopify',
+    },
+  },
+  sv: {
+    homeLabel: 'Hem',
+    openToolLabel: 'Öppna verktyg →',
+    pdfSuiteBadge: 'PDF-svit',
+    pdfSuiteTag: 'Allt-i-ett-nav',
+    pdfSuiteHeading: (regionName, count) => `Behöver du alla ${count} PDF-verktyg i ${regionName}?`,
+    pdfSuiteDesc:
+      'Få direkt tillgång till hela PDF-arbetsstationen: slå ihop, komprimera, dela, konvertera Office, signera och OCR med integritet i webbläsaren.',
+    pdfSuiteCta: (count) => `Utforska alla ${count} PDF-verktyg →`,
+    localTipsHeading: (regionName) => `Lokala tips för ${regionName}`,
+    faqHeading: (regionName) => `Vanliga frågor för ${regionName}`,
+    otherRegionsAria: 'Andra regionala nav',
+    workflowsHeading: 'Viktiga arbetsflöden för företag',
+    workflowLabels: {
+      'irs-w9-1099-tax-pdf-prep': 'Skatteformulär W-9 & 1099 i PDF',
+      'bank-statement-pdf-to-quickbooks-csv': 'Kontoutdrag PDF till QuickBooks & Excel CSV',
+      'uscis-court-efiling-pdf-packet': 'Juridiska akter & PDF/A-arkivering',
+      'hipaa-gdpr-safe-pdf-redaction': 'GDPR-säker maskering av PDF',
+      'amazon-fba-shopify-4x6-thermal-label': 'Amazon FBA & Shopify 4×6 termoetiketter',
+    },
+  },
+  nb: {
+    homeLabel: 'Hjem',
+    openToolLabel: 'Åpne verktøy →',
+    pdfSuiteBadge: 'PDF-pakke',
+    pdfSuiteTag: 'Alt-i-ett-hub',
+    pdfSuiteHeading: (regionName, count) => `Trenger du alle ${count} PDF-verktøyene i ${regionName}?`,
+    pdfSuiteDesc:
+      'Få direkte tilgang til hele PDF-arbeidsstasjonen: slå sammen, komprimer, del, konverter Office, signer og OCR med personvern i nettleseren.',
+    pdfSuiteCta: (count) => `Utforsk alle ${count} PDF-verktøyene →`,
+    localTipsHeading: (regionName) => `Lokale tips for ${regionName}`,
+    faqHeading: (regionName) => `Vanlige spørsmål for ${regionName}`,
+    otherRegionsAria: 'Andre regionale sider',
+    workflowsHeading: 'Viktige arbeidsflyter for bedrifter',
+    workflowLabels: {
+      'irs-w9-1099-tax-pdf-prep': 'Skatteskjema W-9 og 1099 i PDF',
+      'bank-statement-pdf-to-quickbooks-csv': 'Kontoutskrift PDF til QuickBooks og Excel CSV',
+      'uscis-court-efiling-pdf-packet': 'Juridiske dokumenter og PDF/A-arkivering',
+      'hipaa-gdpr-safe-pdf-redaction': 'GDPR-sikker sladding av PDF',
+      'amazon-fba-shopify-4x6-thermal-label': 'Amazon FBA og Shopify 4×6 termoetiketter',
+    },
+  },
+  da: {
+    homeLabel: 'Hjem',
+    openToolLabel: 'Åbn værktøj →',
+    pdfSuiteBadge: 'PDF-pakke',
+    pdfSuiteTag: 'Alt-i-ét-hub',
+    pdfSuiteHeading: (regionName, count) => `Brug for alle ${count} PDF-værktøjer i ${regionName}?`,
+    pdfSuiteDesc:
+      'Få øjeblikkelig adgang til hele PDF-arbejdsstationen: flet, komprimer, opdel, konverter Office, signer og OCR med beskyttelse af privatlivet i browseren.',
+    pdfSuiteCta: (count) => `Udforsk alle ${count} PDF-værktøjer →`,
+    localTipsHeading: (regionName) => `Lokale tips til ${regionName}`,
+    faqHeading: (regionName) => `Ofte stillede spørgsmål til ${regionName}`,
+    otherRegionsAria: 'Andre regionale sider',
+    workflowsHeading: 'Vigtige forretnings-workflows',
+    workflowLabels: {
+      'irs-w9-1099-tax-pdf-prep': 'Skatteformularer W-9 og 1099 i PDF',
+      'bank-statement-pdf-to-quickbooks-csv': 'Kontoudtog PDF til QuickBooks og Excel CSV',
+      'uscis-court-efiling-pdf-packet': 'Juridiske sagsmapper og PDF/A-arkivering',
+      'hipaa-gdpr-safe-pdf-redaction': 'GDPR-sikker overstregning af PDF',
+      'amazon-fba-shopify-4x6-thermal-label': 'Amazon FBA og Shopify 4×6 termoetiketter',
+    },
+  },
+};
+
+export function resolveRegionUiCopy(locale: string): RegionUiCopy {
+  const prefix = locale.split('-')[0].toLowerCase() as RegionLangKey;
+  return REGION_UI_DICTIONARY[prefix] ?? REGION_UI_DICTIONARY.en;
+}
 
 function truncateMetaDescription(text: string, maxLength = 160): string {
   const clean = text.replace(/\s+/g, ' ').trim();
@@ -84,6 +355,13 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
     notFound();
   }
 
+  const ui = resolveRegionUiCopy(region.locale);
+  const verifiedWorkflows = REGIONAL_WORKFLOW_SLUGS.map((slug) => ({
+    slug,
+    workflow: getBusinessWorkflow(slug),
+    label: ui.workflowLabels[slug],
+  })).filter((item): item is { slug: RegionalWorkflowSlug; workflow: NonNullable<ReturnType<typeof getBusinessWorkflow>>; label: string } => Boolean(item.workflow));
+
   const regionUrl = absoluteUrl(`/${region.code}`);
   const regionSchemas = [
     {
@@ -108,13 +386,14 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Home', item: absoluteUrl('/') },
+        { '@type': 'ListItem', position: 1, name: ui.homeLabel, item: absoluteUrl('/') },
         { '@type': 'ListItem', position: 2, name: region.name, item: regionUrl },
       ],
     },
     {
       '@context': 'https://schema.org',
       '@type': 'FAQPage',
+      inLanguage: region.locale,
       mainEntity: region.faqs.map((faq) => ({
         '@type': 'Question',
         name: faq.question,
@@ -137,7 +416,7 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
           />
         ))}
 
-        <section className="border-b border-border/50 bg-background">
+        <section lang={region.locale} className="border-b border-border/50 bg-background">
           <div className="container mx-auto max-w-6xl px-4 py-12 lg:px-8 md:py-16">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
               {region.name}
@@ -165,7 +444,7 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
                   <h2 className="text-base font-bold text-foreground">{task.title}</h2>
                   <p className="mt-2 text-sm leading-6 text-muted-foreground">{task.detail}</p>
                   <span className="mt-4 inline-block text-sm font-semibold text-primary">
-                    Open tool →
+                    {ui.openToolLabel}
                   </span>
                 </Link>
               ))}
@@ -175,26 +454,28 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <span className="inline-flex items-center justify-center rounded-lg bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground">
-                    PDF Suite
+                    {ui.pdfSuiteBadge}
                   </span>
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                    All-in-One Hub
+                    {ui.pdfSuiteTag}
                   </span>
                 </div>
                 <h2 className="text-lg font-bold text-foreground">
-                  Need all {TOOL_COUNTS.pdf} PDF Tools in {region.name}?
+                  {ui.pdfSuiteHeading(region.name, TOOL_COUNTS.pdf)}
                 </h2>
                 <p className="text-sm text-muted-foreground max-w-2xl">
-                  Instantly access our full PDF workstation: merge, compress, split, convert to/from Office, sign documents, and OCR with client-side privacy protection.
+                  {ui.pdfSuiteDesc}
                 </p>
               </div>
               <Link
                 href="/pdf-tools"
                 className="inline-flex items-center justify-center whitespace-nowrap rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 transition-colors"
               >
-                Explore All {TOOL_COUNTS.pdf} PDF Tools →
+                {ui.pdfSuiteCta(TOOL_COUNTS.pdf)}
               </Link>
             </div>
+
+            <AdUnit placement="below-tool" className="my-6" />
 
             {region.code === 'in' && (
               <div className="mt-10 space-y-5">
@@ -244,24 +525,43 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
             )}
 
             {region.code !== 'in' && (
-              <nav aria-label="Other regional hubs" className="mt-8 flex flex-wrap gap-2">
-                {geoRegions
-                  .filter((item) => item.code !== region.code && item.code !== 'in')
-                  .map((item) => (
-                    <Link
-                      key={item.code}
-                      href={`/${item.code}`}
-                      className="rounded-full border border-border/60 bg-background px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-primary/30 hover:text-primary"
-                    >
-                      {item.name}
-                    </Link>
-                  ))}
-              </nav>
+              <>
+                <div className="mt-8 rounded-2xl border border-border/60 bg-card/60 p-4 md:p-5">
+                  <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">
+                    {ui.workflowsHeading}
+                  </p>
+                  <nav aria-label={ui.workflowsHeading} className="flex flex-wrap gap-2">
+                    {verifiedWorkflows.map(({ slug, label }) => (
+                      <Link
+                        key={slug}
+                        href={`/workflows/${slug}`}
+                        className="rounded-xl border border-border/60 bg-background px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                      >
+                        {label}
+                      </Link>
+                    ))}
+                  </nav>
+                </div>
+
+                <nav aria-label={ui.otherRegionsAria} className="mt-6 flex flex-wrap gap-2">
+                  {geoRegions
+                    .filter((item) => item.code !== region.code && item.code !== 'in')
+                    .map((item) => (
+                      <Link
+                        key={item.code}
+                        href={`/${item.code}`}
+                        className="rounded-full border border-border/60 bg-background px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-primary/30 hover:text-primary"
+                      >
+                        {item.name}
+                      </Link>
+                    ))}
+                </nav>
+              </>
             )}
 
             <div className="mt-10 grid gap-6 lg:grid-cols-2">
               <div className="rounded-2xl border border-border/60 bg-muted/20 p-6">
-                <h2 className="text-lg font-bold text-foreground">Local tips for {region.name}</h2>
+                <h2 className="text-lg font-bold text-foreground">{ui.localTipsHeading(region.name)}</h2>
                 <ul className="mt-4 space-y-3">
                   {region.localNotes.map((note) => (
                     <li key={note} className="text-sm leading-7 text-muted-foreground">
@@ -271,7 +571,7 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
                 </ul>
               </div>
               <div className="rounded-2xl border border-border/60 bg-muted/20 p-6">
-                <h2 className="text-lg font-bold text-foreground">FAQ for {region.name}</h2>
+                <h2 className="text-lg font-bold text-foreground">{ui.faqHeading(region.name)}</h2>
                 <div className="mt-4 space-y-4">
                   {region.faqs.map((faq) => (
                     <div key={faq.question}>

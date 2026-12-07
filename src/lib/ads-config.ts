@@ -11,7 +11,44 @@ export type AdProvider = 'adsterra' | 'adsense' | 'none';
 /**
  * Approved high-viewability, zero-CLS ad placements across the application.
  */
-export type AdPlacement = 'below-tool' | 'post-download' | 'in-article';
+export type AdPlacement = 'below-tool' | 'post-download' | 'in-article' | 'sidebar';
+
+function isValidHttpsUrl(value: string): boolean {
+  if (!/^https:\/\/[^\s'"<>]+$/i.test(value)) {
+    return false;
+  }
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:' && Boolean(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+function resolveHttpsHost(raw: string | undefined, fallback: string): string {
+  const trimmed = raw?.trim().replace(/\/+$/, '');
+  if (trimmed && isValidHttpsUrl(trimmed)) {
+    return trimmed;
+  }
+  return fallback.replace(/\/+$/, '');
+}
+
+function resolveOptionalHttpsUrl(raw: string | undefined): string {
+  const trimmed = raw?.trim();
+  if (trimmed && isValidHttpsUrl(trimmed)) {
+    return trimmed;
+  }
+  return '';
+}
+
+const ADSTERRA_SCRIPT_HOST = resolveHttpsHost(
+  process.env.NEXT_PUBLIC_ADSTERRA_SCRIPT_HOST,
+  'https://bauval.org',
+);
+const ADSTERRA_FALLBACK_HOST = resolveHttpsHost(
+  process.env.NEXT_PUBLIC_ADSTERRA_FALLBACK_HOST,
+  'https://www.highperformanceformat.com',
+);
 
 function resolveAdProvider(): AdProvider {
   const raw = process.env.NEXT_PUBLIC_AD_PROVIDER?.trim().toLowerCase();
@@ -51,13 +88,17 @@ export const adsenseConfig = {
       process.env.NEXT_PUBLIC_ADSENSE_SLOT_IN_ARTICLE?.trim() ||
       process.env.NEXT_PUBLIC_ADSENSE_ARTICLE_SLOT?.trim() ||
       '',
+    sidebar:
+      process.env.NEXT_PUBLIC_ADSENSE_SLOT_SIDEBAR?.trim() ||
+      process.env.NEXT_PUBLIC_ADSENSE_RECTANGLE_SLOT?.trim() ||
+      '',
   },
 } as const;
 
 export const adsterraConfig = {
   enabled: AD_PROVIDER === 'adsterra',
-  scriptHost: 'https://bauval.org',
-  fallbackScriptHost: 'https://www.highperformanceformat.com',
+  scriptHost: ADSTERRA_SCRIPT_HOST,
+  fallbackScriptHost: ADSTERRA_FALLBACK_HOST,
   slots: {
     banner728x90: {
       key:
@@ -96,7 +137,10 @@ export const adsterraConfig = {
       scriptSrc:
         process.env.NEXT_PUBLIC_ADSTERRA_NATIVE_SCRIPT?.trim() ||
         process.env.NEXT_PUBLIC_ADSTERRA_NATIVE_SRC?.trim() ||
-        'https://bauval.org/21/a71ba0b513f2755b9f56ff45b5814958',
+        `${ADSTERRA_SCRIPT_HOST}/21/a71ba0b513f2755b9f56ff45b5814958`,
+      fallbackScriptSrc: resolveOptionalHttpsUrl(
+        process.env.NEXT_PUBLIC_ADSTERRA_NATIVE_FALLBACK_SCRIPT,
+      ),
       containerId:
         process.env.NEXT_PUBLIC_ADSTERRA_NATIVE_CONTAINER?.trim() ||
         'container-a71ba0b513f2755b9f56ff45b5814958',
@@ -122,6 +166,24 @@ export function hasConfiguredAdSlot(): boolean {
       adsterraConfig.slots.banner300x250.key ||
       adsterraConfig.slots.nativeBanner.scriptSrc,
   );
+}
+
+export function getAdConfigSnapshot(): {
+  provider: AdProvider;
+  enabled: boolean;
+  hasSlot: boolean;
+  scriptHost: string;
+  fallbackScriptHost: string;
+  placements: readonly AdPlacement[];
+} {
+  return {
+    provider: AD_PROVIDER,
+    enabled: adsConfig.enabled,
+    hasSlot: hasConfiguredAdSlot(),
+    scriptHost: adsterraConfig.scriptHost,
+    fallbackScriptHost: adsterraConfig.fallbackScriptHost,
+    placements: ['below-tool', 'post-download', 'in-article', 'sidebar'] as const,
+  };
 }
 
 type DownloadTelemetryOverride = Parameters<

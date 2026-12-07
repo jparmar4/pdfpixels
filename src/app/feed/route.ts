@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { NextResponse } from 'next/server';
 import { getAllBlogPosts, getCoverDimensions } from '@/config/blog';
 import { SITE_URL } from '@/lib/seo';
@@ -6,30 +8,37 @@ export async function GET() {
   const baseUrl = SITE_URL;
   const blogPosts = getAllBlogPosts();
 
-  const blogItems = blogPosts.map((post) => {
-    const dims = getCoverDimensions(post.coverImage);
-    const mimeType = post.coverImage.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
-    return {
-      title: post.title,
-      description: post.metaDescription || post.excerpt,
-      link: `${baseUrl}/blog/${post.slug}`,
-      pubDate: new Date(post.date).toUTCString(),
-      modifiedDate: post.dateModified ? new Date(post.dateModified).toUTCString() : null,
-      category: post.category,
-      author: post.author,
-      coverImage: post.coverImage,
-      width: dims.width,
-      height: dims.height,
-      mimeType,
-    };
-  });
+  const blogItems = blogPosts
+    .map((post) => {
+      const dims = getCoverDimensions(post.coverImage);
+      const mimeType = post.coverImage.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+      const coverPath = path.join(process.cwd(), 'public', post.coverImage.replace(/^\/+/, ''));
+      const byteLength = fs.existsSync(coverPath) ? fs.statSync(coverPath).size : 0;
+      const pubDateObj = new Date(post.date);
+      const modDateObj = post.dateModified ? new Date(post.dateModified) : null;
+      const sortTime = (modDateObj ?? pubDateObj).getTime();
+
+      return {
+        title: post.title,
+        description: post.metaDescription || post.excerpt,
+        link: `${baseUrl}/blog/${post.slug}`,
+        pubDate: pubDateObj.toUTCString(),
+        modifiedDate: modDateObj ? modDateObj.toUTCString() : null,
+        sortTime: Number.isNaN(sortTime) ? 0 : sortTime,
+        category: post.category,
+        author: post.author,
+        coverImage: post.coverImage,
+        width: dims.width,
+        height: dims.height,
+        mimeType,
+        byteLength,
+      };
+    })
+    .sort((a, b) => b.sortTime - a.sortTime);
 
   // Channel dates reflect actual content freshness (newest post publish/update),
   // not request time — stale-looking feeds hurt feed-reader and crawler trust.
-  const newestDate = blogItems.reduce((latest, item) => {
-    const candidate = item.modifiedDate ?? item.pubDate;
-    return new Date(candidate) > new Date(latest) ? candidate : latest;
-  }, blogItems[0]?.pubDate ?? new Date().toUTCString());
+  const newestDate = blogItems[0]?.modifiedDate ?? blogItems[0]?.pubDate ?? new Date().toUTCString();
 
   const rssFeed = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"
@@ -78,7 +87,11 @@ export async function GET() {
       <guid isPermaLink="true">${item.link}</guid>
       <dc:creator>${escapeXml(item.author)}</dc:creator>
       <media:content url="${baseUrl}${item.coverImage}" medium="image" width="${item.width}" height="${item.height}" type="${item.mimeType}" />
-      <media:thumbnail url="${baseUrl}${item.coverImage}" width="${item.width}" height="${item.height}" />
+      <media:thumbnail url="${baseUrl}${item.coverImage}" width="${item.width}" height="${item.height}" />${
+        item.byteLength > 0
+          ? `\n      <enclosure url="${baseUrl}${item.coverImage}" length="${item.byteLength}" type="${item.mimeType}" />`
+          : ''
+      }
       <content:encoded><![CDATA[
         <figure><img src="${baseUrl}${item.coverImage}" alt="${escapeXml(item.title)}" width="${item.width}" height="${item.height}" /></figure>
         <p>${escapeXml(item.description)}</p>

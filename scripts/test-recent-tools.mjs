@@ -13,17 +13,52 @@ import sharp from 'sharp';
 const root = path.resolve(import.meta.dirname, '..');
 registerHooks({
   resolve(specifier, context, next) {
+    if (specifier === 'next/navigation') return { url: 'virtual:next-navigation', shortCircuit: true };
+    if (specifier === 'next/script') return { url: 'virtual:next-script', shortCircuit: true };
+    const qIdx = specifier.indexOf('?');
+    const rawSpec = qIdx === -1 ? specifier : specifier.slice(0, qIdx);
+    const query = qIdx === -1 ? '' : specifier.slice(qIdx);
     let target;
-    if (specifier.startsWith('@/')) target = path.join(root, 'src', specifier.slice(2));
-    else if (specifier.startsWith('.') && context.parentURL?.endsWith('.ts')) target = fileURLToPath(new URL(specifier, context.parentURL));
-    if (target && existsSync(target + '.ts')) return { url: pathToFileURL(target + '.ts').href, shortCircuit: true };
-    if (specifier === 'next/server') return next('next/server.js', context);
+    if (rawSpec.startsWith('@/')) target = path.join(root, 'src', rawSpec.slice(2));
+    else if (
+      rawSpec.startsWith('.') &&
+      (context.parentURL?.includes('.ts') || context.parentURL?.includes('.tsx'))
+    ) {
+      target = fileURLToPath(new URL(rawSpec, context.parentURL));
+    }
+    if (target && (rawSpec.endsWith('.ts') || rawSpec.endsWith('.tsx')) && existsSync(target)) {
+      return { url: pathToFileURL(target).href + query, shortCircuit: true };
+    }
+    if (target && existsSync(target + '.ts')) return { url: pathToFileURL(target + '.ts').href + query, shortCircuit: true };
+    if (target && existsSync(target + '.tsx')) return { url: pathToFileURL(target + '.tsx').href + query, shortCircuit: true };
+    if (rawSpec === 'next/server') return next('next/server.js', context);
     return next(specifier, context);
   },
   load(url, context, next) {
-    if (url.endsWith('.ts') && !url.includes('node_modules')) return {
+    if (url === 'virtual:next-navigation') {
+      return {
+        format: 'module',
+        shortCircuit: true,
+        source: 'export function usePathname() { return globalThis.__ppMockPathname ?? "/tools/compress-pdf"; }',
+      };
+    }
+    if (url === 'virtual:next-script') {
+      return {
+        format: 'module',
+        shortCircuit: true,
+        source: 'export default function Script() { return null; }',
+      };
+    }
+    const urlPath = url.startsWith('file://') ? new URL(url).pathname : url;
+    if ((urlPath.endsWith('.ts') || urlPath.endsWith('.tsx')) && !urlPath.includes('node_modules')) return {
       format: 'module', shortCircuit: true,
-      source: ts.transpileModule(readFileSync(fileURLToPath(url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText,
+      source: ts.transpileModule(readFileSync(fileURLToPath(url), 'utf8'), {
+        compilerOptions: {
+          module: ts.ModuleKind.ESNext,
+          target: ts.ScriptTarget.ES2022,
+          jsx: ts.JsxEmit.ReactJSX,
+        },
+      }).outputText,
     };
     return next(url, context);
   },
@@ -731,6 +766,7 @@ const {
   adsenseConfig,
   adsConfig,
   hasConfiguredAdSlot,
+  getAdConfigSnapshot,
 } = await import('../src/lib/ads-config.ts');
 assert.ok(['adsterra', 'adsense', 'none'].includes(AD_PROVIDER), 'AD_PROVIDER is valid');
 assert.equal(getAdProvider(), AD_PROVIDER, 'getAdProvider matches AD_PROVIDER');
@@ -746,13 +782,106 @@ if (AD_PROVIDER !== 'none') {
 }
 assert.ok(!adsenseConfig.clientId || adsenseConfig.clientId.startsWith('ca-pub-'), 'AdSense client ID format valid');
 
+const adSnapshot = getAdConfigSnapshot();
+assert.ok(['adsterra', 'adsense', 'none'].includes(adSnapshot.provider), 'adSnapshot.provider is valid');
+assert.equal(adSnapshot.provider, AD_PROVIDER, 'adSnapshot.provider matches AD_PROVIDER');
+assert.equal(adSnapshot.enabled, AD_PROVIDER !== 'none', 'adSnapshot.enabled tracks provider');
+assert.ok(adSnapshot.scriptHost.startsWith('https://') && !adSnapshot.scriptHost.endsWith('/'), 'adSnapshot.scriptHost is normalized HTTPS URL');
+assert.ok(adSnapshot.fallbackScriptHost.startsWith('https://') && !adSnapshot.fallbackScriptHost.endsWith('/'), 'adSnapshot.fallbackScriptHost is normalized HTTPS URL');
+assert.ok(adSnapshot.placements.includes('sidebar'), 'adSnapshot.placements supports sidebar');
+for (const requiredPlacement of ['below-tool', 'post-download', 'in-article', 'sidebar']) {
+  assert.ok(adSnapshot.placements.includes(requiredPlacement), `adSnapshot.placements includes ${requiredPlacement}`);
+}
+
+// Regression: malformed Adsterra host / fallback URLs cleanly fall back to safe defaults
+{
+  const prevScriptHost = process.env.NEXT_PUBLIC_ADSTERRA_SCRIPT_HOST;
+  const prevFallbackHost = process.env.NEXT_PUBLIC_ADSTERRA_FALLBACK_HOST;
+  const prevNativeFallback = process.env.NEXT_PUBLIC_ADSTERRA_NATIVE_FALLBACK_SCRIPT;
+  try {
+    const malformedUrls = [
+      'https://bad host with spaces.com',
+      'https://evil.com\'"><script>',
+      'http://insecure.example.com',
+      'https://',
+      'javascript:alert(1)',
+    ];
+    for (let i = 0; i < malformedUrls.length; i++) {
+      const badUrl = malformedUrls[i];
+      process.env.NEXT_PUBLIC_ADSTERRA_SCRIPT_HOST = badUrl;
+      process.env.NEXT_PUBLIC_ADSTERRA_FALLBACK_HOST = badUrl;
+      process.env.NEXT_PUBLIC_ADSTERRA_NATIVE_FALLBACK_SCRIPT = badUrl;
+      const mod = await import(`../src/lib/ads-config.ts?malformed=${i}`);
+      assert.equal(mod.adsterraConfig.scriptHost, 'https://bauval.org', `malformed scriptHost (${badUrl}) falls back`);
+      assert.equal(mod.adsterraConfig.fallbackScriptHost, 'https://www.highperformanceformat.com', `malformed fallbackScriptHost (${badUrl}) falls back`);
+      assert.equal(mod.adsterraConfig.slots.nativeBanner.fallbackScriptSrc, '', `malformed native fallbackScriptSrc (${badUrl}) falls back to empty`);
+    }
+    process.env.NEXT_PUBLIC_ADSTERRA_SCRIPT_HOST = 'https://cdn-ads.example.com/';
+    process.env.NEXT_PUBLIC_ADSTERRA_FALLBACK_HOST = 'https://fallback-ads.example.com/';
+    process.env.NEXT_PUBLIC_ADSTERRA_NATIVE_FALLBACK_SCRIPT = 'https://cdn-ads.example.com/native.js';
+    const validMod = await import('../src/lib/ads-config.ts?valid-override=1');
+    assert.equal(validMod.adsterraConfig.scriptHost, 'https://cdn-ads.example.com');
+    assert.equal(validMod.adsterraConfig.fallbackScriptHost, 'https://fallback-ads.example.com');
+    assert.equal(validMod.adsterraConfig.slots.nativeBanner.fallbackScriptSrc, 'https://cdn-ads.example.com/native.js');
+  } finally {
+    if (prevScriptHost === undefined) delete process.env.NEXT_PUBLIC_ADSTERRA_SCRIPT_HOST;
+    else process.env.NEXT_PUBLIC_ADSTERRA_SCRIPT_HOST = prevScriptHost;
+    if (prevFallbackHost === undefined) delete process.env.NEXT_PUBLIC_ADSTERRA_FALLBACK_HOST;
+    else process.env.NEXT_PUBLIC_ADSTERRA_FALLBACK_HOST = prevFallbackHost;
+    if (prevNativeFallback === undefined) delete process.env.NEXT_PUBLIC_ADSTERRA_NATIVE_FALLBACK_SCRIPT;
+    else process.env.NEXT_PUBLIC_ADSTERRA_NATIVE_FALLBACK_SCRIPT = prevNativeFallback;
+  }
+}
+
+// Verify next.config.ts CSP allows external creative styles/fonts on non-embed routes only
+const { default: nextConfig } = await import('../next.config.ts');
+const headerRules = await nextConfig.headers();
+const mainCspRule = headerRules.find((r) => r.source === '/((?!embed/).*)');
+assert.ok(mainCspRule, 'next.config.ts defines /((?!embed/).*) header rule');
+const mainCsp = mainCspRule.headers.find((h) => h.key === 'Content-Security-Policy')?.value ?? '';
+assert.match(mainCsp, /\bstyle-src\b[^;]*\bhttps:/i, 'Non-embed CSP style-src allows https:');
+assert.match(mainCsp, /\bfont-src\b[^;]*\bhttps:/i, 'Non-embed CSP font-src allows https:');
+const embedCspRule = headerRules.find((r) => r.source === '/embed/:path+');
+assert.ok(embedCspRule, 'next.config.ts defines /embed/:path+ header rule');
+const embedCsp = embedCspRule.headers.find((h) => h.key === 'Content-Security-Policy')?.value ?? '';
+assert.ok(!/\bstyle-src\b[^;]*\bhttps:/i.test(embedCsp), 'Embed CSP style-src remains restricted without https:');
+assert.ok(!/\bfont-src\b[^;]*\bhttps:/i.test(embedCsp), 'Embed CSP font-src remains restricted without https:');
+
+// Verify AdUnit suppresses all ads on /embed/* and renders responsive zero-CLS + sidebar + Advertisement label elsewhere
+const { createElement } = await import('react');
+const { renderToStaticMarkup } = await import('react-dom/server');
+const { AdUnit } = await import('../src/components/ads/ad-unit.tsx');
+globalThis.__ppMockPathname = '/embed/compress-pdf';
+for (const placement of ['below-tool', 'post-download', 'in-article', 'sidebar']) {
+  assert.equal(renderToStaticMarkup(createElement(AdUnit, { placement })), '', `AdUnit never renders ${placement} on /embed/*`);
+}
+globalThis.__ppMockPathname = '/tools/compress-pdf';
+if (AD_PROVIDER !== 'none') {
+  const belowToolMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'below-tool' }));
+  assert.match(belowToolMarkup, /Advertisement/, 'below-tool AdUnit renders visible Advertisement caption');
+  assert.match(belowToolMarkup, /aria-label="Sponsored content"/, 'below-tool AdUnit renders Sponsored content aria-label');
+  assert.ok(
+    belowToolMarkup.includes('min-h-[68px]') && belowToolMarkup.includes('min-[480px]:min-h-[78px]') && belowToolMarkup.includes('md:min-h-[108px]'),
+    'below-tool AdUnit enforces responsive zero-CLS min-heights',
+  );
+  const sidebarMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'sidebar' }));
+  assert.match(sidebarMarkup, /Advertisement/, 'sidebar AdUnit renders visible Advertisement caption');
+  assert.ok(sidebarMarkup.includes('min-h-[268px]') && sidebarMarkup.includes('max-w-[300px]'), 'sidebar AdUnit reserves 300x250 container');
+}
+
 // Verify 100% toolContentMap coverage + Tier-1 Discover blog guides & cover dimensions
 const { toolContentMap } = await import('../src/lib/tool-content-data.ts');
 const { allTools: allToolsRegistry } = await import('../src/lib/tools-data.ts');
 for (const tool of allToolsRegistry) {
   assert.ok(toolContentMap[tool.slug], `toolContentMap missing content for tool slug: ${tool.slug}`);
 }
-const { getBlogPostBySlug, getCoverDimensions, getPostsForTool } = await import('../src/config/blog.ts');
+const {
+  getAllBlogPosts,
+  getBlogPostBySlug,
+  getCoverDimensions,
+  getPostsForTool,
+  consolidatedBlogSlugs,
+} = await import('../src/config/blog.ts');
 assert.ok(getPostsForTool('edit-pdf').length >= 2, 'edit-pdf maps to curated blog guides');
 for (const discoverSlug of [
   'qbo-ofx-qfx-to-excel-csv-quickbooks-import-fix',
@@ -763,6 +892,80 @@ for (const discoverSlug of [
   assert.ok(post, `Discover guide ${discoverSlug} exists`);
   const dims = getCoverDimensions(post.coverImage);
   assert.ok(dims.width >= 1200, `Discover guide ${discoverSlug} cover must be >= 1200px wide`);
+}
+
+// Verify 100% of active blog posts meet Google Discover freshness, cover, and seoTitle invariants
+const allActivePosts = getAllBlogPosts();
+assert.ok(allActivePosts.length >= 50, `Expected >= 50 active blog posts, got ${allActivePosts.length}`);
+for (const post of allActivePosts) {
+  assert.ok(!consolidatedBlogSlugs.has(post.slug), `getAllBlogPosts() must exclude consolidated slug ${post.slug}`);
+  assert.ok(post.dateModified && !Number.isNaN(new Date(post.dateModified).getTime()), `Blog post ${post.slug} has valid dateModified`);
+  assert.ok(post.coverImage, `Blog post ${post.slug} has coverImage`);
+  const coverPath = path.join(root, 'public', post.coverImage.replace(/^\/+/, ''));
+  assert.ok(existsSync(coverPath), `Blog post ${post.slug} coverImage missing on disk: ${coverPath}`);
+  const coverDims = getCoverDimensions(post.coverImage);
+  assert.ok(coverDims.width >= 1200, `Blog post ${post.slug} cover width >= 1200px in map`);
+  const actualMeta = await sharp(coverPath).metadata();
+  assert.ok((actualMeta.width ?? 0) >= 1200, `Blog post ${post.slug} actual image width >= 1200px (got ${actualMeta.width})`);
+  if (post.seoTitle !== undefined) {
+    assert.ok(post.seoTitle.trim().length > 0 && post.seoTitle.length <= 65, `Blog post ${post.slug} seoTitle length (${post.seoTitle.length}) must be 1..65 chars`);
+  }
+}
+
+// Verify llms.txt discovery links
+const { buildLlmsTxt } = await import('../src/lib/llms-content.ts');
+const llmsTxt = buildLlmsTxt();
+assert.ok(llmsTxt.includes('/blog'), 'buildLlmsTxt() includes /blog');
+assert.ok(llmsTxt.includes('/feed'), 'buildLlmsTxt() includes /feed');
+assert.ok(llmsTxt.includes('/use-cases'), 'buildLlmsTxt() includes /use-cases');
+
+// Verify /feed RSS 2.0 XML, <media:content>, positive <enclosure> byte lengths, and consolidated slug exclusion
+const { GET: feedGet } = await import('../src/app/feed/route.ts');
+const feedRes = await feedGet();
+assert.equal(feedRes.status, 200, '/feed returns HTTP 200');
+assert.match(feedRes.headers.get('content-type') || '', /application\/xml/, '/feed returns application/xml');
+const feedXml = await feedRes.text();
+assert.match(feedXml, /^<\?xml version="1\.0" encoding="UTF-8"\?>/, '/feed starts with valid XML declaration');
+assert.match(feedXml, /<rss\b[^>]*version="2\.0"[\s\S]*<channel>[\s\S]*<\/channel>[\s\S]*<\/rss>\s*$/, '/feed is valid RSS 2.0 structure');
+assert.match(feedXml, /<media:content\b/, '/feed includes <media:content');
+const feedItemsCount = (feedXml.match(/<item>/g) || []).length;
+assert.equal(feedItemsCount, allActivePosts.length, `/feed item count (${feedItemsCount}) matches getAllBlogPosts() (${allActivePosts.length})`);
+const enclosureMatches = [...feedXml.matchAll(/<enclosure\b[^>]*length="(\d+)"[^>]*>/g)];
+assert.equal(enclosureMatches.length, feedItemsCount, 'Every /feed <item> includes <enclosure length="...">');
+for (const m of enclosureMatches) {
+  assert.ok(Number(m[1]) > 0, `/feed <enclosure> length must be > 0 (got ${m[1]})`);
+}
+for (const consolidatedSlug of consolidatedBlogSlugs) {
+  assert.ok(!feedXml.includes(`/blog/${consolidatedSlug}`), `/feed excludes consolidated slug ${consolidatedSlug}`);
+}
+
+// Verify all REGIONAL_WORKFLOW_SLUGS surfaced in RegionPageView resolve via getBusinessWorkflow / getWorkflowRecipe
+const regionViewSrc = readFileSync(path.join(root, 'src', 'components', 'seo', 'region-page-view.tsx'), 'utf8');
+const regionAst = ts.createSourceFile('region-page-view.tsx', regionViewSrc, ts.ScriptTarget.ES2022, true);
+let regionalWorkflowSlugs = [];
+ts.forEachChild(regionAst, (node) => {
+  if (ts.isVariableStatement(node)) {
+    for (const decl of node.declarationList.declarations) {
+      if (ts.isIdentifier(decl.name) && decl.name.text === 'REGIONAL_WORKFLOW_SLUGS' && decl.initializer) {
+        let init = decl.initializer;
+        if (ts.isAsExpression(init)) init = init.expression;
+        if (ts.isArrayLiteralExpression(init)) {
+          regionalWorkflowSlugs = init.elements
+            .filter((el) => ts.isStringLiteral(el))
+            .map((el) => el.text);
+        }
+      }
+    }
+  }
+});
+assert.ok(regionalWorkflowSlugs.length >= 5, `Extracted REGIONAL_WORKFLOW_SLUGS from RegionPageView (${regionalWorkflowSlugs.length})`);
+const { getBusinessWorkflow } = await import('../src/lib/workflows.ts');
+const { getWorkflowRecipe } = await import('../src/lib/workflow-recipes.ts');
+for (const wfSlug of regionalWorkflowSlugs) {
+  assert.ok(
+    Boolean(getBusinessWorkflow(wfSlug) || getWorkflowRecipe(wfSlug)),
+    `Regional workflow slug resolves without 404: ${wfSlug}`,
+  );
 }
 
 // Verify Google A2UI v1.0 surface builders, validator, /api/a2ui, /api/mcp, and discovery cards

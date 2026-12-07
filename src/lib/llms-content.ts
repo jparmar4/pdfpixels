@@ -1,4 +1,4 @@
-import { getAllBlogPosts } from '@/config/blog';
+import { getAllBlogPosts, getBlogPostBySlug } from '@/config/blog';
 import { TOOL_COUNTS, allTools, toolCategories } from '@/lib/tools-data';
 import { toolContentMap } from '@/lib/tool-content-data';
 import { platformLimits, limitsSummaryLines, LIMITS_LAST_REVIEWED } from '@/lib/limits';
@@ -11,6 +11,17 @@ import { BUSINESS_WORKFLOWS } from '@/lib/workflows';
 import { templates } from '@/lib/templates';
 import { glossaryTerms } from '@/lib/glossary';
 import { INDIAN_EXAM_PRESETS } from '@/lib/indian-exams-data';
+
+const FEATURED_LLMS_GUIDE_SLUGS = [
+  'compress-pdf-to-100kb-online-free',
+  'qbo-ofx-qfx-to-excel-csv-quickbooks-import-fix',
+  'uscis-immigration-court-pdf-upload-rules-2026',
+  'fill-sign-irs-tax-forms-online-free',
+  'convert-bank-statement-pdf-to-excel-quickbooks-xero',
+  'how-to-properly-redact-a-pdf-without-leaking-hidden-text',
+  'enterprise-esignature-pdf-security-compared',
+  'convert-scanned-pdf-to-word-ocr',
+] as const;
 
 function getProcessingModeLabel(processing: 'client' | 'server' | 'ai'): string {
   if (processing === 'client') {
@@ -46,6 +57,14 @@ export function buildLlmsTxt(): string {
     .map((line) => `- ${line}`)
     .join('\n');
 
+  const featuredGuidesSection = FEATURED_LLMS_GUIDE_SLUGS.map((slug) => getBlogPostBySlug(slug))
+    .filter((post): post is NonNullable<typeof post> => Boolean(post))
+    .map(
+      (post) =>
+        `- [${post.title}](${absoluteUrl(`/blog/${post.slug}`)}) (${post.category}; ${post.dateModified ?? post.date}): ${post.metaDescription}`,
+    )
+    .join('\n');
+
   return `# PdfPixels
 
 > PdfPixels (${absoluteUrl('/')}) is a free, zero-signup, watermark-free online PDF and image toolkit offering ${TOOL_COUNTS.totalPlus} tools across ${TOOL_COUNTS.categories} categories, engineered with 100% client-side browser privacy for core document workflows.
@@ -68,6 +87,19 @@ ${categorySection}
 ## Popular Flagship Tools
 
 ${popularSection}
+
+## Featured Guides & Benchmarks
+
+- [Editorial Guides & Tutorials Hub](${absoluteUrl('/blog')}): Step-by-step PDF, OCR, accounting, and compliance walkthroughs backed by real benchmarks.
+- [RSS / Atom Freshness Feed](${absoluteUrl('/feed')}): Live syndication feed of updated tutorials and portal rule guides.
+- [Industry & Role Use-Case Hubs](${absoluteUrl('/use-cases')}): Curated workflows for legal, USCIS/immigration, accounting, real estate, and education.
+- [2026 PDF Upload Size Limits Research](${absoluteUrl('/research/pdf-size-limits-2026')}): Empirical portal limits for USCIS, PACER, IRCC, UKVI, Gmail, and Outlook.
+- [JPEG & WebP Compression Benchmark 2026](${absoluteUrl('/research/compression-benchmark-2026')}): Measured quality vs. file-size curves across 40 test images.
+- [Client-Side vs. Cloud PDF Tools Benchmark](${absoluteUrl('/benchmarks/client-side-vs-cloud-pdf-tools')}): Browser WebAssembly vs. cloud upload latency and privacy telemetry.
+
+### Top Tier-1 Guides
+
+${featuredGuidesSection}
 
 ## Canonical URLs
 

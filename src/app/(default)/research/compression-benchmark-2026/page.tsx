@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { AdUnit } from '@/components/ads/ad-unit';
 import { SitePageShell } from '@/components/layout/site-page-shell';
-import { absoluteUrl, getRobotsMetadata, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED } from '@/lib/seo';
+import { absoluteUrl, getRobotsMetadata, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, organizationId } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 
 export const metadata: Metadata = {
@@ -17,8 +18,21 @@ export const metadata: Metadata = {
       'Original research: exact byte counts and visual deltas for JPEG 95–50 and WebP 65–85 across 40 real web images. The quality/size sweet spots, measured.',
     url: absoluteUrl('/research/compression-benchmark-2026'),
     type: 'article',
+    publishedTime: '2026-11-18T00:00:00.000Z',
+    modifiedTime: SITE_CONTENT_UPDATED.toISOString(),
     siteName: siteConfig.name,
     images: [{ url: DEFAULT_OG_IMAGE_URL, width: 1200, height: 630, alt: 'JPEG quality benchmark 2026' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'JPEG Quality Benchmark 2026 — 40 Real Images, 7 Settings',
+    description:
+      'Original data: 40 real web images re-compressed at JPEG qualities 95–50 and WebP 85–65 with the mozjpeg engine.',
+    images: [DEFAULT_OG_IMAGE_URL],
+  },
+  other: {
+    'article:published_time': '2026-11-18T00:00:00.000Z',
+    'article:modified_time': SITE_CONTENT_UPDATED.toISOString(),
   },
 };
 
@@ -50,11 +64,23 @@ export default function CompressionBenchmarkPage() {
         '@type': 'ScholarlyArticle',
         headline: 'JPEG Quality Benchmark 2026: 40 Real Images, 7 Settings, Exact Numbers',
         description: 'Original compression benchmark data across JPEG quality 95–50 and WebP 65–85 using the mozjpeg engine on 40 real web images.',
+        isAccessibleForFree: true,
+        inLanguage: 'en',
         author: { '@type': 'Person', name: 'Yuvi Parmar', url: absoluteUrl('/about#founder') },
-        publisher: { '@id': `${siteConfig.url}/#organization` },
+        publisher: { '@id': organizationId() },
         datePublished: '2026-11-18',
         dateModified: SITE_CONTENT_UPDATED.toISOString(),
         mainEntityOfPage: absoluteUrl('/research/compression-benchmark-2026'),
+        image: {
+          '@type': 'ImageObject',
+          url: DEFAULT_OG_IMAGE_URL,
+          width: 1200,
+          height: 630,
+        },
+        speakable: {
+          '@type': 'SpeakableSpecification',
+          cssSelector: ['h1', 'h2'],
+        },
       },
       {
         '@type': 'BreadcrumbList',
@@ -166,6 +192,8 @@ export default function CompressionBenchmarkPage() {
               ))}
             </div>
           </section>
+
+          <AdUnit placement="in-article" className="my-8" />
 
           {/* Recommendations */}
           <section>

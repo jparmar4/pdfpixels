@@ -13,6 +13,7 @@ import {
   type LocaleCode,
 } from '@/lib/localized-tools';
 import { getToolBySlug } from '@/lib/tools-data';
+import { siteConfig } from '@/lib/seo-config';
 import { ADSENSE_REVIEW_MODE, DEFAULT_OG_IMAGE_URL, absoluteUrl, getRobotsMetadata, organizationId, websiteId } from '@/lib/seo';
 
 export function localizedMetadata(locale: LocaleCode, slug: string): Metadata {
@@ -26,12 +27,13 @@ export function localizedMetadata(locale: LocaleCode, slug: string): Metadata {
     description: copy.description,
     alternates: {
       canonical: canonicalUrl,
-      languages,
+      ...(languages ? { languages } : {}),
     },
     openGraph: {
       title: copy.title,
       description: copy.description,
       url: canonicalUrl,
+      siteName: siteConfig.name,
       locale: pack.ogLocale,
       type: 'website',
       images: [
@@ -80,6 +82,13 @@ export function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; slug: 
       description: copy.description,
       inLanguage: pack.htmlLang,
       isPartOf: { '@id': websiteId() },
+      publisher: { '@id': organizationId() },
+      primaryImageOfPage: {
+        '@type': 'ImageObject',
+        url: DEFAULT_OG_IMAGE_URL,
+        width: 1200,
+        height: 630,
+      },
       speakable: {
         '@type': 'SpeakableSpecification',
         cssSelector: ['h1', 'h2', 'p', 'ol'],
@@ -95,10 +104,12 @@ export function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; slug: 
       name: copy.name,
       description: copy.description,
       url: pageUrl,
+      image: DEFAULT_OG_IMAGE_URL,
       applicationCategory: 'UtilitiesApplication',
       operatingSystem: 'Any',
       isAccessibleForFree: true,
       inLanguage: pack.htmlLang,
+      isPartOf: { '@id': websiteId() },
       offers: {
         '@type': 'Offer',
         price: '0',
@@ -115,6 +126,8 @@ export function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; slug: 
       name: copy.howTitle,
       description: copy.intro,
       inLanguage: pack.htmlLang,
+      isPartOf: { '@id': websiteId() },
+      publisher: { '@id': organizationId() },
       step: copy.steps.map((step, idx) => ({
         '@type': 'HowToStep',
         position: idx + 1,
@@ -126,6 +139,8 @@ export function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; slug: 
       '@context': 'https://schema.org',
       '@type': 'FAQPage',
       inLanguage: pack.htmlLang,
+      isPartOf: { '@id': websiteId() },
+      publisher: { '@id': organizationId() },
       mainEntity: faqs.map((faq) => ({
         '@type': 'Question',
         name: faq.question,

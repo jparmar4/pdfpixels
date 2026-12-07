@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Download, ArrowRight, FileDown, CheckCircle2 } from 'lucide-react';
+import { AdUnit } from '@/components/ads/ad-unit';
 import { SitePageShell } from '@/components/layout/site-page-shell';
-import { absoluteUrl, getRobotsMetadata, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED } from '@/lib/seo';
+import { absoluteUrl, getRobotsMetadata, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, organizationId } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { templates, getTemplateBySlug } from '@/lib/templates';
 import { getToolBySlug } from '@/lib/tools-data';
@@ -59,11 +60,19 @@ export default async function TemplateDetailPage({ params }: TemplatePageProps) 
         '@type': 'Article',
         headline: `${template.name} — Free PDF Download`,
         description: template.metaDescription,
+        isAccessibleForFree: true,
+        inLanguage: 'en',
         author: { '@type': 'Person', name: 'Yuvi Parmar', url: absoluteUrl('/about#founder') },
-        publisher: { '@id': `${siteConfig.url}/#organization` },
+        publisher: { '@id': organizationId() },
         datePublished: SITE_CONTENT_UPDATED.toISOString(),
         dateModified: SITE_CONTENT_UPDATED.toISOString(),
         mainEntityOfPage: absoluteUrl(`/templates/${template.slug}`),
+        image: {
+          '@type': 'ImageObject',
+          url: DEFAULT_OG_IMAGE_URL,
+          width: 1200,
+          height: 630,
+        },
         about: { '@type': 'Thing', name: template.name },
       },
       {
@@ -195,6 +204,9 @@ export default async function TemplateDetailPage({ params }: TemplatePageProps) 
               </div>
             )}
           </div>
+        </div>
+        <div className="container mx-auto px-4 lg:px-8 max-w-6xl">
+          <AdUnit placement="below-tool" className="my-8" />
         </div>
         </SitePageShell>
 

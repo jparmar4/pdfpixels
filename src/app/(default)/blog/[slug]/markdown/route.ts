@@ -27,6 +27,10 @@ export async function GET(
   lines.push('');
   lines.push(`Canonical URL: ${url}`);
   lines.push(`Author: ${post.author} (${post.authorRole}) | Published: ${post.date}${post.dateModified ? ` | Updated: ${post.dateModified}` : ''} | Reading time: ${post.readTime}`);
+  lines.push(`Category: ${post.category}`);
+  if (post.keywords?.length) {
+    lines.push(`Keywords: ${post.keywords.join(', ')}`);
+  }
   lines.push('');
   lines.push(post.content.trim());
   lines.push('');

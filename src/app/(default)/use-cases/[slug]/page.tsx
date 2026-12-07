@@ -2,8 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { useCasePages } from '@/lib/use-cases';
 import { getToolBySlug } from '@/lib/tools-data';
-import { absoluteUrl, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, getRobotsMetadata } from '@/lib/seo';
-import { siteConfig } from '@/lib/seo-config';
+import { absoluteUrl, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, getRobotsMetadata, organizationId } from '@/lib/seo';
 import { UseCaseDetailContent } from './use-case-detail-content';
 
 export function generateStaticParams() {
@@ -78,10 +77,10 @@ export default async function UseCasePage({ params }: { params: Promise<{ slug: 
     },
     datePublished: SITE_CONTENT_UPDATED.toISOString(),
     dateModified: SITE_CONTENT_UPDATED.toISOString(),
+    inLanguage: 'en-US',
+    isAccessibleForFree: true,
     author: {
-      '@type': 'Organization',
-      name: siteConfig.name,
-      url: absoluteUrl('/about'),
+      '@id': organizationId(),
     },
     about: entry.intent,
     mentions: {
@@ -91,9 +90,7 @@ export default async function UseCasePage({ params }: { params: Promise<{ slug: 
       isAccessibleForFree: true,
     },
     publisher: {
-      '@type': 'Organization',
-      name: siteConfig.name,
-      url: absoluteUrl('/'),
+      '@id': organizationId(),
     },
   };
 

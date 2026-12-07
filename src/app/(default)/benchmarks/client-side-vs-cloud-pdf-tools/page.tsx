@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Cpu, Database, Lock, ShieldCheck, Zap } from 'lucide-react';
+import { AdUnit } from '@/components/ads/ad-unit';
 import { SitePageShell } from '@/components/layout/site-page-shell';
 import { TOOL_COUNTS } from '@/lib/tools-data';
 import {
   absoluteUrl,
   DEFAULT_OG_IMAGE_URL,
   getRobotsMetadata,
+  organizationId,
   SITE_CONTENT_UPDATED,
 } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
@@ -217,14 +219,21 @@ export default function ClientSideVsCloudBenchmarkPage() {
         mainEntityOfPage: BENCHMARK_URL,
         datePublished: '2026-12-05',
         dateModified: updatedIso,
+        isAccessibleForFree: true,
         inLanguage: 'en',
+        image: {
+          '@type': 'ImageObject',
+          url: DEFAULT_OG_IMAGE_URL,
+          width: 1200,
+          height: 630,
+        },
         author: {
           '@type': 'Person',
           name: 'Yuvi Parmar',
           url: absoluteUrl('/about#founder'),
         },
         publisher: {
-          '@id': `${siteConfig.url}/#organization`,
+          '@id': organizationId(),
         },
         about: [
           { '@type': 'Thing', name: 'Client-side WebAssembly PDF processing' },
@@ -470,6 +479,8 @@ export default function ClientSideVsCloudBenchmarkPage() {
                 </table>
               </div>
             </section>
+
+            <AdUnit placement="in-article" className="my-8" />
 
             {/* Table 3: Workflow Limits & Paywall Transparency */}
             <section aria-labelledby="limits-table-heading" className="space-y-4">

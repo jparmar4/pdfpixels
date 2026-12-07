@@ -5,6 +5,7 @@ import { GitCompareArrows, ArrowRight, Check, Trophy, Sparkles, Zap, Shield } fr
 import { AnimatedMeshBg } from '@/components/ui/animated-mesh-bg';
 
 
+import { AdUnit } from '@/components/ads/ad-unit';
 import { Button } from '@/components/ui/button';
 import { comparisonPages } from '@/lib/comparisons';
 import { getToolBySlug, type Tool } from '@/lib/tools-data';
@@ -74,13 +75,18 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
     headline: item.title,
     description: item.description,
     mainEntityOfPage: absoluteUrl(`/compare/${item.slug}`),
-    image: DEFAULT_OG_IMAGE_URL,
+    inLanguage: 'en-US',
+    isAccessibleForFree: true,
+    image: {
+      '@type': 'ImageObject',
+      url: DEFAULT_OG_IMAGE_URL,
+      width: 1200,
+      height: 630,
+    },
     datePublished: SITE_CONTENT_UPDATED.toISOString(),
     dateModified: SITE_CONTENT_UPDATED.toISOString(),
     author: {
-      '@type': 'Organization',
-      name: 'PdfPixels',
-      url: absoluteUrl('/about'),
+      '@id': organizationId(),
     },
     publisher: {
       '@id': organizationId(),
@@ -235,6 +241,8 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
                 </table>
               </div>
             </section>
+
+            <AdUnit placement="in-article" className="my-6" />
 
             <section className="grid gap-6 md:grid-cols-2">
               <div className="rounded-[2rem] border border-border bg-card p-6 shadow-sm md:p-8">
