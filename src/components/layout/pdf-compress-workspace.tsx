@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useActiveTool } from '@/hooks/use-active-tool';
+import { useSyncMobileCtaBar } from '@/hooks/use-sync-mobile-cta-bar';
 import { FileUpload } from './file-upload';
 import { ResultCard } from './result-card';
 import { ToolLimitNotice } from './tool-limit-notice';
@@ -113,6 +114,7 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
   const [canForce, setCanForce] = useState(false);
   const [pdfMeta, setPdfMeta] = useState<{ pages: number } | null>(null);
   const prefersReducedMotion = useReducedMotion();
+  useSyncMobileCtaBar(Boolean(uploadedFile && !result));
   const originalPreviewUrl = useMemo(
     () => (uploadedFile ? URL.createObjectURL(uploadedFile) : null),
     [uploadedFile],

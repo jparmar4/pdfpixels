@@ -13,12 +13,14 @@ type AppState = {
   processedImage: string | null;
   isProcessing: boolean;
   progress: number;
+  hasMobileCtaBar: boolean;
 
   setActiveTool: (tool: ActiveTool | null) => void;
   setUploadedFile: (file: File | null) => void;
   setProcessedImage: (image: string | null) => void;
   setIsProcessing: (processing: boolean) => void;
   setProgress: (progress: number | ((prev: number) => number)) => void;
+  setHasMobileCtaBar: (active: boolean) => void;
   reset: () => void;
   fullReset: () => void;
 };
@@ -29,6 +31,7 @@ export const useAppStore = create<AppState>((set) => ({
   processedImage: null,
   isProcessing: false,
   progress: 0,
+  hasMobileCtaBar: false,
 
   setActiveTool: (tool) => set({ activeTool: tool }),
   setUploadedFile: (file) => set({ uploadedFile: file, processedImage: null, progress: 0 }),
@@ -37,12 +40,14 @@ export const useAppStore = create<AppState>((set) => ({
   setProgress: (progress) => set((state) => ({
     progress: typeof progress === 'function' ? progress(state.progress) : progress
   })),
+  setHasMobileCtaBar: (active) => set({ hasMobileCtaBar: active }),
   reset: () => set((_state) => ({
     // Preserve activeTool so the workspace stays visible after reset
     uploadedFile: null,
     processedImage: null,
     isProcessing: false,
     progress: 0,
+    hasMobileCtaBar: false,
   })),
   fullReset: () => set({
     activeTool: null,
@@ -50,5 +55,6 @@ export const useAppStore = create<AppState>((set) => ({
     processedImage: null,
     isProcessing: false,
     progress: 0,
+    hasMobileCtaBar: false,
   }),
 }));

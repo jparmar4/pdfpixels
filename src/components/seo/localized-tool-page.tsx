@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ToolPageClient } from '@/components/layout/tool-page-client';
-import { AdUnit } from '@/components/ads/ad-unit';
+import { AdUnit, ToolSkyscraperRail } from '@/components/ads/ad-unit';
 import { SetHtmlLang } from '@/components/seo/set-html-lang';
 import {
   getLocalePack,
@@ -216,6 +216,8 @@ export function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; slug: 
       <div className="container mx-auto px-4 lg:px-8 max-w-5xl">
         <AdUnit placement="below-tool" className="my-6" />
       </div>
+
+      <ToolSkyscraperRail />
 
       <article className="container mx-auto max-w-5xl px-4 lg:px-8 py-10 space-y-12">
         <section className="rounded-[2rem] border border-border/60 bg-card/75 p-6 md:p-8 shadow-soft space-y-5">

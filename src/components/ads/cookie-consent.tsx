@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Cookie, Settings, X } from 'lucide-react';
+import { useAppStore } from '@/store/app-store';
 import {
   AD_PROVIDER,
   COOKIE_CONSENT_EVENT,
@@ -20,9 +21,15 @@ import {
   type CookieConsent,
 } from '@/lib/ads-config';
 
+export const COOKIE_BANNER_VISIBILITY_EVENT = 'pp-cookie-banner-visibility';
+const SESSION_DISMISS_KEY = 'pp-cookie-banner-dismissed';
+
 export function CookieConsentBanner() {
   const [isVisible, setIsVisible] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [isCompactViewport, setIsCompactViewport] = useState(false);
+  const uploadedFile = useAppStore((s) => s.uploadedFile);
+  const hasMobileCtaBar = useAppStore((s) => s.hasMobileCtaBar);
   const [preferences, setPreferences] = useState({
     analytics: true,
     advertising: AD_PROVIDER !== 'none',
@@ -31,11 +38,24 @@ export function CookieConsentBanner() {
   const adsEnabled = AD_PROVIDER !== 'none';
 
   useEffect(() => {
+    const syncViewport = () => setIsCompactViewport(window.innerWidth < 768);
+    syncViewport();
+    window.addEventListener('resize', syncViewport, { passive: true });
+    return () => window.removeEventListener('resize', syncViewport);
+  }, []);
+
+  useEffect(() => {
     const timer = setTimeout(() => {
-      if (!hasConsent() && !isGlobalPrivacyControlEnabled()) {
+      let dismissedForSession = false;
+      try {
+        dismissedForSession = window.sessionStorage.getItem(SESSION_DISMISS_KEY) === '1';
+      } catch {
+        // Ignore restricted sessionStorage contexts
+      }
+      if (!dismissedForSession && !hasConsent() && !isGlobalPrivacyControlEnabled()) {
         setIsVisible(true);
       }
-    }, 1000);
+    }, 2200);
 
     const handleOpenPreferences = () => {
       const existing = getConsent();
@@ -54,6 +74,29 @@ export function CookieConsentBanner() {
       clearTimeout(timer);
       window.removeEventListener('open-cookie-preferences', handleOpenPreferences);
     };
+  }, []);
+
+  const hideBannerForMobileWorkspace = Boolean((uploadedFile || hasMobileCtaBar) && isCompactViewport && !showSettings);
+  const effectiveVisible = isVisible && !hideBannerForMobileWorkspace;
+
+  useEffect(() => {
+    try {
+      window.dispatchEvent(
+        new CustomEvent(COOKIE_BANNER_VISIBILITY_EVENT, { detail: { visible: effectiveVisible } }),
+      );
+    } catch {
+      // Ignore event errors
+    }
+  }, [effectiveVisible]);
+
+  const handleDismissForSession = useCallback(() => {
+    try {
+      window.sessionStorage.setItem(SESSION_DISMISS_KEY, '1');
+    } catch {
+      // Ignore storage errors
+    }
+    setIsVisible(false);
+    setShowSettings(false);
   }, []);
 
   const handleAcceptAll = useCallback(() => {
@@ -90,7 +133,7 @@ export function CookieConsentBanner() {
     setShowSettings(false);
   }, [adsEnabled, preferences]);
 
-  if (!isVisible) return null;
+  if (!effectiveVisible) return null;
 
   return (
     <div
@@ -118,9 +161,9 @@ export function CookieConsentBanner() {
                   </p>
                 </div>
                 <button
-                  onClick={handleEssentialOnly}
+                  onClick={handleDismissForSession}
                   className="rounded-full p-1 text-muted-foreground transition-all hover:scale-110 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                  aria-label="Dismiss with essential cookies only"
+                  aria-label="Dismiss cookie notice for this session"
                 >
                   <X className="w-4 h-4" />
                 </button>

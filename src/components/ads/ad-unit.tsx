@@ -21,7 +21,7 @@ export interface AdUnitProps {
   refreshKey?: string;
 }
 
-type LeaderboardSpec = {
+type AdDimensionSpec = {
   key: string;
   width: number;
   height: number;
@@ -33,12 +33,71 @@ type WindowWithAds = Window & {
   cancelIdleCallback?: (id: number) => void;
 };
 
+const NON_MONETIZED_ROUTE_RE = /\/(privacy-policy|privacy|terms|dmca|disclaimer|contact|api-docs)(\/|$)/i;
+
+/**
+ * Returns true on routes that must stay completely ad-free (embedded widgets,
+ * legal/privacy/support pages, and API reference docs).
+ */
+export function isAdSuppressedPath(pathname: string | null | undefined): boolean {
+  if (!pathname) return false;
+  if (pathname === '/embed' || pathname.startsWith('/embed/')) {
+    return true;
+  }
+  return NON_MONETIZED_ROUTE_RE.test(pathname);
+}
+
+let initialPageSettled = false;
+let initialSettleScheduled = false;
+const settleSubscribers = new Set<() => void>();
+
+function ensureInitialPageSettled(onSettled: () => void): () => void {
+  if (initialPageSettled) {
+    return () => {};
+  }
+
+  settleSubscribers.add(onSettled);
+
+  if (!initialSettleScheduled && typeof window !== 'undefined') {
+    initialSettleScheduled = true;
+    const win = window as WindowWithAds;
+    const markSettled = () => {
+      initialPageSettled = true;
+      settleSubscribers.forEach((cb) => cb());
+      settleSubscribers.clear();
+    };
+    const scheduleSettle = () => {
+      if (typeof win.requestIdleCallback === 'function') {
+        win.requestIdleCallback(markSettled, { timeout: 450 });
+      } else {
+        setTimeout(markSettled, 150);
+      }
+    };
+
+    if (document.readyState === 'complete') {
+      scheduleSettle();
+    } else {
+      window.addEventListener('load', scheduleSettle, { once: true });
+    }
+  }
+
+  return () => {
+    settleSubscribers.delete(onSettled);
+  };
+}
+
 function getPlacementContainerClass(placement: AdPlacement): string {
-  if (placement === 'below-tool') {
+  if (placement === 'below-tool' || placement === 'footer') {
     return 'min-h-[68px] min-[480px]:min-h-[78px] md:min-h-[108px]';
   }
   if (placement === 'sidebar') {
     return 'min-h-[268px] max-w-[300px] mx-auto';
+  }
+  if (placement === 'skyscraper') {
+    return 'min-h-[318px] min-[760px]:min-h-[618px] w-[160px] mx-auto';
+  }
+  if (placement === 'native' || placement === 'in-article') {
+    return 'min-h-[268px] min-[480px]:min-h-[298px] md:min-h-[278px]';
   }
   return 'min-h-[268px]';
 }
@@ -51,7 +110,7 @@ function escapeHtmlAttr(value: string): string {
     .replace(/>/g, '&gt;');
 }
 
-function resolveLeaderboardSpec(viewportWidth: number): LeaderboardSpec {
+function resolveLeaderboardSpec(viewportWidth: number): AdDimensionSpec {
   if (viewportWidth >= 768 && adsterraConfig.slots.banner728x90.key) {
     return adsterraConfig.slots.banner728x90;
   }
@@ -61,10 +120,78 @@ function resolveLeaderboardSpec(viewportWidth: number): LeaderboardSpec {
   return adsterraConfig.slots.banner320x50;
 }
 
+function resolveSkyscraperSpec(viewportHeight: number): AdDimensionSpec {
+  if (viewportHeight >= 760 && adsterraConfig.slots.banner160x600.key) {
+    return adsterraConfig.slots.banner160x600;
+  }
+  return adsterraConfig.slots.banner160x300;
+}
+
+function buildReferrerAndSlotPreamble(slotToken: string): string {
+  const safeToken = slotToken.replace(/[^a-zA-Z0-9_-]/g, '');
+  return `window.name = 'pp-slot-' + ${JSON.stringify(safeToken)};
+      try {
+        var __topHref = window.top && window.top.location ? window.top.location.href : '';
+        if (__topHref && document.referrer !== __topHref) {
+          Object.defineProperty(document, 'referrer', { get: function () { return __topHref; } });
+        }
+      } catch (e) {}`;
+}
+
+function buildPassiveSmartlinkFallbackScript(
+  containerSelector: string,
+  compactHorizontal: boolean,
+): string {
+  if (!adsterraConfig.slots.smartlink.enabled || !adsterraConfig.slots.smartlink.url) {
+    return '';
+  }
+
+  const smartlinkJson = JSON.stringify(adsterraConfig.slots.smartlink.url).replace(/</g, '\\u003c');
+  return `<script type="text/javascript">
+      setTimeout(function () {
+        try {
+          var root = ${containerSelector} || document.body;
+          if (!root) return;
+          var loadedNode = root.querySelector('iframe[src], img, object, canvas, video, svg, a[href]');
+          if (loadedNode && (loadedNode.tagName === 'IFRAME' || loadedNode.getBoundingClientRect().height > 8)) return;
+          if ((root.innerText || '').trim().length > 24 && root.getBoundingClientRect().height > 40) return;
+
+          var isDark = false;
+          try {
+            isDark = Boolean(window.parent && window.parent.document && window.parent.document.documentElement.classList.contains('dark'));
+          } catch (e) {}
+          var fg = isDark ? '#e2e8f0' : '#334155';
+          var cta = isDark ? '#60a5fa' : '#2563eb';
+          var bg = isDark ? 'rgba(30,41,59,0.72)' : 'rgba(148,163,184,0.08)';
+          var bd = isDark ? 'rgba(148,163,184,0.28)' : 'rgba(148,163,184,0.32)';
+
+          var wrap = document.createElement('a');
+          wrap.href = ${smartlinkJson};
+          wrap.target = '_blank';
+          wrap.rel = 'sponsored noopener noreferrer';
+          wrap.style.cssText = ${
+            compactHorizontal
+              ? "'display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:720px;padding:10px 14px;border-radius:10px;border:1px solid '+bd+';background:'+bg+';color:'+fg+';text-decoration:none;font:500 12px/1.35 system-ui,-apple-system,sans-serif;'"
+              : "'display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;width:100%;height:100%;padding:16px;border-radius:12px;border:1px solid '+bd+';background:'+bg+';color:'+fg+';text-decoration:none;font:500 13px/1.4 system-ui,-apple-system,sans-serif;'"
+          };
+          wrap.innerHTML = ${
+            compactHorizontal
+              ? "'<span style=\"display:flex;align-items:center;gap:8px;\"><strong style=\"font-size:10px;text-transform:uppercase;letter-spacing:0.08em;opacity:0.75;border:1px solid currentColor;padding:1px 5px;border-radius:4px;\">Sponsored</strong><span>Explore recommended document &amp; productivity offers</span></span><span style=\"font-weight:600;color:'+cta+';white-space:nowrap;\">Visit Partner &rarr;</span>'"
+              : "'<span style=\"font-size:10px;text-transform:uppercase;letter-spacing:0.08em;opacity:0.75;border:1px solid currentColor;padding:2px 6px;border-radius:4px;\">Sponsored Partner</span><span style=\"font-weight:600;\">Boost your workflow with featured productivity tools</span><span style=\"font-size:12px;font-weight:600;color:'+cta+';\">Learn more &rarr;</span>'"
+          };
+          document.body.innerHTML = '';
+          document.body.appendChild(wrap);
+        } catch (e) {}
+      }, 4200);
+    </script>`;
+}
+
 function buildAdsterraBannerSrcDoc(key: string, width: number, height: number): string {
   const safeKey = key.replace(/[^a-zA-Z0-9_-]/g, '');
   const primarySrc = `${adsterraConfig.scriptHost}/22/${safeKey}`;
   const fallbackSrc = `${adsterraConfig.fallbackScriptHost}/${safeKey}/invoke.js`;
+  const compactHorizontal = height <= 90 && width >= 300;
+  const smartlinkFallback = buildPassiveSmartlinkFallbackScript('document.body', compactHorizontal);
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -87,6 +214,7 @@ function buildAdsterraBannerSrcDoc(key: string, width: number, height: number): 
   </head>
   <body>
     <script type="text/javascript">
+      ${buildReferrerAndSlotPreamble(`${safeKey}-${width}x${height}`)}
       atOptions = {
         key: '${safeKey}',
         format: 'iframe',
@@ -114,6 +242,7 @@ function buildAdsterraBannerSrcDoc(key: string, width: number, height: number): 
       }
     </script>
     <script type="text/javascript" src="${escapeHtmlAttr(primarySrc)}" onerror="__ppLoadFallback()"></script>
+    ${smartlinkFallback}
   </body>
 </html>`;
 }
@@ -121,6 +250,7 @@ function buildAdsterraBannerSrcDoc(key: string, width: number, height: number): 
 function buildAdsterraNativeSrcDoc(
   scriptSrc: string,
   containerId: string,
+  frameHeight: number,
   fallbackScriptSrc?: string,
 ): string {
   const safeContainer = containerId.replace(/[^a-zA-Z0-9_-]/g, '');
@@ -143,6 +273,10 @@ function buildAdsterraNativeSrcDoc(
     </script>`
     : '';
   const onErrorAttr = safeFallbackSrc ? ' onerror="__ppLoadNativeFallback()"' : '';
+  const smartlinkFallback = buildPassiveSmartlinkFallbackScript(
+    `document.getElementById(${JSON.stringify(safeContainer)})`,
+    false,
+  );
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -154,16 +288,20 @@ function buildAdsterraNativeSrcDoc(
       * { margin: 0; padding: 0; box-sizing: border-box; }
       html, body {
         width: 100%;
-        height: 250px;
+        height: ${frameHeight}px;
         overflow: hidden;
         background: transparent;
       }
     </style>
   </head>
   <body>
+    <script type="text/javascript">
+      ${buildReferrerAndSlotPreamble(`native-${safeContainer}`)}
+    </script>
     <div id="${safeContainer}"></div>
     ${fallbackScriptBlock}
     <script async="async" data-cfasync="false" src="${safePrimarySrc}"${onErrorAttr}></script>
+    ${smartlinkFallback}
   </body>
 </html>`;
 }
@@ -198,22 +336,28 @@ function useLazyAdGate(
   enabled: boolean,
   isProcessing: boolean,
   refreshKey?: string,
-): { ready: boolean; viewportWidth: number } {
+): { ready: boolean; viewportWidth: number; viewportHeight: number } {
   const [inView, setInView] = useState(false);
-  const [pageIdle, setPageIdle] = useState(false);
+  const [pageIdle, setPageIdle] = useState(initialPageSettled);
   const [latchedReady, setLatchedReady] = useState(false);
-  const [viewportWidth, setViewportWidth] = useState<number>(1024);
+  const [viewport, setViewport] = useState<{ width: number; height: number }>({
+    width: 1024,
+    height: 768,
+  });
   const prevRefreshKeyRef = useRef<string | undefined>(refreshKey);
 
   useEffect(() => {
     if (!enabled) return;
 
-    const updateWidth = () => {
-      setViewportWidth(window.innerWidth || 1024);
+    const updateViewport = () => {
+      setViewport({
+        width: window.innerWidth || 1024,
+        height: window.innerHeight || 768,
+      });
     };
-    updateWidth();
-    window.addEventListener('resize', updateWidth, { passive: true });
-    return () => window.removeEventListener('resize', updateWidth);
+    updateViewport();
+    window.addEventListener('resize', updateViewport, { passive: true });
+    return () => window.removeEventListener('resize', updateViewport);
   }, [enabled]);
 
   useEffect(() => {
@@ -242,44 +386,13 @@ function useLazyAdGate(
 
   useEffect(() => {
     if (!enabled || pageIdle) return;
-
-    let cancelled = false;
-    let idleHandle: number | undefined;
-    let timerHandle: ReturnType<typeof setTimeout> | undefined;
-    const win = window as WindowWithAds;
-
-    const scheduleIdle = () => {
-      if (cancelled) return;
-      if (typeof win.requestIdleCallback === 'function') {
-        idleHandle = win.requestIdleCallback(
-          () => {
-            if (!cancelled) setPageIdle(true);
-          },
-          { timeout: 1200 },
-        );
-      } else {
-        timerHandle = setTimeout(() => {
-          if (!cancelled) setPageIdle(true);
-        }, 180);
-      }
-    };
-
-    if (document.readyState === 'complete') {
-      scheduleIdle();
-    } else {
-      window.addEventListener('load', scheduleIdle, { once: true });
+    if (initialPageSettled) {
+      setPageIdle(true);
+      return;
     }
-
-    return () => {
-      cancelled = true;
-      window.removeEventListener('load', scheduleIdle);
-      if (idleHandle !== undefined && typeof win.cancelIdleCallback === 'function') {
-        win.cancelIdleCallback(idleHandle);
-      }
-      if (timerHandle !== undefined) {
-        clearTimeout(timerHandle);
-      }
-    };
+    return ensureInitialPageSettled(() => {
+      setPageIdle(true);
+    });
   }, [enabled, pageIdle]);
 
   useEffect(() => {
@@ -296,7 +409,11 @@ function useLazyAdGate(
     }
   }, [enabled, inView, pageIdle, isProcessing, refreshKey]);
 
-  return { ready: latchedReady && enabled && !isProcessing, viewportWidth };
+  return {
+    ready: latchedReady && enabled && !isProcessing,
+    viewportWidth: viewport.width,
+    viewportHeight: viewport.height,
+  };
 }
 
 function AdSensePlacementUnit({
@@ -314,20 +431,29 @@ function AdSensePlacementUnit({
   const slotId =
     placement === 'below-tool'
       ? adsenseConfig.slots.belowTool
-      : placement === 'post-download'
-        ? adsenseConfig.slots.postDownload
-        : placement === 'sidebar'
-          ? adsenseConfig.slots.sidebar || adsenseConfig.slots.postDownload
-          : adsenseConfig.slots.inArticle;
+      : placement === 'footer'
+        ? adsenseConfig.slots.footer
+        : placement === 'post-download'
+          ? adsenseConfig.slots.postDownload
+          : placement === 'sidebar'
+            ? adsenseConfig.slots.sidebar
+            : placement === 'skyscraper'
+              ? adsenseConfig.slots.skyscraper
+              : placement === 'native'
+                ? adsenseConfig.slots.native
+                : adsenseConfig.slots.inArticle;
 
   const isEnabled = Boolean(
     adsenseConfig.enabled && adsenseConfig.clientId && consentChecked && consentAllowed,
   );
-  const { ready } = useLazyAdGate(containerRef, isEnabled, isProcessing, refreshKey);
+  const { ready, viewportWidth } = useLazyAdGate(containerRef, isEnabled, isProcessing, refreshKey);
+  const skyscraperAllowed = placement !== 'skyscraper' || viewportWidth >= 1536;
+  const effectiveReady = ready && skyscraperAllowed;
   const instanceKey = `${pathname}-${placement}-${refreshKey ?? 'default'}`;
+  const isHorizontalBanner = placement === 'below-tool' || placement === 'footer';
 
   useEffect(() => {
-    if (!ready || !slotId || !insRef.current) return;
+    if (!effectiveReady || !slotId || !insRef.current) return;
     if (pushedKeyRef.current === instanceKey) return;
     if (insRef.current.dataset.adsbygoogleStatus === 'done') return;
 
@@ -339,7 +465,7 @@ function AdSensePlacementUnit({
     } catch {
       // AdSense script may still be initializing via lazyOnload
     }
-  }, [instanceKey, ready, slotId]);
+  }, [effectiveReady, instanceKey, slotId]);
 
   if (!adsenseConfig.enabled || !consentAllowed) {
     return null;
@@ -358,15 +484,17 @@ function AdSensePlacementUnit({
       <span className="h-[18px] leading-[18px] text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground/70 select-none">
         Advertisement
       </span>
-      {ready ? (
+      {effectiveReady ? (
         <ins
           ref={insRef}
           key={instanceKey}
           className={cn(
             'adsbygoogle w-full',
-            placement === 'below-tool'
+            isHorizontalBanner
               ? 'min-h-[50px] min-[480px]:min-h-[60px] md:min-h-[90px]'
-              : 'min-h-[250px]',
+              : placement === 'skyscraper'
+                ? 'min-h-[300px] min-[760px]:min-h-[600px]'
+                : 'min-h-[250px]',
           )}
           style={{
             display: 'block',
@@ -375,13 +503,17 @@ function AdSensePlacementUnit({
           data-ad-client={adsenseConfig.clientId}
           {...(slotId ? { 'data-ad-slot': slotId } : {})}
           data-ad-format={
-            placement === 'below-tool'
+            isHorizontalBanner
               ? 'horizontal'
-              : placement === 'in-article'
-                ? 'fluid'
-                : 'rectangle'
+              : placement === 'skyscraper'
+                ? 'vertical'
+                : placement === 'in-article' || placement === 'native'
+                  ? 'fluid'
+                  : 'rectangle'
           }
-          {...(placement === 'in-article' ? { 'data-ad-layout': 'in-article' } : {})}
+          {...(placement === 'in-article' || placement === 'native'
+            ? { 'data-ad-layout': 'in-article' }
+            : {})}
           data-full-width-responsive="true"
         />
       ) : null}
@@ -400,7 +532,12 @@ function AdsterraPlacementUnit({
   const { consentAllowed, consentChecked } = useAdConsent();
 
   const isEnabled = Boolean(adsterraConfig.enabled && consentChecked && consentAllowed);
-  const { ready, viewportWidth } = useLazyAdGate(containerRef, isEnabled, isProcessing, refreshKey);
+  const { ready, viewportWidth, viewportHeight } = useLazyAdGate(
+    containerRef,
+    isEnabled,
+    isProcessing,
+    refreshKey,
+  );
 
   if (!adsterraConfig.enabled || !consentAllowed) {
     return null;
@@ -409,36 +546,79 @@ function AdsterraPlacementUnit({
   const renderInnerFrame = () => {
     if (!ready) return null;
 
-    if (placement === 'below-tool') {
+    if (placement === 'below-tool' || placement === 'footer') {
       const spec = resolveLeaderboardSpec(viewportWidth);
       if (!spec.key) return null;
       return (
         <iframe
-          key={`${pathname}-below-tool-${spec.width}x${spec.height}-${refreshKey ?? 'default'}`}
+          key={`${pathname}-${placement}-${spec.width}x${spec.height}-${refreshKey ?? 'default'}`}
           title="Display banner"
           referrerPolicy="no-referrer-when-downgrade"
           width={spec.width}
           height={spec.height}
-          loading="lazy"
-          style={{ border: 'none', overflow: 'hidden', maxWidth: '100%', height: spec.height, display: 'block' }}
+          loading="eager"
+          style={{
+            border: 'none',
+            overflow: 'hidden',
+            maxWidth: '100%',
+            height: spec.height,
+            display: 'block',
+          }}
           srcDoc={buildAdsterraBannerSrcDoc(spec.key, spec.width, spec.height)}
         />
       );
     }
 
-    if (placement === 'in-article' && viewportWidth >= 640 && adsterraConfig.slots.nativeBanner.scriptSrc) {
+    if (placement === 'skyscraper') {
+      if (viewportWidth < 1536) return null;
+      const spec = resolveSkyscraperSpec(viewportHeight);
+      if (!spec.key) return null;
       return (
         <iframe
-          key={`${pathname}-in-article-native-${refreshKey ?? 'default'}`}
+          key={`${pathname}-skyscraper-${spec.width}x${spec.height}-${refreshKey ?? 'default'}`}
+          title="Side display banner"
+          referrerPolicy="no-referrer-when-downgrade"
+          width={spec.width}
+          height={spec.height}
+          loading="eager"
+          style={{
+            border: 'none',
+            overflow: 'hidden',
+            width: spec.width,
+            height: spec.height,
+            display: 'block',
+          }}
+          srcDoc={buildAdsterraBannerSrcDoc(spec.key, spec.width, spec.height)}
+        />
+      );
+    }
+
+    if (
+      (placement === 'in-article' || placement === 'native') &&
+      viewportWidth >= 480 &&
+      adsterraConfig.slots.nativeBanner.scriptSrc
+    ) {
+      const frameHeight = viewportWidth >= 768 ? 260 : 280;
+      return (
+        <iframe
+          key={`${pathname}-${placement}-native-${frameHeight}-${refreshKey ?? 'default'}`}
           title="Native banner"
           referrerPolicy="no-referrer-when-downgrade"
           width="100%"
-          height={250}
-          loading="lazy"
-          style={{ border: 'none', overflow: 'hidden', width: '100%', maxWidth: '960px', height: 250, display: 'block' }}
+          height={frameHeight}
+          loading="eager"
+          style={{
+            border: 'none',
+            overflow: 'hidden',
+            width: '100%',
+            maxWidth: '960px',
+            height: frameHeight,
+            display: 'block',
+          }}
           srcDoc={buildAdsterraNativeSrcDoc(
             adsterraConfig.slots.nativeBanner.scriptSrc,
             adsterraConfig.slots.nativeBanner.containerId,
+            frameHeight,
             adsterraConfig.slots.nativeBanner.fallbackScriptSrc,
           )}
         />
@@ -455,8 +635,14 @@ function AdsterraPlacementUnit({
         referrerPolicy="no-referrer-when-downgrade"
         width={rect.width}
         height={rect.height}
-        loading="lazy"
-        style={{ border: 'none', overflow: 'hidden', maxWidth: '100%', height: rect.height, display: 'block' }}
+        loading="eager"
+        style={{
+          border: 'none',
+          overflow: 'hidden',
+          maxWidth: '100%',
+          height: rect.height,
+          display: 'block',
+        }}
         srcDoc={buildAdsterraBannerSrcDoc(rect.key, rect.width, rect.height)}
       />
     );
@@ -486,7 +672,7 @@ function AdsterraPlacementUnit({
  */
 export function AdUnit({ placement, className, refreshKey }: AdUnitProps) {
   const pathname = usePathname();
-  if (AD_PROVIDER === 'none' || pathname?.startsWith('/embed')) {
+  if (AD_PROVIDER === 'none' || isAdSuppressedPath(pathname)) {
     return null;
   }
 
@@ -510,6 +696,54 @@ export function AdUnit({ placement, className, refreshKey }: AdUnitProps) {
 }
 
 /**
+ * Wide-desktop (>=1540px) non-intrusive skyscraper rail aligned in the right gutter outside
+ * the max-w-6xl content column so it never overlaps tool controls or content.
+ */
+export function ToolSkyscraperRail({ className }: { className?: string }) {
+  const pathname = usePathname();
+  if (AD_PROVIDER === 'none' || isAdSuppressedPath(pathname)) {
+    return null;
+  }
+
+  return (
+    <aside
+      aria-label="Side advertisement"
+      className={cn(
+        'hidden min-[1540px]:flex fixed right-4 top-1/2 -translate-y-1/2 z-20 flex-col items-center',
+        className,
+      )}
+    >
+      <AdUnit placement="skyscraper" />
+    </aside>
+  );
+}
+
+/**
+ * Full-width leaderboard strip placed immediately above the site Footer across regular pages.
+ * Automatically omitted on /embed and legal/support routes.
+ */
+export function FooterAdStrip({ className }: { className?: string }) {
+  const pathname = usePathname();
+  const { consentAllowed, consentChecked } = useAdConsent();
+
+  if (
+    AD_PROVIDER === 'none' ||
+    isAdSuppressedPath(pathname) ||
+    (consentChecked && !consentAllowed)
+  ) {
+    return null;
+  }
+
+  return (
+    <div className={cn('border-t border-border/40 bg-muted/15 py-5', className)}>
+      <div className="container mx-auto px-4 max-w-6xl">
+        <AdUnit placement="footer" />
+      </div>
+    </div>
+  );
+}
+
+/**
  * Lazily loads the global Google AdSense script (`strategy="lazyOnload"`) ONLY when
  * `NEXT_PUBLIC_AD_PROVIDER="adsense"`, a client ID is set, and advertising consent is granted.
  */
@@ -522,7 +756,7 @@ export function AdSenseLoader() {
     !adsenseConfig.enabled ||
     !consentChecked ||
     !consentAllowed ||
-    pathname?.startsWith('/embed')
+    isAdSuppressedPath(pathname)
   ) {
     return null;
   }

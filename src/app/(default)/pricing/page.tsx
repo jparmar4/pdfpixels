@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { siteConfig } from '@/lib/seo-config';
 import { DEFAULT_OG_IMAGE_URL, getRobotsMetadata } from '@/lib/seo';
 import { TOOL_COUNTS } from '@/lib/tools-data';
+import { AdUnit } from '@/components/ads/ad-unit';
 
 export const metadata: Metadata = {
   // Root layout appends `| PdfPixels` via the title template.
@@ -118,6 +119,8 @@ export default function PricingPage() {
             </Button>
           </div>
         </div>
+
+        <AdUnit placement="below-tool" className="mt-12" />
       </div>
     </main>
   );

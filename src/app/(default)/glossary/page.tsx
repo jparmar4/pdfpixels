@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BookMarked, ArrowRight } from 'lucide-react';
 import { SitePageShell } from '@/components/layout/site-page-shell';
+import { AdUnit } from '@/components/ads/ad-unit';
 import { absoluteUrl, getRobotsMetadata, DEFAULT_OG_IMAGE_URL } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { glossaryTerms, getGlossaryCategories } from '@/lib/glossary';
@@ -51,6 +52,9 @@ export default function GlossaryHubPage() {
           iconName="file-text"
           stats={[{ label: 'Terms', value: String(glossaryTerms.length) }, { label: 'Topics', value: String(categories.length) }]}
         >
+        <div className="container mx-auto px-4 lg:px-8 max-w-5xl pt-6">
+          <AdUnit placement="below-tool" />
+        </div>
         <div className="container mx-auto px-4 lg:px-8 max-w-6xl space-y-12 py-8">
           {categories.map((cat) => (
             <section key={cat.category} id={cat.category}>

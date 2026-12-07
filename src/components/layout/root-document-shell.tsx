@@ -6,7 +6,8 @@ import { JsonLdSchemas } from '@/components/seo/json-ld';
 import { WebMCPRegistration } from '@/components/seo/webmcp-provider';
 import { CookieConsentBanner } from '@/components/ads/cookie-consent';
 import { Analytics } from '@/components/ads/analytics';
-import { AdSenseLoader } from '@/components/ads/ad-unit';
+import { AdSenseLoader, FooterAdStrip } from '@/components/ads/ad-unit';
+import { DeferredAdOverlays } from '@/components/ads/ad-overlays';
 import { AD_PROVIDER, adsenseConfig, adsterraConfig } from '@/lib/ads-config';
 import { Navigation } from '@/components/layout/navigation';
 import { Footer } from '@/components/layout/footer';
@@ -93,12 +94,14 @@ export function RootDocumentShell({
           <div className="flex-1 flex flex-col">
             {children}
           </div>
+          <FooterAdStrip />
           <Footer />
           <ScrollToTop />
           <ClickRipple />
           <SonnerToaster richColors closeButton position="top-center" offset={{ top: 84, bottom: 24 }} />
           <Analytics />
           <AdSenseLoader />
+          <DeferredAdOverlays />
           <CookieConsentBanner />
         </ThemeProvider>
       </body>

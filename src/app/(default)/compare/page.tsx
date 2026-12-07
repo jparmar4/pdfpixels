@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import { GitCompareArrows, Zap, Shield, Clock } from 'lucide-react';
 import { AnimatedMeshBg } from '@/components/ui/animated-mesh-bg';
+import { AdUnit } from '@/components/ads/ad-unit';
 import { comparisonPages } from '@/lib/comparisons';
 import { CompareClient } from './CompareClient';
 import { collectionItemListJsonLd } from '@/app/jsonld-helpers';
@@ -91,7 +92,8 @@ export default function CompareIndexPage() {
 
                 {/* Content */}
                 <section className="py-12 lg:py-16">
-                    <div className="container mx-auto px-4 lg:px-8 max-w-6xl">
+                    <div className="container mx-auto px-4 lg:px-8 max-w-6xl space-y-8">
+                        <AdUnit placement="below-tool" />
                         <CompareClient comparisons={comparisonPages} />
                     </div>
                 </section>

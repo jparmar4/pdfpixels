@@ -4,7 +4,16 @@ import { geoRegions } from '@/lib/geo-data';
 import { ADSENSE_REVIEW_MODE } from '@/lib/seo';
 import { FooterContactInfo, FooterNewsletterForm } from './footer-client';
 
-const toolLinkIds = ['compress', 'resize', 'remove-background', 'image-to-pdf', 'pdf-merge', 'pdf-split'];
+const toolLinkIds = [
+  'pdf-compress',
+  'pdf-to-word',
+  'bank-statement-to-excel',
+  'pdf-merge',
+  'pdf-split',
+  'image-to-pdf',
+  'compress',
+  'remove-background',
+];
 
 export function Footer() {
   const currentYear = new Date().getFullYear();

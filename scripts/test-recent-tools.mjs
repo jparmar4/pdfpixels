@@ -773,10 +773,13 @@ assert.equal(getAdProvider(), AD_PROVIDER, 'getAdProvider matches AD_PROVIDER');
 assert.equal(adsConfig.enabled, AD_PROVIDER !== 'none', 'Global ads flag tracks AD_PROVIDER');
 assert.ok(adsterraConfig.scriptHost.startsWith('https://'), 'Adsterra anti-adblock scriptHost configured');
 assert.ok(adsterraConfig.slots.banner728x90.key && adsterraConfig.slots.banner300x250.key, 'Adsterra banner keys configured');
+assert.ok(adsterraConfig.slots.banner468x60.key && adsterraConfig.slots.banner320x50.key, 'Adsterra 468x60 and 320x50 keys configured');
+assert.ok(adsterraConfig.slots.banner160x600.key && adsterraConfig.slots.banner160x300.key, 'Adsterra skyscraper keys configured');
 assert.ok(adsterraConfig.slots.nativeBanner.scriptSrc, 'Adsterra native banner configured');
-assert.ok(!('smartlink' in adsterraConfig), 'Intrusive smartlink removed from config');
-assert.ok(!('socialBar' in adsterraConfig.slots), 'Intrusive social bar removed from config');
-assert.ok(!('popunder' in adsterraConfig.slots), 'Intrusive popunder removed from config');
+assert.ok(adsterraConfig.slots.smartlink.url.startsWith('https://'), 'Adsterra smartlink fallback URL configured');
+assert.ok(adsterraConfig.slots.socialBar.scriptSrc.startsWith('https://'), 'Adsterra socialBar script configured');
+assert.ok(adsterraConfig.slots.popunder.scriptSrc.startsWith('https://'), 'Adsterra popunder script configured');
+assert.equal(adsterraConfig.slots.popunder.enabled, process.env.NEXT_PUBLIC_ADSTERRA_POPUNDER_ENABLED === 'true', 'Popunder remains opt-in OFF by default');
 if (AD_PROVIDER !== 'none') {
   assert.ok(hasConfiguredAdSlot(), 'At least one active ad slot configured when ads are enabled');
 }
@@ -789,15 +792,18 @@ assert.equal(adSnapshot.enabled, AD_PROVIDER !== 'none', 'adSnapshot.enabled tra
 assert.ok(adSnapshot.scriptHost.startsWith('https://') && !adSnapshot.scriptHost.endsWith('/'), 'adSnapshot.scriptHost is normalized HTTPS URL');
 assert.ok(adSnapshot.fallbackScriptHost.startsWith('https://') && !adSnapshot.fallbackScriptHost.endsWith('/'), 'adSnapshot.fallbackScriptHost is normalized HTTPS URL');
 assert.ok(adSnapshot.placements.includes('sidebar'), 'adSnapshot.placements supports sidebar');
-for (const requiredPlacement of ['below-tool', 'post-download', 'in-article', 'sidebar']) {
+for (const requiredPlacement of ['below-tool', 'post-download', 'in-article', 'sidebar', 'native', 'skyscraper', 'footer']) {
   assert.ok(adSnapshot.placements.includes(requiredPlacement), `adSnapshot.placements includes ${requiredPlacement}`);
 }
 
-// Regression: malformed Adsterra host / fallback URLs cleanly fall back to safe defaults
+// Regression: malformed Adsterra host / fallback / overlay URLs cleanly fall back to safe defaults
 {
   const prevScriptHost = process.env.NEXT_PUBLIC_ADSTERRA_SCRIPT_HOST;
   const prevFallbackHost = process.env.NEXT_PUBLIC_ADSTERRA_FALLBACK_HOST;
   const prevNativeFallback = process.env.NEXT_PUBLIC_ADSTERRA_NATIVE_FALLBACK_SCRIPT;
+  const prevSmartlinkUrl = process.env.NEXT_PUBLIC_ADSTERRA_SMARTLINK_URL;
+  const prevSocialBarScript = process.env.NEXT_PUBLIC_ADSTERRA_SOCIAL_BAR_SCRIPT;
+  const prevPopunderScript = process.env.NEXT_PUBLIC_ADSTERRA_POPUNDER_SCRIPT;
   try {
     const malformedUrls = [
       'https://bad host with spaces.com',
@@ -811,10 +817,16 @@ for (const requiredPlacement of ['below-tool', 'post-download', 'in-article', 's
       process.env.NEXT_PUBLIC_ADSTERRA_SCRIPT_HOST = badUrl;
       process.env.NEXT_PUBLIC_ADSTERRA_FALLBACK_HOST = badUrl;
       process.env.NEXT_PUBLIC_ADSTERRA_NATIVE_FALLBACK_SCRIPT = badUrl;
+      process.env.NEXT_PUBLIC_ADSTERRA_SMARTLINK_URL = badUrl;
+      process.env.NEXT_PUBLIC_ADSTERRA_SOCIAL_BAR_SCRIPT = badUrl;
+      process.env.NEXT_PUBLIC_ADSTERRA_POPUNDER_SCRIPT = badUrl;
       const mod = await import(`../src/lib/ads-config.ts?malformed=${i}`);
       assert.equal(mod.adsterraConfig.scriptHost, 'https://bauval.org', `malformed scriptHost (${badUrl}) falls back`);
       assert.equal(mod.adsterraConfig.fallbackScriptHost, 'https://www.highperformanceformat.com', `malformed fallbackScriptHost (${badUrl}) falls back`);
       assert.equal(mod.adsterraConfig.slots.nativeBanner.fallbackScriptSrc, '', `malformed native fallbackScriptSrc (${badUrl}) falls back to empty`);
+      assert.equal(mod.adsterraConfig.slots.smartlink.url, 'https://araplhn.org/4/e2520ac9b4a8217fc6f4ca143b25a1a2', `malformed smartlink (${badUrl}) falls back`);
+      assert.equal(mod.adsterraConfig.slots.socialBar.scriptSrc, 'https://bauval.org/14/4cb2c6ce7427559857aecec157fd016f', `malformed socialBar (${badUrl}) falls back`);
+      assert.equal(mod.adsterraConfig.slots.popunder.scriptSrc, 'https://abscloud.org/1/893e27ddba5b4b20f76e839a457f8ca0', `malformed popunder (${badUrl}) falls back`);
     }
     process.env.NEXT_PUBLIC_ADSTERRA_SCRIPT_HOST = 'https://cdn-ads.example.com/';
     process.env.NEXT_PUBLIC_ADSTERRA_FALLBACK_HOST = 'https://fallback-ads.example.com/';
@@ -830,6 +842,12 @@ for (const requiredPlacement of ['below-tool', 'post-download', 'in-article', 's
     else process.env.NEXT_PUBLIC_ADSTERRA_FALLBACK_HOST = prevFallbackHost;
     if (prevNativeFallback === undefined) delete process.env.NEXT_PUBLIC_ADSTERRA_NATIVE_FALLBACK_SCRIPT;
     else process.env.NEXT_PUBLIC_ADSTERRA_NATIVE_FALLBACK_SCRIPT = prevNativeFallback;
+    if (prevSmartlinkUrl === undefined) delete process.env.NEXT_PUBLIC_ADSTERRA_SMARTLINK_URL;
+    else process.env.NEXT_PUBLIC_ADSTERRA_SMARTLINK_URL = prevSmartlinkUrl;
+    if (prevSocialBarScript === undefined) delete process.env.NEXT_PUBLIC_ADSTERRA_SOCIAL_BAR_SCRIPT;
+    else process.env.NEXT_PUBLIC_ADSTERRA_SOCIAL_BAR_SCRIPT = prevSocialBarScript;
+    if (prevPopunderScript === undefined) delete process.env.NEXT_PUBLIC_ADSTERRA_POPUNDER_SCRIPT;
+    else process.env.NEXT_PUBLIC_ADSTERRA_POPUNDER_SCRIPT = prevPopunderScript;
   }
 }
 
@@ -847,13 +865,18 @@ const embedCsp = embedCspRule.headers.find((h) => h.key === 'Content-Security-Po
 assert.ok(!/\bstyle-src\b[^;]*\bhttps:/i.test(embedCsp), 'Embed CSP style-src remains restricted without https:');
 assert.ok(!/\bfont-src\b[^;]*\bhttps:/i.test(embedCsp), 'Embed CSP font-src remains restricted without https:');
 
-// Verify AdUnit suppresses all ads on /embed/* and renders responsive zero-CLS + sidebar + Advertisement label elsewhere
+// Verify AdUnit suppresses all ads on /embed/* and legal routes, and renders responsive zero-CLS containers elsewhere
 const { createElement } = await import('react');
 const { renderToStaticMarkup } = await import('react-dom/server');
-const { AdUnit } = await import('../src/components/ads/ad-unit.tsx');
-globalThis.__ppMockPathname = '/embed/compress-pdf';
-for (const placement of ['below-tool', 'post-download', 'in-article', 'sidebar']) {
-  assert.equal(renderToStaticMarkup(createElement(AdUnit, { placement })), '', `AdUnit never renders ${placement} on /embed/*`);
+const { AdUnit, FooterAdStrip, ToolSkyscraperRail } = await import('../src/components/ads/ad-unit.tsx');
+const allPlacements = ['below-tool', 'post-download', 'in-article', 'sidebar', 'native', 'skyscraper', 'footer'];
+for (const suppressedPath of ['/embed/compress-pdf', '/privacy-policy', '/terms']) {
+  globalThis.__ppMockPathname = suppressedPath;
+  for (const placement of allPlacements) {
+    assert.equal(renderToStaticMarkup(createElement(AdUnit, { placement })), '', `AdUnit never renders ${placement} on ${suppressedPath}`);
+  }
+  assert.equal(renderToStaticMarkup(createElement(FooterAdStrip)), '', `FooterAdStrip never renders on ${suppressedPath}`);
+  assert.equal(renderToStaticMarkup(createElement(ToolSkyscraperRail)), '', `ToolSkyscraperRail never renders on ${suppressedPath}`);
 }
 globalThis.__ppMockPathname = '/tools/compress-pdf';
 if (AD_PROVIDER !== 'none') {
@@ -867,6 +890,12 @@ if (AD_PROVIDER !== 'none') {
   const sidebarMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'sidebar' }));
   assert.match(sidebarMarkup, /Advertisement/, 'sidebar AdUnit renders visible Advertisement caption');
   assert.ok(sidebarMarkup.includes('min-h-[268px]') && sidebarMarkup.includes('max-w-[300px]'), 'sidebar AdUnit reserves 300x250 container');
+  const nativeMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'native' }));
+  assert.ok(nativeMarkup.includes('min-h-[268px]') && nativeMarkup.includes('min-[480px]:min-h-[298px]'), 'native AdUnit reserves responsive non-clipping container');
+  const skyscraperMarkup = renderToStaticMarkup(createElement(ToolSkyscraperRail));
+  assert.ok(skyscraperMarkup.includes('min-[1540px]:flex') && skyscraperMarkup.includes('min-[760px]:min-h-[618px]'), 'ToolSkyscraperRail reserves wide-screen zero-overlap rail');
+  const footerStripMarkup = renderToStaticMarkup(createElement(FooterAdStrip));
+  assert.match(footerStripMarkup, /Advertisement/, 'FooterAdStrip renders leaderboard slot above footer');
 }
 
 // Verify 100% toolContentMap coverage + Tier-1 Discover blog guides & cover dimensions

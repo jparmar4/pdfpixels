@@ -4,6 +4,7 @@ import { SITE_URL, absoluteUrl, DEFAULT_OG_IMAGE_URL, getRobotsMetadata } from '
 import { siteConfig } from '@/lib/seo-config';
 import { useCasePages } from '@/lib/use-cases';
 import { UseCasesClient } from './use-cases-client';
+import { AdUnit } from '@/components/ads/ad-unit';
 
 export const metadata: Metadata = {
   title: 'PDF & Image Use Cases & Step-by-Step Guides',
@@ -58,6 +59,9 @@ export default function UseCasesIndexPage() {
       />
       <main id="main-content" className="flex-1">
         <UseCasesClient />
+        <div className="container mx-auto px-4 lg:px-8 max-w-5xl pb-8">
+          <AdUnit placement="native" />
+        </div>
       </main>
     </div>
   );

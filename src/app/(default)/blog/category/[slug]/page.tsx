@@ -8,6 +8,7 @@ import { allTools } from "@/lib/tools-data";
 import { Clock, ArrowRight, BookOpen, CalendarDays, FolderOpen } from "lucide-react";
 import { AnimatedMeshBg } from "@/components/ui/animated-mesh-bg";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
+import { AdUnit } from "@/components/ads/ad-unit";
 
 interface CategoryPageProps {
     params: Promise<{ slug: string }>;
@@ -143,6 +144,10 @@ export default async function BlogCategoryPage({ params }: CategoryPageProps) {
                         </p>
                     </div>
                 </section>
+
+                <div className="container mx-auto px-4 lg:px-8 max-w-5xl pt-8">
+                    <AdUnit placement="below-tool" />
+                </div>
 
                 {/* Category navigation chips */}
                 {otherCategories.length > 0 && (

@@ -432,6 +432,13 @@ export default async function BlogPostPage({
                     </div>
                 )}
 
+                {/* Leaderboard Ad below article header */}
+                <div className="container mx-auto px-4 sm:px-6 lg:px-10 pt-6">
+                    <div className="max-w-5xl mx-auto">
+                        <AdUnit placement="below-tool" />
+                    </div>
+                </div>
+
                 {/* Main Content + Sticky Desktop Sidebar */}
                 <div className="container mx-auto px-4 sm:px-6 lg:px-10 py-12 lg:py-16">
                     <div className="max-w-6xl mx-auto lg:grid lg:grid-cols-[minmax(0,1fr)_316px] lg:gap-10 lg:items-start">
@@ -555,6 +562,9 @@ export default async function BlogPostPage({
                     </div>
 
                     <div className="max-w-6xl mx-auto">
+                        <div className="mt-10 lg:hidden">
+                            <AdUnit placement="post-download" />
+                        </div>
                         {/* Related Articles */}
                         <div className="mt-16">
                             {relatedPosts.length > 0 && (

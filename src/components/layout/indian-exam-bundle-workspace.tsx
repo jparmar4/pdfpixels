@@ -868,7 +868,7 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
 
             {processedPhotoBlob && (
               <div className="space-y-3 pt-2">
-                <PostDownloadPanel refreshKey={processedPhotoSizeKb} />
+                <PostDownloadPanel stacked refreshKey={photoPreview || exam.slug} />
               </div>
             )}
           </div>

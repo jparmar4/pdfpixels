@@ -12,6 +12,7 @@ import { useWorkflowStore } from '@/store/workflow-store';
 export interface PostDownloadPanelProps {
   className?: string;
   refreshKey?: string | number;
+  stacked?: boolean;
   suppressSummary?: boolean;
   suppressChainBar?: boolean;
   originalSize?: number;
@@ -29,6 +30,7 @@ export interface PostDownloadPanelProps {
 export function PostDownloadPanel({
   className,
   refreshKey,
+  stacked = false,
   suppressSummary = false,
   suppressChainBar = false,
   originalSize,
@@ -74,7 +76,7 @@ export function PostDownloadPanel({
       <div
         className={cn(
           'grid gap-4 lg:items-start',
-          showAdColumn && 'lg:grid-cols-[minmax(0,1fr)_minmax(300px,336px)]',
+          showAdColumn && !stacked && 'lg:grid-cols-[minmax(0,1fr)_minmax(300px,336px)]',
         )}
       >
         <div className="min-w-0 space-y-4">

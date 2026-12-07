@@ -81,7 +81,12 @@ export function ToolResultBar({
                 download={downloadName || true}
                 onClick={(event) => {
                   setDownloadedUrl(downloadUrl);
-                  const payload = { url: downloadUrl, fileName: downloadName };
+                  const payload = {
+                    url: downloadUrl,
+                    fileName: downloadName,
+                    originalSize,
+                    processedSize,
+                  };
                   recordDownloadSuccess(payload);
                   if (!onDownload) {
                     return;

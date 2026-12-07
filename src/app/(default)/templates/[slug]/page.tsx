@@ -203,6 +203,8 @@ export default async function TemplateDetailPage({ params }: TemplatePageProps) 
                 </Link>
               </div>
             )}
+
+            <AdUnit placement="sidebar" className="hidden lg:flex" />
           </div>
         </div>
         <div className="container mx-auto px-4 lg:px-8 max-w-6xl">

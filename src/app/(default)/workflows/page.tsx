@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight, ChevronRight, Layers3, ShieldCheck, Sparkles, Workflow } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { AdUnit } from '@/components/ads/ad-unit';
 import { DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, absoluteUrl, getRobotsMetadata } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { WORKFLOW_RECIPES } from '@/lib/workflow-recipes';
@@ -141,6 +142,10 @@ export default function WorkflowsHubPage() {
             </div>
           </div>
         </section>
+
+        <div className="container mx-auto px-4 lg:px-8 max-w-5xl pt-6">
+          <AdUnit placement="below-tool" />
+        </div>
 
         <section className="container mx-auto px-4 lg:px-8 pt-10 pb-4 max-w-6xl space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">

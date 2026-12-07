@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { useCasePages } from '@/lib/use-cases';
+import { BUSINESS_WORKFLOWS } from '@/lib/workflows';
 
 const featuredWorkflows = [
   { slug: 'compress-pdf-to-1mb', label: 'Compress PDF to under 1MB' },
@@ -36,6 +37,45 @@ export function WorkflowGuides() {
               </Link>
             );
           })}
+        </div>
+
+        <div className="mt-10 rounded-3xl border border-primary/20 bg-card/80 p-6 md:p-8 shadow-soft">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b border-border/50 pb-4 mb-6">
+            <div>
+              <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-primary">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                High-Compliance B2B Playbooks
+              </p>
+              <h3 className="text-xl font-extrabold tracking-tight text-foreground mt-1">
+                Business &amp; Tax Document Workflows
+              </h3>
+            </div>
+            <Link
+              href="/workflows"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
+            >
+              Explore all {BUSINESS_WORKFLOWS.length} playbooks <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            {BUSINESS_WORKFLOWS.slice(0, 3).map((wf) => (
+              <Link
+                key={wf.slug}
+                href={`/workflows/${wf.slug}`}
+                className="group rounded-2xl border border-border/60 bg-background/80 p-4 transition-colors hover:border-primary/40"
+              >
+                <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">
+                  {wf.category} · {wf.badge}
+                </span>
+                <h4 className="mt-1.5 font-bold text-sm text-foreground group-hover:text-primary">
+                  {wf.shortTitle}
+                </h4>
+                <p className="mt-1.5 text-xs leading-5 text-muted-foreground line-clamp-2">
+                  {wf.description}
+                </p>
+              </Link>
+            ))}
+          </div>
         </div>
       </div>
     </section>

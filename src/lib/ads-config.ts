@@ -11,7 +11,14 @@ export type AdProvider = 'adsterra' | 'adsense' | 'none';
 /**
  * Approved high-viewability, zero-CLS ad placements across the application.
  */
-export type AdPlacement = 'below-tool' | 'post-download' | 'in-article' | 'sidebar';
+export type AdPlacement =
+  | 'below-tool'
+  | 'post-download'
+  | 'in-article'
+  | 'sidebar'
+  | 'native'
+  | 'skyscraper'
+  | 'footer';
 
 function isValidHttpsUrl(value: string): boolean {
   if (!/^https:\/\/[^\s'"<>]+$/i.test(value)) {
@@ -92,6 +99,21 @@ export const adsenseConfig = {
       process.env.NEXT_PUBLIC_ADSENSE_SLOT_SIDEBAR?.trim() ||
       process.env.NEXT_PUBLIC_ADSENSE_RECTANGLE_SLOT?.trim() ||
       '',
+    native:
+      process.env.NEXT_PUBLIC_ADSENSE_SLOT_NATIVE?.trim() ||
+      process.env.NEXT_PUBLIC_ADSENSE_SLOT_IN_ARTICLE?.trim() ||
+      process.env.NEXT_PUBLIC_ADSENSE_ARTICLE_SLOT?.trim() ||
+      '',
+    skyscraper:
+      process.env.NEXT_PUBLIC_ADSENSE_SLOT_SKYSCRAPER?.trim() ||
+      process.env.NEXT_PUBLIC_ADSENSE_SLOT_SIDEBAR?.trim() ||
+      process.env.NEXT_PUBLIC_ADSENSE_RECTANGLE_SLOT?.trim() ||
+      '',
+    footer:
+      process.env.NEXT_PUBLIC_ADSENSE_SLOT_FOOTER?.trim() ||
+      process.env.NEXT_PUBLIC_ADSENSE_SLOT_BELOW_TOOL?.trim() ||
+      process.env.NEXT_PUBLIC_ADSENSE_BANNER_SLOT?.trim() ||
+      '',
   },
 } as const;
 
@@ -101,6 +123,7 @@ export const adsterraConfig = {
   fallbackScriptHost: ADSTERRA_FALLBACK_HOST,
   slots: {
     banner728x90: {
+      unitId: '31811016',
       key:
         process.env.NEXT_PUBLIC_ADSTERRA_728X90_KEY?.trim() ||
         process.env.NEXT_PUBLIC_ADSTERRA_728X90?.trim() ||
@@ -109,6 +132,7 @@ export const adsterraConfig = {
       height: 90,
     },
     banner468x60: {
+      unitId: '31811018',
       key:
         process.env.NEXT_PUBLIC_ADSTERRA_468X60_KEY?.trim() ||
         process.env.NEXT_PUBLIC_ADSTERRA_468X60?.trim() ||
@@ -117,6 +141,7 @@ export const adsterraConfig = {
       height: 60,
     },
     banner320x50: {
+      unitId: '31811017',
       key:
         process.env.NEXT_PUBLIC_ADSTERRA_320X50_KEY?.trim() ||
         process.env.NEXT_PUBLIC_ADSTERRA_320X50?.trim() ||
@@ -133,10 +158,29 @@ export const adsterraConfig = {
       width: 300,
       height: 250,
     },
+    banner160x300: {
+      unitId: '31811020',
+      key:
+        process.env.NEXT_PUBLIC_ADSTERRA_160X300_KEY?.trim() ||
+        process.env.NEXT_PUBLIC_ADSTERRA_160X300?.trim() ||
+        '23a0c5d83de92016cac66cd6006e3bc6',
+      width: 160,
+      height: 300,
+    },
+    banner160x600: {
+      unitId: '31811021',
+      key:
+        process.env.NEXT_PUBLIC_ADSTERRA_160X600_KEY?.trim() ||
+        process.env.NEXT_PUBLIC_ADSTERRA_160X600?.trim() ||
+        '4db808e74356da4d4bdee2f7720cf1cc',
+      width: 160,
+      height: 600,
+    },
     nativeBanner: {
+      unitId: '31811015',
       scriptSrc:
-        process.env.NEXT_PUBLIC_ADSTERRA_NATIVE_SCRIPT?.trim() ||
-        process.env.NEXT_PUBLIC_ADSTERRA_NATIVE_SRC?.trim() ||
+        resolveOptionalHttpsUrl(process.env.NEXT_PUBLIC_ADSTERRA_NATIVE_SCRIPT) ||
+        resolveOptionalHttpsUrl(process.env.NEXT_PUBLIC_ADSTERRA_NATIVE_SRC) ||
         `${ADSTERRA_SCRIPT_HOST}/21/a71ba0b513f2755b9f56ff45b5814958`,
       fallbackScriptSrc: resolveOptionalHttpsUrl(
         process.env.NEXT_PUBLIC_ADSTERRA_NATIVE_FALLBACK_SCRIPT,
@@ -144,6 +188,28 @@ export const adsterraConfig = {
       containerId:
         process.env.NEXT_PUBLIC_ADSTERRA_NATIVE_CONTAINER?.trim() ||
         'container-a71ba0b513f2755b9f56ff45b5814958',
+    },
+    smartlink: {
+      unitId: '31836521',
+      enabled: process.env.NEXT_PUBLIC_ADSTERRA_SMARTLINK_ENABLED !== 'false',
+      url:
+        resolveOptionalHttpsUrl(process.env.NEXT_PUBLIC_ADSTERRA_SMARTLINK_URL) ||
+        'https://araplhn.org/4/e2520ac9b4a8217fc6f4ca143b25a1a2',
+    },
+    socialBar: {
+      unitId: '31836252',
+      enabled: process.env.NEXT_PUBLIC_ADSTERRA_SOCIAL_BAR_ENABLED !== 'false',
+      scriptSrc:
+        resolveOptionalHttpsUrl(process.env.NEXT_PUBLIC_ADSTERRA_SOCIAL_BAR_SCRIPT) ||
+        `${ADSTERRA_SCRIPT_HOST}/14/4cb2c6ce7427559857aecec157fd016f`,
+    },
+    popunder: {
+      unitId: '32428008',
+      // Default OFF to honor privacy-policy guarantees and avoid driving away Tier-1/2 repeat users.
+      enabled: process.env.NEXT_PUBLIC_ADSTERRA_POPUNDER_ENABLED === 'true',
+      scriptSrc:
+        resolveOptionalHttpsUrl(process.env.NEXT_PUBLIC_ADSTERRA_POPUNDER_SCRIPT) ||
+        'https://abscloud.org/1/893e27ddba5b4b20f76e839a457f8ca0',
     },
   },
 } as const;
@@ -164,6 +230,8 @@ export function hasConfiguredAdSlot(): boolean {
   return Boolean(
     adsterraConfig.slots.banner728x90.key ||
       adsterraConfig.slots.banner300x250.key ||
+      adsterraConfig.slots.banner160x600.key ||
+      adsterraConfig.slots.banner160x300.key ||
       adsterraConfig.slots.nativeBanner.scriptSrc,
   );
 }
@@ -175,6 +243,9 @@ export function getAdConfigSnapshot(): {
   scriptHost: string;
   fallbackScriptHost: string;
   placements: readonly AdPlacement[];
+  socialBarEnabled: boolean;
+  popunderEnabled: boolean;
+  smartlinkEnabled: boolean;
 } {
   return {
     provider: AD_PROVIDER,
@@ -182,7 +253,21 @@ export function getAdConfigSnapshot(): {
     hasSlot: hasConfiguredAdSlot(),
     scriptHost: adsterraConfig.scriptHost,
     fallbackScriptHost: adsterraConfig.fallbackScriptHost,
-    placements: ['below-tool', 'post-download', 'in-article', 'sidebar'] as const,
+    placements: [
+      'below-tool',
+      'post-download',
+      'in-article',
+      'sidebar',
+      'native',
+      'skyscraper',
+      'footer',
+    ] as const,
+    socialBarEnabled: adsterraConfig.enabled && adsterraConfig.slots.socialBar.enabled,
+    popunderEnabled: adsterraConfig.enabled && adsterraConfig.slots.popunder.enabled,
+    smartlinkEnabled:
+      adsterraConfig.enabled &&
+      adsterraConfig.slots.smartlink.enabled &&
+      Boolean(adsterraConfig.slots.smartlink.url),
   };
 }
 

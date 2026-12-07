@@ -24,6 +24,7 @@ import { ToolLimitNotice } from './tool-limit-notice';
 import { PostDownloadPanel } from '@/components/layout/post-download-panel';
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { PrivateModeBadge } from './private-mode-badge';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import { toast } from 'sonner';
 
 interface DiffItem {
@@ -249,6 +250,7 @@ export function ComparePdfWorkspace() {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
+      recordDownloadSuccess({ fileName: 'pdf-redline-diff.txt', formatLabel: 'TXT Diff' });
       toast.success('Redline diff copied to clipboard!');
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -518,10 +520,12 @@ export function ComparePdfWorkspace() {
                         c.toBlob((b) => {
                           if (!b) return;
                           const url = URL.createObjectURL(b);
+                          const diffName = `pixel-diff-page-${visualPage}.png`;
                           const a = document.createElement('a');
                           a.href = url;
-                          a.download = `pixel-diff-page-${visualPage}.png`;
+                          a.download = diffName;
                           a.click();
+                          recordDownloadSuccess({ url, fileName: diffName, processedSize: b.size, formatLabel: 'PNG Diff' });
                           window.setTimeout(() => URL.revokeObjectURL(url), 1000);
                         }, 'image/png');
                       }}

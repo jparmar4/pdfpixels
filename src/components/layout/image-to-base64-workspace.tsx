@@ -7,6 +7,7 @@ import { useActiveTool } from '@/hooks/use-active-tool';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
 import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { recordDownloadSuccess } from '@/lib/ads-config';
 import { toast } from 'sonner';
 
 type OutputFormat = 'datauri' | 'html' | 'css' | 'json';
@@ -69,6 +70,12 @@ export function ImageToBase64Workspace() {
   const copy = async (value: string, key: OutputFormat) => {
     await navigator.clipboard.writeText(value);
     setCopied(key);
+    recordDownloadSuccess({
+      fileName: source?.name,
+      originalSize: source?.size,
+      processedSize: base64Bytes,
+      formatLabel: FORMAT_META[key].label,
+    });
     toast.success(`${FORMAT_META[key].label} copied`);
     setTimeout(() => setCopied(null), 2000);
   };

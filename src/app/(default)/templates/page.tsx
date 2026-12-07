@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ReceiptText, FileText, ArrowRight, Download } from 'lucide-react';
 import { SitePageShell } from '@/components/layout/site-page-shell';
+import { AdUnit } from '@/components/ads/ad-unit';
 import { absoluteUrl, getRobotsMetadata, DEFAULT_OG_IMAGE_URL } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { templates } from '@/lib/templates';
@@ -118,6 +119,9 @@ export default function TemplatesHubPage() {
             { label: 'Price', value: '$0' },
           ]}
         >
+        <div className="container mx-auto px-4 lg:px-8 max-w-5xl pt-6">
+          <AdUnit placement="below-tool" />
+        </div>
         <Section
           id="invoice-templates"
           title="Invoice templates"
@@ -133,6 +137,9 @@ export default function TemplatesHubPage() {
           items={resumes}
           blurb="Single-column, ATS-friendly resume layouts — from filled examples to a blank skeleton. Real selectable text that job portals parse reliably."
         />
+        <div className="container mx-auto px-4 lg:px-8 max-w-5xl pb-8">
+          <AdUnit placement="native" />
+        </div>
         </SitePageShell>
 
         <section className="py-16 border-t border-border/50">

@@ -13,6 +13,7 @@ import { ToolLimitNotice } from './tool-limit-notice';
 import { PrivateModeBadge } from './private-mode-badge';
 import { ResultCard } from './result-card';
 import { useConsumeChainedFile } from '@/hooks/use-consume-chained-file';
+import { useSyncMobileCtaBar } from '@/hooks/use-sync-mobile-cta-bar';
 
 interface PDFFile {
   file: File;
@@ -46,6 +47,7 @@ export function PDFMergeWorkspace() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const prefersReducedMotion = useReducedMotion();
   const inFlightRef = useRef<AbortController | null>(null);
+  useSyncMobileCtaBar(files.length >= 2 && !result);
 
   useEffect(() => {
     return () => {

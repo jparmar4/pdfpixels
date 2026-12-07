@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { useConsumeChainedFile } from '@/hooks/use-consume-chained-file';
+import { useSyncMobileCtaBar } from '@/hooks/use-sync-mobile-cta-bar';
 import { ToolPageHeader } from './tool-page-header';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useReducedMotion } from 'framer-motion';
@@ -57,6 +58,7 @@ export function PDFSplitWorkspace() {
   const [statusLabel, setStatusLabel] = useState<'Idle' | 'Uploading' | 'Processing' | 'Finalizing'>('Idle');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const prefersReducedMotion = useReducedMotion();
+  useSyncMobileCtaBar(Boolean(file && !result));
 
   const revokeResult = useCallback((value: SplitResult | null) => {
     if (!value) return;

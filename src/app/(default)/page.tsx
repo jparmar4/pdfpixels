@@ -5,6 +5,7 @@ import { FAQSection } from '@/components/home/faq-section';
 import { HowItWorks } from '@/components/home/how-it-works';
 import { FeaturesSection } from '@/components/home/features-section';
 import { GuidesSection } from '@/components/home/guides-section';
+import { WorkflowGuides } from '@/components/home/workflow-guides';
 import { AnswerEngineSection } from '@/components/home/answer-engine-section';
 import { AIContentSection } from '@/components/seo/ai-content';
 import { AdUnit } from '@/components/ads/ad-unit';
@@ -55,6 +56,10 @@ export default function Home() {
         </div>
         <HowItWorks />
         <FeaturesSection />
+        <div className="container mx-auto px-4 lg:px-8 max-w-5xl">
+          <AdUnit placement="native" className="my-6" />
+        </div>
+        <WorkflowGuides />
         <GuidesSection />
         <AnswerEngineSection />
         <FAQSection />

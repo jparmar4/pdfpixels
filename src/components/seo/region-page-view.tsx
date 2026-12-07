@@ -14,7 +14,7 @@ import {
   DEFAULT_OG_IMAGE_URL,
   ADSENSE_REVIEW_MODE,
 } from '@/lib/seo';
-import { AdUnit } from '@/components/ads/ad-unit';
+import { AdUnit, ToolSkyscraperRail } from '@/components/ads/ad-unit';
 import { ToolsSection } from '@/components/home/tools-section';
 import { StatsBanner } from '@/components/home/stats-banner';
 import { AnswerEngineSection } from '@/components/home/answer-engine-section';
@@ -587,12 +587,16 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
 
         <ToolsSection region={region} />
         <StatsBanner />
+        <div className="container mx-auto px-4 lg:px-8 max-w-5xl">
+          <AdUnit placement="native" className="my-6" />
+        </div>
         <HowItWorks />
         <AnswerEngineSection />
         <TestimonialsSection />
         <FeaturesSection />
         <FAQSection />
         <CTASection />
+        <ToolSkyscraperRail />
       </main>
     </div>
   );

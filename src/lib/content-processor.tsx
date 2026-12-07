@@ -502,13 +502,16 @@ export function processContent(content: string, inlineTools?: NextStepChainItem[
         if (trimmedLine.startsWith('## ') || htmlH2Match) {
             flushList(`list-${index}`);
             h2Count++;
-            if (
-                (midArticleH2Target > 0 && h2Count === midArticleH2Target) ||
-                (secondInArticleH2Target > 0 && h2Count === secondInArticleH2Target)
-            ) {
+            if (midArticleH2Target > 0 && h2Count === midArticleH2Target) {
                 elements.push(
                     <div key={`in-article-ad-${index}`} className="my-8 not-prose flex justify-center w-full">
                         <AdUnit placement="in-article" />
+                    </div>
+                );
+            } else if (secondInArticleH2Target > 0 && h2Count === secondInArticleH2Target) {
+                elements.push(
+                    <div key={`in-article-rect-${index}`} className="my-8 not-prose flex justify-center w-full">
+                        <AdUnit placement="post-download" />
                     </div>
                 );
             } else if (ctaPlacementMap.has(h2Count)) {

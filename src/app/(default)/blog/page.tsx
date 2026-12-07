@@ -7,6 +7,7 @@ import { TOOL_COUNTS } from "@/lib/tools-data";
 import { Clock, ArrowRight, BookOpen, Sparkles, CalendarDays } from "lucide-react";
 import { AnimatedMeshBg } from "@/components/ui/animated-mesh-bg";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
+import { AdUnit } from "@/components/ads/ad-unit";
 
 export const metadata: Metadata = {
     title: "Blog - Image & PDF Tips, Guides & Tutorials",
@@ -149,6 +150,10 @@ export default function BlogPage() {
                         </div>
                     </div>
                 )}
+
+                <div className="container mx-auto px-4 lg:px-8 max-w-5xl pt-8">
+                    <AdUnit placement="below-tool" />
+                </div>
 
                 {/* Featured Post */}
                 {featuredPost && (

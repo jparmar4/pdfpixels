@@ -6,7 +6,7 @@ import { INDIAN_EXAM_PRESETS, getExamBySlug } from '@/lib/indian-exams-data';
 import { IndianExamBundleWorkspace } from '@/components/layout/indian-exam-bundle-workspace';
 import { siteConfig } from '@/lib/seo-config';
 import { absoluteUrl, ADSENSE_REVIEW_MODE, DEFAULT_OG_IMAGE_URL, getRobotsMetadata } from '@/lib/seo';
-import { AdUnit } from '@/components/ads/ad-unit';
+import { AdUnit, ToolSkyscraperRail } from '@/components/ads/ad-unit';
 
 interface IndianExamPageProps {
   params: Promise<{ region: string; slug: string }>;
@@ -167,6 +167,8 @@ export default async function IndianExamPage({ params }: IndianExamPageProps) {
       <div className="container mx-auto px-4 lg:px-8 max-w-5xl">
         <AdUnit placement="below-tool" className="my-6" />
       </div>
+
+      <ToolSkyscraperRail />
 
       {/* Informational & SEO Editorial Section */}
       <div className="container mx-auto px-4 lg:px-8 py-12 max-w-5xl space-y-12">

@@ -71,32 +71,32 @@ export function ToolPageHeader({
   const ProcessingIcon = processingMeta.icon;
 
   return (
-    <div className="relative mb-8 overflow-hidden rounded-[2rem] border border-border/50 bg-card/85 p-5 shadow-premium backdrop-blur-sm md:p-7">
+    <div className="relative mb-5 md:mb-8 overflow-hidden rounded-2xl md:rounded-[2rem] border border-border/50 bg-card/85 p-4 sm:p-5 shadow-premium backdrop-blur-sm md:p-7">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(79,70,229,0.12),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(124,58,237,0.1),transparent_28%),radial-gradient(circle_at_top_right,rgba(59,130,246,0.08),transparent_26%)] pointer-events-none" />
       <div className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-primary/35 to-transparent" />
       <div className="pointer-events-none absolute -right-16 top-10 h-36 w-36 rounded-full bg-primary/10 blur-3xl" />
 
-      <div className="relative z-10 flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
-        <div className="space-y-5">
+      <div className="relative z-10 flex flex-col gap-4 md:gap-5 xl:flex-row xl:items-center xl:justify-between">
+        <div className="space-y-3.5 md:space-y-5">
           {/* Breadcrumb lives server-side on the page (app/tools/[slug]/page.tsx). */}
 
-          <div className="flex items-start gap-4">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[1.35rem] border border-primary/20 bg-gradient-to-br from-primary to-violet-600 shadow-lg shadow-primary/30 transition-transform duration-300 hover:scale-105 hover:-rotate-2">
+          <div className="flex items-start gap-3 md:gap-4">
+            <div className="flex h-12 w-12 md:h-16 md:w-16 shrink-0 items-center justify-center rounded-2xl md:rounded-[1.35rem] border border-primary/20 bg-gradient-to-br from-primary to-violet-600 shadow-lg shadow-primary/30 transition-transform duration-300 hover:scale-105 hover:-rotate-2">
               {emoji ? (
-                <span className="text-2xl">{emoji}</span>
+                <span className="text-xl md:text-2xl">{emoji}</span>
               ) : React.isValidElement(icon) ? (
                 icon
               ) : isIconComponentType ? (
                 (() => {
                   const IconComponent = icon as LucideIcon;
-                  return <IconComponent className="h-8 w-8 text-white" />;
+                  return <IconComponent className="h-6 w-6 md:h-8 md:w-8 text-white" />;
                 })()
               ) : null}
             </div>
 
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="tool-hero-title text-3xl font-bold tracking-tight text-foreground md:text-4xl">
+            <div className="space-y-2 md:space-y-3">
+              <div className="flex flex-wrap items-center gap-2 md:gap-2.5">
+                <h1 className="tool-hero-title text-2xl sm:text-3xl font-bold tracking-tight text-foreground md:text-4xl">
                   {safeTitle}
                 </h1>
                 {isAI ? (
@@ -143,7 +143,7 @@ export function ToolPageHeader({
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground pt-0.5">
+              <div className="hidden md:flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground pt-0.5">
                 <span className="inline-flex items-center gap-1 font-semibold text-foreground/80">
                   <Keyboard className="h-3.5 w-3.5 text-primary" />
                   {ui.header.shortcuts}
@@ -163,11 +163,11 @@ export function ToolPageHeader({
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
             {workflowMeta.map((item) => (
-              <div key={item.label} className="rounded-[1.25rem] border border-border/60 bg-background/75 p-3 shadow-soft">
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{item.label}</p>
-                <p className="mt-2 text-sm font-semibold text-foreground">{item.value}</p>
+              <div key={item.label} className="rounded-xl sm:rounded-[1.25rem] border border-border/60 bg-background/75 p-2 sm:p-3 shadow-soft min-w-0">
+                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] sm:tracking-[0.18em] text-muted-foreground truncate">{item.label}</p>
+                <p className="mt-1 sm:mt-2 text-xs sm:text-sm font-semibold text-foreground truncate">{item.value}</p>
               </div>
             ))}
           </div>
