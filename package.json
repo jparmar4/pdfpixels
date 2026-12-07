@@ -7,10 +7,10 @@
   },
   "scripts": {
     "dev": "next dev",
-    "postinstall": "node scripts/prisma-generate.mjs",
-    "build": "node scripts/prisma-generate.mjs && next build --webpack && node postbuild.mjs",
-    "build:turbopack": "node scripts/prisma-generate.mjs && next build && node postbuild.mjs",
-    "build:webpack": "node scripts/prisma-generate.mjs && next build --webpack && node postbuild.mjs",
+    "postinstall": "node scripts/prisma-generate.mjs && node scripts/patch-a2ui-zod.mjs",
+    "build": "node scripts/prisma-generate.mjs && node scripts/patch-a2ui-zod.mjs && next build --webpack && node postbuild.mjs",
+    "build:turbopack": "node scripts/prisma-generate.mjs && node scripts/patch-a2ui-zod.mjs && next build && node postbuild.mjs",
+    "build:webpack": "node scripts/prisma-generate.mjs && node scripts/patch-a2ui-zod.mjs && next build --webpack && node postbuild.mjs",
     "db:generate": "node scripts/prisma-generate.mjs",
     "ensure-static": "node scripts/ensure-standalone-static.mjs",
     "start": "node scripts/ensure-standalone-static.mjs && node .next/standalone/server.js",
@@ -88,7 +88,7 @@
     "uuid": "^11.1.0",
     "vaul": "^1.1.2",
     "z-ai-web-dev-sdk": "^0.0.16",
-    "zod": "^3.25.76",
+    "zod": "^4.6.7",
     "zustand": "^5.0.6"
   },
   "devDependencies": {
@@ -114,6 +114,7 @@
     "js-yaml@^4": "^4.3.3",
     "flatted@^3": "^3.6.1",
     "minimatch@^10": "^11.0.8",
-    "effect@^3": "^3.22.1"
+    "effect@^3": "^3.22.1",
+    "zod": "^4.6.7"
   }
 }
