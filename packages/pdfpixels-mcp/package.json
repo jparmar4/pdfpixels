@@ -5,7 +5,7 @@
   "description": "Zero-auth Model Context Protocol (MCP) bridge for PdfPixels — 157+ free online PDF & image tools (compress, merge, split, OCR, Word/Excel, PDF/A, redaction, signing).",
   "type": "module",
   "bin": {
-    "pdfpixels-mcp": "./bin/pdfpixels-mcp.mjs"
+    "pdfpixels-mcp": "bin/pdfpixels-mcp.mjs"
   },
   "files": [
     "bin/",
@@ -32,7 +32,7 @@
   "homepage": "https://www.pdfpixels.com/mcp",
   "repository": {
     "type": "git",
-    "url": "https://github.com/jparmar4/pdfpixels.git",
+    "url": "git+https://github.com/jparmar4/pdfpixels.git",
     "directory": "packages/pdfpixels-mcp"
   },
   "bugs": {
