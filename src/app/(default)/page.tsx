@@ -15,14 +15,14 @@ import { siteConfig, seoConfig } from '@/lib/seo-config';
 import { getGeoLanguageAlternates, DEFAULT_OG_IMAGE_URL, SITE_URL } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: { absolute: `${siteConfig.name} - Free Online PDF & Image Tools` },
+  title: { absolute: `${siteConfig.name} – Free PDF & Image Tools: Compress, Merge, Convert` },
   description: seoConfig.description,
   alternates: {
     canonical: SITE_URL,
     languages: getGeoLanguageAlternates(),
   },
   openGraph: {
-    title: `${siteConfig.name} - Free Online PDF & Image Tools`,
+    title: `${siteConfig.name} – Free PDF & Image Tools: Compress, Merge, Convert`,
     description: seoConfig.description,
     url: siteConfig.url,
     type: 'website',
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: `${siteConfig.name} - Free Online PDF & Image Tools`,
+    title: `${siteConfig.name} – Free PDF & Image Tools: Compress, Merge, Convert`,
     description: seoConfig.description,
     images: [DEFAULT_OG_IMAGE_URL],
   },

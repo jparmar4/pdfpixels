@@ -17,9 +17,9 @@ const BENCHMARK_PATH = '/benchmarks/client-side-vs-cloud-pdf-tools';
 const BENCHMARK_URL = absoluteUrl(BENCHMARK_PATH);
 
 export const metadata: Metadata = {
-  title: 'Client-Side vs. Cloud PDF Tools Benchmark (2026) — Latency, Privacy & Paywalls',
+  title: 'Client-Side vs. Cloud PDF Benchmark (2026)',
   description:
-    'Original reproducible benchmark comparing client-side WebAssembly PDF processing (4.8ms–59.1ms, 0 bytes uploaded) against cloud PDF SaaS upload round-trips, GDPR/HIPAA exposure, and free-tier paywalls.',
+    'Reproducible 2026 benchmark comparing local WebAssembly PDF processing (4.8ms–59.1ms, zero bytes uploaded) vs. cloud PDF SaaS latency, privacy, and limits.',
   keywords: [
     'client-side vs cloud pdf tools benchmark',
     'browser pdf processing speed',

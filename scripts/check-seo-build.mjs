@@ -73,8 +73,15 @@ function readSignals(file, route) {
   const html = readFileSync(file, 'utf8');
   const links = [...html.matchAll(/<link\b[^>]*>/g)].map((m) => attributes(m[0]));
   const metas = [...html.matchAll(/<meta\b[^>]*>/g)].map((m) => attributes(m[0]));
+  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const title = (titleMatch?.[1] ?? '').replace(/&amp;/g, '&').replace(/&#x27;/g, "'").trim();
+  const htmlLang = html.match(/<html[^>]*\blang="([^"]*)"/i)?.[1] ?? '';
+  const h1Count = (html.match(/<h1\b/gi) || []).length;
   const jsonLd = extractJsonLd(html, route);
   return {
+    title,
+    htmlLang,
+    h1Count,
     canonical: links.find((link) => link.rel === 'canonical')?.href,
     noindex: metas.some((meta) => /^(robots|googlebot)$/i.test(meta.name ?? '') && /\bnoindex\b/i.test(meta.content ?? '')),
     maxImagePreviewLarge: metas.some((meta) => (meta.name ?? '').toLowerCase() === 'robots' && /max-image-preview:large/i.test(meta.content ?? '')),
@@ -98,6 +105,7 @@ function walk(directory) {
 }
 walk(app);
 
+const seenTitles = new Map();
 for (const url of urls) {
   const route = new URL(url).pathname;
   const page = pages.get(route);
@@ -106,6 +114,33 @@ for (const url of urls) {
   assert.equal(page.canonical, url, `Sitemap URL must be self-canonical: ${url}`);
   assert.ok(page.maxImagePreviewLarge, `Sitemap URL missing max-image-preview:large (Google Discover): ${url}`);
   assert.ok(page.ogImage, `Sitemap URL missing og:image: ${url}`);
+  assert.equal(page.h1Count, 1, `Sitemap URL must have exactly one <h1> (found ${page.h1Count}): ${url}`);
+  assert.ok(page.title.length > 0, `Sitemap URL missing <title>: ${url}`);
+  assert.ok(!seenTitles.has(page.title), `Duplicate <title> "${page.title}" on ${url} and ${seenTitles.get(page.title)}`);
+  seenTitles.set(page.title, url);
+}
+
+// Verify SSR <html lang="..."> on non-English Tier-1/2 regional hubs
+const EXPECTED_HTML_LANG = {
+  '/de': 'de',
+  '/at': 'de',
+  '/ch': 'de',
+  '/fr': 'fr',
+  '/es': 'es',
+  '/mx': 'es',
+  '/pt': 'pt',
+  '/jp': 'ja',
+  '/nl': 'nl',
+  '/be': 'nl',
+  '/it': 'it',
+  '/se': 'sv',
+  '/no': 'nb',
+  '/dk': 'da',
+};
+for (const [route, expectedLang] of Object.entries(EXPECTED_HTML_LANG)) {
+  const page = pages.get(route);
+  assert.ok(page, `Regional route missing from build: ${route}`);
+  assert.equal(page.htmlLang, expectedLang, `${route}: expected SSR <html lang="${expectedLang}">, got "${page.htmlLang}"`);
 }
 
 const robotsBodyPath = path.join(app, 'robots.txt.body');

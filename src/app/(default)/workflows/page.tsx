@@ -11,9 +11,9 @@ import { BUSINESS_WORKFLOWS } from '@/lib/workflows';
 const TOTAL_WORKFLOWS = BUSINESS_WORKFLOWS.length + WORKFLOW_RECIPES.length;
 
 export const metadata: Metadata = {
-  title: 'Business Workflows — Automated B2B PDF & Tax Pipelines',
+  title: 'Business PDF Workflows – Tax, Legal & Labels',
   description:
-    'Tier-1 US, UK, CA, AU & EU business workflows for IRS W-9/1099 tax prep, 4x6 Amazon/Shopify shipping labels, USCIS/Court PDF/A packets, QuickBooks bank CSVs, and HIPAA/GDPR local redaction.',
+    'Automated Tier-1 PDF workflows for IRS W-9/1099 tax prep, 4x6 Amazon/Shopify shipping labels, USCIS PDF/A packets, QuickBooks CSVs, and GDPR redaction.',
   alternates: {
     canonical: absoluteUrl('/workflows'),
   },

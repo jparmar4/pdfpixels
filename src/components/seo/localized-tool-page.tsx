@@ -14,7 +14,30 @@ import {
 } from '@/lib/localized-tools';
 import { getToolBySlug } from '@/lib/tools-data';
 import { siteConfig } from '@/lib/seo-config';
-import { ADSENSE_REVIEW_MODE, DEFAULT_OG_IMAGE_URL, absoluteUrl, getRobotsMetadata, organizationId, websiteId } from '@/lib/seo';
+import { ADSENSE_REVIEW_MODE, DEFAULT_OG_IMAGE_URL, absoluteUrl, buildSerpTitle, clampMetaDescription, getRobotsMetadata, organizationId, websiteId } from '@/lib/seo';
+
+const LOCALIZED_DESC_TAILS: Record<LocaleCode, string> = {
+  de: '100 % kostenlos im Browser, ohne Anmeldung und ohne Wasserzeichen — mit automatischer Löschung.',
+  fr: '100 % gratuit dans le navigateur, sans inscription ni filigrane et suppression automatique.',
+  es: '100 % gratis en tu navegador, sin registro ni marcas de agua y borrado automático seguro.',
+  pt: '100 % grátis no navegador, sem cadastro nem marca d’água e exclusão automática segura.',
+  it: '100% gratis nel browser, senza registrazione né filigrane e rimozione automatica.',
+  nl: '100% gratis in je browser, zonder account of watermerk en automatisch gewist.',
+  jp: '登録不要・透かしなしで完全無料。ブラウザ上で安全に処理し、自動削除されます。',
+};
+
+function buildLocalizedDescription(locale: LocaleCode, rawDesc: string): string {
+  const clean = rawDesc.replace(/\s+/g, ' ').trim();
+  const minThreshold = locale === 'jp' ? 58 : 98;
+  const maxLength = locale === 'jp' ? 120 : 158;
+  if (clean.length >= minThreshold) {
+    return clampMetaDescription(clean, maxLength);
+  }
+  const tail = LOCALIZED_DESC_TAILS[locale];
+  const sep = locale === 'jp' ? '' : ' ';
+  const joined = `${clean}${/[.!?。]$/.test(clean) ? '' : locale === 'jp' ? '。' : '.'}${sep}${tail}`;
+  return clampMetaDescription(joined, maxLength);
+}
 
 export function localizedMetadata(locale: LocaleCode, slug: string): Metadata {
   const copy = getLocalizedTool(locale, slug);
@@ -22,16 +45,17 @@ export function localizedMetadata(locale: LocaleCode, slug: string): Metadata {
   if (!copy) return {};
   const pack = getLocalePack(locale);
   const canonicalUrl = absoluteUrl(`/${locale}/tools/${slug}`);
+  const enrichedDescription = buildLocalizedDescription(locale, copy.description);
   return {
-    title: copy.title,
-    description: copy.description,
+    title: buildSerpTitle(copy.title),
+    description: enrichedDescription,
     alternates: {
       canonical: canonicalUrl,
       ...(languages ? { languages } : {}),
     },
     openGraph: {
       title: copy.title,
-      description: copy.description,
+      description: enrichedDescription,
       url: canonicalUrl,
       siteName: siteConfig.name,
       locale: pack.ogLocale,
@@ -48,7 +72,7 @@ export function localizedMetadata(locale: LocaleCode, slug: string): Metadata {
     twitter: {
       card: 'summary_large_image',
       title: copy.title,
-      description: copy.description,
+      description: enrichedDescription,
       images: [DEFAULT_OG_IMAGE_URL],
     },
     robots: getRobotsMetadata(!ADSENSE_REVIEW_MODE),
@@ -70,6 +94,8 @@ export function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; slug: 
     jp: '日本語',
     es: 'Español',
     pt: 'Português',
+    it: 'Italiano',
+    nl: 'Nederlands',
   };
 
   const localizedSchemas = [
@@ -219,98 +245,128 @@ export function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; slug: 
 
       <ToolSkyscraperRail />
 
-      <article className="container mx-auto max-w-5xl px-4 lg:px-8 py-10 space-y-12">
-        <section className="rounded-[2rem] border border-border/60 bg-card/75 p-6 md:p-8 shadow-soft space-y-5">
-          <h2 className="text-2xl font-bold tracking-tight text-foreground">{copy.howTitle}</h2>
-          <p className="text-sm md:text-base leading-7 text-muted-foreground">{copy.intro}</p>
-          <ol className="grid gap-3 md:grid-cols-3 pt-2">
-            {copy.steps.map((step, idx) => (
-              <li key={step} className="rounded-2xl border border-border/50 bg-background/80 p-4 text-sm leading-6 text-foreground">
-                <span className="mb-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary mr-2">
-                  {idx + 1}
-                </span>
-                {step}
-              </li>
-            ))}
-          </ol>
-          <p className="rounded-xl border border-border/50 bg-muted/35 px-4 py-3 text-xs md:text-sm leading-6 text-muted-foreground">
-            {pack.limitNote}
-          </p>
-        </section>
+      <article className="container mx-auto max-w-6xl px-4 lg:px-8 py-10">
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_316px] lg:gap-8 lg:items-start">
+          <div className="min-w-0 space-y-10">
+            <section className="rounded-[2rem] border border-border/60 bg-card/75 p-6 md:p-8 shadow-soft space-y-5">
+              <h2 className="text-2xl font-bold tracking-tight text-foreground">{copy.howTitle}</h2>
+              <p className="text-sm md:text-base leading-7 text-muted-foreground">{copy.intro}</p>
+              <ol className="grid gap-3 md:grid-cols-3 pt-2">
+                {copy.steps.map((step, idx) => (
+                  <li key={step} className="rounded-2xl border border-border/50 bg-background/80 p-4 text-sm leading-6 text-foreground">
+                    <span className="mb-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary mr-2">
+                      {idx + 1}
+                    </span>
+                    {step}
+                  </li>
+                ))}
+              </ol>
+              <p className="rounded-xl border border-border/50 bg-muted/35 px-4 py-3 text-xs md:text-sm leading-6 text-muted-foreground">
+                {pack.limitNote}
+              </p>
+            </section>
 
-        <section className="space-y-4">
-          <h2 className="text-xl font-bold tracking-tight text-foreground">{pack.featuresTitle}</h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {pack.featureCards.map((card) => (
-              <div key={card.title} className="rounded-2xl border border-border/60 bg-card/70 p-5 shadow-soft">
-                <h3 className="text-sm font-bold text-foreground">{card.title}</h3>
-                <p className="mt-2 text-xs leading-5 text-muted-foreground">{card.detail}</p>
+            <section className="space-y-4">
+              <h2 className="text-xl font-bold tracking-tight text-foreground">{pack.featuresTitle}</h2>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {pack.featureCards.map((card) => (
+                  <div key={card.title} className="rounded-2xl border border-border/60 bg-card/70 p-5 shadow-soft">
+                    <h3 className="text-sm font-bold text-foreground">{card.title}</h3>
+                    <p className="mt-2 text-xs leading-5 text-muted-foreground">{card.detail}</p>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </section>
+            </section>
 
-        <section className="grid gap-8 lg:grid-cols-12 items-start">
-          <div className="lg:col-span-5 rounded-2xl border border-border/60 bg-card/75 p-6 shadow-soft space-y-4">
-            <h2 className="text-lg font-bold text-foreground">{pack.specsTitle}</h2>
-            <dl className="divide-y divide-border/50 text-xs">
-              {pack.specsRows.map((row) => (
-                <div key={row.label} className="py-3 flex flex-col gap-1">
-                  <dt className="font-semibold text-foreground">{row.label}</dt>
-                  <dd className="text-muted-foreground">{row.value}</dd>
+            <AdUnit placement="native" className="py-1" />
+
+            <section className="grid gap-6 md:grid-cols-12 items-start">
+              <div className="md:col-span-5 rounded-2xl border border-border/60 bg-card/75 p-6 shadow-soft space-y-4">
+                <h2 className="text-lg font-bold text-foreground">{pack.specsTitle}</h2>
+                <dl className="divide-y divide-border/50 text-xs">
+                  {pack.specsRows.map((row) => (
+                    <div key={row.label} className="py-3 flex flex-col gap-1">
+                      <dt className="font-semibold text-foreground">{row.label}</dt>
+                      <dd className="text-muted-foreground">{row.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+
+              <div className="md:col-span-7 rounded-2xl border border-border/60 bg-card/75 p-6 shadow-soft space-y-4">
+                <h2 className="text-lg font-bold text-foreground">{pack.faqTitle}</h2>
+                <div className="divide-y divide-border/50">
+                  {faqs.map((faq) => (
+                    <details key={faq.question} open className="group py-3">
+                      <summary className="cursor-pointer list-none font-semibold text-sm text-foreground flex items-center justify-between gap-3">
+                        <span>{faq.question}</span>
+                        <span className="text-primary text-xs shrink-0">+</span>
+                      </summary>
+                      <p className="mt-2 text-xs md:text-sm leading-6 text-muted-foreground">{faq.answer}</p>
+                    </details>
+                  ))}
                 </div>
-              ))}
-            </dl>
+              </div>
+            </section>
+
+            <section className="rounded-2xl border border-border/60 bg-background/80 p-6 space-y-5">
+              <div className="space-y-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{pack.relatedHeading}</p>
+                <nav className="flex flex-wrap gap-2 text-xs">
+                  {siblings.map((item) => (
+                    <Link
+                      key={item}
+                      className="rounded-full border border-border/60 bg-card/80 px-3 py-1.5 text-muted-foreground hover:border-primary/40 hover:text-primary transition-colors"
+                      href={`/${locale}/tools/${item}`}
+                    >
+                      {getLocalizedTool(locale, item)?.name}
+                    </Link>
+                  ))}
+                </nav>
+              </div>
+
+              <div className="space-y-2 border-t border-border/40 pt-4">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{pack.languagesHeading}</p>
+                <nav className="flex flex-wrap gap-3 text-xs">
+                  <Link className="font-semibold text-primary hover:underline" href={`/tools/${slug}`}>
+                    {pack.englishLabel}
+                  </Link>
+                  {LOCALIZED_LOCALES
+                    .filter((item) => item !== locale)
+                    .map((item) => (
+                      <Link key={item} className="font-semibold text-primary hover:underline" href={`/${item}/tools/${slug}`}>
+                        {localeDisplayNames[item]}
+                      </Link>
+                    ))}
+                </nav>
+              </div>
+            </section>
           </div>
 
-          <div className="lg:col-span-7 rounded-2xl border border-border/60 bg-card/75 p-6 shadow-soft space-y-4">
-            <h2 className="text-lg font-bold text-foreground">{pack.faqTitle}</h2>
-            <div className="divide-y divide-border/50">
-              {faqs.map((faq) => (
-                <details key={faq.question} open className="group py-3">
-                  <summary className="cursor-pointer list-none font-semibold text-sm text-foreground flex items-center justify-between gap-3">
-                    <span>{faq.question}</span>
-                    <span className="text-primary text-xs shrink-0">+</span>
-                  </summary>
-                  <p className="mt-2 text-xs md:text-sm leading-6 text-muted-foreground">{faq.answer}</p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="rounded-2xl border border-border/60 bg-background/80 p-6 space-y-5">
-          <div className="space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{pack.relatedHeading}</p>
-            <nav className="flex flex-wrap gap-2 text-xs">
-              {siblings.map((item) => (
-                <Link
-                  key={item}
-                  className="rounded-full border border-border/60 bg-card/80 px-3 py-1.5 text-muted-foreground hover:border-primary/40 hover:text-primary transition-colors"
-                  href={`/${locale}/tools/${item}`}
-                >
-                  {getLocalizedTool(locale, item)?.name}
-                </Link>
-              ))}
-            </nav>
-          </div>
-
-          <div className="space-y-2 border-t border-border/40 pt-4">
-            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{pack.languagesHeading}</p>
-            <nav className="flex flex-wrap gap-3 text-xs">
-              <Link className="font-semibold text-primary hover:underline" href={`/tools/${slug}`}>
-                {pack.englishLabel}
-              </Link>
-              {LOCALIZED_LOCALES
-                .filter((item) => item !== locale)
-                .map((item) => (
-                  <Link key={item} className="font-semibold text-primary hover:underline" href={`/${item}/tools/${slug}`}>
-                    {localeDisplayNames[item]}
+          <aside
+            className="hidden lg:block lg:sticky lg:top-24 space-y-5"
+            aria-label={pack.relatedHeading}
+          >
+            <div className="rounded-2xl border border-border/60 bg-card/85 p-5 shadow-soft backdrop-blur-sm space-y-3">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">
+                {pack.hubLabel}
+              </p>
+              <nav className="space-y-2" aria-label={pack.relatedHeading}>
+                {siblings.slice(0, 5).map((item) => (
+                  <Link
+                    key={`side-${item}`}
+                    href={`/${locale}/tools/${item}`}
+                    className="group flex items-center justify-between gap-2 rounded-xl border border-border/40 bg-background/60 px-3 py-2 text-xs font-semibold text-foreground hover:border-primary/40 hover:text-primary transition-colors"
+                  >
+                    <span className="truncate">{getLocalizedTool(locale, item)?.name}</span>
+                    <span className="text-muted-foreground group-hover:text-primary" aria-hidden="true">-&gt;</span>
                   </Link>
                 ))}
-            </nav>
-          </div>
-        </section>
+              </nav>
+            </div>
+            <AdUnit placement="sidebar" />
+          </aside>
+        </div>
       </article>
     </main>
   );

@@ -7,9 +7,9 @@ import { siteConfig } from '@/lib/seo-config';
 import { platformLimits } from '@/lib/limits';
 
 export const metadata: Metadata = {
-  title: 'Email & Portal File Size Limits 2026 (Gmail, Outlook, Forms)',
+  title: 'Email & Portal PDF Size Limits 2026 Reference',
   description:
-    'Citable reference: Gmail 25MB and Outlook 20MB attachment limits, typical portal caps from 10MB down to 100KB, and exactly how to shrink PDFs and photos to fit.',
+    'Citable 2026 reference: Gmail 25MB and Outlook 20MB limits, government & exam portal caps from 10MB down to 100KB, and how to shrink PDFs to fit.',
   alternates: {
     canonical: '/research/pdf-size-limits-2026',
   },

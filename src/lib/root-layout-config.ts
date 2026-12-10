@@ -124,6 +124,11 @@ const LOCALE_OG: Record<string, { locale: string; fallbacks?: string[] }> = {
   fr: { locale: 'fr_FR' },
   jp: { locale: 'ja_JP' },
   pt: { locale: 'pt_BR' },
+  nl: { locale: 'nl_NL' },
+  it: { locale: 'it_IT' },
+  sv: { locale: 'sv_SE' },
+  nb: { locale: 'nb_NO' },
+  da: { locale: 'da_DK' },
 };
 
 export function localeRootMetadata(lang: string): Metadata {

@@ -156,8 +156,8 @@ export function ToolsClient() {
             </span>
 
           <h1 className="text-balance text-4xl font-extrabold tracking-tight text-foreground md:text-5xl lg:text-6xl">
-            Every Tool You{' '}
-            <span className="gradient-text">Need</span>
+            Free Online{' '}
+            <span className="gradient-text">PDF &amp; Image Tools</span>
           </h1>
           <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-muted-foreground">
             Browse our complete collection of image and PDF tools.

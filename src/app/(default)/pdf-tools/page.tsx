@@ -6,10 +6,10 @@ import { PdfToolsClient } from './pdf-tools-client';
 
 export const metadata: Metadata = {
   title: {
-    absolute: `All PDF Tools Online Free – Compress, Merge, Convert & Edit | ${siteConfig.name}`,
+    absolute: `All Free PDF Tools – Compress, Merge & Convert | ${siteConfig.name}`,
   },
   description:
-    `Free online suite of ${TOOL_COUNTS.pdf} PDF tools. Compress PDF to target KB, merge, split, convert to/from Word & Excel, sign, fill forms, and secure documents without software installation or signup.`,
+    `Free online suite of ${TOOL_COUNTS.pdf} PDF tools: compress to exact KB/MB, merge, split, convert Word & Excel, sign, and edit PDFs in your browser. No signup.`,
   keywords: [
     'online pdf tools',
     'free pdf tools',
@@ -56,30 +56,6 @@ export const metadata: Metadata = {
 
 export default function PdfToolsPage() {
   const pageUrl = absoluteUrl('/pdf-tools');
-
-  const webAppSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'WebApplication',
-    '@id': `${pageUrl}#webapp`,
-    name: 'PdfPixels PDF Super Suite',
-    applicationCategory: 'UtilitiesApplication',
-    operatingSystem: 'All (Web Browser, Windows, macOS, Linux, iOS, Android)',
-    url: pageUrl,
-    offers: {
-      '@type': 'Offer',
-      price: '0',
-      priceCurrency: 'USD',
-    },
-    featureList: [
-      `${TOOL_COUNTS.pdf} free online PDF tools with client-side & server processing`,
-      'Fast PDF compression with custom target sizes (50KB, 100KB, 200KB, 500KB, 1MB)',
-      'Merge, split, reorder, crop, and rotate PDF pages',
-      'Convert PDF to Word, Excel, PPTX, JPG, PNG, and Text',
-      'Convert Word, Excel, PPT, Images, and HEIC to PDF',
-      'Sign, watermark, redact, flatten, and sanitize PDF documents',
-      'Bates numbering, PDF/A conversion, and fast web view linearization',
-    ],
-  };
 
   const collectionSchema = {
     '@context': 'https://schema.org',
@@ -195,11 +171,6 @@ export default function PdfToolsPage() {
 
   return (
     <div className="premium-page-bg min-h-screen bg-background text-foreground">
-      <script
-        id="pdf-webapp-schema"
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(webAppSchema).replace(/</g, '\\u003c') }}
-      />
       <script
         id="pdf-collection-schema"
         type="application/ld+json"

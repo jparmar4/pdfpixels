@@ -5,7 +5,7 @@ import { CheckCircle2, ChevronRight, HelpCircle, ArrowRight } from 'lucide-react
 import { INDIAN_EXAM_PRESETS, getExamBySlug } from '@/lib/indian-exams-data';
 import { IndianExamBundleWorkspace } from '@/components/layout/indian-exam-bundle-workspace';
 import { siteConfig } from '@/lib/seo-config';
-import { absoluteUrl, ADSENSE_REVIEW_MODE, DEFAULT_OG_IMAGE_URL, getRobotsMetadata } from '@/lib/seo';
+import { absoluteUrl, ADSENSE_REVIEW_MODE, buildSerpTitle, clampMetaDescription, DEFAULT_OG_IMAGE_URL, getRobotsMetadata } from '@/lib/seo';
 import { AdUnit, ToolSkyscraperRail } from '@/components/ads/ad-unit';
 
 interface IndianExamPageProps {
@@ -28,12 +28,14 @@ export async function generateMetadata({ params }: IndianExamPageProps): Promise
   const exam = getExamBySlug(slug);
   if (!exam) return { title: 'Exam Tool Not Found | PdfPixels' };
 
-  const title = `${exam.name} — Free Online Form Tool`;
-  const description = `Prepare your photo and signature for ${exam.name} (${exam.authority}). Auto-crop to ${exam.photoSpec.widthMm}x${exam.photoSpec.heightMm}mm, compress to ${exam.photoSpec.minKb}-${exam.photoSpec.maxKb} KB, print applicant name & date of photo, and download 1-click exam pack.`;
+  const title = `${exam.name} — Free Online Tool`;
+  const description = clampMetaDescription(
+    `Resize photo & signature for ${exam.name} (${exam.authority}): ${exam.photoSpec.widthMm}x${exam.photoSpec.heightMm}mm, ${exam.photoSpec.minKb}-${exam.photoSpec.maxKb} KB, name & date stamp. Free.`,
+  );
   const canonicalUrl = absoluteUrl(`/in/${exam.slug}`);
 
   return {
-    title,
+    title: buildSerpTitle(title),
     description,
     alternates: {
       canonical: canonicalUrl,

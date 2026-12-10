@@ -38,6 +38,8 @@ const SKIP_LABELS: Record<string, string> = {
   fr: 'Aller au contenu principal',
   de: 'Zum Hauptinhalt springen',
   pt: 'Ir para o conteúdo principal',
+  it: 'Vai al contenuto principale',
+  nl: 'Ga naar hoofdinhoud',
   ja: 'メインコンテンツへ移動',
 };
 

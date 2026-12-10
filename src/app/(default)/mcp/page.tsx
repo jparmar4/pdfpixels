@@ -8,9 +8,9 @@ import { siteConfig } from '@/lib/seo-config';
 import { TOOL_COUNTS } from '@/lib/tools-data';
 
 export const metadata: Metadata = {
-  title: 'MCP Server, Google A2UI v1.0 & OpenAPI Hub for AI Agents',
+  title: 'MCP Server, A2UI v1.0 & OpenAPI Hub',
   description:
-    'Connect Claude Desktop, Cursor, Windsurf, and A2A/A2UI v1.0 agents to PdfPixels via zero-auth Streamable HTTP MCP (/api/mcp), Google A2UI v1.0 (/api/a2ui), and OpenAPI 3.1 (/openapi.json).',
+    'Connect Claude Desktop, Cursor, Windsurf, and A2UI v1.0 agents to PdfPixels via zero-auth MCP (/api/mcp), A2UI (/api/a2ui), and OpenAPI 3.1.',
   alternates: {
     canonical: '/mcp',
   },

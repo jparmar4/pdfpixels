@@ -84,32 +84,41 @@ function extractFormatOutcome(supportedFormats?: string): string | null {
 
 function buildToolTitle(tool: Tool): string {
   if (tool.seoTitle) {
-    return normalizeDisplayText(tool.seoTitle);
+    const cleanOverride = normalizeDisplayText(tool.seoTitle);
+    // Keep rendered title (override + " | PdfPixels") <= 60 chars when feasible,
+    // or <= 60 chars absolute when handled by buildSerpTitle.
+    return cleanOverride.length <= 60 ? cleanOverride : trimAtPhraseBoundary(cleanOverride, 60);
   }
 
   const rawName = normalizeDisplayText(tool.name);
-  const compactName = rawName.length > 42 ? rawName.replace(/\s*\([^)]*\)/g, '').trim() : rawName;
+  const compactName = rawName.length > 34 ? rawName.replace(/\s*\([^)]*\)/g, '').trim() : rawName;
   const cleanName = compactName || rawName;
   const hasFree = /\bfree\b/i.test(cleanName);
   const hasOnline = /\bonline\b/i.test(cleanName);
   const base = hasFree ? cleanName : hasOnline ? `${cleanName} Free` : `${cleanName} Online Free`;
 
+  // Target <= 48 chars so with " | PdfPixels" (+12 chars) the final SERP <title> is <= 60 chars.
   const candidates =
     tool.processing === 'client'
       ? [
-          `${base} – Private Browser, No Signup`,
-          `${cleanName}${hasFree ? '' : ' Free'} – Private Browser, No Signup`,
-          `${cleanName}${hasFree ? '' : ' Free'} – In-Browser, No Signup`,
-          `${cleanName}${hasFree ? '' : ' – Free Browser Tool'}`,
+          `${base} – Private, No Signup`,
+          `${cleanName}${hasFree ? '' : ' Free'} – Private Browser Tool`,
+          `${cleanName}${hasFree ? '' : ' Free'} – No Signup`,
+          `${cleanName}${hasFree ? '' : ' Online Free'}`,
+          `${cleanName}${hasFree ? '' : ' Free'}`,
         ]
       : [
-          `${base} – Instant Export, No Signup`,
+          `${base} – Instant, No Signup`,
           `${cleanName}${hasFree ? '' : ' Free'} – Instant, No Signup`,
           `${cleanName}${hasFree ? '' : ' Free'} – No Signup`,
-          `${cleanName}${hasFree ? '' : ' – Free Online Tool'}`,
+          `${cleanName}${hasFree ? '' : ' Online Free'}`,
+          `${cleanName}${hasFree ? '' : ' Free'}`,
         ];
 
-  return candidates.find((candidate) => candidate.length <= 58) ?? candidates[candidates.length - 1];
+  const fit = candidates.find((candidate) => candidate.length <= 48);
+  if (fit) return fit;
+  const fallback = candidates[candidates.length - 1];
+  return fallback.length <= 60 ? fallback : trimAtPhraseBoundary(fallback, 60);
 }
 
 function buildToolDescription(tool: Tool, supportedFormats?: string): string {

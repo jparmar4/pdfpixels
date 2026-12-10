@@ -14,13 +14,13 @@
 	- Next.js, React, Tailwind CSS
 
 /* SITE */
-	Last update: 2026/08
-	Language: English
+	Last update: 2026/12
+	Language: English, Deutsch, Français, Español, Português, Italiano, Nederlands, 日本語
 	Stack: Next.js App Router, React, TypeScript, Tailwind CSS
-	Tools: 155+ free PDF and image workflows
+	Tools: 155+ free PDF and image workflows across 800+ static pages
 	Signup: Not required for core tools
-	Processing: Browser canvas for many image edits; server-side Sharp / pdf-lib / Ghostscript for compression, conversion, and PDF jobs
-	Privacy: Files are processed for the current request; temporary server files are deleted on supported flows
+	Processing: Browser WebAssembly & Canvas for local edits; ephemeral TLS 1.3 Sharp / pdf-lib / Ghostscript workers where server processing is needed
+	Privacy: Client-side tools never upload files; temporary server files are deleted automatically within 60 minutes
 
 /* CONTACT */
 	Website: https://www.pdfpixels.com

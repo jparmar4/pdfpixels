@@ -7,7 +7,75 @@ export const DEFAULT_OG_IMAGE_URL = `${SITE_URL}${DEFAULT_OG_IMAGE_PATH}`;
 /** Stable sitemap lastmod for evergreen pages — do not use `new Date()` per request.
  *  Bump this only when evergreen pages (home/tools/use-cases) actually change,
  *  so lastmod stays truthful for crawlers. */
-export const SITE_CONTENT_UPDATED = new Date('2026-12-07T00:00:00.000Z');
+export const SITE_CONTENT_UPDATED = new Date('2026-12-10T00:00:00.000Z');
+
+function trimPhrase(text: string, maxLength: number): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLength) {
+    return clean.replace(/[,:;—–\-\s]+$/, '').trim();
+  }
+
+  let candidate = clean.slice(0, maxLength + 1);
+  for (const sep of [' — ', ' – ', ' - ', ' | ', ': ', ', ']) {
+    const idx = candidate.lastIndexOf(sep);
+    if (idx >= Math.floor(maxLength * 0.55) && idx <= maxLength) {
+      candidate = candidate.slice(0, idx);
+      break;
+    }
+  }
+  if (candidate.length > maxLength) {
+    const lastSpace = candidate.lastIndexOf(' ');
+    candidate = lastSpace >= Math.floor(maxLength * 0.5) ? candidate.slice(0, lastSpace) : candidate.slice(0, maxLength);
+  }
+
+  const openParens = (candidate.match(/\(/g) || []).length;
+  const closeParens = (candidate.match(/\)/g) || []).length;
+  if (openParens > closeParens) {
+    const lastOpen = candidate.lastIndexOf('(');
+    if (lastOpen >= Math.floor(maxLength * 0.4)) {
+      candidate = candidate.slice(0, lastOpen);
+    }
+  }
+
+  return candidate
+    .replace(/\s+(?:for|and|or|to|with|of|in|on|at|from|by|the|a|an|&)$/i, '')
+    .replace(/[,:;—–\-\s]+$/, '')
+    .trim();
+}
+
+/**
+ * Formats a page `<title>` so the final rendered string (including ` | PdfPixels`
+ * from the root layout template) stays within Google's 60-character SERP display window.
+ */
+export function buildSerpTitle(rawTitle: string, maxRendered = 60, brand = 'PdfPixels'): string | { absolute: string } {
+  const clean = rawTitle.replace(/\s+/g, ' ').trim();
+  const suffix = ` | ${brand}`;
+  if (clean.endsWith(suffix)) {
+    return { absolute: clean.length <= maxRendered ? clean : trimPhrase(clean.slice(0, -suffix.length), maxRendered) };
+  }
+  if (clean.length + suffix.length <= maxRendered) {
+    return clean;
+  }
+  if (clean.length <= maxRendered) {
+    return { absolute: clean };
+  }
+  const shortened = trimPhrase(clean, maxRendered);
+  if (shortened.length + suffix.length <= maxRendered) {
+    return shortened;
+  }
+  return { absolute: shortened };
+}
+
+/**
+ * Clamps meta descriptions cleanly at sentence or phrase boundaries (<= 158 chars)
+ * so SERP snippets are never truncated mid-word.
+ */
+export function clampMetaDescription(rawDescription: string, maxLength = 158): string {
+  const clean = rawDescription.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLength) return clean;
+  const trimmed = trimPhrase(clean, maxLength - 1);
+  return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}
 
 export function getRobotsMetadata(index = true) {
   return {

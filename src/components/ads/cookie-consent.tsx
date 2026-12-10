@@ -172,7 +172,7 @@ export function CookieConsentBanner() {
               {/* Links & Action Buttons */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[11px] text-muted-foreground">
-                  <Link href="/privacy-policy" className="underline hover:text-foreground">
+                  <Link href="/privacy" className="underline hover:text-foreground">
                     Privacy Policy
                   </Link>{' '}
                   &middot;{' '}

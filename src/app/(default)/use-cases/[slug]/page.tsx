@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { useCasePages } from '@/lib/use-cases';
 import { getToolBySlug } from '@/lib/tools-data';
-import { absoluteUrl, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, getRobotsMetadata, organizationId } from '@/lib/seo';
+import { absoluteUrl, buildSerpTitle, clampMetaDescription, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, getRobotsMetadata, organizationId } from '@/lib/seo';
 import { UseCaseDetailContent } from './use-case-detail-content';
 
 export function generateStaticParams() {
@@ -16,11 +16,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   const url = absoluteUrl(`/use-cases/${entry.slug}`);
 
+  const enrichedDesc = entry.description.length < 95
+    ? `${entry.description.replace(/\.$/, '')}. Fast, private, browser-based workflow on PdfPixels with zero signup or watermarks.`
+    : entry.description;
+
   return {
-    // Root layout applies the `%s | PdfPixels` title template — adding the site
-    // name here too produced duplicated titles like "X | PdfPixels | PdfPixels".
-    title: entry.title,
-    description: entry.description,
+    title: buildSerpTitle(entry.title),
+    description: clampMetaDescription(enrichedDesc),
     alternates: { canonical: `/use-cases/${entry.slug}` },
     openGraph: {
       title: `${entry.title} | PdfPixels`,

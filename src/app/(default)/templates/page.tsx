@@ -8,7 +8,7 @@ import { siteConfig } from '@/lib/seo-config';
 import { templates } from '@/lib/templates';
 
 export const metadata: Metadata = {
-  title: 'Free Invoice & Resume Templates (PDF) - Download, No Signup',
+  title: 'Free Invoice & Resume PDF Templates – No Signup',
   description:
     'Free professional PDF templates: blank and worked invoice templates, ATS-friendly resume templates. Download instantly — no signup, no watermark.',
   keywords: ['free invoice template pdf', 'free resume template pdf', 'printable templates', 'ats resume template download'],

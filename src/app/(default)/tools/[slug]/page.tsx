@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { notFound, redirect } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { ArrowRight, BookOpen, ChevronRight, GitCompareArrows, Layers3, LayoutTemplate, type LucideIcon } from 'lucide-react';
 import { ToolContentSection } from '@/components/layout/tool-content-section';
 import { ToolGeoSection } from '@/components/seo/tool-geo-section';
@@ -11,7 +11,7 @@ import { ErrorBoundary } from '@/components/ui/error-boundary';
 import { comparisonPages } from '@/lib/comparisons';
 import { normalizeDisplayText } from '@/lib/display-text';
 import { siteConfig } from '@/lib/seo-config';
-import { absoluteUrl, dedupeKeywords, organizationId, SITE_CONTENT_UPDATED, ADSENSE_REVIEW_MODE } from '@/lib/seo';
+import { absoluteUrl, buildSerpTitle, clampMetaDescription, dedupeKeywords, organizationId, SITE_CONTENT_UPDATED, ADSENSE_REVIEW_MODE } from '@/lib/seo';
 import { toolLanguageAlternates } from '@/lib/localized-tools';
 import { toolContentMap } from '@/lib/tool-content-data';
 import { buildToolSeoMetadata } from '@/lib/tool-seo';
@@ -40,6 +40,29 @@ const TOOL_SLUG_ALIASES: Record<string, string> = {
   'ecommerce-shipping-label-cropper': 'shipping-label-cropper',
   'flipkart-label-cropper': 'shipping-label-cropper',
   'meesho-label-cropper': 'shipping-label-cropper',
+  'combine-pdf': 'merge-pdf',
+  'combine-pdf-files': 'merge-pdf',
+  'merge-pdf-files': 'merge-pdf',
+  'reduce-pdf-size': 'compress-pdf',
+  'shrink-pdf': 'compress-pdf',
+  'pdf-compressor': 'compress-pdf',
+  'compress-pdf-online': 'compress-pdf',
+  'compress-pdf-to-1mb': 'compress-pdf-under-1mb',
+  'compress-pdf-under-2mb': 'compress-pdf-to-2mb',
+  'compress-pdf-under-5mb': 'compress-pdf-to-5mb',
+  'pdf-merger': 'merge-pdf',
+  'pdf-splitter': 'split-pdf',
+  'organize-pdf': 'reorder-pdf-pages',
+  'remove-pdf-pages': 'delete-pdf-pages',
+  'pdf-to-powerpoint': 'pdf-to-pptx',
+  'ppt-to-pdf': 'powerpoint-to-pdf',
+  'pptx-to-pdf': 'powerpoint-to-pdf',
+  'doc-to-pdf': 'word-to-pdf',
+  'xls-to-pdf': 'excel-to-pdf',
+  'xlsx-to-pdf': 'excel-to-pdf',
+  'remove-background': 'remove-image-background',
+  'background-remover': 'remove-image-background',
+  'passport-photo-maker': 'passport-size-photo',
 };
 
 function WorkspaceLoading({ tool, containerClass = 'container mx-auto px-4 lg:px-8' }: { tool: Tool; containerClass?: string }) {
@@ -76,9 +99,9 @@ function WorkspaceLoading({ tool, containerClass = 'container mx-auto px-4 lg:px
 
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h1 className="tool-hero-title text-3xl font-bold tracking-tight text-foreground md:text-4xl">
+                  <p className="tool-hero-title text-3xl font-bold tracking-tight text-foreground md:text-4xl">
                     {cleanName}
-                  </h1>
+                  </p>
                   {tool.isAI && (
                     <span className="rounded-full border-0 bg-gradient-to-r from-violet-500 to-sky-500 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-white">
                       AI powered
@@ -158,6 +181,8 @@ const WORKSPACE_CONTAINER_CLASS: Record<string, string> = {
   'compress-pdf-to-300kb': 'container mx-auto px-4 lg:px-8 max-w-5xl',
   'compress-pdf-to-500kb': 'container mx-auto px-4 lg:px-8 max-w-5xl',
   'compress-pdf-under-1mb': 'container mx-auto px-4 lg:px-8 max-w-5xl',
+  'compress-pdf-to-2mb': 'container mx-auto px-4 lg:px-8 max-w-5xl',
+  'compress-pdf-to-5mb': 'container mx-auto px-4 lg:px-8 max-w-5xl',
   'pdf-flatten': 'container mx-auto px-4 lg:px-8 max-w-5xl',
   'pdf-grayscale': 'container mx-auto px-4 lg:px-8 max-w-5xl',
   'pdf-to-text': 'container mx-auto px-4 lg:px-8 max-w-5xl',
@@ -218,8 +243,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   ]);
 
   return {
-    title,
-    description,
+    title: buildSerpTitle(title),
+    description: clampMetaDescription(description),
     keywords,
     alternates: {
       canonical: canonicalUrl,
@@ -396,7 +421,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
   if (!tool) {
     const aliasSlug = TOOL_SLUG_ALIASES[slug] || getToolById(slug)?.slug;
     if (aliasSlug && aliasSlug !== slug) {
-      redirect(`/tools/${aliasSlug}`);
+      permanentRedirect(`/tools/${aliasSlug}`);
     }
     notFound();
   }

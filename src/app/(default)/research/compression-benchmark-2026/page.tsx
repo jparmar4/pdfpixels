@@ -7,9 +7,9 @@ import { absoluteUrl, getRobotsMetadata, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDA
 import { siteConfig } from '@/lib/seo-config';
 
 export const metadata: Metadata = {
-  title: 'JPEG Quality Benchmark 2026: We Compressed 40 Real Images Across 7 Settings',
+  title: 'JPEG & WebP Quality Benchmark 2026 (40 Images)',
   description:
-    'Original data: 40 real web images re-compressed at JPEG qualities 95–50 and WebP 85–65 with the mozjpeg engine — exact file sizes, visual deltas, and the quality/size sweet spots.',
+    'Original 2026 dataset: 40 real web images compressed across JPEG 95–50 and WebP 85–65 with mozjpeg — exact file sizes, visual deltas, and sweet spots.',
   alternates: { canonical: '/research/compression-benchmark-2026' },
   robots: getRobotsMetadata(),
   openGraph: {

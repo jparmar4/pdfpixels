@@ -10,9 +10,9 @@ import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { AdUnit } from "@/components/ads/ad-unit";
 
 export const metadata: Metadata = {
-    title: "Blog - Image & PDF Tips, Guides & Tutorials",
+    title: "PDF & Image Guides, Benchmarks & Tutorials",
     description:
-        "Expert guides on image editing, PDF tools, AI photo enhancement, background removal, and more. Free tutorials to help you master image and document processing in 2026.",
+        "Step-by-step guides on PDF compression, portal size limits, OCR, image optimization, and privacy-first browser workflows — updated for 2026.",
     keywords: [
         "image editing tips",
         "pdf tools guide",

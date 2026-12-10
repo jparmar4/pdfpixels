@@ -61,7 +61,7 @@ function formatSize(bytes: number) {
 }
 
 interface CompressPDFWorkspaceProps {
-  targetPreset?: '50kb' | '100kb' | '200kb' | '300kb' | '500kb' | '1mb';
+  targetPreset?: '50kb' | '100kb' | '200kb' | '300kb' | '500kb' | '1mb' | '2mb' | '5mb';
 }
 
 const presetMeta: Record<string, { title: string; description: string; limitText: string; defaultLevel: CompressionLevel }> = {
@@ -101,12 +101,26 @@ const presetMeta: Record<string, { title: string; description: string; limitText
     limitText: 'Tuned for 1MB Outlook, Gmail, and upload portal ceilings',
     defaultLevel: 'recommended',
   },
+  '2mb': {
+    title: 'Compress PDF to 2MB Online',
+    description: 'Shrink large multi-page PDFs to under 2MB for UK.gov, USCIS, IRCC, NHS, job applications, and university admission portals.',
+    limitText: 'Tuned for 2MB government, visa, and university upload limits',
+    defaultLevel: 'recommended',
+  },
+  '5mb': {
+    title: 'Compress PDF to 5MB Online',
+    description: 'Reduce heavy scanned PDFs, pitch decks, and contracts to under 5MB while keeping print-grade sharpness for portals and email.',
+    limitText: 'Tuned for 5MB Finanzamt, real estate, and enterprise portals',
+    defaultLevel: 'less',
+  },
 };
 
 export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps = {}) {
   const { activeTool, uploadedFile, isProcessing, progress, reset, setIsProcessing, setProgress } = useActiveTool();
   const preset = targetPreset ? presetMeta[targetPreset] : null;
-  const targetBytes = targetPreset ? ({ '50kb': 50, '100kb': 100, '200kb': 200, '300kb': 300, '500kb': 500, '1mb': 1024 }[targetPreset]! * 1024) : undefined;
+  const targetBytes = targetPreset
+    ? ({ '50kb': 50, '100kb': 100, '200kb': 200, '300kb': 300, '500kb': 500, '1mb': 1024, '2mb': 2048, '5mb': 5120 }[targetPreset]! * 1024)
+    : undefined;
   const [result, setResult] = useState<CompressionResult | null>(null);
   const [statusLabel, setStatusLabel] = useState<'Idle' | 'Uploading' | 'Processing' | 'Finalizing'>('Idle');
   const [compressionLevel, setCompressionLevel] = useState<CompressionLevel>(preset ? preset.defaultLevel : 'recommended');

@@ -54,7 +54,7 @@ export const seoConfig = {
     'convert image to pdf free online',
     'split pdf pages online free',
   ],
-  targetLanguages: ['en', 'de', 'fr', 'es', 'pt', 'ja'],
+  targetLanguages: ['en', 'de', 'fr', 'es', 'pt', 'it', 'nl', 'ja'],
   targetCountries: ['US', 'GB', 'CA', 'AU', 'DE', 'FR', 'IE', 'NZ', 'SG', 'NL', 'CH', 'IT', 'SE', 'NO', 'DK', 'AT', 'BE', 'ES', 'PT', 'JP', 'KR', 'AE', 'ZA', 'MX', 'BR'],
   brandColor: '#4f46e5',
   credentials: {
@@ -214,8 +214,18 @@ export const howToData = [
 
 const DEFAULT_ORG_SAME_AS = [
   'https://github.com/jparmar4/pdfpixels',
+  'https://www.crunchbase.com/organization/pdfpixels',
   'https://www.producthunt.com/products/pdfpixels',
   'https://alternativeto.net/software/pdfpixels/',
+  'https://stackshare.io/pdfpixels',
+  'https://glama.ai/mcp/connectors/com.pdfpixels/pdf-pixels-mcp-server',
+  'https://devhunt.org/tool/pdfpixels',
+  'https://www.saashub.com/pdfpixels',
+  'https://www.indiehackers.com/product/pdfpixels',
+  'https://pitchwall.co/product/pdfpixels',
+  'https://dev.to/jyotsana_parmar_b5d6c841b',
+  'https://pdfpixels.hashnode.dev',
+  'https://medium.com/@jitu4ulove',
   'https://www.linkedin.com/company/pdfpixels',
   'https://www.youtube.com/@pdfpixels',
 ];
@@ -242,7 +252,7 @@ export const organizationData = {
   sameAs: resolveOrgSameAs(),
   contactPoint: {
     type: 'CustomerService',
-    availableLanguage: ['English', 'German', 'French', 'Spanish', 'Portuguese', 'Japanese'],
+    availableLanguage: ['English', 'German', 'French', 'Spanish', 'Portuguese', 'Italian', 'Dutch', 'Japanese'],
     contactType: 'customer support',
     email: 'support@pdfpixels.com',
     areaServed: 'Worldwide',

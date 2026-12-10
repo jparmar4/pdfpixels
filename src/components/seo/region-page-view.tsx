@@ -2,12 +2,19 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { geoRegions, getRegionByCode } from '@/lib/geo-data';
-import { TOOL_COUNTS } from '@/lib/tools-data';
+import { TOOL_COUNTS, getToolBySlug } from '@/lib/tools-data';
+import {
+  getLocalizedTool,
+  LOCALIZED_TOOL_SLUGS,
+  type LocaleCode,
+} from '@/lib/localized-tools';
 import { INDIAN_EXAM_PRESETS } from '@/lib/indian-exams-data';
 import { getBusinessWorkflow } from '@/lib/workflows';
 import { siteConfig } from '@/lib/seo-config';
 import {
   absoluteUrl,
+  buildSerpTitle,
+  clampMetaDescription,
   websiteId,
   getGeoLanguageAlternates,
   getRobotsMetadata,
@@ -15,14 +22,6 @@ import {
   ADSENSE_REVIEW_MODE,
 } from '@/lib/seo';
 import { AdUnit, ToolSkyscraperRail } from '@/components/ads/ad-unit';
-import { ToolsSection } from '@/components/home/tools-section';
-import { StatsBanner } from '@/components/home/stats-banner';
-import { AnswerEngineSection } from '@/components/home/answer-engine-section';
-import { FAQSection } from '@/components/home/faq-section';
-import { HowItWorks } from '@/components/home/how-it-works';
-import { TestimonialsSection } from '@/components/home/testimonials-section';
-import { FeaturesSection } from '@/components/home/features-section';
-import { CTASection } from '@/components/home/cta-section';
 
 export const REGIONAL_WORKFLOW_SLUGS = [
   'irs-w9-1099-tax-pdf-prep',
@@ -293,14 +292,46 @@ export function resolveRegionUiCopy(locale: string): RegionUiCopy {
   return REGION_UI_DICTIONARY[prefix] ?? REGION_UI_DICTIONARY.en;
 }
 
-function truncateMetaDescription(text: string, maxLength = 160): string {
-  const clean = text.replace(/\s+/g, ' ').trim();
-  if (clean.length <= maxLength) return clean;
-  const sliced = clean.slice(0, maxLength - 1);
-  const lastSpace = sliced.lastIndexOf(' ');
-  const boundary = lastSpace > Math.floor(maxLength * 0.6) ? sliced.slice(0, lastSpace) : sliced;
-  return `${boundary.replace(/[,:;—-]+$/, '').trim()}.`;
-}
+const REGION_TO_LOCALIZED_PACK: Partial<Record<string, LocaleCode>> = {
+  de: 'de',
+  at: 'de',
+  ch: 'de',
+  fr: 'fr',
+  es: 'es',
+  mx: 'es',
+  pt: 'pt',
+  it: 'it',
+  nl: 'nl',
+  be: 'nl',
+  jp: 'jp',
+};
+
+const CORE_ENGLISH_REGIONAL_SLUGS = [
+  'compress-pdf',
+  'merge-pdf',
+  'split-pdf',
+  'pdf-to-word',
+  'pdf-to-excel',
+  'bank-statement-to-excel',
+  'image-to-pdf',
+  'pdf-to-jpg',
+  'word-to-pdf',
+  'sign-pdf',
+  'redact-pdf',
+  'edit-pdf',
+  'unlock-pdf',
+  'protect-pdf',
+  'ocr-pdf',
+  'pdf-to-pdfa',
+  'heic-to-jpg',
+  'compress-image',
+  'resize-image',
+  'remove-image-background',
+  'passport-size-photo',
+  'compress-pdf-to-2mb',
+  'compress-pdf-under-1mb',
+  'compress-pdf-to-100kb',
+] as const;
 
 export function regionMetadata(regionCode: string): Metadata {
   const region = getRegionByCode(regionCode);
@@ -310,7 +341,7 @@ export function regionMetadata(regionCode: string): Metadata {
   const url = `/${region.code}`;
   const canonicalUrl = absoluteUrl(url);
   const title = region.headline;
-  const description = truncateMetaDescription(region.intro, 160);
+  const description = clampMetaDescription(region.intro, 158);
   const languages = ADSENSE_REVIEW_MODE
     ? undefined
     : isIndiaRegion
@@ -318,7 +349,7 @@ export function regionMetadata(regionCode: string): Metadata {
       : getGeoLanguageAlternates();
 
   return {
-    title,
+    title: buildSerpTitle(title),
     description,
     alternates: {
       canonical: canonicalUrl,
@@ -404,6 +435,27 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
       })),
     },
   ];
+
+  const localizedPackLocale = REGION_TO_LOCALIZED_PACK[region.code];
+  const regionalToolCards = localizedPackLocale
+    ? LOCALIZED_TOOL_SLUGS.map((slug) => {
+        const copy = getLocalizedTool(localizedPackLocale, slug);
+        if (!copy) return null;
+        return {
+          href: `/${localizedPackLocale}/tools/${slug}`,
+          name: copy.name,
+          description: copy.description,
+        };
+      }).filter((item): item is { href: string; name: string; description: string } => Boolean(item))
+    : CORE_ENGLISH_REGIONAL_SLUGS.map((slug) => {
+        const tool = getToolBySlug(slug);
+        if (!tool) return null;
+        return {
+          href: `/tools/${tool.slug}`,
+          name: tool.name,
+          description: tool.description,
+        };
+      }).filter((item): item is { href: string; name: string; description: string } => Boolean(item));
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -585,17 +637,52 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
           </div>
         </section>
 
-        <ToolsSection region={region} />
-        <StatsBanner />
-        <div className="container mx-auto px-4 lg:px-8 max-w-5xl">
-          <AdUnit placement="native" className="my-6" />
-        </div>
-        <HowItWorks />
-        <AnswerEngineSection />
-        <TestimonialsSection />
-        <FeaturesSection />
-        <FAQSection />
-        <CTASection />
+        {/* Region-tailored, language-pure tool directory (avoids cloning English homepage boilerplate across 30 geo hubs) */}
+        <section lang={region.locale} className="border-b border-border/50 bg-muted/15 py-12 md:py-16">
+          <div className="container mx-auto max-w-6xl px-4 lg:px-8 space-y-8">
+            <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">
+                  {region.name} · {region.locale}
+                </p>
+                <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-foreground md:text-3xl">
+                  {ui.pdfSuiteHeading(region.name, TOOL_COUNTS.pdf)}
+                </h2>
+              </div>
+              <Link
+                href="/tools"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+              >
+                {ui.pdfSuiteCta(TOOL_COUNTS.total)}
+              </Link>
+            </div>
+
+            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+              {regionalToolCards.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="group rounded-2xl border border-border/60 bg-card/85 p-4 shadow-soft transition-all hover:border-primary/40 hover:shadow-premium"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">
+                      {item.name}
+                    </h3>
+                    <span className="text-xs font-semibold text-primary shrink-0" aria-hidden="true">→</span>
+                  </div>
+                  <p className="mt-1.5 text-xs leading-5 text-muted-foreground line-clamp-2">
+                    {item.description}
+                  </p>
+                </Link>
+              ))}
+            </div>
+
+            <div className="max-w-5xl mx-auto">
+              <AdUnit placement="native" className="my-4" />
+            </div>
+          </div>
+        </section>
+
         <ToolSkyscraperRail />
       </main>
     </div>

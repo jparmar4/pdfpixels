@@ -2167,4 +2167,132 @@ export const useCasePages: UseCasePage[] = [
       { question: 'Does it support both XML OFX 2.x and legacy SGML OFX 1.x files?', answer: 'Yes. The parser handles both classic SGML .qbo/.qfx/.ofx files and modern XML-formatted OFX bank exports.' },
     ],
   },
+  {
+    slug: 'compress-pdf-for-ircc-canada-2mb',
+    title: 'Compress PDF Under 2MB for IRCC Canada PR & Visa Portals',
+    description: 'Shrink Express Entry, work permit, and IRCC immigration PDF documents cleanly below Canada’s 2MB/4MB portal upload limits without blurring stamps.',
+    targetToolSlug: 'compress-pdf-to-2mb',
+    intent: 'compress pdf under 2mb for ircc canada pr study permit work permit portal',
+    overview:
+      'Canada’s IRCC portal (Express Entry, Study Permit, Work Permit, Spousal Sponsorship) frequently rejects uploaded police certificates, civil records, and IMM 5645 packages when a single file exceeds 2 MB or 4 MB. Re-scanning at low resolution often blurs official notary stamps or passport numbers. Using PdfPixels 2 MB portal compression targets image streams cleanly while keeping crisp vector text, signatures, and stamps legible.',
+    whoItsFor: [
+      'Express Entry, PNP, Study Permit, and Work Permit applicants uploading supporting packets to IRCC',
+      'Canadian RCICs and immigration law offices preparing client portal bundles under 2 MB and 4 MB',
+      'Students submitting transcripts, LOA letters, and financial proofs from phones or scanners',
+    ],
+    steps: [
+      { title: 'Merge required documents into one file', description: 'If IRCC asks for all pages of a category in one PDF, combine them first via Merge PDF.' },
+      { title: 'Open Compress PDF to 2 MB', description: 'Upload your document package (up to 50 MB) into the dedicated 2 MB preset compressor.' },
+      { title: 'Inspect final file size and legibility', description: 'Verify the output sits safely under 2 MB (aim around 1.8 MB for headroom) and zoom into stamps and dates.' },
+      { title: 'Download and upload to IRCC', description: 'Save the unencrypted, unlocked PDF and upload directly to your IRCC document checklist slot.' },
+    ],
+    tips: [
+      'Never add a password to IRCC PDFs — encrypted files trigger immediate portal upload errors.',
+      'If a 40+ page combined history still exceeds 2 MB cleanly, split supporting exhibits where the portal allows multiple files.',
+    ],
+    pitfalls: [
+      { problem: 'Passport stamps become unreadable after heavy compression', solution: 'Keep source scans around 150–200 DPI instead of 600 DPI before compressing so fewer aggressive artifacts appear.' },
+      { problem: 'Portal still errors on 1.99 MB edge cases', solution: 'Choose Recommended/Smallest mode or aim slightly below 1.85 MB for binary/decimal MB rounding.' },
+    ],
+    faqs: [
+      { question: 'Does PdfPixels leave a watermark on IRCC immigration documents?', answer: 'No. Compressed PDFs are 100% watermark-free and free to download without creating an account.' },
+      { question: 'Are temporary immigration documents removed after compression?', answer: 'Yes. Transfers use TLS 1.3 encryption and server worker temp files purge automatically within 60 minutes.' },
+    ],
+  },
+  {
+    slug: 'compress-pdf-under-5mb-for-ukvi-visa',
+    title: 'Compress PDF Under 5MB for UKVI & GOV.UK Visa Uploads',
+    description: 'Optimize UK visa supporting evidence, tenancy agreements, and bank statement bundles under GOV.UK / UKVI 5MB file caps with readable text.',
+    targetToolSlug: 'compress-pdf-to-5mb',
+    intent: 'compress pdf under 5mb for ukvi gov uk tls contact vfs global portal',
+    overview:
+      'UK Visas and Immigration (UKVI), TLScontact, and VFS Global upload portals enforce per-file size caps — commonly 5 MB per supporting PDF document (and stricter caps on partner portals). Full-color phone scans of tenancy contracts, P60s, payslips, and CoS letters quickly balloon to 15–30 MB. PdfPixels targets under 5 MB compression cleanly so every page stays clear for entry clearance officers.',
+    whoItsFor: [
+      'Skilled Worker, Student, Family, and ILR applicants preparing UKVI supporting PDFs',
+      'HR sponsors and legal teams optimizing compliance bundles for VFS Global or TLScontact uploads',
+      'Homebuyers and tenants submitting ID and proof-of-address packs to UK portals',
+    ],
+    steps: [
+      { title: 'Gather your supporting PDF bundle', description: 'Keep scanned contracts, P60s, or payslips inside a single unencrypted PDF under 50 MB.' },
+      { title: 'Select the 5 MB target preset', description: 'Drop the file into Compress PDF to 5 MB and run optimization.' },
+      { title: 'Check text & account numbers', description: 'Verify sort codes, dates, and signatures look sharp in your browser preview before uploading.' },
+      { title: 'Upload to UKVI / TLScontact / VFS', description: 'Download and attach the streamlined PDF to the appropriate portal evidence category.' },
+    ],
+    tips: [
+      'Convert iPhone HEIC document photos to PDF first, then compress to 5 MB cleanly.',
+      'Check if UKVI requires unencrypted PDFs — unlock any password-protected bank statements first via Unlock PDF.',
+    ],
+    pitfalls: [
+      { problem: 'Portal rejects password-protected UK bank statements', solution: 'Run Unlock PDF with your statement password before compressing to 5 MB.' },
+      { problem: '60-page tenancy bundle still sits over 5 MB', solution: 'Split the document into two compliant <5 MB parts with Split PDF by Size if the portal accepts multi-file evidence.' },
+    ],
+    faqs: [
+      { question: 'Will vector bank statements lose sharpness when compressed under 5 MB?', answer: 'No. Image streams inside the PDF are downsampled safely while vector text remains crisp and readable.' },
+      { question: 'Can I compress UK visa documents on an iPhone or Mac?', answer: 'Yes. PdfPixels runs smoothly in Safari, Chrome, and Edge on both mobile and desktop.' },
+    ],
+  },
+  {
+    slug: 'convert-pdf-to-word-without-losing-formatting',
+    title: 'Convert PDF to Editable Word (.docx) Keeping Clean Layout',
+    description: 'Turn locked PDF contracts, CVs, and reports into editable Microsoft Word (.docx) files while preserving clean paragraphs and headings without manual retyping.',
+    targetToolSlug: 'pdf-to-word',
+    intent: 'convert pdf to word docx without losing formatting free online',
+    overview:
+      'Retyping a locked PDF resume, syllabus, or client agreement line-by-line wastes hours and introduces typos. PdfPixels extracts structured headings, body paragraphs, and inline styles from native PDFs — with automatic OCR fallback when encountering scanned pages — and outputs a standard .docx file ready for Microsoft Word, Google Docs, and LibreOffice Writer.',
+    whoItsFor: [
+      'Job seekers updating old PDF resumes and cover letters in Word or Google Docs',
+      'Students, researchers, and writers extracting editable drafts from reports and handouts',
+      'Operations and legal teams updating legacy policy PDFs whose original DOCX files were lost',
+    ],
+    steps: [
+      { title: 'Upload the PDF document', description: 'Drop any native or scanned PDF (up to 50 MB) into PDF to Word.' },
+      { title: 'Convert paragraphs and structure', description: 'Let the converter map text flows, headings, and lists into clean DOCX blocks (using OCR if scanned).' },
+      { title: 'Download your editable .docx file', description: 'Save the Word document immediately without watermarks or email signup.' },
+      { title: 'Finish edits in Word or Docs', description: 'Open the .docx file in Microsoft Word, Google Docs, or Apple Pages to adjust styling or export back to PDF.' },
+    ],
+    tips: [
+      'For heavily scanned photo PDFs with multi-column tables, run OCR PDF first or verify numbers carefully after conversion.',
+      'Once you finish editing your Word file, convert it back to a locked layout via Word to PDF before sharing externally.',
+    ],
+    pitfalls: [
+      { problem: 'Text cannot be selected after opening converted document', solution: 'Ensure OCR fallback completes for flattened image scans, or extract clean plain text with OCR PDF.' },
+      { problem: 'Fonts substitute on another computer after sharing', solution: 'Export finished edits back to PDF/A or standard PDF once drafting is complete.' },
+    ],
+    faqs: [
+      { question: 'Does the converted Word file work in Google Docs and LibreOffice?', answer: 'Yes. PdfPixels exports standard Microsoft Word .docx files supported across Word, Google Docs, LibreOffice Writer, and Apple Pages.' },
+      { question: 'Is signup or a paid Office add-in required?', answer: 'No. PDF to Word conversion is free to download without registration.' },
+    ],
+  },
+  {
+    slug: 'compress-pdf-under-2mb-for-job-applications',
+    title: 'Reduce Resume & Portfolio PDF Under 2MB for Job Portals',
+    description: 'Shrink heavy Canva/Figma resume and design portfolio PDFs below Workday, Greenhouse, and LinkedIn 2MB limits without blurry typography.',
+    targetToolSlug: 'compress-pdf-to-2mb',
+    intent: 'reduce resume cv portfolio pdf under 2mb for workday greenhouse job application',
+    overview:
+      'Applicant tracking systems (Workday, Greenhouse, Lever, iCIMS, and government job boards) routinely reject CV and design portfolio PDFs larger than 2 MB or 5 MB — especially exports from Canva, Figma, InDesign, or Google Slides containing high-resolution portfolio screenshots and embedded vector icons. PdfPixels shrinks your resume or portfolio PDF below 2 MB while keeping crisp headings and live clickable links.',
+    whoItsFor: [
+      'Candidates uploading resumes, cover letters, and portfolios to Workday, Greenhouse, Lever, and LinkedIn',
+      'UX/UI designers, architects, and marketers compressing Figma/InDesign/Canva portfolio PDFs',
+      'University applicants combining CVs, transcripts, and reference letters into a single portal upload',
+    ],
+    steps: [
+      { title: 'Export your CV or portfolio PDF', description: 'Export normally from Canva, Figma, Word, or InDesign without shrinking font sizes.' },
+      { title: 'Upload to Compress PDF to 2 MB', description: 'Drop your PDF into the 2 MB target preset to automatically compress heavy embedded raster images.' },
+      { title: 'Verify links and font sharpness', description: 'Open the compressed PDF to confirm LinkedIn/GitHub hyperlinks and headings stay crisp.' },
+      { title: 'Submit on any ATS job portal', description: 'Upload the lightweight <2 MB file cleanly to Workday, Greenhouse, or email.' },
+    ],
+    tips: [
+      'Export Figma frames cleanly once rather than rasterizing whole text pages into PNGs before compression.',
+      'Check final page size in US Letter or A4 via Resize PDF if a job portal requires uniform dimensions.',
+    ],
+    pitfalls: [
+      { problem: 'ATS parser cannot read text in compressed Canva resume', solution: 'Ensure you export real selectable text from Canva/Figma instead of flattening text into an image before compressing.' },
+      { problem: 'Portfolio screenshots look slightly blocky under extreme mode', solution: 'Try Recommended mode first to keep 2 MB compatibility with clean UI mockups.' },
+    ],
+    faqs: [
+      { question: 'Do clickable portfolio and LinkedIn URLs stay clickable after compression?', answer: 'Yes. Links and vector text annotations inside the PDF remain interactive after image optimization.' },
+      { question: 'What if my job portal allows up to 5 MB instead of 2 MB?', answer: 'Use Compress PDF to 5 MB for even higher image crispness on multi-page visual design portfolios.' },
+    ],
+  },
 ];

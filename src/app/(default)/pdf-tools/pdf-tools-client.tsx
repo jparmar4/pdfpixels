@@ -125,7 +125,7 @@ export function PdfToolsClient() {
             </div>
 
             <h1 className="text-balance text-4xl font-extrabold tracking-tight text-foreground md:text-5xl lg:text-6xl leading-[1.08]">
-              The Complete <span className="gradient-text">PDF Super Suite</span>
+              Free Online <span className="gradient-text">PDF Tools Suite</span>
             </h1>
 
             <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">

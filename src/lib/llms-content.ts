@@ -116,12 +116,31 @@ ${featuredGuidesSection}
 - [Privacy & Security Policy](${absoluteUrl('/privacy')}): Zero-retention architecture & consent policy.
 - [About PdfPixels](${absoluteUrl('/about')}): Architecture, engineering standards, and mission.
 
+## Multilingual Tier-1 & Tier-2 Tool Suites (38 Native Tools Each)
+
+- **Deutsch (\`/de\`):** [${absoluteUrl('/de/tools/compress-pdf')}](${absoluteUrl('/de/tools/compress-pdf')}) · DE / AT / CH portals & applications
+- **Français (\`/fr\`):** [${absoluteUrl('/fr/tools/compress-pdf')}](${absoluteUrl('/fr/tools/compress-pdf')}) · France Connect & administrative forms
+- **Español (\`/es\`):** [${absoluteUrl('/es/tools/compress-pdf')}](${absoluteUrl('/es/tools/compress-pdf')}) · ES & MX SAT/IMSS workflows
+- **Português (\`/pt\`):** [${absoluteUrl('/pt/tools/compress-pdf')}](${absoluteUrl('/pt/tools/compress-pdf')}) · Gov.br, PJe & concursos
+- **Italiano (\`/it\`):** [${absoluteUrl('/it/tools/compress-pdf')}](${absoluteUrl('/it/tools/compress-pdf')}) · PEC, SPID, INPS & PDF/A
+- **Nederlands (\`/nl\`):** [${absoluteUrl('/nl/tools/compress-pdf')}](${absoluteUrl('/nl/tools/compress-pdf')}) · MijnOverheid, Belastingdienst & DUO
+- **日本語 (\`/jp\`):** [${absoluteUrl('/jp/tools/compress-pdf')}](${absoluteUrl('/jp/tools/compress-pdf')}) · e-Tax & Japanese business PDFs
+- **Regional Hubs:** Nordic Tier-1 (\`/se\`, \`/no\`, \`/dk\`), UK/IE/AU/CA/NZ/US/SG/ZA/AE hubs
+
+## Portal Upload Size Presets
+
+- [Compress PDF to 50 KB](${absoluteUrl('/tools/compress-pdf-to-50kb')}) · Strict civil-service & university portals
+- [Compress PDF Under 1 MB](${absoluteUrl('/tools/compress-pdf-under-1mb')}) · Job & government forms
+- [Compress PDF to 2 MB](${absoluteUrl('/tools/compress-pdf-to-2mb')}) · IRCC Canada & strict immigration uploads
+- [Compress PDF to 5 MB](${absoluteUrl('/tools/compress-pdf-to-5mb')}) · UKVI & high-cap portal packets
+
 ## Full Registry & Agent Endpoints
 
 - [Complete Tool Catalog (llms-full.txt)](${absoluteUrl('/llms-full.txt')}): Full specification of all ${TOOL_COUNTS.total} tools with canonical URLs, input/output formats, processing modes, and primary use cases.
 - [Homepage Markdown Twin](${absoluteUrl('/markdown')}): Clean Markdown representation of the homepage.
 - [Pricing Markdown](${absoluteUrl('/pricing.md')}): Agent-readable pricing and limits summary.
 - [Interactive MCP & A2UI Hub](${absoluteUrl('/mcp')}): Setup guide for Claude Desktop, Cursor, and Windsurf.
+- **Standalone MCP Package (stdio):** \`npx -y pdfpixels-mcp\` ([GitHub](https://github.com/jparmar4/pdfpixels) · [Glama Directory](https://glama.ai/mcp/connectors/com.pdfpixels/pdf-pixels-mcp-server))
 - [MCP Streamable HTTP Endpoint](${absoluteUrl('/api/mcp')}): JSON-RPC 2.0 tool search & recommendation server.
 - [Google A2UI v1.0 Endpoint](${absoluteUrl('/api/a2ui')}): Declarative A2UI surface generator (\`application/a2ui+json\`).
 - [OpenAPI 3.1 Specification](${absoluteUrl('/openapi.json')}): Machine-readable REST schema.
@@ -269,11 +288,13 @@ export function buildLlmsFullTxt(): string {
 - **Supported Output Formats:** PDF, PDF/A, DOCX, XLSX, PPTX, TXT, CSV, JSON, HTML, Markdown, JPG, PNG, WebP, AVIF, SVG, GIF, TIFF, ICO, ZIP.
 - **Summary Index:** [llms.txt](${absoluteUrl('/llms.txt')})
 - **Interactive MCP & A2UI Hub:** [MCP & A2UI Hub](${absoluteUrl('/mcp')})
+- **Standalone MCP Package (stdio):** \`npx -y pdfpixels-mcp\` ([GitHub](https://github.com/jparmar4/pdfpixels) · [Glama Directory](https://glama.ai/mcp/connectors/com.pdfpixels/pdf-pixels-mcp-server))
 - **Google A2UI v1.0 Endpoint:** [/api/a2ui](${absoluteUrl('/api/a2ui')}) (\`application/a2ui+json\`)
 - **A2A Agent Card:** [/.well-known/agent.json](${absoluteUrl('/.well-known/agent.json')})
 - **MCP Server Card:** [/.well-known/mcp/server-card.json](${absoluteUrl('/.well-known/mcp/server-card.json')})
 - **MCP Endpoint:** [/api/mcp](${absoluteUrl('/api/mcp')})
 - **OpenAPI Spec:** [/openapi.json](${absoluteUrl('/openapi.json')})
+- **Localized Native Tool Suites (38 tools x 7 languages = 266 pages):** [/de/tools/compress-pdf](${absoluteUrl('/de/tools/compress-pdf')}), [/fr/tools/compress-pdf](${absoluteUrl('/fr/tools/compress-pdf')}), [/es/tools/compress-pdf](${absoluteUrl('/es/tools/compress-pdf')}), [/pt/tools/compress-pdf](${absoluteUrl('/pt/tools/compress-pdf')}), [/it/tools/compress-pdf](${absoluteUrl('/it/tools/compress-pdf')}), [/nl/tools/compress-pdf](${absoluteUrl('/nl/tools/compress-pdf')}), [/jp/tools/compress-pdf](${absoluteUrl('/jp/tools/compress-pdf')})
 
 ## Original Research & Benchmarks
 

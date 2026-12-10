@@ -4,7 +4,7 @@ import NextImage from "next/image";
 import Link from "next/link";
 import { getBlogPostBySlug, getRelatedPosts, getAllBlogPosts, getAdjacentPosts, getCoverDimensions, consolidatedBlogSlugs } from "@/config/blog";
 import { siteConfig, organizationData } from "@/lib/seo-config";
-import { organizationId, websiteId } from "@/lib/seo";
+import { buildSerpTitle, clampMetaDescription, organizationId, websiteId } from "@/lib/seo";
 import { processContent } from "@/lib/content-processor";
 import { getInlineCtaToolsForBlogPost } from "@/lib/workflow-chains";
 import { AdUnit } from "@/components/ads/ad-unit";
@@ -40,10 +40,9 @@ export async function generateMetadata({
     const coverDims = getCoverDimensions(post.coverImage);
 
     return {
-        // Short SERP <title> when provided; the long Discover-style headline
-        // stays on the H1, og:title and twitter:title.
-        title: post.seoTitle ?? post.title,
-        description: post.metaDescription,
+        // Short SERP <title> <= 60 chars; full Discover headline stays on H1, og:title & twitter:title.
+        title: buildSerpTitle(post.seoTitle ?? post.title),
+        description: clampMetaDescription(post.metaDescription),
         keywords: post.keywords,
         authors: [{ name: post.author }],
         robots: {

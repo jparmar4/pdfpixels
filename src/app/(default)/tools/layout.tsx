@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     template: `%s | ${siteConfig.name}`,
   },
   description:
-    'Browse PdfPixels free online PDF and image tools for compression, conversion, resizing, merging, splitting, background removal, OCR, metadata cleanup, and document preparation.',
+    `Browse ${TOOL_COUNTS.totalPlus} free online PDF and image tools: compress, merge, split, convert, resize, remove backgrounds, and OCR with zero signup.`,
   keywords: [
     ...seoConfig.primaryKeywords,
     ...seoConfig.secondaryKeywords,

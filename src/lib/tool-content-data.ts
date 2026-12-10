@@ -3447,7 +3447,77 @@ export const toolContentMap: Record<string, ToolContent> = {
             { question: 'Is there a limit on how many files I can compress per day?', answer: 'None whatsoever. PdfPixels is completely free with unlimited conversions.' }
         ],
         supportedFormats: 'Input: PDF | Output: PDF (< 1MB)',
-        relatedTools: ['compress-pdf-to-500kb', 'compress-pdf', 'grayscale-pdf', 'split-pdf'],
+        relatedTools: ['compress-pdf-to-2mb', 'compress-pdf-to-500kb', 'compress-pdf', 'split-pdf'],
+    },
+    'compress-pdf-to-2mb': {
+        about: 'Compress PDF to 2MB shrinks oversized multi-page PDFs, scanned ID packets, resumes, and application portfolios under the widely enforced 2 megabyte upload ceiling. Major Tier-1 portals—including UK.gov visa systems, Canada IRCC immigration uploads, NHS and university admissions portals, real estate portals, and US/EU HR applicant tracking systems—strictly reject PDFs larger than 2 MB. Instead of degrading crisp vector text, our Ghostscript optimization pipeline targets bloated embedded raster images, strips unused object streams, and subsets duplicate fonts so multi-page files remain sharp while landing safely below 2 MB.',
+        directAnswer: 'Compress PDF to 2MB reduces multi-page PDFs and scanned application packets to under 2 megabytes while preserving readable text—free, watermark-free, and with zero signup.',
+        steps: [
+            { title: 'Upload your oversized PDF', description: 'Drop any PDF up to 50 MB into the 2 MB compressor workspace.' },
+            { title: 'Apply 2MB target optimization', description: 'The engine automatically calibrates image DPI and stream compression to target under 2 MB.' },
+            { title: 'Inspect the saved percentage', description: 'Review original vs. compressed size to verify it clears your portal’s 2 MB cap.' },
+            { title: 'Download your 2MB-ready PDF', description: 'Save and upload immediately to immigration, HR, banking, or academic portals.' }
+        ],
+        commonProblems: [
+            { problem: 'A 40-page color scan compressed to 2.4 MB', solution: 'Switch to Smallest Size compression or run Grayscale PDF first to cut color channel data by up to 60%, then re-run Compress PDF to 2MB.' },
+            { problem: 'Portal still rejects a 1.98 MB file', solution: 'Some portals measure 2 MB as 2,000,000 bytes (decimal) rather than 2,097,152 bytes (MiB). Use Compress PDF Under 1MB if your file sits right at 1.95–2.0 MB.' }
+        ],
+        features: [
+            'Calibrated specifically for strict 2 MB immigration, government, and job portal limits',
+            'Preserves vector text sharpness, hyperlinks, and selectable form data',
+            'Supports large source PDFs up to 50 MB with instant size-reduction reporting',
+            'TLS 1.3 encrypted transfer with automatic 60-minute deletion and zero watermarks',
+            'Unlimited free compressions with no daily cap or account registration'
+        ],
+        useCases: [
+            'UK, Canadian (IRCC), Australian (ImmiAccount), and US immigration & visa document uploads',
+            'Job seekers uploading multi-page design portfolios and academic CVs to ATS career sites',
+            'University applicants submitting combined transcripts, diplomas, and recommendation letters',
+            'Mortgage and rental applicants uploading bank statements and proof of income'
+        ],
+        faqs: [
+            { question: 'How do I compress a PDF to under 2MB without losing text clarity?', answer: 'Upload your file to PdfPixels Compress PDF to 2MB and keep the Recommended preset. Our Ghostscript engine resamples oversized images while keeping vector text and fonts completely intact.' },
+            { question: 'Does a 2MB limit mean 2,000 KB or 2,048 KB?', answer: 'Most operating systems report 2 MiB (2,048 KB), while some strict web portals enforce 2,000,000 bytes (~1.90 MiB). Aim for 1.85 MB or lower for guaranteed acceptance.' },
+            { question: 'Can I compress a 25MB scanned PDF down to 2MB?', answer: 'Yes. High-resolution 300–600 DPI scanner PDFs routinely shrink by 80–92%, bringing a 25 MB scan comfortably below 2 MB while remaining fully legible.' },
+            { question: 'Are my confidential visa or tax documents kept on your servers?', answer: 'No. Files are transferred over TLS 1.3, processed in isolated temporary memory, and automatically purged within 60 minutes.' }
+        ],
+        supportedFormats: 'Input: PDF (up to 50 MB) | Output: PDF (< 2MB)',
+        relatedTools: ['compress-pdf-under-1mb', 'compress-pdf-to-5mb', 'compress-pdf', 'split-pdf-by-size'],
+    },
+    'compress-pdf-to-5mb': {
+        about: 'Compress PDF to 5MB optimizes large photo-rich portfolios, architectural drawings, board decks, legal filings, and multi-page tax packets to fit cleanly under 5 megabytes. Across the United States, Germany (Finanzamt / ELSTER / Bewerbungsportale), the UK, Canada, and Australia, 5 MB is the standard upload ceiling for corporate HR portals, court e-filing portals, insurance claims, and CRM attachments. Because 5 MB gives generous headroom, our engine defaults to High Quality optimization—preserving vivid color graphics and print-ready 200+ DPI typography while stripping bloated scanner metadata and uncompressed streams.',
+        directAnswer: 'Compress PDF to 5MB reduces heavy presentations, scanned contracts, and portfolios under 5 megabytes with near-lossless visual quality—free and without signup.',
+        steps: [
+            { title: 'Select your large PDF file', description: 'Upload any PDF up to 50 MB from desktop, iPhone, or Android.' },
+            { title: 'Run high-quality 5MB compression', description: 'Choose High Quality (default) or Recommended to balance crisp imagery with a sub-5 MB target.' },
+            { title: 'Verify final byte size', description: 'Confirm the output size sits comfortably below your 5 MB portal limit.' },
+            { title: 'Download instantly', description: 'Export with zero watermarks and upload directly to email or government systems.' }
+        ],
+        commonProblems: [
+            { problem: 'Design export from Canva, Figma, or InDesign is 35 MB', solution: 'Design tools embed full uncompressed 300+ DPI bitmaps and ICC color profiles. Running Compress PDF to 5MB typically strips 75–88% of hidden bloat with virtually invisible visual difference.' },
+            { problem: 'Court or USCIS portal requires under 6 MB or 5 MB per file', solution: 'If a single giant exhibit exceeds 5 MB even after compression, pair this tool with Split PDF by Size to split cleanly into compliant sub-5 MB parts.' }
+        ],
+        features: [
+            'High-quality default profile tailored for generous 5 MB portal and corporate email caps',
+            'Ideal for Canva/Figma portfolios, German Bewerbungen, legal exhibits, and real estate brochures',
+            'Retains crisp vector text, bookmarks, and rich photographic detail',
+            'Processes PDFs up to 50 MB with automatic 60-minute file purging',
+            '100% free, zero signup, zero watermarks, works on all browsers and devices'
+        ],
+        useCases: [
+            'Designers and architects compressing Figma, InDesign, and Canva portfolios under 5 MB',
+            'Legal teams preparing multi-exhibit court and USCIS e-filing packets under 5–6 MB caps',
+            'Applicants in Germany, Austria, and Switzerland combining Bewerbungsunterlagen under 5 MB',
+            'Sales and finance teams shrinking quarterly decks and property brochures for email & CRM upload'
+        ],
+        faqs: [
+            { question: 'Will compressing a PDF to 5MB hurt print or photo quality?', answer: 'Rarely. Because 5 MB allows high image bitrates, our High Quality preset retains sharp ~220 DPI color imagery and exact vector text that looks virtually identical to the original.' },
+            { question: 'Why are PDFs exported from Canva or macOS Preview so large?', answer: 'They often embed raw uncompressed images and duplicate font subsets on every page. Our optimizer re-encodes embedded streams efficiently without altering page layout.' },
+            { question: 'What if my PDF is still over 5MB after High Quality compression?', answer: 'Switch the preset to Recommended (150 DPI) or Smallest Size (110 DPI), or split a 100+ page file into smaller volumes with Split PDF by Size.' },
+            { question: 'Is there a daily file limit or watermark?', answer: 'No. PdfPixels is completely free with unlimited compressions and zero watermarks.' }
+        ],
+        supportedFormats: 'Input: PDF (up to 50 MB) | Output: PDF (< 5MB)',
+        relatedTools: ['compress-pdf-to-2mb', 'compress-pdf', 'split-pdf-by-size', 'linearize-pdf'],
     },
 
     // ═══════════════════════════════════════════════════════════════════════

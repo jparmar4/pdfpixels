@@ -9,7 +9,7 @@ import { AdUnit } from '@/components/ads/ad-unit';
 import { Button } from '@/components/ui/button';
 import { comparisonPages } from '@/lib/comparisons';
 import { getToolBySlug, type Tool } from '@/lib/tools-data';
-import { ADSENSE_REVIEW_MODE, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, absoluteUrl, getRobotsMetadata, organizationId } from '@/lib/seo';
+import { ADSENSE_REVIEW_MODE, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, absoluteUrl, buildSerpTitle, clampMetaDescription, getRobotsMetadata, organizationId } from '@/lib/seo';
 
 export function generateStaticParams() {
   return comparisonPages.map((comparison) => ({ slug: comparison.slug }));
@@ -21,9 +21,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!item) return { title: 'Comparison not found' };
 
   return {
-    // Root layout appends `| PdfPixels` via the title template.
-    title: item.title,
-    description: item.description,
+    title: buildSerpTitle(item.title),
+    description: clampMetaDescription(item.description),
     alternates: { canonical: `/compare/${item.slug}` },
     openGraph: {
       title: `${item.title} | PdfPixels`,

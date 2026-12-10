@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { Download, ArrowRight, FileDown, CheckCircle2 } from 'lucide-react';
 import { AdUnit } from '@/components/ads/ad-unit';
 import { SitePageShell } from '@/components/layout/site-page-shell';
-import { absoluteUrl, getRobotsMetadata, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, organizationId } from '@/lib/seo';
+import { absoluteUrl, buildSerpTitle, clampMetaDescription, getRobotsMetadata, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, organizationId } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { templates, getTemplateBySlug } from '@/lib/templates';
 import { getToolBySlug } from '@/lib/tools-data';
@@ -22,8 +22,8 @@ export async function generateMetadata({ params }: TemplatePageProps): Promise<M
   const template = getTemplateBySlug(slug);
   if (!template) return {};
   return {
-    title: template.seoTitle,
-    description: template.metaDescription,
+    title: buildSerpTitle(template.seoTitle),
+    description: clampMetaDescription(template.metaDescription),
     keywords: template.keywords,
     alternates: { canonical: `/templates/${template.slug}` },
     robots: getRobotsMetadata(),

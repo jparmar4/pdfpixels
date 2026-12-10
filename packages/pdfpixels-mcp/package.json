@@ -1,0 +1,43 @@
+{
+  "name": "pdfpixels-mcp",
+  "version": "1.1.0",
+  "mcpName": "com.pdfpixels/pdfpixels-mcp",
+  "description": "Zero-auth Model Context Protocol (MCP) bridge for PdfPixels — 157+ free online PDF & image tools (compress, merge, split, OCR, Word/Excel, PDF/A, redaction, signing).",
+  "type": "module",
+  "bin": {
+    "pdfpixels-mcp": "./bin/pdfpixels-mcp.mjs"
+  },
+  "files": [
+    "bin/",
+    "server.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "pdf",
+    "pdf-tools",
+    "compress-pdf",
+    "merge-pdf",
+    "ocr",
+    "a2ui",
+    "claude-desktop",
+    "cursor",
+    "pdfpixels"
+  ],
+  "homepage": "https://www.pdfpixels.com/mcp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jparmar4/pdfpixels.git",
+    "directory": "packages/pdfpixels-mcp"
+  },
+  "bugs": {
+    "url": "https://www.pdfpixels.com/contact"
+  },
+  "author": "PdfPixels <support@pdfpixels.com> (https://www.pdfpixels.com)",
+  "license": "MIT"
+}

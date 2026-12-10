@@ -403,6 +403,8 @@ function getWorkspaceComponent(toolId: string) {
   if (toolId === 'compress-pdf-to-300kb') return <PDFCompressWorkspace targetPreset="300kb" />;
   if (toolId === 'compress-pdf-to-500kb') return <PDFCompressWorkspace targetPreset="500kb" />;
   if (toolId === 'compress-pdf-under-1mb') return <PDFCompressWorkspace targetPreset="1mb" />;
+  if (toolId === 'compress-pdf-to-2mb') return <PDFCompressWorkspace targetPreset="2mb" />;
+  if (toolId === 'compress-pdf-to-5mb') return <PDFCompressWorkspace targetPreset="5mb" />;
   if (toolId === 'compress-pdf-to-50kb') return <PDFCompressWorkspace targetPreset="50kb" />;
   if (['pdf-rotate', 'pdf-watermark', 'pdf-protect', 'pdf-unlock', 'pdf-delete-pages', 'pdf-reorder', 'pdf-linearize', 'pdf-add-page-numbers', 'repair-pdf', 'resize-pdf', 'pdf-n-up', 'pdf-metadata'].includes(toolId)) {
     return <PDFToolsWorkspace />;

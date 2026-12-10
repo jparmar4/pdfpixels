@@ -12,6 +12,11 @@ const LOCALE_LANGUAGE_MAP: Record<string, string> = {
   pt: 'pt-BR',
   ja: 'ja-JP',
   jp: 'ja-JP',
+  nl: 'nl-NL',
+  it: 'it-IT',
+  sv: 'sv-SE',
+  nb: 'nb-NO',
+  da: 'da-DK',
 };
 
 function KnowledgeGraphSchema({ lang = 'en' }: { lang?: string }) {

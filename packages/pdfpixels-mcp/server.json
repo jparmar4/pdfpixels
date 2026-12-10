@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.pdfpixels/pdfpixels-mcp",
+  "title": "PdfPixels PDF & Image Tools MCP Server",
+  "description": "Zero-auth MCP & Google A2UI v1.0 server exposing 157+ free online PDF and image tools (compress, merge, split, OCR, Word/Excel, bank statement CSV, PDF/A, redaction, signing).",
+  "websiteUrl": "https://www.pdfpixels.com/mcp",
+  "repository": {
+    "url": "https://github.com/jparmar4/pdfpixels",
+    "source": "github"
+  },
+  "version": "1.1.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://www.pdfpixels.com/api/mcp"
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "pdfpixels-mcp",
+      "version": "1.1.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

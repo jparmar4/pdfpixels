@@ -2,7 +2,22 @@ import type { Metadata } from 'next';
 import { geoRegions } from '@/lib/geo-data';
 import { RegionPageView, regionMetadata } from '@/components/seo/region-page-view';
 
-const DEDICATED_LOCALE_CODES = new Set(['es', 'fr', 'de', 'pt', 'jp']);
+const DEDICATED_LOCALE_CODES = new Set([
+  'es',
+  'fr',
+  'de',
+  'pt',
+  'jp',
+  'at',
+  'ch',
+  'mx',
+  'nl',
+  'be',
+  'it',
+  'se',
+  'no',
+  'dk',
+]);
 
 export const dynamicParams = false;
 
