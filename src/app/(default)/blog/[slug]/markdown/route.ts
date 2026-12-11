@@ -53,6 +53,7 @@ export async function GET(
     headers: {
       'Content-Type': 'text/markdown; charset=utf-8',
       Vary: 'Accept',
+      'X-Robots-Tag': 'noindex, follow',
       'Content-Signal': 'search=yes, ai-input=yes, ai-train=no',
       'X-Markdown-Tokens': String(Math.ceil(body.length / 4)),
       'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=604800',

@@ -103,6 +103,9 @@ export async function GET() {
     'Allow: /openapi.json',
     'Disallow: /api/',
     'Disallow: /private/',
+    'Disallow: /Encrypt',
+    'Disallow: /Contents',
+    'Disallow: /ByteRange',
     '',
   ];
 

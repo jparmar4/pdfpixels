@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { notFound, redirect } from 'next/navigation';
+import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import { EmbedWidgetFrame } from '@/components/embed/embed-widget-frame';
 import { EMBED_TOOLS, resolveEmbedToolSpec } from '@/lib/embed-tools';
 import { normalizeDisplayText } from '@/lib/display-text';
@@ -58,7 +58,12 @@ export default async function EmbedToolPage({
 }) {
   const { slug } = await params;
 
-  if (slug.trim().toLowerCase() === 'remove-image-background') {
+  const decodedSlug = decodeURIComponent(slug).trim().toLowerCase();
+  if (decodedSlug === '[slug]') {
+    permanentRedirect('/embed');
+  }
+
+  if (decodedSlug === 'remove-image-background') {
     redirect('/embed/remove-background');
   }
 

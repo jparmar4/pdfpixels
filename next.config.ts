@@ -541,6 +541,10 @@ const nextConfig: NextConfig = {
       { source: '/compress-pdf-to-1mb', destination: '/tools/compress-pdf-under-1mb', permanent: true },
       { source: '/compress-pdf-to-2mb', destination: '/tools/compress-pdf-to-2mb', permanent: true },
       { source: '/compress-pdf-to-5mb', destination: '/tools/compress-pdf-to-5mb', permanent: true },
+      { source: '/upscale-pdf', destination: '/use-cases/upscale-pdf-quality-online-free', permanent: true },
+      { source: '/pdf-upscaler', destination: '/use-cases/upscale-pdf-quality-online-free', permanent: true },
+      { source: '/tools/upscale-pdf', destination: '/use-cases/upscale-pdf-quality-online-free', permanent: true },
+      { source: '/tools/pdf-upscaler', destination: '/use-cases/upscale-pdf-quality-online-free', permanent: true },
       // High-volume Tier-1/2 search-intent slug aliases (301 permanent redirects)
       { source: '/combine-pdf', destination: '/tools/merge-pdf', permanent: true },
       { source: '/combine-pdf-files', destination: '/tools/merge-pdf', permanent: true },

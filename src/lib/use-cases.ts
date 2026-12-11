@@ -2295,4 +2295,36 @@ export const useCasePages: UseCasePage[] = [
       { question: 'What if my job portal allows up to 5 MB instead of 2 MB?', answer: 'Use Compress PDF to 5 MB for even higher image crispness on multi-page visual design portfolios.' },
     ],
   },
+  {
+    slug: 'upscale-pdf-quality-online-free',
+    title: 'Upscale PDF Resolution & Enhance Blurry Scans Online Free',
+    description: 'Sharpen blurry PDF pages, increase scan clarity 2x with AI upscaling, and re-export crisp high-DPI printable PDFs free without watermark.',
+    targetToolSlug: 'upscale-image',
+    intent: 'upscale pdf quality enhancer ai free increase scanned pdf resolution',
+    overview:
+      'Scanned contracts, photographed notes, and heavily downsampled PDF handouts often arrive blurry or pixelated when zoomed or printed. Because PDFs store embedded raster images inside pages, true PDF quality enhancement works by exporting blurry pages to PNG/JPG, enhancing sharpness and doubling pixel dimensions via AI Upscale Image (or Increase Image Quality), and saving the crisp enhanced pages back into a clean PDF via Image to PDF — completely free without watermarks or software subscriptions.',
+    whoItsFor: [
+      'Students and researchers cleaning up photographed textbook scans and low-DPI handouts before printing',
+      'Legal, tax, and real estate teams sharpening illegible faint receipts, signatures, and faxed forms',
+      'Designers and job seekers restoring low-resolution Canva or screenshot PDFs back to clean sharpness',
+    ],
+    steps: [
+      { title: 'Extract blurry pages as PNG or JPG', description: 'Convert your low-resolution PDF pages into clean images with PDF to PNG so embedded page textures can be sharpened cleanly.' },
+      { title: 'Upscale & enhance sharpness 2x with AI', description: 'Drop each page into AI Upscale Image (or Increase Image Quality) to sharpen text edges, remove compression noise, and double pixel clarity.' },
+      { title: 'Adjust print DPI if needed', description: 'Optional: set 300 DPI metadata via Convert DPI if a print shop or compliance portal verifies embedded print resolution.' },
+      { title: 'Combine enhanced pages back into a crisp PDF', description: 'Assemble your sharpened PNGs into a clean, print-ready document with Image to PDF — then compress lightly if under a portal MB limit.' },
+    ],
+    tips: [
+      'Use PNG rather than low-quality JPG between steps so you do not introduce new JPEG compression halos around sharpened text.',
+      'For illegible gray scanned text where clarity matters more than color photos, pair Increase Image Quality with Grayscale PDF afterward.',
+    ],
+    pitfalls: [
+      { problem: 'Output PDF becomes larger than email or portal caps after 2x upscaling', solution: 'Chain the final re-assembled PDF into Compress PDF to shrink background images while keeping freshly sharpened foreground strokes crisp.' },
+      { problem: 'Extremely tiny 100px screenshots cannot invent missing microscopic text', solution: 'Start from the highest original scan source available before running AI upscaling for authentic legible edges.' },
+    ],
+    faqs: [
+      { question: 'Is PdfPixels PDF upscaler completely free without watermarks?', answer: 'Yes. Every step in the workflow (PDF to PNG, AI Upscale Image, Increase Image Quality, Image to PDF) runs free without signup or watermarks.' },
+      { question: 'Can AI upscaling make blurry scanned PDF text readable again?', answer: 'Yes. AI sharpening improves contrast and removes JPEG compression noise around pixelated characters and borders, making scans much cleaner on screen and in print.' },
+    ],
+  },
 ];

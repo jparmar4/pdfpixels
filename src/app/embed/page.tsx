@@ -149,7 +149,7 @@ export default function EmbedToolsLandingPage() {
                   Supported embed widgets &amp; canonical tools
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  Every embed widget is flagged <code className="rounded bg-muted px-1.5 py-0.5 text-xs">noindex, follow</code> so it never competes with your own pages or canonical tool listings, while keeping <code className="rounded bg-muted px-1.5 py-0.5 text-xs">frame-ancestors *</code> active exclusively on <code className="rounded bg-muted px-1.5 py-0.5 text-xs">/embed/[slug]</code>.
+                  Every embed widget is flagged <code className="rounded bg-muted px-1.5 py-0.5 text-xs">noindex, follow</code> so it never competes with your own pages or canonical tool listings, while keeping <code className="rounded bg-muted px-1.5 py-0.5 text-xs">frame-ancestors *</code> active exclusively on widget embed routes.
                 </p>
               </div>
 
