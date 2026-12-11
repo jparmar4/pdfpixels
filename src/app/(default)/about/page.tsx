@@ -4,7 +4,7 @@ import { absoluteUrl, DEFAULT_OG_IMAGE_URL, getRobotsMetadata } from '@/lib/seo'
 
 export const metadata: Metadata = {
   title: 'About Us | Free Online Image & PDF Tools',
-  description: 'Learn about PdfPixels and the product principles behind our premium image and PDF tooling platform.',
+  description: 'Learn about PdfPixels, our browser-native WebAssembly architecture, zero-retention privacy standards, and free PDF and image tools built with no signup walls.',
   alternates: {
     canonical: '/about',
   },

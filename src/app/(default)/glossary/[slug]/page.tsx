@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { ArrowRight, Wrench, BookMarked, ChevronLeft } from 'lucide-react';
 import { AdUnit } from '@/components/ads/ad-unit';
 import { SitePageShell } from '@/components/layout/site-page-shell';
-import { absoluteUrl, buildSerpTitle, clampMetaDescription, getRobotsMetadata, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, websiteId } from '@/lib/seo';
+import { absoluteUrl, buildSerpTitle, ensureMetaDescription, getRobotsMetadata, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, websiteId } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { glossaryTerms, getGlossaryTerm, getRelatedGlossaryTerms, getGlossaryCategories } from '@/lib/glossary';
 import { getToolBySlug } from '@/lib/tools-data';
@@ -23,7 +23,10 @@ export async function generateMetadata({ params }: GlossaryTermPageProps): Promi
   if (!term) return {};
   return {
     title: buildSerpTitle(`What Is ${term.term}? ${term.term.split(' ').length > 2 ? 'Explained' : 'Definition'}`),
-    description: clampMetaDescription(term.shortDef),
+    description: ensureMetaDescription(
+      term.shortDef,
+      'Plain-English technical guide, standards context, and free PdfPixels tools.',
+    ),
     keywords: [`what is ${term.term.toLowerCase()}`, `${term.term.toLowerCase()} meaning`, 'pdf glossary'],
     alternates: { canonical: `/glossary/${term.slug}` },
     robots: getRobotsMetadata(),

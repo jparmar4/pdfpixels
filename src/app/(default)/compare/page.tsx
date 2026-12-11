@@ -10,7 +10,7 @@ import { siteConfig } from '@/lib/seo-config';
 
 export const metadata: Metadata = {
     title: 'Tool Comparisons & Guides',
-    description: 'Objective comparisons of PdfPixels with popular online tools for image and PDF workflows.',
+    description: 'Side-by-side comparisons of PdfPixels vs Adobe Acrobat, Smallpdf, iLovePDF, DocuSign, PDF24, and paid desktop PDF tools across limits, speed, and privacy.',
     alternates: { canonical: '/compare' },
     openGraph: {
         title: 'Tool Comparisons & Guides',

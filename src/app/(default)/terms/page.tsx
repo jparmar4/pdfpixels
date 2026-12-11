@@ -4,7 +4,7 @@ import { LegalMetaRow, LegalPageLayout } from '@/components/layout/legal-page-la
 
 export const metadata: Metadata = {
   title: 'Terms of Service',
-  description: 'Terms of Service for PdfPixels - the rules and limitations that apply when using the platform.',
+  description: 'Terms of Service for PdfPixels covering acceptable use, free browser/server tool limits, intellectual property, and privacy-first temporary file processing.',
   alternates: {
     canonical: '/terms',
   },

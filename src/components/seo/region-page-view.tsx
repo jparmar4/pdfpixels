@@ -341,7 +341,13 @@ export function regionMetadata(regionCode: string): Metadata {
   const url = `/${region.code}`;
   const canonicalUrl = absoluteUrl(url);
   const title = region.headline;
-  const description = clampMetaDescription(region.intro, 158);
+  const clampedIntro = clampMetaDescription(region.intro, 158);
+  const description = clampedIntro.length < 124
+    ? clampMetaDescription(
+        `${clampedIntro.replace(/[.!?。]+$/, '')}. Free online PDF & image tools on PdfPixels without signup.`,
+        158,
+      )
+    : clampedIntro;
   const languages = ADSENSE_REVIEW_MODE
     ? undefined
     : isIndiaRegion

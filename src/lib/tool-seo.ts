@@ -1,4 +1,5 @@
 import { normalizeDisplayText } from '@/lib/display-text';
+import { ensureMetaDescription } from '@/lib/seo';
 import type { Tool } from '@/lib/tools-data';
 
 function trimAtPhraseBoundary(text: string, maxLength: number): string {
@@ -9,12 +10,17 @@ function trimAtPhraseBoundary(text: string, maxLength: number): string {
 
   let candidate = clean.slice(0, maxLength + 1);
 
-  const commaBreak = candidate.lastIndexOf(', ');
-  if (commaBreak >= Math.floor(maxLength * 0.5) && commaBreak < maxLength) {
-    candidate = candidate.slice(0, commaBreak);
-  } else if (candidate.length > maxLength) {
-    const lastSpace = candidate.lastIndexOf(' ');
-    candidate = lastSpace > Math.floor(maxLength * 0.45) ? candidate.slice(0, lastSpace) : candidate.slice(0, maxLength);
+  const sentenceBreak = candidate.lastIndexOf('. ');
+  if (sentenceBreak >= Math.floor(maxLength * 0.7) && sentenceBreak < maxLength) {
+    candidate = candidate.slice(0, sentenceBreak);
+  } else {
+    const commaBreak = candidate.lastIndexOf(', ');
+    if (commaBreak >= Math.floor(maxLength * 0.84) && commaBreak < maxLength) {
+      candidate = candidate.slice(0, commaBreak);
+    } else if (candidate.length > maxLength) {
+      const lastSpace = candidate.lastIndexOf(' ');
+      candidate = lastSpace > Math.floor(maxLength * 0.6) ? candidate.slice(0, lastSpace) : candidate.slice(0, maxLength);
+    }
   }
 
   // After phrase/word trimming, never leave an unclosed parenthetical clause like "(A4, Letter".
@@ -59,7 +65,7 @@ function cleanActionSummary(rawDescription: string): string {
     .filter((s) => s.length >= 18);
 
   if (sentences.length === 0) return '';
-  if (sentences.length >= 2 && `${sentences[0]}. ${sentences[1]}`.length <= 92) {
+  if (sentences.length >= 2 && `${sentences[0]}. ${sentences[1]}`.length <= 116) {
     return `${sentences[0]}. ${sentences[1]}`;
   }
   return sentences[0];
@@ -162,15 +168,32 @@ function buildToolDescription(tool: Tool, supportedFormats?: string): string {
     [baseAction, compactTail],
   ] as const) {
     const candidate = `${action}. ${tail}`;
-    if (candidate.length <= maxLen) return candidate;
+    if (candidate.length <= maxLen) {
+      return ensureMetaDescription(
+        candidate,
+        'Works fast on desktop and mobile with clean watermark-free output.',
+        124,
+        maxLen,
+      );
+    }
   }
 
   const availableAction = Math.max(24, maxLen - compactTail.length - 2);
   const trimmedAction = trimAtPhraseBoundary(baseAction, availableAction);
   if (shouldIncludeOutcome && outcomeHint && `${trimmedAction}. ${outcomeHint}. ${compactTail}`.length <= maxLen) {
-    return `${trimmedAction}. ${outcomeHint}. ${compactTail}`;
+    return ensureMetaDescription(
+      `${trimmedAction}. ${outcomeHint}. ${compactTail}`,
+      'Works fast on desktop and mobile.',
+      124,
+      maxLen,
+    );
   }
-  return `${trimmedAction}. ${compactTail}`;
+  return ensureMetaDescription(
+    `${trimmedAction}. ${compactTail}`,
+    'Zero watermarks on any device.',
+    124,
+    maxLen,
+  );
 }
 
 export function buildToolSeoMetadata(tool: Tool, supportedFormats?: string): {

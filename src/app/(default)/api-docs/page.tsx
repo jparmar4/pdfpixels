@@ -4,7 +4,7 @@ import { ApiDocsPage } from './api-docs-page';
 
 export const metadata: Metadata = {
   title: 'API Documentation',
-  description: 'Complete API documentation for PdfPixels image and PDF processing endpoints. Free to use, no authentication required.',
+  description: 'Complete API reference, endpoint schemas, and OpenAPI docs for PdfPixels free online PDF and image processing APIs — fast, secure, and zero authentication required.',
   alternates: {
     canonical: '/api-docs',
   },

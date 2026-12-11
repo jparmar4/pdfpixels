@@ -3,7 +3,7 @@ import { LegalMetaRow, LegalPageLayout } from '@/components/layout/legal-page-la
 
 export const metadata: Metadata = {
   title: 'DMCA Policy',
-  description: 'DMCA Copyright Policy for PdfPixels, including reporting procedures and file-processing context.',
+  description: 'DMCA Copyright Policy for PdfPixels explaining takedown notices, counter-notification procedures, and ephemeral zero-retention file processing.',
   alternates: {
     canonical: '/dmca',
   },

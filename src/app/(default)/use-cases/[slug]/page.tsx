@@ -16,8 +16,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   const url = absoluteUrl(`/use-cases/${entry.slug}`);
 
-  const enrichedDesc = entry.description.length < 95
-    ? `${entry.description.replace(/\.$/, '')}. Fast, private, browser-based workflow on PdfPixels with zero signup or watermarks.`
+  const enrichedDesc = entry.description.length < 124
+    ? `${entry.description.replace(/\.$/, '')}. Fast, private browser workflow on PdfPixels with zero signup or watermarks.`
     : entry.description;
 
   return {

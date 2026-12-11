@@ -9,7 +9,7 @@ import { AdUnit } from '@/components/ads/ad-unit';
 import { Button } from '@/components/ui/button';
 import { comparisonPages } from '@/lib/comparisons';
 import { getToolBySlug, type Tool } from '@/lib/tools-data';
-import { ADSENSE_REVIEW_MODE, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, absoluteUrl, buildSerpTitle, clampMetaDescription, getRobotsMetadata, organizationId } from '@/lib/seo';
+import { ADSENSE_REVIEW_MODE, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, absoluteUrl, buildSerpTitle, ensureMetaDescription, getRobotsMetadata, organizationId } from '@/lib/seo';
 
 export function generateStaticParams() {
   return comparisonPages.map((comparison) => ({ slug: comparison.slug }));
@@ -22,7 +22,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   return {
     title: buildSerpTitle(item.title),
-    description: clampMetaDescription(item.description),
+    description: ensureMetaDescription(
+      item.description,
+      'Compare privacy, daily limits, file size caps, and $0 pricing side by side on PdfPixels.',
+    ),
     alternates: { canonical: `/compare/${item.slug}` },
     openGraph: {
       title: `${item.title} | PdfPixels`,

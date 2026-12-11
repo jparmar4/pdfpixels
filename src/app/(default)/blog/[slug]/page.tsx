@@ -4,7 +4,7 @@ import NextImage from "next/image";
 import Link from "next/link";
 import { getBlogPostBySlug, getRelatedPosts, getAllBlogPosts, getAdjacentPosts, getCoverDimensions, consolidatedBlogSlugs } from "@/config/blog";
 import { siteConfig, organizationData } from "@/lib/seo-config";
-import { buildSerpTitle, clampMetaDescription, organizationId, websiteId } from "@/lib/seo";
+import { buildSerpTitle, ensureMetaDescription, organizationId, websiteId } from "@/lib/seo";
 import { processContent } from "@/lib/content-processor";
 import { getInlineCtaToolsForBlogPost } from "@/lib/workflow-chains";
 import { AdUnit } from "@/components/ads/ad-unit";
@@ -42,7 +42,10 @@ export async function generateMetadata({
     return {
         // Short SERP <title> <= 60 chars; full Discover headline stays on H1, og:title & twitter:title.
         title: buildSerpTitle(post.seoTitle ?? post.title),
-        description: clampMetaDescription(post.metaDescription),
+        description: ensureMetaDescription(
+            post.metaDescription,
+            "Step-by-step free workflow, tips, and privacy guide on PdfPixels.",
+        ),
         keywords: post.keywords,
         authors: [{ name: post.author }],
         robots: {

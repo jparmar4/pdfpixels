@@ -16,23 +16,29 @@ function trimPhrase(text: string, maxLength: number): string {
   }
 
   let candidate = clean.slice(0, maxLength + 1);
-  for (const sep of [' — ', ' – ', ' - ', ' | ', ': ', ', ']) {
+  for (const sep of ['. ', '。', ' — ', ' – ', ' - ', ' | ', '; ', ': ']) {
     const idx = candidate.lastIndexOf(sep);
-    if (idx >= Math.floor(maxLength * 0.55) && idx <= maxLength) {
-      candidate = candidate.slice(0, idx);
+    if (idx >= Math.floor(maxLength * 0.82) && idx <= maxLength) {
+      candidate = candidate.slice(0, sep === '。' ? idx + 1 : idx);
       break;
     }
   }
   if (candidate.length > maxLength) {
+    const commaIdx = candidate.lastIndexOf(', ');
+    if (commaIdx >= Math.floor(maxLength * 0.88) && commaIdx <= maxLength) {
+      candidate = candidate.slice(0, commaIdx);
+    }
+  }
+  if (candidate.length > maxLength) {
     const lastSpace = candidate.lastIndexOf(' ');
-    candidate = lastSpace >= Math.floor(maxLength * 0.5) ? candidate.slice(0, lastSpace) : candidate.slice(0, maxLength);
+    candidate = lastSpace >= Math.floor(maxLength * 0.6) ? candidate.slice(0, lastSpace) : candidate.slice(0, maxLength);
   }
 
   const openParens = (candidate.match(/\(/g) || []).length;
   const closeParens = (candidate.match(/\)/g) || []).length;
   if (openParens > closeParens) {
     const lastOpen = candidate.lastIndexOf('(');
-    if (lastOpen >= Math.floor(maxLength * 0.4)) {
+    if (lastOpen >= Math.floor(maxLength * 0.5)) {
       candidate = candidate.slice(0, lastOpen);
     }
   }
@@ -74,7 +80,27 @@ export function clampMetaDescription(rawDescription: string, maxLength = 158): s
   const clean = rawDescription.replace(/\s+/g, ' ').trim();
   if (clean.length <= maxLength) return clean;
   const trimmed = trimPhrase(clean, maxLength - 1);
-  return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+  return /[.!?。]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}
+
+/**
+ * Ensures SERP descriptions satisfy Bing/Google minimum snippet thresholds (>= 124 chars)
+ * without exceeding the 158-char SERP display limit.
+ */
+export function ensureMetaDescription(
+  rawDescription: string,
+  tail = 'Free online workflow on PdfPixels with zero signup or watermarks.',
+  minLength = 124,
+  maxLength = 158,
+): string {
+  const clean = rawDescription.replace(/\s+/g, ' ').trim();
+  if (clean.length >= minLength || !tail) {
+    return clampMetaDescription(clean, maxLength);
+  }
+  const hasEndPunct = /[.!?。]$/.test(clean);
+  const sep = /。$/.test(clean) ? '' : ' ';
+  const base = hasEndPunct ? clean : `${clean}.`;
+  return clampMetaDescription(`${base}${sep}${tail}`, maxLength);
 }
 
 export function getRobotsMetadata(index = true) {

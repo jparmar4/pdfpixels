@@ -23,13 +23,13 @@ const LOCALIZED_DESC_TAILS: Record<LocaleCode, string> = {
   pt: '100 % grátis no navegador, sem cadastro nem marca d’água e exclusão automática segura.',
   it: '100% gratis nel browser, senza registrazione né filigrane e rimozione automatica.',
   nl: '100% gratis in je browser, zonder account of watermerk en automatisch gewist.',
-  jp: '登録不要・透かしなしで完全無料。ブラウザ上で安全に処理し、自動削除されます。',
+  jp: '登録やソフトのインストール不要・透かしなしで完全無料。PCやスマホの最新ブラウザ上で安全・高速に処理でき、サーバー上の一時ファイルも完了後すぐ自動削除されるため、ビジネスや申請書類の作成にも安心してご利用いただけます。',
 };
 
 function buildLocalizedDescription(locale: LocaleCode, rawDesc: string): string {
   const clean = rawDesc.replace(/\s+/g, ' ').trim();
-  const minThreshold = locale === 'jp' ? 58 : 98;
-  const maxLength = locale === 'jp' ? 120 : 158;
+  const minThreshold = 124;
+  const maxLength = 158;
   if (clean.length >= minThreshold) {
     return clampMetaDescription(clean, maxLength);
   }

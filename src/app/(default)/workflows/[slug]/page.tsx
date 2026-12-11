@@ -5,7 +5,7 @@ import { ArrowRight, CheckCircle2, ChevronRight, Globe2, HelpCircle, Layers3, Lo
 import { AdUnit } from '@/components/ads/ad-unit';
 import { Badge } from '@/components/ui/badge';
 import { WorkflowPipelineRunner } from '@/components/workflows/workflow-pipeline-runner';
-import { ADSENSE_REVIEW_MODE, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, absoluteUrl, buildSerpTitle, clampMetaDescription, getRobotsMetadata, organizationId } from '@/lib/seo';
+import { ADSENSE_REVIEW_MODE, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, absoluteUrl, buildSerpTitle, ensureMetaDescription, getRobotsMetadata, organizationId } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { WORKFLOW_RECIPES, getWorkflowRecipe } from '@/lib/workflow-recipes';
 import { BUSINESS_WORKFLOWS, getBusinessWorkflow, type BusinessWorkflow } from '@/lib/workflows';
@@ -30,7 +30,10 @@ export async function generateMetadata({
     const canonicalUrl = absoluteUrl(`/workflows/${businessWorkflow.slug}`);
     return {
       title: buildSerpTitle(businessWorkflow.seoTitle),
-      description: clampMetaDescription(businessWorkflow.description),
+      description: ensureMetaDescription(
+        businessWorkflow.description,
+        'Free browser-native workflow on PdfPixels with zero account setup.',
+      ),
       alternates: {
         canonical: canonicalUrl,
         ...(ADSENSE_REVIEW_MODE ? {} : { languages: { en: canonicalUrl, 'x-default': canonicalUrl } }),
@@ -66,7 +69,10 @@ export async function generateMetadata({
   const url = absoluteUrl(`/workflows/${recipe.slug}`);
   return {
     title: buildSerpTitle(`${recipe.title} – Free Workflow`),
-    description: clampMetaDescription(recipe.description),
+    description: ensureMetaDescription(
+      recipe.description,
+      'Free multi-step workflow on PdfPixels with zero signup or watermarks.',
+    ),
     alternates: {
       canonical: url,
       ...(ADSENSE_REVIEW_MODE ? {} : { languages: { en: url, 'x-default': url } }),
