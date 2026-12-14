@@ -13,6 +13,7 @@ import { glossaryTerms } from '@/lib/glossary';
 import { INDIAN_EXAM_PRESETS } from '@/lib/indian-exams-data';
 
 const FEATURED_LLMS_GUIDE_SLUGS = [
+  'enterprise-pdf-management-security-automation',
   'compress-pdf-to-100kb-online-free',
   'qbo-ofx-qfx-to-excel-csv-quickbooks-import-fix',
   'uscis-immigration-court-pdf-upload-rules-2026',

@@ -277,6 +277,22 @@ export default async function BlogPostPage({
         },
     } : null;
 
+    // ItemList Schema (optional, for comparison roundups & tool rankings)
+    const itemListSchema = post.itemList && post.itemList.items.length > 0 ? {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        name: post.itemList.name,
+        description: post.itemList.description,
+        numberOfItems: post.itemList.items.length,
+        itemListElement: post.itemList.items.map((item, index) => ({
+            "@type": "ListItem",
+            position: index + 1,
+            name: item.name,
+            ...(item.description ? { description: item.description } : {}),
+            ...(item.url ? { url: item.url.startsWith("http") ? item.url : `${siteConfig.url}${item.url}` } : {}),
+        })),
+    } : null;
+
     return (
         <>
             
@@ -323,6 +339,13 @@ export default async function BlogPostPage({
                     id="software-app-schema"
                     type="application/ld+json"
                     dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareApplicationSchema).replace(/</g, '\\u003c') }}
+                />
+            )}
+            {itemListSchema && (
+                <script
+                    id="itemlist-schema"
+                    type="application/ld+json"
+                    dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema).replace(/</g, '\\u003c') }}
                 />
             )}
 
