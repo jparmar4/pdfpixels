@@ -519,6 +519,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
               className="hidden lg:block lg:sticky lg:top-24 py-10 space-y-5"
               aria-label="Related workflows and sponsorship"
             >
+              <AdUnit placement="sidebar" />
               {relatedTools.length > 0 && (
                 <div className="rounded-2xl border border-border/60 bg-card/85 p-5 shadow-soft backdrop-blur-sm space-y-3">
                   <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">
@@ -542,7 +543,6 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
                   </ul>
                 </div>
               )}
-              <AdUnit placement="sidebar" />
             </aside>
           </div>
         </div>

@@ -562,8 +562,10 @@ export default async function BlogPostPage({
                         />
                         </div>
 
-                        {/* Sticky Desktop Right Sidebar: Direct Tool Funnel */}
+                        {/* Sticky Desktop Right Sidebar: High-Viewability 300x250 + Direct Tool Funnel */}
                         <aside className="hidden lg:block lg:sticky lg:top-24 space-y-5" aria-label="Recommended tools">
+                            <AdUnit placement="sidebar" />
+
                             <div className="rounded-2xl border border-primary/25 bg-card/90 p-5 shadow-soft backdrop-blur-md space-y-3">
                                 <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-primary">
                                     <Sparkles className="w-3 h-3" /> Free Browser Tool
@@ -581,8 +583,6 @@ export default async function BlogPostPage({
                                     Open Free Tool <ArrowRight className="w-3.5 h-3.5" />
                                 </Link>
                             </div>
-
-                            <AdUnit placement="sidebar" />
                         </aside>
                     </div>
 

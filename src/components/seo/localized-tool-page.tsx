@@ -347,6 +347,7 @@ export function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; slug: 
             className="hidden lg:block lg:sticky lg:top-24 space-y-5"
             aria-label={pack.relatedHeading}
           >
+            <AdUnit placement="sidebar" />
             <div className="rounded-2xl border border-border/60 bg-card/85 p-5 shadow-soft backdrop-blur-sm space-y-3">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">
                 {pack.hubLabel}
@@ -364,7 +365,6 @@ export function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; slug: 
                 ))}
               </nav>
             </div>
-            <AdUnit placement="sidebar" />
           </aside>
         </div>
       </article>

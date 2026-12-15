@@ -14,7 +14,7 @@ import { isAdSuppressedPath } from '@/components/ads/ad-unit';
 import { COOKIE_BANNER_VISIBILITY_EVENT } from '@/components/ads/cookie-consent';
 
 const POPUNDER_LAST_TS_KEY = 'pp-popunder-last-ts';
-const POPUNDER_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+const POPUNDER_COOLDOWN_MS = 6 * 60 * 60 * 1000;
 
 /**
  * Politely manages Adsterra Social Bar (unit 31836252) and optional opt-in Popunder (unit 32428008)
@@ -71,11 +71,11 @@ export function DeferredAdOverlays() {
     if (engaged || suppressed) return;
 
     const handleScroll = () => {
-      if (window.scrollY >= 240) {
+      if (window.scrollY >= 120) {
         setEngaged(true);
       }
     };
-    const timer = setTimeout(() => setEngaged(true), 8500);
+    const timer = setTimeout(() => setEngaged(true), 3000);
     window.addEventListener('scroll', handleScroll, { passive: true });
 
     return () => {

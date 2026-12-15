@@ -88,18 +88,18 @@ function ensureInitialPageSettled(onSettled: () => void): () => void {
 
 function getPlacementContainerClass(placement: AdPlacement): string {
   if (placement === 'below-tool' || placement === 'footer') {
-    return 'min-h-[68px] min-[480px]:min-h-[78px] md:min-h-[108px]';
+    return 'min-h-[278px] md:min-h-[108px]';
   }
   if (placement === 'sidebar') {
-    return 'min-h-[268px] max-w-[300px] mx-auto';
+    return 'min-h-[278px] max-w-[320px] mx-auto';
   }
   if (placement === 'skyscraper') {
-    return 'min-h-[318px] min-[760px]:min-h-[618px] w-[160px] mx-auto';
+    return 'min-h-[318px] min-[620px]:min-h-[618px] w-[160px] mx-auto';
   }
   if (placement === 'native' || placement === 'in-article') {
-    return 'min-h-[268px] min-[480px]:min-h-[298px] md:min-h-[278px]';
+    return 'min-h-[318px] min-[480px]:min-h-[298px] md:min-h-[278px]';
   }
-  return 'min-h-[268px]';
+  return 'min-h-[278px]';
 }
 
 function escapeHtmlAttr(value: string): string {
@@ -114,14 +114,16 @@ function resolveLeaderboardSpec(viewportWidth: number): AdDimensionSpec {
   if (viewportWidth >= 768 && adsterraConfig.slots.banner728x90.key) {
     return adsterraConfig.slots.banner728x90;
   }
-  if (viewportWidth >= 480 && adsterraConfig.slots.banner468x60.key) {
-    return adsterraConfig.slots.banner468x60;
+  // Serve high-RPM 300x250 across mobile & tablet (<768px) instead of low-CPM 320x50 ($0.106) or 468x60 ($0.00).
+  if (adsterraConfig.slots.banner300x250.key) {
+    return adsterraConfig.slots.banner300x250;
   }
   return adsterraConfig.slots.banner320x50;
 }
 
 function resolveSkyscraperSpec(viewportHeight: number): AdDimensionSpec {
-  if (viewportHeight >= 760 && adsterraConfig.slots.banner160x600.key) {
+  // Lower threshold from 760px to 620px so standard laptops get 160x600 ($0.55 CPM) instead of 160x300 ($0.06 CPM).
+  if (viewportHeight >= 620 && adsterraConfig.slots.banner160x600.key) {
     return adsterraConfig.slots.banner160x600;
   }
   return adsterraConfig.slots.banner160x300;
@@ -336,9 +338,10 @@ function useLazyAdGate(
   enabled: boolean,
   isProcessing: boolean,
   refreshKey?: string,
+  immediate = false,
 ): { ready: boolean; viewportWidth: number; viewportHeight: number } {
-  const [inView, setInView] = useState(false);
-  const [pageIdle, setPageIdle] = useState(initialPageSettled);
+  const [inView, setInView] = useState(immediate);
+  const [pageIdle, setPageIdle] = useState(immediate || initialPageSettled);
   const [latchedReady, setLatchedReady] = useState(false);
   const [viewport, setViewport] = useState<{ width: number; height: number }>({
     width: 1024,
@@ -377,7 +380,9 @@ function useLazyAdGate(
           observer.disconnect();
         }
       },
-      { rootMargin: '250px 0px' },
+      // Fire impressions only when the slot actually nears/enters the viewport so off-screen
+      // zero-click impressions do not dilute Adsterra CTR and eCPM.
+      { rootMargin: '40px 0px', threshold: 0.1 },
     );
 
     observer.observe(node);
@@ -400,17 +405,19 @@ function useLazyAdGate(
       prevRefreshKeyRef.current = refreshKey;
       setLatchedReady(false);
     }
-    if (!enabled || isProcessing) {
+    if (!enabled) {
       setLatchedReady(false);
       return;
     }
-    if (inView && pageIdle) {
+    // Keep already-mounted ads visible during active processing (peak user attention window),
+    // and only defer initial mount while a task is actively running.
+    if (inView && pageIdle && !isProcessing) {
       setLatchedReady(true);
     }
   }, [enabled, inView, pageIdle, isProcessing, refreshKey]);
 
   return {
-    ready: latchedReady && enabled && !isProcessing,
+    ready: latchedReady && enabled,
     viewportWidth: viewport.width,
     viewportHeight: viewport.height,
   };
@@ -471,12 +478,18 @@ function AdSensePlacementUnit({
     return null;
   }
 
+  const isFramedRect =
+    placement === 'post-download' ||
+    placement === 'sidebar' ||
+    ((placement === 'below-tool' || placement === 'footer') && viewportWidth < 768);
+
   return (
     <div
       ref={containerRef}
       aria-label="Sponsored content"
       className={cn(
         'w-full flex flex-col items-center justify-start overflow-hidden',
+        isFramedRect && 'rounded-2xl border border-border/45 bg-card/50 px-2.5 pt-1.5 pb-2.5 shadow-xs',
         getPlacementContainerClass(placement),
         className,
       )}
@@ -537,6 +550,7 @@ function AdsterraPlacementUnit({
     isEnabled,
     isProcessing,
     refreshKey,
+    placement === 'post-download',
   );
 
   if (!adsterraConfig.enabled || !consentAllowed) {
@@ -570,7 +584,7 @@ function AdsterraPlacementUnit({
     }
 
     if (placement === 'skyscraper') {
-      if (viewportWidth < 1536) return null;
+      if (viewportWidth < 1400) return null;
       const spec = resolveSkyscraperSpec(viewportHeight);
       if (!spec.key) return null;
       return (
@@ -595,10 +609,9 @@ function AdsterraPlacementUnit({
 
     if (
       (placement === 'in-article' || placement === 'native') &&
-      viewportWidth >= 480 &&
       adsterraConfig.slots.nativeBanner.scriptSrc
     ) {
-      const frameHeight = viewportWidth >= 768 ? 260 : 280;
+      const frameHeight = viewportWidth >= 768 ? 260 : viewportWidth >= 480 ? 280 : 300;
       return (
         <iframe
           key={`${pathname}-${placement}-native-${frameHeight}-${refreshKey ?? 'default'}`}
@@ -648,12 +661,18 @@ function AdsterraPlacementUnit({
     );
   };
 
+  const isFramedRect =
+    placement === 'post-download' ||
+    placement === 'sidebar' ||
+    ((placement === 'below-tool' || placement === 'footer') && viewportWidth < 768);
+
   return (
     <div
       ref={containerRef}
       aria-label="Sponsored content"
       className={cn(
         'w-full flex flex-col items-center justify-start overflow-hidden',
+        isFramedRect && 'rounded-2xl border border-border/45 bg-card/50 px-2.5 pt-1.5 pb-2.5 shadow-xs',
         getPlacementContainerClass(placement),
         className,
       )}
@@ -709,7 +728,7 @@ export function ToolSkyscraperRail({ className }: { className?: string }) {
     <aside
       aria-label="Side advertisement"
       className={cn(
-        'hidden min-[1540px]:flex fixed right-4 top-1/2 -translate-y-1/2 z-20 flex-col items-center',
+        'hidden min-[1400px]:flex fixed right-2 top-1/2 -translate-y-1/2 z-20 flex-col items-center',
         className,
       )}
     >
