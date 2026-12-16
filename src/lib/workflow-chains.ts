@@ -131,7 +131,7 @@ export const WORKFLOW_CHAINS: Record<string, WorkflowChainTarget[]> = {
     { slug: 'merge-pdf', actionLabel: 'Merge Label Batch' },
   ],
   'uscis-pdf-packet-merger': [
-    { slug: 'compress-pdf', actionLabel: 'Compress Under 6MB' },
+    { slug: 'compress-pdf-to-2mb', actionLabel: 'Compress Under 2MB' },
     { slug: 'add-page-numbers-to-pdf', actionLabel: 'Add Page Numbers' },
     { slug: 'pdf-to-pdfa', actionLabel: 'Archive as PDF/A' },
   ],
@@ -161,9 +161,24 @@ export const WORKFLOW_CHAINS: Record<string, WorkflowChainTarget[]> = {
     { slug: 'protect-pdf', actionLabel: 'Password Protect' },
   ],
   'image-to-pdf': [
-    { slug: 'compress-pdf', actionLabel: 'Shrink Under Cap' },
+    { slug: 'compress-pdf-to-2mb', actionLabel: 'Shrink Under 2MB' },
+    { slug: 'tiff-to-pdf', actionLabel: 'Convert TIFF Scans' },
     { slug: 'sign-pdf', actionLabel: 'Add Signature' },
-    { slug: 'add-page-numbers-to-pdf', actionLabel: 'Add Page Numbers' },
+  ],
+  'tiff-to-pdf': [
+    { slug: 'compress-pdf-to-2mb', actionLabel: 'Shrink Under 2MB' },
+    { slug: 'ocr-pdf', actionLabel: 'Make Text Searchable' },
+    { slug: 'merge-pdf', actionLabel: 'Combine PDF Scans' },
+  ],
+  'turn-image-to-black-and-white': [
+    { slug: 'invert-image-colors', actionLabel: 'Invert Negative Colors' },
+    { slug: 'compress-image', actionLabel: 'Shrink File Size' },
+    { slug: 'image-to-pdf', actionLabel: 'Export Scan PDF' },
+  ],
+  'invert-image-colors': [
+    { slug: 'turn-image-to-black-and-white', actionLabel: 'Convert to B&W' },
+    { slug: 'compress-image', actionLabel: 'Compress Output' },
+    { slug: 'image-to-pdf', actionLabel: 'Save as PDF' },
   ],
   'heic-to-pdf': [
     { slug: 'compress-pdf', actionLabel: 'Compress Scans' },

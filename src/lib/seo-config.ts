@@ -223,11 +223,10 @@ const DEFAULT_ORG_SAME_AS = [
   'https://www.saashub.com/pdfpixels',
   'https://www.uneed.best/tool/pdfpixels',
   'https://www.indiehackers.com/product/pdfpixels',
-  'https://pitchwall.co/product/pdfpixels',
   'https://dev.to/jyotsana_parmar_b5d6c841b',
   'https://pdfpixels.hashnode.dev',
   'https://medium.com/@jitu4ulove',
-  'https://www.youtube.com/@pdfpixels',
+  'https://medium.com/@commoneditor5',
 ];
 
 function resolveOrgSameAs(): string[] {
