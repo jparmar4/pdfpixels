@@ -221,12 +221,12 @@ const DEFAULT_ORG_SAME_AS = [
   'https://glama.ai/mcp/connectors/com.pdfpixels/pdf-pixels-mcp-server',
   'https://devhunt.org/tool/pdfpixels',
   'https://www.saashub.com/pdfpixels',
+  'https://www.uneed.best/tool/pdfpixels',
   'https://www.indiehackers.com/product/pdfpixels',
   'https://pitchwall.co/product/pdfpixels',
   'https://dev.to/jyotsana_parmar_b5d6c841b',
   'https://pdfpixels.hashnode.dev',
   'https://medium.com/@jitu4ulove',
-  'https://www.linkedin.com/company/pdfpixels',
   'https://www.youtube.com/@pdfpixels',
 ];
 
