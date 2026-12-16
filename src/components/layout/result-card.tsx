@@ -138,7 +138,7 @@ export function ResultCard({
           </div>
           {showAdColumn && (
             <div className="min-w-0 w-full">
-              <AdUnit placement="post-download" refreshKey={runKey !== undefined ? String(runKey) : undefined} />
+              <AdUnit placement="post-download" refreshKey={runKey !== undefined ? String(runKey) : undefined} eager />
             </div>
           )}
         </div>

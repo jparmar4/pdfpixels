@@ -181,7 +181,9 @@ export function renderBlogOgImage(slug: string) {
     month: 'long',
     day: 'numeric',
     year: 'numeric',
+    timeZone: 'UTC',
   });
+  const titleFontSize = post.title.length > 65 ? '58px' : '72px';
 
   return new ImageResponse(
     (
@@ -224,7 +226,7 @@ export function renderBlogOgImage(slug: string) {
 
           <div
             style={{
-              fontSize: '76px',
+              fontSize: titleFontSize,
               fontWeight: 800,
               color: '#0f172a',
               lineHeight: 1.15,
@@ -242,8 +244,8 @@ export function renderBlogOgImage(slug: string) {
             <div style={{ color: '#0f172a', fontSize: '28px', fontWeight: 'bold', marginBottom: '8px' }}>
               {post.author}
             </div>
-            <div style={{ color: '#64748b', fontSize: '22px' }}>
-              {date} · {post.readTime}
+            <div style={{ display: 'flex', color: '#64748b', fontSize: '22px' }}>
+              {`${date} · ${post.readTime}`}
             </div>
           </div>
           <div style={{ display: 'flex', color: '#64748b', fontSize: '24px', fontWeight: '500' }}>

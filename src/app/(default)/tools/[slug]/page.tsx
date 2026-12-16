@@ -496,7 +496,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
 
         {/* GEO / AEO overview, native slot & editorial guides paired with desktop sticky sidebar */}
         <div className="container mx-auto max-w-6xl px-0 lg:px-8">
-          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_316px] lg:gap-8 lg:items-start">
+          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_324px] lg:gap-8 lg:items-start">
             <div className="min-w-0 lg:[&>section]:px-0">
               <ToolGeoSection tool={tool} content={content} />
 

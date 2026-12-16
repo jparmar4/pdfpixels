@@ -466,7 +466,7 @@ export default async function BlogPostPage({
 
                 {/* Main Content + Sticky Desktop Sidebar */}
                 <div className="container mx-auto px-4 sm:px-6 lg:px-10 py-12 lg:py-16">
-                    <div className="max-w-6xl mx-auto lg:grid lg:grid-cols-[minmax(0,1fr)_316px] lg:gap-10 lg:items-start">
+                    <div className="max-w-6xl mx-auto lg:grid lg:grid-cols-[minmax(0,1fr)_324px] lg:gap-10 lg:items-start">
                         <div className="min-w-0">
                         <ProcessContentWithToc content={post.content}>
                             {/* Article Content */}
@@ -588,7 +588,7 @@ export default async function BlogPostPage({
 
                     <div className="max-w-6xl mx-auto">
                         <div className="mt-10 lg:hidden">
-                            <AdUnit placement="post-download" />
+                            <AdUnit placement="sidebar" />
                         </div>
                         {/* Related Articles */}
                         <div className="mt-16">

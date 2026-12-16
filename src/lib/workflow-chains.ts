@@ -225,6 +225,21 @@ export const WORKFLOW_CHAINS: Record<string, WorkflowChainTarget[]> = {
     { slug: 'compress-image', actionLabel: 'Optimize Web Size' },
     { slug: 'image-to-pdf', actionLabel: 'Export Clean PDF' },
   ],
+  'freehand-crop': [
+    { slug: 'remove-image-background', actionLabel: 'Auto Erase Background' },
+    { slug: 'resize-image', actionLabel: 'Resize Cutout' },
+    { slug: 'compress-image', actionLabel: 'Compress PNG / WebP' },
+  ],
+  'beautify-image': [
+    { slug: 'increase-image-quality', actionLabel: 'Sharpen Clarity' },
+    { slug: 'upscale-image', actionLabel: 'Upscale 2× Detail' },
+    { slug: 'compress-image', actionLabel: 'Optimize File Size' },
+  ],
+  'convert-dpi': [
+    { slug: 'resize-image', actionLabel: 'Set Print Dimensions' },
+    { slug: 'compress-image', actionLabel: 'Hit Portal KB Cap' },
+    { slug: 'image-to-pdf', actionLabel: 'Export Print PDF' },
+  ],
   'upscale-image': [
     { slug: 'compress-image', actionLabel: 'Optimize File Size' },
     { slug: 'resize-image', actionLabel: 'Adjust Exact Size' },

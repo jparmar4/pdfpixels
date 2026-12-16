@@ -69,7 +69,7 @@ export function ToolResultBar({
             </div>
             {showAdColumn && (
               <div className="min-w-0 w-full">
-                <AdUnit placement="post-download" refreshKey={downloadUrl} />
+                <AdUnit placement="post-download" refreshKey={downloadUrl} eager />
               </div>
             )}
           </div>

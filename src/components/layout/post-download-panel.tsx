@@ -103,7 +103,7 @@ export function PostDownloadPanel({
 
         {showAdColumn && (
           <div className="min-w-0 w-full">
-            <AdUnit placement="post-download" refreshKey={refreshKeyStr} />
+            <AdUnit placement="post-download" refreshKey={refreshKeyStr} eager />
           </div>
         )}
       </div>

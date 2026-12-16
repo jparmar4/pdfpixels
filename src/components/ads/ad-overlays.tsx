@@ -11,7 +11,6 @@ import {
   hasAdvertisingConsent,
 } from '@/lib/ads-config';
 import { isAdSuppressedPath } from '@/components/ads/ad-unit';
-import { COOKIE_BANNER_VISIBILITY_EVENT } from '@/components/ads/cookie-consent';
 
 const POPUNDER_LAST_TS_KEY = 'pp-popunder-last-ts';
 const POPUNDER_COOLDOWN_MS = 6 * 60 * 60 * 1000;
@@ -29,7 +28,6 @@ export function DeferredAdOverlays() {
   const lastDownloadedAt = useWorkflowStore((s) => s.lastDownloadedAt);
 
   const [consentAllowed, setConsentAllowed] = useState(false);
-  const [bannerVisible, setBannerVisible] = useState(false);
   const [engaged, setEngaged] = useState(false);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
 
@@ -50,17 +48,6 @@ export function DeferredAdOverlays() {
   }, []);
 
   useEffect(() => {
-    const handleBannerVisibility = (event: Event) => {
-      const detail = (event as CustomEvent<{ visible?: boolean }>).detail;
-      setBannerVisible(Boolean(detail?.visible));
-    };
-    window.addEventListener(COOKIE_BANNER_VISIBILITY_EVENT, handleBannerVisibility);
-    return () => {
-      window.removeEventListener(COOKIE_BANNER_VISIBILITY_EVENT, handleBannerVisibility);
-    };
-  }, []);
-
-  useEffect(() => {
     const syncViewport = () => setIsMobileViewport(window.innerWidth < 768);
     syncViewport();
     window.addEventListener('resize', syncViewport, { passive: true });
@@ -75,7 +62,7 @@ export function DeferredAdOverlays() {
         setEngaged(true);
       }
     };
-    const timer = setTimeout(() => setEngaged(true), 3000);
+    const timer = setTimeout(() => setEngaged(true), 4000);
     window.addEventListener('scroll', handleScroll, { passive: true });
 
     return () => {
@@ -96,7 +83,6 @@ export function DeferredAdOverlays() {
       !adsterraConfig.slots.socialBar.enabled ||
       !adsterraConfig.slots.socialBar.scriptSrc ||
       !consentAllowed ||
-      bannerVisible ||
       isProcessing ||
       !engaged ||
       (isMobileViewport && Boolean(uploadedFile || hasMobileCtaBar) && downloadCount === 0)
@@ -117,7 +103,6 @@ export function DeferredAdOverlays() {
     script.setAttribute('data-cfasync', 'false');
     document.body.appendChild(script);
   }, [
-    bannerVisible,
     consentAllowed,
     downloadCount,
     engaged,

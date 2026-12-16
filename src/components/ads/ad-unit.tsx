@@ -19,6 +19,8 @@ export interface AdUnitProps {
   className?: string;
   /** Optional key (e.g. completed task ID or download URL) for post-download units */
   refreshKey?: string;
+  /** Mount immediately without waiting for IntersectionObserver (use only inside post-task panels) */
+  eager?: boolean;
 }
 
 type AdDimensionSpec = {
@@ -91,7 +93,7 @@ function getPlacementContainerClass(placement: AdPlacement): string {
     return 'min-h-[278px] md:min-h-[108px]';
   }
   if (placement === 'sidebar') {
-    return 'min-h-[278px] max-w-[320px] mx-auto';
+    return 'min-h-[278px] max-w-[324px] mx-auto';
   }
   if (placement === 'skyscraper') {
     return 'min-h-[318px] min-[620px]:min-h-[618px] w-[160px] mx-auto';
@@ -154,8 +156,9 @@ function buildPassiveSmartlinkFallbackScript(
         try {
           var root = ${containerSelector} || document.body;
           if (!root) return;
-          var loadedNode = root.querySelector('iframe[src], img, object, canvas, video, svg, a[href]');
+          var loadedNode = root.querySelector('iframe, img, object, canvas, video, svg, a[href]');
           if (loadedNode && (loadedNode.tagName === 'IFRAME' || loadedNode.getBoundingClientRect().height > 8)) return;
+          if (document.querySelector('iframe')) return;
           if ((root.innerText || '').trim().length > 24 && root.getBoundingClientRect().height > 40) return;
 
           var isDark = false;
@@ -184,7 +187,7 @@ function buildPassiveSmartlinkFallbackScript(
           document.body.innerHTML = '';
           document.body.appendChild(wrap);
         } catch (e) {}
-      }, 4200);
+      }, 6500);
     </script>`;
 }
 
@@ -489,7 +492,7 @@ function AdSensePlacementUnit({
       aria-label="Sponsored content"
       className={cn(
         'w-full flex flex-col items-center justify-start overflow-hidden',
-        isFramedRect && 'rounded-2xl border border-border/45 bg-card/50 px-2.5 pt-1.5 pb-2.5 shadow-xs',
+        isFramedRect && 'rounded-2xl border border-border/45 bg-card/50 px-0 min-[375px]:px-2.5 pt-1.5 pb-2.5 shadow-xs',
         getPlacementContainerClass(placement),
         className,
       )}
@@ -538,6 +541,7 @@ function AdsterraPlacementUnit({
   placement,
   className,
   refreshKey,
+  eager = false,
 }: AdUnitProps) {
   const pathname = usePathname();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -550,7 +554,7 @@ function AdsterraPlacementUnit({
     isEnabled,
     isProcessing,
     refreshKey,
-    placement === 'post-download',
+    eager,
   );
 
   if (!adsterraConfig.enabled || !consentAllowed) {
@@ -672,7 +676,7 @@ function AdsterraPlacementUnit({
       aria-label="Sponsored content"
       className={cn(
         'w-full flex flex-col items-center justify-start overflow-hidden',
-        isFramedRect && 'rounded-2xl border border-border/45 bg-card/50 px-2.5 pt-1.5 pb-2.5 shadow-xs',
+        isFramedRect && 'rounded-2xl border border-border/45 bg-card/50 px-0 min-[375px]:px-2.5 pt-1.5 pb-2.5 shadow-xs',
         getPlacementContainerClass(placement),
         className,
       )}
@@ -689,7 +693,7 @@ function AdsterraPlacementUnit({
  * Reusable, zero-CLS ad slot supporting Adsterra ("adsterra"), Google AdSense ("adsense"),
  * and disabled ("none") via `NEXT_PUBLIC_AD_PROVIDER`.
  */
-export function AdUnit({ placement, className, refreshKey }: AdUnitProps) {
+export function AdUnit({ placement, className, refreshKey, eager }: AdUnitProps) {
   const pathname = usePathname();
   if (AD_PROVIDER === 'none' || isAdSuppressedPath(pathname)) {
     return null;
@@ -701,6 +705,7 @@ export function AdUnit({ placement, className, refreshKey }: AdUnitProps) {
         placement={placement}
         className={className}
         refreshKey={refreshKey}
+        eager={eager}
       />
     );
   }
@@ -710,6 +715,7 @@ export function AdUnit({ placement, className, refreshKey }: AdUnitProps) {
       placement={placement}
       className={className}
       refreshKey={refreshKey}
+      eager={eager}
     />
   );
 }

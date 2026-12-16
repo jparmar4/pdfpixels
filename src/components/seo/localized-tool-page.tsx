@@ -246,7 +246,7 @@ export function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; slug: 
       <ToolSkyscraperRail />
 
       <article className="container mx-auto max-w-6xl px-4 lg:px-8 py-10">
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_316px] lg:gap-8 lg:items-start">
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_324px] lg:gap-8 lg:items-start">
           <div className="min-w-0 space-y-10">
             <section className="rounded-[2rem] border border-border/60 bg-card/75 p-6 md:p-8 shadow-soft space-y-5">
               <h2 className="text-2xl font-bold tracking-tight text-foreground">{copy.howTitle}</h2>

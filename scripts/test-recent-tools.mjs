@@ -884,18 +884,32 @@ if (AD_PROVIDER !== 'none') {
   assert.match(belowToolMarkup, /Advertisement/, 'below-tool AdUnit renders visible Advertisement caption');
   assert.match(belowToolMarkup, /aria-label="Sponsored content"/, 'below-tool AdUnit renders Sponsored content aria-label');
   assert.ok(
-    belowToolMarkup.includes('min-h-[68px]') && belowToolMarkup.includes('min-[480px]:min-h-[78px]') && belowToolMarkup.includes('md:min-h-[108px]'),
+    belowToolMarkup.includes('min-h-[278px]') && belowToolMarkup.includes('md:min-h-[108px]'),
     'below-tool AdUnit enforces responsive zero-CLS min-heights',
   );
   const sidebarMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'sidebar' }));
   assert.match(sidebarMarkup, /Advertisement/, 'sidebar AdUnit renders visible Advertisement caption');
-  assert.ok(sidebarMarkup.includes('min-h-[268px]') && sidebarMarkup.includes('max-w-[300px]'), 'sidebar AdUnit reserves 300x250 container');
+  assert.ok(sidebarMarkup.includes('min-h-[278px]') && sidebarMarkup.includes('max-w-[324px]'), 'sidebar AdUnit reserves non-clipping 300x250 container');
   const nativeMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'native' }));
-  assert.ok(nativeMarkup.includes('min-h-[268px]') && nativeMarkup.includes('min-[480px]:min-h-[298px]'), 'native AdUnit reserves responsive non-clipping container');
+  assert.ok(nativeMarkup.includes('min-h-[318px]') && nativeMarkup.includes('min-[480px]:min-h-[298px]') && nativeMarkup.includes('md:min-h-[278px]'), 'native AdUnit reserves responsive non-clipping container');
   const skyscraperMarkup = renderToStaticMarkup(createElement(ToolSkyscraperRail));
-  assert.ok(skyscraperMarkup.includes('min-[1540px]:flex') && skyscraperMarkup.includes('min-[760px]:min-h-[618px]'), 'ToolSkyscraperRail reserves wide-screen zero-overlap rail');
+  assert.ok(skyscraperMarkup.includes('min-[1400px]:flex') && skyscraperMarkup.includes('min-[620px]:min-h-[618px]'), 'ToolSkyscraperRail reserves wide-screen zero-overlap rail');
   const footerStripMarkup = renderToStaticMarkup(createElement(FooterAdStrip));
   assert.match(footerStripMarkup, /Advertisement/, 'FooterAdStrip renders leaderboard slot above footer');
+  // Ensure post-download AdUnit is lazy by default (never eager-loads inside hidden blog wrappers)
+  const postDownloadMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'post-download' }));
+  assert.ok(!postDownloadMarkup.includes('<iframe'), 'post-download AdUnit does not mount iframe eagerly without eager prop');
+  const adUnitSource = readFileSync(new URL('../src/components/ads/ad-unit.tsx', import.meta.url), 'utf8');
+  assert.match(adUnitSource, /6500\);/, 'Smartlink fallback waits 6500ms so slow creatives are not wiped prematurely');
+  assert.match(adUnitSource, /if \(document\.querySelector\('iframe'\)\) return;/, 'Smartlink fallback does not wipe active iframes');
+  const adOverlaysSource = readFileSync(new URL('../src/components/ads/ad-overlays.tsx', import.meta.url), 'utf8');
+  assert.ok(!adOverlaysSource.includes('bannerVisible'), 'Social Bar is not permanently blocked by the cookie banner visibility flag');
+  const blogPostSource = readFileSync(new URL('../src/app/(default)/blog/[slug]/page.tsx', import.meta.url), 'utf8');
+  assert.ok(!blogPostSource.includes('<AdUnit placement="post-download" />'), 'blog/[slug] uses lazy sidebar placement instead of post-download inside lg:hidden');
+  // Prevent Satori multi-child div crash on /blog/[slug]/opengraph-image (caused HTTP 503 on all blog OG images)
+  const ogImagesSource = readFileSync(new URL('../src/lib/og-images.tsx', import.meta.url), 'utf8');
+  assert.ok(!ogImagesSource.includes('{date} · {post.readTime}'), 'og-images.tsx must interpolate date/readTime into a single child string for Satori');
+  assert.match(ogImagesSource, /\{`\$\{date\} · \$\{post\.readTime\}`\}/, 'og-images.tsx renders single-string blog metadata line');
 }
 
 // Verify 100% toolContentMap coverage + Tier-1 Discover blog guides & cover dimensions

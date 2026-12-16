@@ -141,71 +141,67 @@ export function CookieConsentBanner() {
       aria-modal="false"
       aria-label="Cookie preferences"
       aria-live="polite"
-      className="fixed bottom-4 left-4 right-4 sm:right-auto z-50 sm:max-w-md animate-in fade-in slide-in-from-bottom-4 duration-300"
+      className="fixed bottom-3 left-3 right-3 sm:right-auto z-50 sm:max-w-[360px] animate-in fade-in slide-in-from-bottom-4 duration-300"
     >
-      <Card className="rounded-[1.25rem] border-border/60 bg-card/95 shadow-premium backdrop-blur-md">
-        <div className="p-4">
+      <Card className="rounded-2xl border-border/60 bg-card/95 shadow-premium backdrop-blur-md">
+        <div className="p-3">
           {!showSettings ? (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2">
               {/* Header */}
-              <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-                  <Cookie className="w-4 h-4 text-primary" />
+              <div className="flex items-start gap-2.5">
+                <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <Cookie className="w-3.5 h-3.5 text-primary" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-sm leading-tight mb-1">Cookie Preferences</h3>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
+                  <h3 className="font-semibold text-xs leading-tight mb-0.5">Cookie Preferences</h3>
+                  <p className="text-[11px] leading-snug text-muted-foreground">
                     {adsEnabled
-                      ? 'We use essential cookies to run PDF tools and optional analytics and ad cookies to keep the service free.'
-                      : 'We use essential cookies to run PDF tools and optional analytics to improve reliability.'}
+                      ? 'Optional analytics & ad cookies keep our tools free. '
+                      : 'Optional analytics help improve tool reliability. '}
+                    <Link href="/privacy" className="underline hover:text-foreground">
+                      Privacy
+                    </Link>
+                    {' · '}
+                    <Link href="/terms" className="underline hover:text-foreground">
+                      Terms
+                    </Link>
                   </p>
                 </div>
                 <button
                   onClick={handleDismissForSession}
-                  className="rounded-full p-1 text-muted-foreground transition-all hover:scale-110 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                  className="rounded-full p-0.5 text-muted-foreground transition-all hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                   aria-label="Dismiss cookie notice for this session"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              {/* Links & Action Buttons */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[11px] text-muted-foreground">
-                  <Link href="/privacy" className="underline hover:text-foreground">
-                    Privacy Policy
-                  </Link>{' '}
-                  &middot;{' '}
-                  <Link href="/terms" className="underline hover:text-foreground">
-                    Terms
-                  </Link>
-                </p>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleEssentialOnly}
-                    className="h-8 px-2.5 text-xs"
-                  >
-                    Essential Only
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowSettings(true)}
-                    className="h-8 text-xs"
-                  >
-                    <Settings className="w-3.5 h-3.5 mr-1.5" />
-                    Preferences
-                  </Button>
-                  <Button
-                    size="sm"
-                    onClick={handleAcceptAll}
-                    className="h-8 text-xs"
-                  >
-                    Accept All
-                  </Button>
-                </div>
+              {/* Action Buttons */}
+              <div className="flex items-center justify-end gap-1.5">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleEssentialOnly}
+                  className="h-7 px-2 text-[11px]"
+                >
+                  Essential Only
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowSettings(true)}
+                  className="h-7 px-2 text-[11px]"
+                >
+                  <Settings className="w-3 h-3 mr-1" />
+                  Preferences
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={handleAcceptAll}
+                  className="h-7 px-2.5 text-[11px]"
+                >
+                  Accept All
+                </Button>
               </div>
             </div>
           ) : (
