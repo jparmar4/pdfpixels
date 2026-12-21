@@ -231,7 +231,7 @@ export function Navigation() {
       </div>
 
       <header className={`sticky top-0 z-50 w-full pointer-events-none transition-all duration-500 ${scrolled ? 'pt-3 lg:pt-5' : 'pt-0'}`}>
-        <div className={`mx-auto w-full transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-auto ${scrolled ? 'px-3 sm:px-5 lg:px-5 max-w-[90rem]' : 'px-0 max-w-full'}`}>
+        <div className={`mx-auto w-full transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-auto ${scrolled ? 'px-3 sm:px-5 lg:px-5 max-w-[96rem]' : 'px-0 max-w-full'}`}>
           <div className={`mx-auto flex w-full items-center justify-between gap-2 xl:gap-3 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-auto ${scrolled ? 'rounded-[2.5rem] border border-border/40 bg-card/90 backdrop-blur-md shadow-[0_8px_30px_rgb(0,0,0,0.06)] dark:shadow-[0_8px_30px_rgb(255,255,255,0.02)] px-3 py-2 sm:px-4' : 'border-b border-border/20 bg-background/70 backdrop-blur-sm px-4 py-3 sm:px-6 lg:px-6'}`}>
             <Link
               href="/"
@@ -360,7 +360,7 @@ export function Navigation() {
               
               <Link
                 href="/pricing"
-                className="relative hidden 2xl:inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground transition-all duration-200 hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-500"
+                className="relative hidden min-[1720px]:inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground transition-all duration-200 hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-500"
               >
                 <Sparkles className="h-3 w-3 text-amber-500" />
                 Pricing
@@ -369,7 +369,7 @@ export function Navigation() {
 
             {/* Right Actions */}
             <div className="flex flex-shrink-0 items-center gap-1 xl:gap-1.5">
-              <Link href="/about" className="hidden 2xl:inline-flex shrink-0 whitespace-nowrap text-sm font-medium text-muted-foreground hover:text-foreground transition-colors px-2 py-2">
+              <Link href="/about" className="hidden min-[1720px]:inline-flex shrink-0 whitespace-nowrap text-sm font-medium text-muted-foreground hover:text-foreground transition-colors px-2 py-2">
                 About
               </Link>
 

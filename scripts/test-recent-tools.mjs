@@ -898,6 +898,13 @@ if (AD_PROVIDER !== 'none') {
     toolRectMarkup.includes('min-h-[286px]') && toolRectMarkup.includes('max-w-[324px]'),
     'tool-rectangle AdUnit reserves exact zero-CLS 300x250 container',
   );
+  const { hasInlineFileUploadAd } = await import('../src/lib/ads-config.ts');
+  assert.equal(hasInlineFileUploadAd('remove-background'), true, 'remove-background uses inline FileUpload 300x250 slot');
+  assert.equal(hasInlineFileUploadAd('pdf-compress'), true, 'pdf-compress uses inline FileUpload 300x250 slot');
+  assert.equal(hasInlineFileUploadAd('pdf-merge'), false, 'pdf-merge uses Studio Dock 300x250 slot');
+  assert.equal(hasInlineFileUploadAd('organize-pdf'), false, 'organize-pdf uses Studio Dock 300x250 slot');
+  const fileUploadSource = readFileSync(new URL('../src/components/layout/file-upload.tsx', import.meta.url), 'utf8');
+  assert.match(fileUploadSource, /<AdUnit placement="tool-rectangle"/, 'FileUpload mounts middle 300x250 AdUnit directly below Upload/Paste/Sample controls');
   const widePostMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'post-download', wide: true }));
   assert.ok(widePostMarkup.includes('min-h-[86px]') && widePostMarkup.includes('md:min-h-[126px]'), 'wide post-download AdUnit reserves horizontal 728x90/320x50 container');
   const skyscraperMarkup = renderToStaticMarkup(createElement(ToolSkyscraperRail));

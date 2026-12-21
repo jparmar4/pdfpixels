@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { useAppStore } from '@/store/app-store';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
+import { AdUnit } from '@/components/ads/ad-unit';
 import { isHeicFileName, isHeicMime, isImageFileName } from '@/lib/heic-detect';
 import { isHeicUpload, normalizeHeicFile } from '@/lib/heic-client';
 import { useConsumeChainedFile } from '@/hooks/use-consume-chained-file';
@@ -767,6 +768,11 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
           )}
         </div>
       )}
+
+      {/* Middle 300x250 Adsterra slot directly beneath Upload / Paste / Sample controls */}
+      <div className="pt-1">
+        <AdUnit placement="tool-rectangle" />
+      </div>
     </div>
   );
 }

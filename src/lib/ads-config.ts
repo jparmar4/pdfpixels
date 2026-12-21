@@ -237,6 +237,45 @@ export function hasConfiguredAdSlot(): boolean {
   );
 }
 
+/**
+ * Workspaces that provide their own custom multi-file dropzone or form editor
+ * instead of the shared `<FileUpload />` component (which already mounts the
+ * inline middle `300x250` `tool-rectangle` slot directly below Upload / Paste).
+ */
+const CUSTOM_UPLOAD_TOOL_IDS = new Set([
+  'pdf-merge',
+  'pdf-split',
+  'split-pdf-by-size',
+  'image-to-pdf',
+  'tiff-to-pdf',
+  'invoice-generator',
+  'scan-to-pdf',
+  'resume-builder',
+  'qbo-ofx-qfx-to-excel-csv',
+  'uscis-pdf-packet-merger',
+  'fill-sign-irs-w9-pdf',
+  'local-folder-batch-processor',
+  'compare-pdf',
+  'heic-to-pdf',
+  'organize-pdf',
+  'pdf-reorder',
+  'pdf-reader',
+  'text-to-pdf',
+  'markdown-to-pdf',
+  'html-to-pdf',
+  'id-card-merger',
+  'png-to-ico',
+  'image-to-base64',
+  'qr-code-generator',
+  'photo-collage',
+  'indian-exam-bundle',
+]);
+
+/** Returns true when a tool workspace mounts `<FileUpload />` with its inline `300x250` slot. */
+export function hasInlineFileUploadAd(toolId: string): boolean {
+  return !CUSTOM_UPLOAD_TOOL_IDS.has(toolId);
+}
+
 export function getAdConfigSnapshot(): {
   provider: AdProvider;
   enabled: boolean;
