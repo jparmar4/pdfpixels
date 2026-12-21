@@ -185,6 +185,31 @@ export const WORKFLOW_CHAINS: Record<string, WorkflowChainTarget[]> = {
     { slug: 'merge-pdf', actionLabel: 'Merge Packet' },
     { slug: 'sign-pdf', actionLabel: 'Sign Document' },
   ],
+  'markdown-to-pdf': [
+    { slug: 'compress-pdf', actionLabel: 'Shrink PDF Size' },
+    { slug: 'add-page-numbers-to-pdf', actionLabel: 'Number Pages' },
+    { slug: 'add-watermark-pdf', actionLabel: 'Add Watermark' },
+  ],
+  'html-to-pdf': [
+    { slug: 'compress-pdf', actionLabel: 'Shrink PDF Size' },
+    { slug: 'sign-pdf', actionLabel: 'Sign Document' },
+    { slug: 'merge-pdf', actionLabel: 'Merge with Others' },
+  ],
+  'id-card-merger': [
+    { slug: 'compress-pdf-to-200kb', actionLabel: 'Compress for KYC Portal' },
+    { slug: 'merge-pdf', actionLabel: 'Add to Document Packet' },
+    { slug: 'protect-pdf', actionLabel: 'Password Protect' },
+  ],
+  'qr-code-generator': [
+    { slug: 'png-to-ico', actionLabel: 'Make Favicon' },
+    { slug: 'compress-image', actionLabel: 'Compress PNG' },
+    { slug: 'add-logo-to-image', actionLabel: 'Add Logo' },
+  ],
+  'image-to-svg': [
+    { slug: 'svg-to-png', actionLabel: 'Render PNG' },
+    { slug: 'png-to-ico', actionLabel: 'Make Favicon' },
+    { slug: 'remove-image-background', actionLabel: 'Remove Background' },
+  ],
   'scan-to-pdf': [
     { slug: 'compress-pdf', actionLabel: 'Compress Scan Size' },
     { slug: 'ocr-pdf', actionLabel: 'Make Text Searchable' },

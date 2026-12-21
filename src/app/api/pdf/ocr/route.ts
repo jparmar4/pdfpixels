@@ -13,6 +13,8 @@ export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
+    const rawLang = (formData.get('lang') as string | null) ?? 'eng';
+    const forceOcr = formData.get('forceOcr') === 'true';
 
     const validation = validatePdfUpload(file);
     if (!validation.ok) return validation.response;
@@ -46,7 +48,7 @@ export async function POST(request: NextRequest) {
     } catch {
       // Extraction errors (corrupt structures, timeouts) just fall through to OCR.
     }
-    if (existingText.trim().length >= TEXT_LAYER_MIN_CHARS) {
+    if (!forceOcr && existingText.trim().length >= TEXT_LAYER_MIN_CHARS) {
       return Response.json({
         text: existingText,
         usedOcr: false,
@@ -58,8 +60,9 @@ export async function POST(request: NextRequest) {
       }, { headers: { 'Cache-Control': 'no-store, max-age=0' } });
     }
 
-    const { ocrPdfPages } = await import('@/lib/pdf-ocr');
-    const result = await ocrPdfPages(read.buffer, { maxPages: MAX_OCR_PAGES, budgetMs: OCR_BUDGET_MS });
+    const { ocrPdfPages, normalizeOcrLanguage } = await import('@/lib/pdf-ocr');
+    const lang = normalizeOcrLanguage(rawLang);
+    const result = await ocrPdfPages(read.buffer, { maxPages: MAX_OCR_PAGES, budgetMs: OCR_BUDGET_MS, lang });
 
     if (result.unavailable || result.pages.length === 0) {
       if (existingText.trim().length > 0) {

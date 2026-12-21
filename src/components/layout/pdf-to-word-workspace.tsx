@@ -21,6 +21,7 @@ export function PDFToWordWorkspace() {
   const [convertError, setConvertError] = useState<string | null>(null);
 
   const [totalPages, setTotalPages] = useState<number>(1);
+  const [layoutMode, setLayoutMode] = useState<'reflow' | 'visual'>('reflow');
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [resultFileName, setResultFileName] = useState<string>('');
   const [resultSize, setResultSize] = useState<number>(0);
@@ -77,6 +78,7 @@ export function PDFToWordWorkspace() {
     try {
       const formData = new FormData();
       formData.append('file', uploadedFile);
+      formData.append('mode', layoutMode);
 
       const { fetchWithUploadProgress } = await import('@/lib/upload-with-progress');
       const res = await fetchWithUploadProgress('/api/pdf/to-word', formData, setProgress);
@@ -152,6 +154,40 @@ export function PDFToWordWorkspace() {
               </div>
 
               <div className="space-y-3 text-xs">
+                <p className="font-semibold text-foreground">Conversion Mode</p>
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    disabled={isProcessing}
+                    onClick={() => setLayoutMode('reflow')}
+                    className={`rounded-xl border p-3 text-left transition-colors ${
+                      layoutMode === 'reflow'
+                        ? 'border-primary bg-primary/10 ring-1 ring-primary/20'
+                        : 'border-border/60 bg-background/70 hover:border-primary/30'
+                    }`}
+                  >
+                    <p className="font-bold text-foreground">Editable Text &amp; Tables (Recommended)</p>
+                    <p className="mt-1 text-[11px] text-muted-foreground leading-relaxed">
+                      Reconstructs real Word paragraphs, headings, and bordered tables for clean editing in Word &amp; Google Docs.
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isProcessing}
+                    onClick={() => setLayoutMode('visual')}
+                    className={`rounded-xl border p-3 text-left transition-colors ${
+                      layoutMode === 'visual'
+                        ? 'border-primary bg-primary/10 ring-1 ring-primary/20'
+                        : 'border-border/60 bg-background/70 hover:border-primary/30'
+                    }`}
+                  >
+                    <p className="font-bold text-foreground">Exact Visual Frames</p>
+                    <p className="mt-1 text-[11px] text-muted-foreground leading-relaxed">
+                      Preserves exact x/y positioned text boxes via LibreOffice Writer import.
+                    </p>
+                  </button>
+                </div>
+
                 <div className="p-4 rounded-xl bg-muted/40 border space-y-2">
                   <div className="flex items-center gap-2 font-semibold text-primary">
                     <FileEdit className="w-4 h-4" /> {ui.office.pdfToWordCardTitle}

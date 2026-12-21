@@ -90,6 +90,8 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
 
   const [totalPages, setTotalPages] = useState<number>(1);
   const [format, setFormat] = useState<'xlsx' | 'csv'>(initialFormat);
+  const [sheetMode, setSheetMode] = useState<'merged' | 'per-page'>('merged');
+  const [previewRows, setPreviewRows] = useState<string[][]>([]);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [resultFileName, setResultFileName] = useState<string>('');
   const [reconRows, setReconRows] = useState<ReconciliationRow[]>([]);
@@ -100,6 +102,7 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
       setTotalPages(1);
       setResultUrl(null);
       setReconRows([]);
+      setPreviewRows([]);
       return;
     }
 
@@ -118,6 +121,20 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
           setTotalPages(1);
           toast.success('PDF document loaded');
         }
+      }
+
+      try {
+        const previewFd = new FormData();
+        previewFd.append('file', uploadedFile);
+        previewFd.append('format', 'json');
+        const { apiFetch } = await import('@/lib/api-client');
+        const pRes = await apiFetch('/api/pdf/to-excel', { method: 'POST', body: previewFd });
+        const pJson = await pRes.json().catch(() => null);
+        if (active && pRes.ok && Array.isArray(pJson?.previewRows)) {
+          setPreviewRows(pJson.previewRows);
+        }
+      } catch {
+        // Optional preview only
       }
 
       if (format === 'csv') {
@@ -165,6 +182,7 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
       const formData = new FormData();
       formData.append('file', uploadedFile);
       formData.append('format', format);
+      formData.append('sheetMode', sheetMode);
 
       const { fetchWithUploadProgress } = await import('@/lib/upload-with-progress');
       const res = await fetchWithUploadProgress('/api/pdf/to-excel', formData, setProgress);
@@ -273,12 +291,27 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
                   </Select>
                 </div>
 
+                {format === 'xlsx' && totalPages > 1 && (
+                  <div className="space-y-2">
+                    <Label id="sheet-mode" className="text-xs">Worksheet Layout:</Label>
+                    <Select aria-labelledby="sheet-mode" value={sheetMode} onValueChange={(v: 'merged' | 'per-page') => setSheetMode(v)}>
+                      <SelectTrigger className="text-xs">
+                        <SelectValue placeholder="Worksheet layout" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="merged">Combine all pages into 1 table sheet</SelectItem>
+                        <SelectItem value="per-page">Separate worksheet tab per PDF page (Page 1, Page 2…)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+
                 <div className="p-4 rounded-xl bg-muted/40 border space-y-2 text-xs">
                   <div className="flex items-center gap-2 font-semibold text-primary">
-                    <Table className="w-4 h-4" /> Spreadsheet export
+                    <Table className="w-4 h-4" /> Spatial Table Reconstruction
                   </div>
                   <p className="text-muted-foreground leading-relaxed">
-                    LibreOffice writes the workbook when it is installed. CSV mode includes an inline editable Reconciliation Grid and SVG Cash-Flow Summary before download.
+                    Detects aligned column stops, formats numeric/currency values, auto-fits Excel column widths, and styles table headers.
                   </p>
                 </div>
               </div>
@@ -344,6 +377,35 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
               )}
             </div>
           </div>
+
+          {format === 'xlsx' && previewRows.length > 0 && (
+            <div className="rounded-2xl border border-border/60 bg-card/80 p-4 shadow-sm space-y-3">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold text-foreground">
+                  Extracted Table Preview (first {Math.min(15, previewRows.length)} rows)
+                </p>
+                <Badge variant="outline" className="text-[11px]">Auto-fitted columns</Badge>
+              </div>
+              <div className="overflow-x-auto rounded-xl border border-border/60">
+                <table className="w-full text-left text-xs">
+                  <tbody>
+                    {previewRows.slice(0, 15).map((row, rIdx) => (
+                      <tr
+                        key={rIdx}
+                        className={rIdx === 0 ? 'bg-primary/10 font-bold text-foreground' : 'border-t border-border/40'}
+                      >
+                        {row.slice(0, 10).map((cell, cIdx) => (
+                          <td key={cIdx} className="px-3 py-1.5 whitespace-nowrap max-w-[240px] truncate">
+                            {cell}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
           {format === 'csv' && reconRows.length > 0 && (
             <div className="space-y-4">

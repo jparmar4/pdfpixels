@@ -283,6 +283,15 @@ export function recordDownloadSuccess(override?: DownloadTelemetryOverride): voi
   if (typeof window === 'undefined') return;
   try {
     useWorkflowStore.getState().markDownloadSuccess(override);
+    const latest = useWorkflowStore.getState().latestOutput;
+    if (hasAnalyticsConsent()) {
+      const win = window as Window & { gtag?: (...args: unknown[]) => void };
+      win.gtag?.('event', 'tool_download_success', {
+        tool_id: override?.toolId || latest?.toolId || 'unknown',
+        saved_percent: override?.savedPercent ?? latest?.savedPercent ?? 0,
+        download_count: useWorkflowStore.getState().downloadCount,
+      });
+    }
   } catch {
     // Ignore store errors outside active React trees
   }

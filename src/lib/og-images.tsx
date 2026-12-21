@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og';
 import { getToolBySlug } from '@/lib/tools-data';
 import { getBlogPostBySlug } from '@/config/blog';
+import { getLocalizedTool, isLocaleCode } from '@/lib/localized-tools';
 
 export const OG_IMAGE_SIZE = {
   width: 1200,
@@ -66,11 +67,18 @@ export function renderSiteOgImage() {
   );
 }
 
-export function renderToolOgImage(slug: string) {
+export function renderToolOgImage(slug: string, rawLocale?: string | null) {
   const tool = slug ? getToolBySlug(slug) : undefined;
   if (!tool) {
     return new Response('Not Found', { status: 404 });
   }
+
+  // Satori's built-in font supports Latin scripts (en/de/fr/es/pt/it/nl) with zero external font fetch
+  const locale = rawLocale && isLocaleCode(rawLocale) && rawLocale !== 'jp' ? rawLocale : null;
+  const localized = locale ? getLocalizedTool(locale, slug) : null;
+  const displayTitle = localized?.name || tool.name;
+  const displayDesc = localized?.description || tool.description;
+  const titleFontSize = displayTitle.length > 28 ? '64px' : '80px';
 
   return new ImageResponse(
     (
@@ -130,16 +138,16 @@ export function renderToolOgImage(slug: string) {
 
           <div
             style={{
-              fontSize: '84px',
+              fontSize: titleFontSize,
               fontWeight: 800,
               color: 'white',
               lineHeight: 1.1,
               letterSpacing: '-2px',
               marginBottom: '32px',
-              maxWidth: '900px',
+              maxWidth: '960px',
             }}
           >
-            {tool.name}
+            {displayTitle}
           </div>
 
           <div
@@ -147,10 +155,10 @@ export function renderToolOgImage(slug: string) {
               fontSize: '32px',
               color: '#9ca3af',
               lineHeight: 1.5,
-              maxWidth: '850px',
+              maxWidth: '880px',
             }}
           >
-            {tool.description}
+            {displayDesc}
           </div>
         </div>
 

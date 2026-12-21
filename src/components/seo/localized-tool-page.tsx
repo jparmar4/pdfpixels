@@ -13,8 +13,9 @@ import {
   type LocaleCode,
 } from '@/lib/localized-tools';
 import { getToolBySlug } from '@/lib/tools-data';
+import { getToolRatingSummary, MIN_RATINGS_FOR_SCHEMA } from '@/lib/tool-ratings';
 import { siteConfig } from '@/lib/seo-config';
-import { ADSENSE_REVIEW_MODE, DEFAULT_OG_IMAGE_URL, absoluteUrl, buildSerpTitle, clampMetaDescription, getRobotsMetadata, organizationId, websiteId } from '@/lib/seo';
+import { ADSENSE_REVIEW_MODE, absoluteUrl, buildSerpTitle, clampMetaDescription, getRobotsMetadata, organizationId, websiteId } from '@/lib/seo';
 
 const LOCALIZED_DESC_TAILS: Record<LocaleCode, string> = {
   de: '100 % kostenlos im Browser, ohne Anmeldung und ohne Wasserzeichen — mit automatischer Löschung.',
@@ -45,6 +46,7 @@ export function localizedMetadata(locale: LocaleCode, slug: string): Metadata {
   if (!copy) return {};
   const pack = getLocalePack(locale);
   const canonicalUrl = absoluteUrl(`/${locale}/tools/${slug}`);
+  const ogImageUrl = absoluteUrl(`/tools/${slug}/opengraph-image${locale !== 'jp' ? `?lang=${locale}` : ''}`);
   const enrichedDescription = buildLocalizedDescription(locale, copy.description);
   return {
     title: buildSerpTitle(copy.title),
@@ -62,7 +64,7 @@ export function localizedMetadata(locale: LocaleCode, slug: string): Metadata {
       type: 'website',
       images: [
         {
-          url: DEFAULT_OG_IMAGE_URL,
+          url: ogImageUrl,
           width: 1200,
           height: 630,
           alt: copy.title,
@@ -73,19 +75,21 @@ export function localizedMetadata(locale: LocaleCode, slug: string): Metadata {
       card: 'summary_large_image',
       title: copy.title,
       description: enrichedDescription,
-      images: [DEFAULT_OG_IMAGE_URL],
+      images: [ogImageUrl],
     },
     robots: getRobotsMetadata(!ADSENSE_REVIEW_MODE),
   };
 }
 
-export function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; slug: string }) {
+export async function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; slug: string }) {
   const copy = getLocalizedTool(locale, slug);
   const tool = getToolBySlug(slug);
   if (!copy || !tool) notFound();
+  const ratingSummary = await getToolRatingSummary(tool.slug);
   const pack = getLocalePack(locale);
   const siblings = LOCALIZED_TOOL_SLUGS.filter((item) => item !== slug);
   const pageUrl = absoluteUrl(`/${locale}/tools/${slug}`);
+  const ogImageUrl = absoluteUrl(`/tools/${slug}/opengraph-image${locale !== 'jp' ? `?lang=${locale}` : ''}`);
   const hubUrl = absoluteUrl(`/${locale}`);
   const faqs = copy.faqs?.length ? copy.faqs : pack.buildFaqs(copy);
   const localeDisplayNames: Record<LocaleCode, string> = {
@@ -111,7 +115,7 @@ export function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; slug: 
       publisher: { '@id': organizationId() },
       primaryImageOfPage: {
         '@type': 'ImageObject',
-        url: DEFAULT_OG_IMAGE_URL,
+        url: ogImageUrl,
         width: 1200,
         height: 630,
       },
@@ -130,7 +134,7 @@ export function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; slug: 
       name: copy.name,
       description: copy.description,
       url: pageUrl,
-      image: DEFAULT_OG_IMAGE_URL,
+      image: ogImageUrl,
       applicationCategory: 'UtilitiesApplication',
       operatingSystem: 'Any',
       isAccessibleForFree: true,
@@ -145,6 +149,17 @@ export function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; slug: 
       provider: {
         '@id': organizationId(),
       },
+      ...(ratingSummary.ratingCount >= MIN_RATINGS_FOR_SCHEMA
+        ? {
+            aggregateRating: {
+              '@type': 'AggregateRating',
+              ratingValue: ratingSummary.ratingValue.toFixed(1),
+              ratingCount: String(ratingSummary.ratingCount),
+              bestRating: '5',
+              worstRating: '1',
+            },
+          }
+        : {}),
     },
     {
       '@context': 'https://schema.org',

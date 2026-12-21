@@ -7,6 +7,7 @@ import { CategorySection } from '@/components/layout/category-section';
 import { TOOL_COUNTS, toolCategories, ToolCategory, searchTools, searchPdfTools } from '@/lib/tools-data';
 import { clearRecentTools, getPinnedTools, getRecentTools, SAVED_TOOLS_EVENT, type PinnedToolEntry, type RecentToolEntry } from '@/lib/recent-tools';
 import { TypingText } from './typing-text';
+import { SmartFileRouter } from './smart-file-router';
 import { GeoRegion } from '@/lib/geo-data';
 
 function ToolsHeader({
@@ -142,6 +143,10 @@ function ToolsHeader({
               </button>
             )}
           </form>
+
+          <div className="hero-rise" style={{ animationDelay: '0.12s' }}>
+            <SmartFileRouter />
+          </div>
 
           <div className="hero-rise" style={{ animationDelay: '0.16s' }}>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[13px]">

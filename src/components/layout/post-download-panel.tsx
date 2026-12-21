@@ -7,6 +7,7 @@ import { AD_PROVIDER } from '@/lib/ads-config';
 import { AdUnit } from '@/components/ads/ad-unit';
 import { OptimizationVerificationSummary } from '@/components/layout/optimization-verification-summary';
 import { WorkflowChainBar } from '@/components/layout/workflow-chain-bar';
+import { ToolRatingWidget } from '@/components/layout/tool-rating-widget';
 import { useWorkflowStore } from '@/store/workflow-store';
 
 export interface PostDownloadPanelProps {
@@ -99,6 +100,7 @@ export function PostDownloadPanel({
               outputOverride={{ url: resultUrlStr, fileName, originalSize, processedSize, savedPercent }}
             />
           )}
+          {!isEmbed && <ToolRatingWidget />}
         </div>
 
         {showAdColumn && (

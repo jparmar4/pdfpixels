@@ -85,6 +85,20 @@ export default function manifest(): MetadataRoute.Manifest {
         icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }],
       },
     ],
+    // OS-level "Open with PdfPixels" file integration on Windows/macOS/ChromeOS PWAs
+    file_handlers: [
+      {
+        action: '/?pwa_open=1',
+        accept: {
+          'application/pdf': ['.pdf'],
+          'image/jpeg': ['.jpg', '.jpeg'],
+          'image/png': ['.png'],
+          'image/webp': ['.webp'],
+          'image/avif': ['.avif'],
+          'image/heic': ['.heic', '.heif'],
+        },
+      },
+    ],
     prefer_related_applications: false,
   };
 }

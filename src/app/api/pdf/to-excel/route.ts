@@ -2,12 +2,14 @@ import { apiError } from '@/lib/api-response';
 import { openEditablePdf, pdfTextErrorMessage, pdfTextErrorStatus, sanitizeDownloadFileName } from '@/lib/pdf-api';
 import { NextRequest, NextResponse } from 'next/server';
 import JSZip from 'jszip';
-import { extractPdfLines, extractPdfTextItems, itemsToTableRows } from '@/lib/pdf-text';
+import { extractPdfLines, extractPdfTextItems, itemsToTableRows, type PdfTextItem } from '@/lib/pdf-text';
+
+export const maxDuration = 60;
+export const runtime = 'nodejs';
 
 function parseCellNumber(rawVal: string): string | null {
   const trimmed = rawVal.trim();
   if (!trimmed) return null;
-  // Strip currency symbols, spaces and thousand separators; keep trailing % as /100.
   const isPercent = trimmed.endsWith('%');
   const cleaned = trimmed
     .replace(/[$€£¥₹\s,']/g, '')
@@ -19,9 +21,6 @@ function parseCellNumber(rawVal: string): string | null {
   return String(isPercent ? num / 100 : num);
 }
 
-export const maxDuration = 60;
-export const runtime = 'nodejs';
-
 function escapeXml(unsafe: string): string {
   return unsafe
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
@@ -32,7 +31,6 @@ function escapeXml(unsafe: string): string {
     .replace(/'/g, '&apos;');
 }
 
-/** Converts column index (0-based) to Excel letters (0 -> A, 25 -> Z, 26 -> AA). */
 function colIndexToLetters(col: number): string {
   let temp = col;
   let letter = '';
@@ -43,13 +41,73 @@ function colIndexToLetters(col: number): string {
   return letter;
 }
 
+interface SheetPayload {
+  name: string;
+  rows: string[][];
+}
+
+function buildWorksheetXml(rows: string[][]): string {
+  const maxCols = Math.max(1, ...rows.map((r) => r.length));
+  const colWidths = Array.from({ length: maxCols }, (_, colIdx) => {
+    let longest = 10;
+    for (let r = 0; r < Math.min(rows.length, 300); r++) {
+      const len = (rows[r]?.[colIdx] ?? '').length;
+      if (len > longest) longest = len;
+    }
+    return Math.min(54, Math.max(11, longest + 4));
+  });
+
+  const colsXml = `<cols>${colWidths
+    .map((w, idx) => `<col min="${idx + 1}" max="${idx + 1}" width="${w}" customWidth="1"/>`)
+    .join('')}</cols>`;
+
+  let sheetDataXml = '';
+  for (let r = 0; r < rows.length; r++) {
+    const rowNumber = r + 1;
+    const row = rows[r];
+    const isHeader = r === 0 && row.filter(Boolean).length >= 2;
+    let rowCellsXml = '';
+
+    for (let c = 0; c < row.length; c++) {
+      const cellRef = `${colIndexToLetters(c)}${rowNumber}`;
+      const rawVal = row[c] ?? '';
+      const numeric = !isHeader ? parseCellNumber(rawVal) : null;
+      const styleAttr = isHeader ? ' s="1"' : '';
+
+      if (numeric !== null) {
+        rowCellsXml += `<c r="${cellRef}"${styleAttr}><v>${numeric}</v></c>`;
+      } else {
+        rowCellsXml += `<c r="${cellRef}"${styleAttr} t="inlineStr"><is><t>${escapeXml(rawVal)}</t></is></c>`;
+      }
+    }
+
+    sheetDataXml += `<row r="${rowNumber}">${rowCellsXml}</row>`;
+  }
+
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  ${colsXml}
+  <sheetData>
+    ${sheetDataXml}
+  </sheetData>
+</worksheet>`;
+}
+
 /**
- * Builds a valid ECMA-376 .xlsx package containing the extracted table rows.
+ * Builds a valid multi-sheet ECMA-376 .xlsx package with auto-fitted column widths
+ * and styled bold header rows.
  */
-async function buildXlsxZip(rows: string[][]): Promise<Buffer> {
+async function buildXlsxZip(sheets: SheetPayload[]): Promise<Buffer> {
+  const safeSheets = sheets.length > 0 ? sheets.slice(0, 50) : [{ name: 'Table Data', rows: [] }];
   const zip = new JSZip();
 
-  // 1. [Content_Types].xml
+  const sheetOverrides = safeSheets
+    .map(
+      (_, idx) =>
+        `  <Override PartName="/xl/worksheets/sheet${idx + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`,
+    )
+    .join('\n');
+
   zip.file(
     '[Content_Types].xml',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -57,87 +115,81 @@ async function buildXlsxZip(rows: string[][]): Promise<Buffer> {
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
   <Default Extension="xml" ContentType="application/xml"/>
   <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
-  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+${sheetOverrides}
   <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
-</Types>`
+</Types>`,
   );
 
-  // 2. _rels/.rels
   zip.file(
     '_rels/.rels',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
-</Relationships>`
+</Relationships>`,
   );
 
-  // 3. xl/_rels/workbook.xml.rels
+  const wbRels = safeSheets
+    .map(
+      (_, idx) =>
+        `  <Relationship Id="rId${idx + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${idx + 1}.xml"/>`,
+    )
+    .join('\n');
+  const styleRelId = `rId${safeSheets.length + 1}`;
+
   zip.file(
     'xl/_rels/workbook.xml.rels',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
-  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
-</Relationships>`
+${wbRels}
+  <Relationship Id="${styleRelId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`,
   );
 
-  // 4. xl/workbook.xml
+  const wbSheetsXml = safeSheets
+    .map(
+      (sheet, idx) =>
+        `    <sheet name="${escapeXml(sheet.name.slice(0, 31))}" sheetId="${idx + 1}" r:id="rId${idx + 1}"/>`,
+    )
+    .join('\n');
+
   zip.file(
     'xl/workbook.xml',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
   <sheets>
-    <sheet name="Table Data" sheetId="1" r:id="rId1"/>
+${wbSheetsXml}
   </sheets>
-</workbook>`
+</workbook>`,
   );
 
-  // 5. xl/styles.xml
   zip.file(
     'xl/styles.xml',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-  <fonts count="1">
-    <font><name val="Calibri"/><sz val="11"/></font>
+  <fonts count="2">
+    <font><name val="Calibri"/><sz val="11"/><color rgb="FF1E293B"/></font>
+    <font><b/><name val="Calibri"/><sz val="11"/><color rgb="FF1E1B4B"/></font>
   </fonts>
-  <fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>
-  <borders count="1"><border/></borders>
+  <fills count="3">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFEEF2FF"/><bgColor indexed="64"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border/>
+    <border><bottom style="thin"><color rgb="FFCBD5E1"/></bottom></border>
+  </borders>
   <cellStyleXfs count="1"><xf/></cellStyleXfs>
-  <cellXfs count="1"><xf fontId="0" fillId="0" borderId="0"/></cellXfs>
-</styleSheet>`
+  <cellXfs count="2">
+    <xf fontId="0" fillId="0" borderId="0"/>
+    <xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/>
+  </cellXfs>
+</styleSheet>`,
   );
 
-  // 6. xl/worksheets/sheet1.xml
-  let sheetDataXml = '';
-  for (let r = 0; r < rows.length; r++) {
-    const rowNumber = r + 1;
-    const row = rows[r];
-    let rowCellsXml = '';
-
-    for (let c = 0; c < row.length; c++) {
-      const cellRef = `${colIndexToLetters(c)}${rowNumber}`;
-      const rawVal = row[c] ?? '';
-      // inlineStr cells never evaluate as formulas, so =/+/-/@ prefixes stay inert strings.
-      const numeric = parseCellNumber(rawVal);
-
-      if (numeric !== null) {
-        rowCellsXml += `<c r="${cellRef}"><v>${numeric}</v></c>`;
-      } else {
-        rowCellsXml += `<c r="${cellRef}" t="inlineStr"><is><t>${escapeXml(rawVal)}</t></is></c>`;
-      }
-    }
-
-    sheetDataXml += `<row r="${rowNumber}">${rowCellsXml}</row>`;
-  }
-
-  const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-  <sheetData>
-    ${sheetDataXml}
-  </sheetData>
-</worksheet>`;
-
-  zip.file('xl/worksheets/sheet1.xml', sheetXml);
+  safeSheets.forEach((sheet, idx) => {
+    zip.file(`xl/worksheets/sheet${idx + 1}.xml`, buildWorksheetXml(sheet.rows));
+  });
 
   return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
 }
@@ -146,54 +198,30 @@ export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
-    const format = (formData.get('format') as string) || 'xlsx';
+    const format = ((formData.get('format') as string) || 'xlsx').toLowerCase();
+    const sheetMode = ((formData.get('sheetMode') as string) || 'merged').toLowerCase();
 
     const opened = await openEditablePdf(file);
     if (!opened.ok) return opened.response;
     const { buffer } = opened;
 
-    if (format !== 'csv') {
-      try {
-        const { convertWithLibreOffice } = await import('@/lib/libreoffice');
-        const xlsxBuffer = await convertWithLibreOffice(buffer, 'pdf', 'xlsx');
-        const loName = `${sanitizeDownloadFileName(file?.name ? file.name.replace(/\.pdf$/i, '') : 'financial-table')}.xlsx`;
-        return new NextResponse(new Uint8Array(xlsxBuffer), {
-          status: 200,
-          headers: {
-            'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'Content-Disposition': `attachment; filename="${loName}"`,
-            'Cache-Control': 'no-store, max-age=0',
-            'x-convert-engine': 'libreoffice',
-          },
-        });
-      } catch (error) {
-        const { isLibreOfficeMissingError } = await import('@/lib/libreoffice');
-        if (!isLibreOfficeMissingError(error)) {
-          console.error('LibreOffice PDF to Excel failed, using text extract:', error);
-        }
-      }
-    }
-
-    const items = await extractPdfTextItems(buffer);
-    const tableRows: string[][] = itemsToTableRows(items);
+    const items = await extractPdfTextItems(buffer).catch(() => [] as PdfTextItem[]);
+    const tableRows: string[][] = items.length > 0 ? itemsToTableRows(items) : [];
 
     if (tableRows.length === 0) {
-      const rawLines = await extractPdfLines(buffer);
+      const rawLines = await extractPdfLines(buffer).catch(() => [] as string[]);
       for (const line of rawLines) {
         let cols: string[] = [];
         if (line.includes('\t')) {
-          cols = line.split('\t').map(c => c.trim());
+          cols = line.split('\t').map((c) => c.trim());
         } else if (line.includes('|')) {
-          cols = line.split('|').map(c => c.trim());
+          cols = line.split('|').map((c) => c.trim());
         } else if (/\s{2,}/.test(line)) {
-          cols = line.split(/\s{2,}/).map(c => c.trim());
+          cols = line.split(/\s{2,}/).map((c) => c.trim());
         } else {
           cols = [line.trim()];
         }
-
-        if (cols.length > 0) {
-          tableRows.push(cols);
-        }
+        if (cols.length > 0) tableRows.push(cols);
       }
     }
 
@@ -207,21 +235,55 @@ export async function POST(request: NextRequest) {
       return apiError('No selectable text found. OCR could not read this scan either.', 422);
     }
 
+    if (format === 'json') {
+      return NextResponse.json(
+        {
+          ok: true,
+          rowCount: tableRows.length,
+          previewRows: tableRows.slice(0, 60),
+        },
+        { headers: { 'Cache-Control': 'no-store, max-age=0' } },
+      );
+    }
+
     const baseName = file?.name ? file.name.replace(/\.pdf$/i, '') : 'financial-table';
 
     if (format === 'csv') {
-      const csvContent = tableRows.map(row => row.map(c => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n');
+      const csvContent = tableRows
+        .map((row) => row.map((c) => `"${c.replace(/"/g, '""')}"`).join(','))
+        .join('\n');
       return new NextResponse(csvContent, {
         status: 200,
         headers: {
           'Content-Type': 'text/csv; charset=utf-8',
           'Content-Disposition': `attachment; filename="${sanitizeDownloadFileName(baseName)}.csv"`,
           'Cache-Control': 'no-store, max-age=0',
+          'x-convert-engine': 'spatial-table',
         },
       });
     }
 
-    const xlsxBuffer = await buildXlsxZip(tableRows);
+    let sheets: SheetPayload[] = [{ name: 'All Pages', rows: tableRows }];
+    if (sheetMode === 'per-page' && items.length > 0) {
+      const byPage = new Map<number, PdfTextItem[]>();
+      for (const item of items) {
+        const list = byPage.get(item.page) || [];
+        list.push(item);
+        byPage.set(item.page, list);
+      }
+      const pageSheets: SheetPayload[] = [];
+      for (const pageNum of [...byPage.keys()].sort((a, b) => a - b)) {
+        const rows = itemsToTableRows(byPage.get(pageNum) || []);
+        if (rows.length > 0) {
+          pageSheets.push({ name: `Page ${pageNum}`, rows });
+        }
+      }
+      if (pageSheets.length > 0) {
+        sheets = pageSheets;
+      }
+    }
+
+    const xlsxBuffer = await buildXlsxZip(sheets);
     const fileName = `${sanitizeDownloadFileName(baseName)}.xlsx`;
 
     return new NextResponse(new Uint8Array(xlsxBuffer), {
@@ -230,6 +292,7 @@ export async function POST(request: NextRequest) {
         'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'Content-Disposition': `attachment; filename="${fileName}"`,
         'Cache-Control': 'no-store, max-age=0',
+        'x-convert-engine': 'spatial-xlsx',
       },
     });
   } catch (error) {

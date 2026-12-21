@@ -324,6 +324,31 @@ const AIWorkspace = dynamic(
   { loading: () => <WorkspaceLoading /> }
 );
 
+const MarkdownToPdfWorkspace = dynamic(
+  () => import('@/components/layout/markdown-to-pdf-workspace').then(mod => ({ default: mod.MarkdownToPdfWorkspace })),
+  { loading: () => <WorkspaceLoading /> }
+);
+
+const HtmlToPdfWorkspace = dynamic(
+  () => import('@/components/layout/html-to-pdf-workspace').then(mod => ({ default: mod.HtmlToPdfWorkspace })),
+  { loading: () => <WorkspaceLoading /> }
+);
+
+const IdCardMergerWorkspace = dynamic(
+  () => import('@/components/layout/id-card-merger-workspace').then(mod => ({ default: mod.IdCardMergerWorkspace })),
+  { loading: () => <WorkspaceLoading /> }
+);
+
+const QrCodeWorkspace = dynamic(
+  () => import('@/components/layout/qr-code-workspace').then(mod => ({ default: mod.QrCodeWorkspace })),
+  { loading: () => <WorkspaceLoading /> }
+);
+
+const ImageToSvgWorkspace = dynamic(
+  () => import('@/components/layout/image-to-svg-workspace').then(mod => ({ default: mod.ImageToSvgWorkspace })),
+  { loading: () => <WorkspaceLoading /> }
+);
+
 function WorkspaceLoading() {
   return (
     <div className="container mx-auto px-4 lg:px-8 py-8">
@@ -415,12 +440,17 @@ function getWorkspaceComponent(toolId: string) {
   if (toolId === 'pdf-reader') return <PDFReaderWorkspace />;
   if (toolId === 'extract-pdf-images') return <PDFExtractImagesWorkspace />;
   if (toolId === 'text-to-pdf') return <TextToPDFWorkspace />;
+  if (toolId === 'markdown-to-pdf') return <MarkdownToPdfWorkspace />;
+  if (toolId === 'html-to-pdf') return <HtmlToPdfWorkspace />;
+  if (toolId === 'id-card-merger') return <IdCardMergerWorkspace />;
   if (toolId === 'tiff-to-pdf') return <ImageToPDFWorkspace />;
   if (toolId === 'pdf-to-pptx') return <PDFToPptxWorkspace />;
 
   // ── Dev / format utilities ──
   if (toolId === 'png-to-ico') return <PNGToIcoWorkspace />;
   if (toolId === 'image-to-base64') return <ImageToBase64Workspace />;
+  if (toolId === 'image-to-svg') return <ImageToSvgWorkspace />;
+  if (toolId === 'qr-code-generator') return <QrCodeWorkspace />;
 
   // ── Collage ──
   if (toolId === 'photo-collage') return <PhotoCollageWorkspace />;

@@ -4,8 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   CheckCircle2,
+  ClipboardPaste,
   FileImage,
   FileText,
+  FlaskConical,
   ShieldCheck,
   Sparkles,
   TriangleAlert,
@@ -24,6 +26,7 @@ import { isHeicUpload, normalizeHeicFile } from '@/lib/heic-client';
 import { useConsumeChainedFile } from '@/hooks/use-consume-chained-file';
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { getUiDictionary } from '@/lib/locale-ui';
+import { bucketFileSizeKb, trackToolEvent } from '@/lib/analytics-events';
 
 interface FileUploadProps {
   accept?: string;
@@ -54,6 +57,7 @@ function getFileCategory(file: File): 'pdf' | 'image' | 'unknown' {
 export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
     const { uploadedFile, setUploadedFile, isProcessing, progress } = useAppStore();
     const { activeTool } = useActiveTool();
+    const activeToolId = activeTool?.id;
     const ui = getUiDictionary(activeTool?.locale);
     // PDF uploads allow 50 MB; images stay at the 25 MB platform default.
     const acceptTokensForDefault = (accept || '').split(',').map((t) => t.trim().toLowerCase());
@@ -66,6 +70,7 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewFailed, setPreviewFailed] = useState(false);
   const [isNormalizing, setIsNormalizing] = useState(false);
+  const [isLoadingSample, setIsLoadingSample] = useState(false);
   const [validationNotice, setValidationNotice] = useState<{ tone: 'warning' | 'error'; message: string } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const previewUrlRef = useRef<string | null>(null);
@@ -151,7 +156,12 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
     setPreviewUrl(nextPreviewUrl);
     setUploadedFile(file);
     getImageInfo(file);
-  }, [getImageInfo, setUploadedFile]);
+    trackToolEvent('tool_file_selected', {
+      tool_id: activeToolId || 'unknown',
+      file_type: getFileType(file),
+      size_bucket: bucketFileSizeKb(file.size),
+    });
+  }, [activeToolId, getImageInfo, setUploadedFile]);
 
   const handleSelectedFile = useCallback(async (file: File | null) => {
     if (!file) return;
@@ -203,6 +213,93 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
     (chainedFile) => handleSelectedFile(chainedFile),
     (chainedFile) => matchesAccept(chainedFile) && chainedFile.size > 0 && chainedFile.size <= maxBytes,
   );
+
+  useEffect(() => {
+    if (uploadedFile) return;
+    const onWindowPaste = (event: ClipboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+        return;
+      }
+      const files = event.clipboardData?.files;
+      if (files && files.length > 0) {
+        event.preventDefault();
+        trackToolEvent('tool_clipboard_pasted', { tool_id: activeToolId || 'unknown' });
+        toast.success('Pasted file from clipboard');
+        void handleSelectedFile(files[0]);
+        return;
+      }
+      const items = event.clipboardData?.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (item.kind === 'file') {
+          const blob = item.getAsFile();
+          if (blob) {
+            event.preventDefault();
+            trackToolEvent('tool_clipboard_pasted', { tool_id: activeToolId || 'unknown' });
+            toast.success('Pasted image from clipboard');
+            void handleSelectedFile(blob);
+            break;
+          }
+        }
+      }
+    };
+    window.addEventListener('paste', onWindowPaste);
+    return () => window.removeEventListener('paste', onWindowPaste);
+  }, [activeToolId, handleSelectedFile, uploadedFile]);
+
+  const handlePasteButtonClick = useCallback(async () => {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.read === 'function') {
+        const clipboardItems = await navigator.clipboard.read();
+        for (const item of clipboardItems) {
+          const matchingType = item.types.find(
+            (t) => t.startsWith('image/') || t === 'application/pdf',
+          );
+          if (matchingType) {
+            const blob = await item.getType(matchingType);
+            const ext = matchingType === 'application/pdf' ? 'pdf' : matchingType.split('/')[1] || 'png';
+            const pastedFile = new File([blob], `clipboard-${Date.now()}.${ext}`, {
+              type: matchingType,
+              lastModified: Date.now(),
+            });
+            trackToolEvent('tool_clipboard_pasted', { tool_id: activeToolId || 'unknown' });
+            toast.success('Loaded file from clipboard');
+            await handleSelectedFile(pastedFile);
+            return;
+          }
+        }
+      }
+      toast.info('Press Ctrl+V (or ⌘+V on Mac) to paste a copied screenshot, photo, or file.');
+    } catch {
+      toast.info('Press Ctrl+V (or ⌘+V on Mac) anywhere on this page to paste your file.');
+    }
+  }, [activeToolId, handleSelectedFile]);
+
+  const canLoadSample = isPDFAccept || isImageAccept;
+
+  const handleLoadSample = useCallback(async () => {
+    if (!canLoadSample || isLoadingSample) return;
+    setIsLoadingSample(true);
+    try {
+      const { createSampleImageFile, createSamplePdfFile } = await import('@/lib/sample-files');
+      let sample: File;
+      if (isPDFAccept && !isImageAccept) {
+        sample = await createSamplePdfFile();
+      } else {
+        const prefersPng = acceptTokens.some((t) => t.includes('png')) && !acceptTokens.some((t) => t.includes('jpeg') || t.includes('jpg') || t === 'image/*');
+        sample = await createSampleImageFile(prefersPng ? 'png' : 'jpeg');
+      }
+      trackToolEvent('tool_sample_loaded', { tool_id: activeToolId || 'unknown' });
+      await handleSelectedFile(sample);
+      toast.success(`Loaded sample ${isPDFAccept && !isImageAccept ? 'PDF' : 'image'} — try the controls below!`);
+    } catch {
+      toast.error('Could not generate sample file.');
+    } finally {
+      setIsLoadingSample(false);
+    }
+  }, [acceptTokens, activeToolId, canLoadSample, handleSelectedFile, isImageAccept, isLoadingSample, isPDFAccept]);
 
   const handleDragEnter = useCallback((event: React.DragEvent) => {
     event.preventDefault();
@@ -654,6 +751,36 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {!uploadedFile && (
+        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-0.5">
+          <button
+            type="button"
+            onClick={() => void handlePasteButtonClick()}
+            disabled={busy}
+            className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card/75 px-3.5 py-1.5 text-xs font-semibold text-muted-foreground shadow-soft transition-colors hover:border-primary/40 hover:text-foreground disabled:opacity-50"
+          >
+            <ClipboardPaste className="h-3.5 w-3.5 text-primary" />
+            Paste from Clipboard (Ctrl/⌘+V)
+          </button>
+          {canLoadSample && (
+            <button
+              type="button"
+              data-testid="load-sample-file-btn"
+              onClick={() => void handleLoadSample()}
+              disabled={busy || isLoadingSample}
+              className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/[0.06] px-3.5 py-1.5 text-xs font-semibold text-primary shadow-soft transition-colors hover:border-primary/50 hover:bg-primary/12 disabled:opacity-50"
+            >
+              <FlaskConical className="h-3.5 w-3.5" />
+              {isLoadingSample
+                ? 'Preparing sample…'
+                : isPDFAccept && !isImageAccept
+                  ? 'Try with Sample PDF'
+                  : 'Try with Sample Photo'}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -56,7 +56,12 @@
     "office_to_pdf",
     "pdf_signing",
     "pdf_redaction",
-    "heic_to_jpg"
+    "heic_to_jpg",
+    "markdown_to_pdf",
+    "html_to_pdf",
+    "id_card_front_back_merger",
+    "qr_code_generator_vector_pdf_svg",
+    "image_to_svg_vectorizer"
   ],
   "rate_limits": {
     "requests_per_minute": 20

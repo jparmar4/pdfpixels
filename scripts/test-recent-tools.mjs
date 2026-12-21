@@ -1130,4 +1130,28 @@ const mcpCard = JSON.parse(readFileSync(path.join(root, 'public', '.well-known',
 assert.equal(mcpCard.a2ui.protocolVersion, A2UI_PROTOCOL_VERSION);
 assert.ok(mcpCard.tools.some((t) => t.name === 'render_a2ui_surface'), 'MCP server card lists render_a2ui_surface');
 
+// Verify Wave 4 new tools & QR matrix encoder
+for (const newSlug of [
+  'markdown-to-pdf',
+  'html-to-pdf',
+  'id-card-front-back-merger',
+  'qr-code-generator',
+  'image-to-svg',
+]) {
+  assert.ok(getToolBySlug(newSlug), `New flagship tool registered: ${newSlug}`);
+}
+const { encodeQrMatrix } = await import('../src/lib/qr-encoder.ts');
+const qrGrid = encodeQrMatrix('https://www.pdfpixels.com');
+assert.ok(Array.isArray(qrGrid) && qrGrid.length >= 21 && qrGrid.length === qrGrid[0].length, 'QR encoder builds square module matrix');
+assert.equal(qrGrid[0][0], true, 'QR finder top-left corner dark');
+assert.equal(qrGrid[0][6], true, 'QR finder top-right outer border dark');
+
+// Verify ratings GET validation
+const ratingsRoute = await import('../src/app/api/ratings/route.ts');
+const ratingGetRes = await ratingsRoute.GET(new NextRequest('http://localhost/api/ratings?tool=compress-pdf'));
+assert.equal(ratingGetRes.status, 200, 'GET /api/ratings?tool=compress-pdf returns 200');
+const ratingGetJson = await ratingGetRes.json();
+assert.equal(ratingGetJson.ok, true);
+assert.equal(ratingGetJson.toolSlug, 'compress-pdf');
+
 console.log('Recent-tool regressions passed (including Google A2UI v1.0 strict conformance). PDF fixtures:', out);

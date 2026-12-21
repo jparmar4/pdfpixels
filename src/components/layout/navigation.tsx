@@ -36,6 +36,7 @@ import {
 } from '@/lib/tools-data';
 import { useAppStore } from '@/store/app-store';
 import { normalizeDisplayText } from '@/lib/display-text';
+import { RecentFilesVaultTrigger } from '@/components/layout/recent-files-drawer';
 
 export function Navigation() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -377,6 +378,8 @@ export function Navigation() {
               </Link>
 
               <div className="hidden lg:block h-4 w-px bg-border/60 mx-0.5" />
+
+              <RecentFilesVaultTrigger />
 
               <Button
                 variant="outline"

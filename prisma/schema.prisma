@@ -45,3 +45,16 @@ model ContactMessage {
   message   String
   createdAt DateTime @default(now())
 }
+
+model ToolRating {
+  id        String   @id @default(cuid())
+  toolSlug  String
+  rating    Int
+  issueTag  String?
+  voterHash String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([toolSlug, voterHash])
+  @@index([toolSlug])
+}

@@ -119,6 +119,32 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
       lastDownloadedAt: Date.now(),
       latestOutput: merged ?? state.latestOutput,
     }));
+
+    // Persist output locally in browser IndexedDB vault (100% on-device) for quick re-download
+    void (async () => {
+      try {
+        const candidateFile = merged?.file;
+        const candidateBlob = merged?.blob;
+        const candidateUrl = merged?.url || appState.processedImage;
+        let blobToSave: Blob | null = candidateFile ?? candidateBlob ?? null;
+        if (!blobToSave && candidateUrl && (candidateUrl.startsWith('blob:') || candidateUrl.startsWith('data:'))) {
+          const resp = await fetch(candidateUrl);
+          blobToSave = await resp.blob();
+        }
+        if (blobToSave && blobToSave.size > 0) {
+          const { saveFileToRecentVault } = await import('@/lib/recent-files-vault');
+          await saveFileToRecentVault({
+            blob: blobToSave,
+            fileName: merged?.fileName || appState.uploadedFile?.name || 'pdfpixels-output',
+            mimeType: merged?.mimeType || blobToSave.type,
+            toolId: merged?.toolId || appState.activeTool?.id,
+            toolName: merged?.toolName || appState.activeTool?.name,
+          });
+        }
+      } catch {
+        // Ignore revoked blob URLs or private-mode IndexedDB caps
+      }
+    })();
   },
 
   queueChainedFile: (file, sourceToolId, sourceToolName) => {

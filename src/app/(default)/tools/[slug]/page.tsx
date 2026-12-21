@@ -18,6 +18,9 @@ import { buildToolSeoMetadata } from '@/lib/tool-seo';
 import { buildToolGeoData, resolveToolContent } from '@/lib/tool-geo';
 import { getPostsForTool } from '@/config/blog';
 import { allTools, getToolBySlug, getToolById, toolCategories, type Tool } from '@/lib/tools-data';
+import { resolveEmbedToolSpec } from '@/lib/embed-tools';
+import { ToolEmbedSnippet } from '@/components/embed/tool-embed-snippet';
+import { getToolRatingSummary, MIN_RATINGS_FOR_SCHEMA, type ToolRatingSummary } from '@/lib/tool-ratings';
 import { useCasePages } from '@/lib/use-cases';
 
 const TOOL_SLUG_ALIASES: Record<string, string> = {
@@ -63,6 +66,12 @@ const TOOL_SLUG_ALIASES: Record<string, string> = {
   'remove-background': 'remove-image-background',
   'background-remover': 'remove-image-background',
   'passport-photo-maker': 'passport-size-photo',
+  'md-to-pdf': 'markdown-to-pdf',
+  'id-card-merger': 'id-card-front-back-merger',
+  'combine-id-card-front-and-back': 'id-card-front-back-merger',
+  'png-to-svg': 'image-to-svg',
+  'jpg-to-svg': 'image-to-svg',
+  'qr-generator': 'qr-code-generator',
 };
 
 function WorkspaceLoading({ tool, containerClass = 'container mx-auto px-4 lg:px-8' }: { tool: Tool; containerClass?: string }) {
@@ -292,7 +301,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-function getToolJsonLd(tool: ReturnType<typeof getToolBySlug>) {
+function getToolJsonLd(tool: ReturnType<typeof getToolBySlug>, ratingSummary?: ToolRatingSummary) {
   if (!tool) return null;
 
   const cleanName = normalizeDisplayText(tool.name);
@@ -380,6 +389,17 @@ function getToolJsonLd(tool: ReturnType<typeof getToolBySlug>) {
         },
         featureList: features.length > 0 ? features : tool.keywords,
         ...(isAI ? { additionalType: 'https://schema.org/AIApplication' } : {}),
+        ...(ratingSummary && ratingSummary.ratingCount >= MIN_RATINGS_FOR_SCHEMA
+          ? {
+              aggregateRating: {
+                '@type': 'AggregateRating',
+                ratingValue: ratingSummary.ratingValue.toFixed(1),
+                ratingCount: String(ratingSummary.ratingCount),
+                bestRating: '5',
+                worstRating: '1',
+              },
+            }
+          : {}),
       },
       {
         '@type': 'HowTo',
@@ -428,8 +448,19 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
 
   const cleanToolName = normalizeDisplayText(tool.name);
   const content = resolveToolContent(tool, toolContentMap);
-  const schemaGraph = getToolJsonLd(tool);
-  const relatedTools = allTools.filter((candidate) => candidate.category === tool.category && candidate.slug !== tool.slug).slice(0, 6);
+  const ratingSummary = await getToolRatingSummary(tool.slug);
+  const schemaGraph = getToolJsonLd(tool, ratingSummary);
+  const curatedRelated = (content?.relatedTools ?? [])
+    .map((ref) => getToolBySlug(ref) ?? getToolById(ref))
+    .filter((candidate): candidate is Tool => Boolean(candidate && candidate.slug !== tool.slug));
+  const seenRelatedSlugs = new Set(curatedRelated.map((item) => item.slug));
+  const categoryPadding = allTools.filter(
+    (candidate) =>
+      candidate.category === tool.category &&
+      candidate.slug !== tool.slug &&
+      !seenRelatedSlugs.has(candidate.slug),
+  );
+  const relatedTools = [...curatedRelated, ...categoryPadding].slice(0, 6);
   const relatedUseCases = useCasePages.filter((useCase) => useCase.targetToolSlug === tool.slug).slice(0, 4);
   const relatedComparisons = ADSENSE_REVIEW_MODE
     ? []
@@ -489,6 +520,19 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
             <ToolPageClient key={tool.id} toolId={tool.id} toolName={cleanToolName} toolDescription={normalizeDisplayText(tool.description)} />
           </Suspense>
         </ErrorBoundary>
+
+        {(() => {
+          const embedSpec = resolveEmbedToolSpec(tool.slug);
+          if (!embedSpec) return null;
+          return (
+            <ToolEmbedSnippet
+              embedSlug={embedSpec.spec.embedSlug}
+              canonicalSlug={embedSpec.spec.canonicalSlug}
+              toolName={cleanToolName}
+              recommendedHeight={embedSpec.spec.recommendedHeight}
+            />
+          );
+        })()}
 
         <div className="container mx-auto px-4 lg:px-8 max-w-5xl">
           <AdUnit placement="below-tool" className="my-6" />

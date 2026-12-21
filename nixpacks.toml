@@ -1,5 +1,5 @@
 [phases.setup]
-aptPkgs = ["ghostscript", "qpdf", "libreoffice-writer", "libreoffice-calc", "libreoffice-impress", "tesseract-ocr", "tesseract-ocr-eng", "fonts-liberation"]
+aptPkgs = ["ghostscript", "qpdf", "libreoffice-writer", "libreoffice-calc", "libreoffice-impress", "tesseract-ocr", "tesseract-ocr-eng", "tesseract-ocr-deu", "tesseract-ocr-fra", "tesseract-ocr-spa", "tesseract-ocr-por", "tesseract-ocr-ita", "tesseract-ocr-nld", "tesseract-ocr-jpn", "fonts-liberation", "fonts-dejavu-core", "fonts-noto-core", "fonts-noto-cjk"]
 
 [phases.install]
 cmds = ["npm ci"]

@@ -11,6 +11,7 @@ import { getToolById } from '@/lib/tools-data';
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { getUiDictionary } from '@/lib/locale-ui';
 import { isToolPinned, SAVED_TOOLS_EVENT, togglePinnedTool } from '@/lib/recent-tools';
+import { ToolHeaderRatingPill } from '@/components/layout/tool-rating-widget';
 
 interface ToolPageHeaderProps {
   title: string;
@@ -151,7 +152,8 @@ export function ToolPageHeader({
                   </Badge>
                 ) : null}
                 {toolHref ? (
-                  <div className="inline-flex items-center gap-1.5">
+                  <div className="inline-flex flex-wrap items-center gap-1.5">
+                    <ToolHeaderRatingPill toolSlug={tool?.slug} />
                     <button
                       type="button"
                       onClick={handleTogglePin}

@@ -8,6 +8,7 @@ import { getNextStepChain } from '@/lib/workflow-chains';
 import { getUiDictionary, normalizeUiLocale } from '@/lib/locale-ui';
 import { isLocalizedToolSlug, getLocalizedTool } from '@/lib/localized-tools';
 import { resolveFileForWorkflowChain, useWorkflowStore, type OutputTelemetry } from '@/store/workflow-store';
+import { trackToolEvent } from '@/lib/analytics-events';
 import { cn } from '@/lib/utils';
 
 export interface WorkflowChainBarProps {
@@ -49,6 +50,11 @@ export function WorkflowChainBar({
 
   const handleChainClick = async (nextSlug: string) => {
     setNavigatingSlug(nextSlug);
+    trackToolEvent('workflow_chain_click', {
+      from_tool: activeTool.id,
+      to_tool: nextSlug,
+      locale,
+    });
     try {
       const file = await resolveFileForWorkflowChain(activeTool.id, outputOverride);
       if (file) {

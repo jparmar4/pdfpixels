@@ -12,9 +12,35 @@ function tesseractCandidates(): string[] {
   );
 }
 
-function runTesseract(command: string, imagePath: string): Promise<string> {
+export const ALLOWED_OCR_LANGUAGES = [
+  'eng',
+  'deu',
+  'fra',
+  'spa',
+  'por',
+  'ita',
+  'nld',
+  'jpn',
+  'chi_sim',
+  'kor',
+  'ara',
+  'hin',
+  'rus',
+] as const;
+
+export type OcrLanguageCode = (typeof ALLOWED_OCR_LANGUAGES)[number];
+
+export function normalizeOcrLanguage(raw?: string | null): OcrLanguageCode {
+  const cleaned = (raw || '').trim().toLowerCase();
+  if ((ALLOWED_OCR_LANGUAGES as readonly string[]).includes(cleaned)) {
+    return cleaned as OcrLanguageCode;
+  }
+  return 'eng';
+}
+
+function runTesseract(command: string, imagePath: string, lang: OcrLanguageCode = 'eng'): Promise<string> {
   return new Promise((resolve, reject) => {
-    const proc = spawn(command, [imagePath, 'stdout', '-l', 'eng', '--psm', '6'], {
+    const proc = spawn(command, [imagePath, 'stdout', '-l', lang, '--psm', '6'], {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let stdout = '';
@@ -46,27 +72,32 @@ function runTesseract(command: string, imagePath: string): Promise<string> {
   });
 }
 
-async function readImageText(imagePath: string): Promise<string | null> {
+async function readImageText(imagePath: string, lang: OcrLanguageCode = 'eng'): Promise<string | null> {
   let sawBinary = false;
   for (const candidate of tesseractCandidates()) {
     try {
-      return await runTesseract(candidate, imagePath);
+      return await runTesseract(candidate, imagePath, lang);
     } catch (error) {
       const code =
         typeof error === 'object' && error && 'code' in error
           ? String((error as { code?: string }).code)
           : '';
       if (code === 'ENOENT') continue;
+      const msg = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+      // If a non-English tessdata language pack is missing in native binary, fall through to tesseract.js WASM
+      if (lang !== 'eng' && (msg.includes('failed loading language') || msg.includes('tessdata'))) {
+        break;
+      }
       sawBinary = true;
       console.error('Tesseract page failed:', error);
       return '';
     }
   }
 
-  // Fall back to pure JS/WASM tesseract.js if native binary is unavailable
+  // Fall back to pure JS/WASM tesseract.js if native binary or native language pack is unavailable
   try {
     const { createWorker } = await import('tesseract.js');
-    const worker = await createWorker('eng');
+    const worker = await createWorker(lang);
     const ret = await worker.recognize(imagePath);
     await worker.terminate();
     return ret?.data?.text ?? '';
@@ -77,7 +108,7 @@ async function readImageText(imagePath: string): Promise<string | null> {
   return sawBinary ? '' : null;
 }
 
-export async function ocrPdfLines(pdf: Buffer, maxPages = 5): Promise<string[]> {
+export async function ocrPdfLines(pdf: Buffer, maxPages = 5, lang: OcrLanguageCode = 'eng'): Promise<string[]> {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'pdfpixels-ocr-'));
   try {
     const input = path.join(dir, 'input.pdf');
@@ -108,7 +139,7 @@ export async function ocrPdfLines(pdf: Buffer, maxPages = 5): Promise<string[]> 
     const files = (await readdir(dir)).filter((name) => /^page-\d+\.png$/.test(name)).sort();
     const lines: string[] = [];
     for (const file of files) {
-      const text = await readImageText(path.join(dir, file));
+      const text = await readImageText(path.join(dir, file), lang);
       if (text === null) return [];
       for (const line of text.split(/\r?\n/)) {
         const trimmed = line.trim();
@@ -142,10 +173,11 @@ export type OcrPdfPageResult = {
  */
 export async function ocrPdfPages(
   pdf: Buffer,
-  options: { maxPages?: number; budgetMs?: number } = {},
+  options: { maxPages?: number; budgetMs?: number; lang?: string | null } = {},
 ): Promise<OcrPdfPageResult> {
   const maxPages = Math.max(1, Math.min(options.maxPages ?? 10, 25));
   const budgetMs = options.budgetMs ?? 40_000;
+  const lang = normalizeOcrLanguage(options.lang);
   const startedAt = Date.now();
 
   const dir = await mkdtemp(path.join(os.tmpdir(), 'pdfpixels-ocr-pages-'));
@@ -182,7 +214,7 @@ export async function ocrPdfPages(
 
     for (let i = 0; i < files.length; i++) {
       if (Date.now() - startedAt > budgetMs) break;
-      const text = await readImageText(path.join(dir, files[i]));
+      const text = await readImageText(path.join(dir, files[i]), lang);
       if (text === null) {
         // Tesseract binary missing — no point trying further pages.
         unavailable = true;

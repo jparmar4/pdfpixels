@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  Download, RotateCcw, ScanText, Check, Copy
+  Download, RotateCcw, ScanText, Check, Copy, Languages, RefreshCw
 } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,38 @@ import { recordDownloadSuccess } from '@/lib/ads-config';
 import { useState, useCallback, useEffect } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+
+const PDF_OCR_LANGUAGES = [
+  { value: 'eng', label: 'English' },
+  { value: 'deu', label: 'Deutsch (German)' },
+  { value: 'fra', label: 'Français (French)' },
+  { value: 'spa', label: 'Español (Spanish)' },
+  { value: 'por', label: 'Português (Portuguese)' },
+  { value: 'ita', label: 'Italiano (Italian)' },
+  { value: 'nld', label: 'Nederlands (Dutch)' },
+  { value: 'jpn', label: '日本語 (Japanese)' },
+  { value: 'chi_sim', label: '中文 (Chinese Simplified)' },
+  { value: 'kor', label: '한국어 (Korean)' },
+  { value: 'ara', label: 'العربية (Arabic)' },
+  { value: 'hin', label: 'हिन्दी (Hindi)' },
+  { value: 'rus', label: 'Русский (Russian)' },
+] as const;
+
+function defaultOcrLangFromLocale(locale?: string): string {
+  switch (locale) {
+    case 'de': return 'deu';
+    case 'fr': return 'fra';
+    case 'es': return 'spa';
+    case 'pt': return 'por';
+    case 'it': return 'ita';
+    case 'nl': return 'nld';
+    case 'jp': return 'jpn';
+    default: return 'eng';
+  }
+}
 
 type OcrResult = {
   text: string;
@@ -30,6 +62,9 @@ export function PDFOcrWorkspace() {
 
   const [result, setResult] = useState<OcrResult | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
+  const [lang, setLang] = useState<string>(() => defaultOcrLangFromLocale(activeTool?.locale));
+  const [forceOcr, setForceOcr] = useState<boolean>(false);
+  const [runTrigger, setRunTrigger] = useState<number>(0);
 
   useEffect(() => {
     if (!uploadedFile) {
@@ -46,6 +81,10 @@ export function PDFOcrWorkspace() {
       try {
         const formData = new FormData();
         formData.append('file', uploadedFile);
+        formData.append('lang', lang);
+        if (forceOcr) {
+          formData.append('forceOcr', 'true');
+        }
 
         const { fetchWithUploadProgress } = await import('@/lib/upload-with-progress');
         const res = await fetchWithUploadProgress('/api/pdf/ocr', formData, setProgress);
@@ -84,7 +123,7 @@ export function PDFOcrWorkspace() {
     return () => {
       active = false;
     };
-  }, [uploadedFile, setIsProcessing, setProgress]);
+  }, [uploadedFile, lang, forceOcr, runTrigger, setIsProcessing, setProgress]);
 
   const handleReset = useCallback(() => {
     reset();
@@ -125,11 +164,61 @@ export function PDFOcrWorkspace() {
       />
       <ToolLimitNotice
         limits={[
-          'PDF only · max 50 MB · OCR capped at 10 pages per run',
-          'PDFs with a real text layer are extracted instantly instead',
+          'PDF only · max 50 MB · 13 OCR languages supported (capped at 10 pages/run)',
+          'PDFs with a real text layer are extracted instantly unless Force OCR is toggled',
           'Best accuracy on clean 300 DPI prints — proofread handwriting',
         ]}
       />
+
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border/60 bg-card/75 px-4 py-3 shadow-soft">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Languages className="h-4 w-4 text-primary" />
+            <Label htmlFor="pdf-ocr-lang-select" className="text-xs font-semibold text-foreground">
+              Document Language
+            </Label>
+          </div>
+          <Select value={lang} onValueChange={setLang} disabled={isProcessing}>
+            <SelectTrigger id="pdf-ocr-lang-select" aria-label="Document Language" className="h-9 w-[195px] text-xs">
+              <SelectValue placeholder="Select language" />
+            </SelectTrigger>
+            <SelectContent>
+              {PDF_OCR_LANGUAGES.map((item) => (
+                <SelectItem key={item.value} value={item.value} className="text-xs">
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Switch
+              id="pdf-force-ocr"
+              checked={forceOcr}
+              onCheckedChange={setForceOcr}
+              disabled={isProcessing}
+            />
+            <Label htmlFor="pdf-force-ocr" className="text-xs font-medium text-muted-foreground cursor-pointer">
+              Force optical scan (ignore embedded text)
+            </Label>
+          </div>
+          {uploadedFile && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={isProcessing}
+              onClick={() => setRunTrigger((n) => n + 1)}
+              className="h-8 gap-1.5 text-xs"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isProcessing ? 'animate-spin' : ''}`} />
+              Re-run
+            </Button>
+          )}
+        </div>
+      </div>
 
       {!uploadedFile ? (
         <div className="mt-8">

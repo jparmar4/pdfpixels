@@ -4437,5 +4437,153 @@ export const toolContentMap: Record<string, ToolContent> = {
         supportedFormats: 'Input: PDF (.pdf up to 50 MB) | Output: PDF (.pdf)',
         relatedTools: ['fill-pdf', 'sign-pdf', 'redact-pdf', 'pdf-to-word'],
     },
+    'markdown-to-pdf': {
+        about: 'Markdown to PDF converts plain-text Markdown (.md) notes, GitHub READMEs, documentation specs, and AI assistant exports (ChatGPT, Claude, Gemini) into formatted, selectable vector PDF documents directly inside your browser. Headings, Markdown tables, fenced code blocks, blockquotes, lists, and page numbers are laid out cleanly onto A4 or US Letter pages with zero server uploads.',
+        directAnswer: 'To convert Markdown to PDF online for free, paste your Markdown text or upload a .md file into PdfPixels Markdown to PDF, pick A4 or US Letter page size and a font theme (Modern Sans, Academic Serif, or Developer Mono), and download a crisp vector PDF in one click with zero watermarks.',
+        features: [
+            '100% browser-native PDF generation — private notes and source code never leave your device',
+            'Formats headings, bordered tables, shaded code blocks, blockquotes, and bullet/numbered lists',
+            'Selectable vector typography in Helvetica Sans, Times Serif, or Courier Monospace',
+            'Automatic multi-page pagination with clean bottom page numbers on A4 or US Letter',
+            'Free unlimited conversions with no signup, watermarks, or cloud account required',
+        ],
+        useCases: [
+            'Developers turning GitHub README.md and architecture RFCs into shareable stakeholder PDFs',
+            'Consultants and students exporting ChatGPT, Claude, or Gemini Markdown answers into polished reports',
+            'Technical writers packaging release notes and runbooks for offline distribution',
+        ],
+        faqs: [
+            { question: 'Does Markdown to PDF upload my notes or code to a server?', answer: 'No. PdfPixels compiles your Markdown directly into a vector PDF inside your web browser memory using pdf-lib, so confidential specs and code stay 100% on your device.' },
+            { question: 'Are Markdown tables and code blocks preserved?', answer: 'Yes. Pipe-delimited Markdown tables render with shaded header rows and aligned columns, and triple-backtick code blocks render in monospace inside shaded blocks.' },
+            { question: 'Can I paste responses from ChatGPT or Claude directly?', answer: 'Yes. Click Copy on any AI chat response, paste it into the Markdown editor, and click Convert Markdown to PDF.' },
+        ],
+        steps: [
+            { title: 'Paste or upload Markdown', description: 'Upload a .md/.txt file or paste Markdown text directly into the live editor.' },
+            { title: 'Choose page size & typography', description: 'Select A4 or US Letter paper and pick Modern Sans, Academic Serif, or Monospace.' },
+            { title: 'Download your vector PDF', description: 'Click Convert Markdown to PDF and save your paginated PDF document instantly.' },
+        ],
+        commonProblems: [
+            { problem: 'Wide code lines wrap or clip at page margin', solution: 'Keep code lines under ~90 characters or choose US Letter width for extra horizontal margin room.' },
+        ],
+        supportedFormats: 'Input: Markdown (.md, .markdown, .txt) | Output: Vector PDF (.pdf)',
+        relatedTools: ['text-to-pdf', 'html-to-pdf', 'word-to-pdf', 'compress-pdf'],
+    },
+    'html-to-pdf': {
+        about: 'HTML to PDF transforms HTML files, invoice markup, and email templates into clean, print-ready A4 or US Letter PDF documents right in your browser. Preview your HTML safely inside a script-stripped sandbox, then export a lightweight vector PDF or invoke your browser’s full CSS print-to-PDF engine without installing software or creating an account.',
+        directAnswer: 'Open PdfPixels HTML to PDF, upload an .html file or paste your HTML code, inspect the live sandboxed preview, choose A4 or US Letter, and click Generate Vector PDF (or Full CSS Print) to download a clean PDF free.',
+        features: [
+            '100% local browser execution — sensitive HTML invoices and reports stay on your device',
+            'Sandboxed live preview automatically strips active scripts for safe inspection',
+            'Extracts HTML headings, tables, paragraphs, and lists into selectable vector PDF pages',
+            'Includes 1-click Full CSS Print sheet option for complex stylesheet layouts',
+        ],
+        useCases: [
+            'Freelancers and SaaS apps exporting HTML invoice and receipt templates to PDF',
+            'Marketers archiving HTML email newsletters into shareable PDF proofs',
+            'Students and analysts saving structured HTML tables as portable PDF handouts',
+        ],
+        faqs: [
+            { question: 'Is my HTML uploaded to an external server?', answer: 'No. Both the sandboxed preview and vector PDF generation run locally in your browser tab.' },
+            { question: 'When should I use Generate Vector PDF vs Full CSS Print?', answer: 'Generate Vector PDF produces an instant downloadable .pdf for structured text, headings, and tables. Full CSS Print opens your browser’s native print engine when you need custom CSS grids and web fonts.' },
+        ],
+        steps: [
+            { title: 'Upload or paste HTML', description: 'Drop an .html/.htm file or paste HTML markup into the source panel.' },
+            { title: 'Verify in sandboxed preview', description: 'Check your content structure in the live preview pane on the right.' },
+            { title: 'Export to PDF', description: 'Click Generate Vector PDF for an instant download or Full CSS Print for rich stylesheet rendering.' },
+        ],
+        commonProblems: [
+            { problem: 'External images blocked by remote server CORS', solution: 'Inline logos as Base64 data URIs (using our Image to Base64 tool) so all graphics render offline.' },
+        ],
+        supportedFormats: 'Input: HTML (.html, .htm) | Output: PDF (.pdf)',
+        relatedTools: ['markdown-to-pdf', 'text-to-pdf', 'invoice-generator', 'compress-pdf'],
+    },
+    'id-card-front-back-merger': {
+        about: 'ID Card Front & Back Merger combines the front and back photos of a government ID, driver’s license, national identity card, student ID, or insurance card onto a single print-ready A4 or US Letter PDF sheet (or high-resolution JPG) 100% locally in your browser. Choose true 1:1 CR80 card dimensions (85.6 × 54 mm) for physical printing or Large Fit for banking KYC and visa portals, plus an optional black-and-white photocopy contrast filter.',
+        directAnswer: 'To combine the front and back of an ID card onto one page for free, open PdfPixels ID Card Front & Back Merger, select your Front and Back photos, choose Top-and-Bottom or Side-by-Side layout on A4/Letter, and download a 1-page PDF or JPG — 100% locally on your device with zero server upload.',
+        features: [
+            'Zero server upload — sensitive government IDs and driver’s licenses never leave your browser',
+            'True 1:1 CR80 (85.6 × 54 mm) print scale so printed copies match real physical card size',
+            'Top & Bottom stacked or Side-by-Side horizontal layouts on A4 or US Letter',
+            'Optional B&W Photocopy Contrast filter for crisp laser/inkjet printing and KYC scans',
+            'One-click export to both 1-page PDF and combined high-resolution JPG',
+        ],
+        useCases: [
+            'Banking KYC, HR onboarding, and tenancy applications requiring front and back ID on one PDF page',
+            'Print shops and home users printing 1:1 scale ID photocopies on a single sheet of A4 or Letter paper',
+            'Visa, university, and exam portals that allow only one file upload slot for identity verification',
+        ],
+        faqs: [
+            { question: 'Is it safe to use this tool for my driver’s license, passport card, or national ID?', answer: 'Yes. This tool runs 100% client-side inside your browser’s HTML5 Canvas and pdf-lib engine. Your ID photos are never transmitted over the internet or stored on any server.' },
+            { question: 'Will the printed ID card match real physical card dimensions?', answer: 'Yes — keep Card Print Scale set to True 1:1 ID Size (CR80 · 85.6 × 54 mm) and print your PDF at 100% Actual Size.' },
+        ],
+        steps: [
+            { title: 'Select Front and Back photos', description: 'Choose the front photo and back photo of your card from your phone or computer.' },
+            { title: 'Choose layout & scale', description: 'Pick Stacked or Side-by-Side, CR80 1:1 print scale or Large Fit, and optional B&W photocopy contrast.' },
+            { title: 'Download 1-page PDF or JPG', description: 'Save your single-page print-ready PDF or combined JPG image immediately.' },
+        ],
+        commonProblems: [
+            { problem: 'Combined PDF exceeds a strict 200 KB portal limit', solution: 'Click Compress PDF in the Continue Your Workflow bar after downloading to shrink the PDF to your exact KB ceiling.' },
+        ],
+        supportedFormats: 'Input: JPG, PNG, WebP | Output: 1-Page PDF (.pdf) & JPG (.jpg)',
+        relatedTools: ['merge-photo-and-signature', 'passport-size-photo', 'compress-pdf-to-200kb', 'join-images-online'],
+    },
+    'qr-code-generator': {
+        about: 'QR Code Generator creates permanent, zero-expiry static QR codes for website URLs, Wi-Fi guest networks, emails, and plain text 100% locally in your browser. Unlike subscription QR platforms that route scans through tracking shortlinks and deactivate codes after a trial ends, PdfPixels encodes your destination directly into an ISO/IEC 18004 QR matrix and exports true print-ready Vector PDF, infinite-scale SVG, and high-resolution PNG files for free.',
+        directAnswer: 'To create a free QR code that never expires, enter your URL, Wi-Fi SSID/password, or email in PdfPixels QR Code Generator, customize colors, and download a print-ready Vector PDF, SVG, or high-resolution PNG immediately with no signup.',
+        features: [
+            '100% static QR encoding — codes work forever with zero scan limits and zero subscription traps',
+            'True Vector PDF and SVG exports for razor-sharp printing on business cards, menus, packaging, and banners',
+            'Dedicated Wi-Fi QR mode lets guests join your network with one camera scan (passwords never leave your browser)',
+            'Custom foreground and background color pickers plus PNG resolution up to 2048 × 2048 px',
+        ],
+        useCases: [
+            'Restaurants, cafés, and offices printing table Wi-Fi login cards and menu QR posters',
+            'Print designers embedding vector SVG/PDF QR codes into brochures, product boxes, and event badges',
+            'Small businesses adding permanent link QR codes to invoices and flyers without monthly fees',
+        ],
+        faqs: [
+            { question: 'Do QR codes created on PdfPixels ever expire?', answer: 'Never. Every QR code generated here is 100% static — your URL or Wi-Fi credentials are encoded directly in the pattern with no middleman redirect server.' },
+            { question: 'Which format is best for commercial printing?', answer: 'Download Vector .PDF or Vector .SVG. Both use mathematical vector paths that stay razor-sharp whether printed on a 2 cm sticker or a 3-meter billboard.' },
+        ],
+        steps: [
+            { title: 'Select QR content type', description: 'Choose Website / Text, Wi-Fi Login, or Email Link and enter your details.' },
+            { title: 'Customize colors & size', description: 'Pick high-contrast foreground and background colors for reliable camera scanning.' },
+            { title: 'Download Vector PDF, SVG, or PNG', description: 'Export vector PDF/SVG for print or high-resolution PNG for web and slides.' },
+        ],
+        commonProblems: [
+            { problem: 'Phone camera struggles to scan custom-colored QR code', solution: 'Always keep the foreground noticeably darker than the background (high contrast); avoid light yellow or pastel foregrounds on white.' },
+        ],
+        supportedFormats: 'Output: Vector PDF (.pdf), Vector SVG (.svg), High-Res PNG (.png up to 2048px)',
+        relatedTools: ['cmyk-pdf-converter', 'svg-to-png', 'add-logo-to-image', 'invoice-generator'],
+    },
+    'image-to-svg': {
+        about: 'Image to SVG Vectorizer converts raster PNG, JPG, and WebP logos, icons, badges, signatures, and flat illustrations into scalable SVG (`<path>`) vector graphics 100% locally in your browser. Choose Monochrome Logo mode to automatically drop white backgrounds and trace crisp dark vector silhouettes, or multi-level color quantization for flat illustrations and stickers.',
+        directAnswer: 'Upload a PNG, JPG, or WebP graphic to PdfPixels Image to SVG Vectorizer, select Monochrome Logo or Color Palette tracing, adjust the path detail slider, and download a scalable .svg vector file free in your browser.',
+        features: [
+            '100% client-side vector path tracing — logos and brand assets stay private on your device',
+            'Monochrome Logo mode automatically removes white backgrounds for clean dark vector cutouts',
+            'Multi-color palette quantization (4, 8, or 16 color levels) for icons, badges, and flat artwork',
+            'Live SVG preview and instant download with zero watermarks or signup walls',
+        ],
+        useCases: [
+            'Web developers and designers vectorizing PNG logos and icons into lightweight scalable SVGs',
+            'Makers and crafters converting black-and-white line art or stamps into vector paths',
+            'Brand teams recovering scalable vector badges when only a raster PNG/JPG copy exists',
+        ],
+        faqs: [
+            { question: 'What kind of images convert best to SVG?', answer: 'Logos, icons, typography, handwritten signatures, line art, QR/stamps, and flat-color illustrations produce the cleanest, smallest SVG files. Complex camera photographs contain thousands of gradients and are better suited to WebP or AVIF.' },
+            { question: 'Can I vectorize a black-and-white logo with a transparent background?', answer: 'Yes! Select Monochrome Logo / Line Art mode — white pixels are automatically omitted so your downloaded SVG has a clean transparent background.' },
+        ],
+        steps: [
+            { title: 'Upload PNG, JPG, or WebP', description: 'Drop your logo, icon, or flat illustration into the browser workspace.' },
+            { title: 'Select palette & detail', description: 'Pick Monochrome for single-color logos or 4–16 color levels for flat graphics.' },
+            { title: 'Download scalable .SVG', description: 'Inspect the live vector preview and download your .svg file.' },
+        ],
+        commonProblems: [
+            { problem: 'SVG file size is large on a detailed photograph', solution: 'Switch to 4-Level or Monochrome palette, or lower the Path Detail Grid slider for smoother, more compact vector output.' },
+        ],
+        supportedFormats: 'Input: PNG, JPG, WebP | Output: Scalable Vector Graphics (.svg)',
+        relatedTools: ['svg-to-png', 'remove-image-background', 'png-to-ico', 'png-to-webp'],
+    },
     ...TIER1_TOOL_CONTENT_MAP,
 };

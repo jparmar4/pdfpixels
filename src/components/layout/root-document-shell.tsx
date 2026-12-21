@@ -14,6 +14,7 @@ import { Footer } from '@/components/layout/footer';
 import { ScrollToTop } from '@/components/home/scroll-to-top';
 import { ClickRipple } from '@/components/ui/click-ripple';
 import { ChunkReloadHandler } from '@/components/layout/chunk-reload-handler';
+import { PwaRegister } from '@/components/layout/pwa-register';
 
 const fontInter = Inter({
   subsets: ['latin'],
@@ -91,6 +92,7 @@ export function RootDocumentShell({
         <JsonLdSchemas lang={lang} />
         <WebMCPRegistration />
         <ChunkReloadHandler />
+        <PwaRegister />
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
           <Navigation />
           <div className="flex-1 flex flex-col">
