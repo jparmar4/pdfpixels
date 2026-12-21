@@ -1,5 +1,5 @@
 // PdfPixels Offline & Asset Service Worker (Chunk-safe Network-First HTML)
-const STATIC_CACHE = 'pdfpixels-static-v2';
+const STATIC_CACHE = 'pdfpixels-static-v3';
 const PRECACHE_URLS = [
   '/icon-192.png',
   '/icon-512.png',
@@ -59,11 +59,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML navigations: Always Network-First to avoid stale chunk references,
-  // falling back to cached page shell only when completely offline.
+  // HTML navigations: Always Network-First (bypass stale HTTP cache) to avoid
+  // mismatched webpack chunk manifests after deployments.
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' })
         .then((fresh) => {
           if (fresh.ok) {
             const copy = fresh.clone();

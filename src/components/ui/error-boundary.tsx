@@ -3,6 +3,7 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertCircle, RefreshCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { hardReloadOnceForChunk, isChunkLoadError } from '@/lib/chunk-recovery';
 
 interface Props {
   children?: ReactNode;
@@ -26,13 +27,17 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('Uncaught error:', error, errorInfo);
+    if (isChunkLoadError(error)) {
+      hardReloadOnceForChunk();
+    }
   }
 
   private handleReset = () => {
-    const message = this.state.error?.message ?? '';
-    if (/Loading chunk|ChunkLoadError|dynamically imported module/i.test(message)) {
-      // Re-rendering would re-request the same missing hashed chunk.
-      window.location.reload();
+    if (isChunkLoadError(this.state.error)) {
+      // Re-rendering would re-request the same missing/mismatched webpack chunk.
+      if (!hardReloadOnceForChunk()) {
+        window.location.reload();
+      }
       return;
     }
     this.setState({ hasError: false, error: undefined });

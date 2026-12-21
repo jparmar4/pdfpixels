@@ -7,7 +7,7 @@ import { ToolContentSection } from '@/components/layout/tool-content-section';
 import { ToolGeoSection } from '@/components/seo/tool-geo-section';
 import { ToolPageClient } from '@/components/layout/tool-page-client';
 import { AdUnit } from '@/components/ads/ad-unit';
-import { hasInlineFileUploadAd } from '@/lib/ads-config';
+import { hasInlineFileUploadAd } from '@/lib/tool-upload-layout';
 import { ErrorBoundary } from '@/components/ui/error-boundary';
 import { comparisonPages } from '@/lib/comparisons';
 import { normalizeDisplayText } from '@/lib/display-text';

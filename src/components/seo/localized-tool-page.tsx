@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ToolPageClient } from '@/components/layout/tool-page-client';
 import { AdUnit } from '@/components/ads/ad-unit';
-import { hasInlineFileUploadAd } from '@/lib/ads-config';
+import { hasInlineFileUploadAd } from '@/lib/tool-upload-layout';
 import { SetHtmlLang } from '@/components/seo/set-html-lang';
 import {
   getLocalePack,

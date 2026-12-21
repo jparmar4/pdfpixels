@@ -16,13 +16,22 @@ export function isChunkLoadError(error: unknown): boolean {
         ? error
         : '';
   if (!message) return false;
+  const lower = message.toLowerCase();
+  const isWebpackModuleSkew =
+    lower.includes("cannot read properties of undefined (reading 'call')") ||
+    lower.includes("cannot read property 'call' of undefined") ||
+    (lower.includes('undefined is not an object (evaluating') && lower.includes('.call(')) ||
+    lower.includes('__webpack_modules__') ||
+    lower.includes('module factory is not available');
+
   return (
     message.includes('Loading chunk') ||
     message.includes('Loading CSS chunk') ||
     message.includes('ChunkLoadError') ||
     message.includes('Failed to fetch dynamically imported module') ||
     message.includes('Importing a module script failed') ||
-    message.includes('error loading dynamically imported module')
+    message.includes('error loading dynamically imported module') ||
+    isWebpackModuleSkew
   );
 }
 
@@ -54,6 +63,27 @@ export function hardReloadOnceForChunk(): boolean {
   // Cache-bust so CDN / browser don't re-serve the same stale HTML shell.
   const url = new URL(window.location.href);
   url.searchParams.set('_r', String(Date.now()));
-  window.location.replace(url.toString());
+  const nextUrl = url.toString();
+
+  // Best-effort purge of cached SW static chunks before navigating so a stale
+  // service worker cache cannot re-serve a mismatched webpack chunk factory.
+  if (typeof caches !== 'undefined' && typeof caches.keys === 'function') {
+    void caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => k.startsWith('pdfpixels-static-'))
+            .map((k) => caches.delete(k)),
+        ),
+      )
+      .catch(() => undefined)
+      .finally(() => {
+        window.location.replace(nextUrl);
+      });
+    return true;
+  }
+
+  window.location.replace(nextUrl);
   return true;
 }

@@ -898,11 +898,18 @@ if (AD_PROVIDER !== 'none') {
     toolRectMarkup.includes('min-h-[286px]') && toolRectMarkup.includes('max-w-[324px]'),
     'tool-rectangle AdUnit reserves exact zero-CLS 300x250 container',
   );
-  const { hasInlineFileUploadAd } = await import('../src/lib/ads-config.ts');
+  const { hasInlineFileUploadAd } = await import('../src/lib/tool-upload-layout.ts');
   assert.equal(hasInlineFileUploadAd('remove-background'), true, 'remove-background uses inline FileUpload 300x250 slot');
   assert.equal(hasInlineFileUploadAd('pdf-compress'), true, 'pdf-compress uses inline FileUpload 300x250 slot');
   assert.equal(hasInlineFileUploadAd('pdf-merge'), false, 'pdf-merge uses Studio Dock 300x250 slot');
   assert.equal(hasInlineFileUploadAd('organize-pdf'), false, 'organize-pdf uses Studio Dock 300x250 slot');
+  const { isChunkLoadError } = await import('../src/lib/chunk-recovery.ts');
+  assert.equal(
+    isChunkLoadError(new TypeError("Cannot read properties of undefined (reading 'call')")),
+    true,
+    'isChunkLoadError detects webpack stale-chunk module factory TypeError',
+  );
+  assert.equal(isChunkLoadError(new Error('Invalid PDF password')), false, 'isChunkLoadError ignores non-chunk errors');
   const fileUploadSource = readFileSync(new URL('../src/components/layout/file-upload.tsx', import.meta.url), 'utf8');
   assert.match(fileUploadSource, /<AdUnit placement="tool-rectangle"/, 'FileUpload mounts middle 300x250 AdUnit directly below Upload/Paste/Sample controls');
   const widePostMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'post-download', wide: true }));
