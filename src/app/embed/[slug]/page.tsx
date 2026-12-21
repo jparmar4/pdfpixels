@@ -77,6 +77,7 @@ export default async function EmbedToolPage({
 
   return (
     <>
+      <h1 className="sr-only">{cleanName}</h1>
       <script
         id="embed-theme-sync"
         dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
