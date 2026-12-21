@@ -89,17 +89,14 @@ function ensureInitialPageSettled(onSettled: () => void): () => void {
 }
 
 function getPlacementContainerClass(placement: AdPlacement): string {
-  if (placement === 'below-tool' || placement === 'footer') {
-    return 'min-h-[278px] md:min-h-[108px]';
+  if (placement === 'below-tool' || placement === 'footer' || placement === 'in-article' || placement === 'native') {
+    return 'min-h-[68px] md:min-h-[108px]';
   }
   if (placement === 'sidebar') {
-    return 'min-h-[278px] max-w-[324px] mx-auto';
+    return 'min-h-[278px] lg:min-h-[618px] max-w-[324px] mx-auto';
   }
   if (placement === 'skyscraper') {
     return 'min-h-[318px] min-[620px]:min-h-[618px] w-[160px] mx-auto';
-  }
-  if (placement === 'native' || placement === 'in-article') {
-    return 'min-h-[318px] min-[480px]:min-h-[298px] md:min-h-[278px]';
   }
   return 'min-h-[278px]';
 }
@@ -113,14 +110,15 @@ function escapeHtmlAttr(value: string): string {
 }
 
 function resolveLeaderboardSpec(viewportWidth: number): AdDimensionSpec {
+  // Desktop (>=768px): 728x90 ($0.804 CPM over 14d).
   if (viewportWidth >= 768 && adsterraConfig.slots.banner728x90.key) {
     return adsterraConfig.slots.banner728x90;
   }
-  // Serve high-RPM 300x250 across mobile & tablet (<768px) instead of low-CPM 320x50 ($0.106) or 468x60 ($0.00).
-  if (adsterraConfig.slots.banner300x250.key) {
-    return adsterraConfig.slots.banner300x250;
+  // Mobile (<768px): 320x50 ($0.226 CPM) beats 300x250 ($0.088 CPM) by 2.5x and keeps mobile CLS/UX tight.
+  if (adsterraConfig.slots.banner320x50.key) {
+    return adsterraConfig.slots.banner320x50;
   }
-  return adsterraConfig.slots.banner320x50;
+  return adsterraConfig.slots.banner300x250;
 }
 
 function resolveSkyscraperSpec(viewportHeight: number): AdDimensionSpec {
@@ -481,10 +479,7 @@ function AdSensePlacementUnit({
     return null;
   }
 
-  const isFramedRect =
-    placement === 'post-download' ||
-    placement === 'sidebar' ||
-    ((placement === 'below-tool' || placement === 'footer') && viewportWidth < 768);
+  const isFramedRect = placement === 'post-download' || (placement === 'sidebar' && viewportWidth < 1024);
 
   return (
     <div
@@ -564,7 +559,14 @@ function AdsterraPlacementUnit({
   const renderInnerFrame = () => {
     if (!ready) return null;
 
-    if (placement === 'below-tool' || placement === 'footer') {
+    if (
+      placement === 'below-tool' ||
+      placement === 'footer' ||
+      placement === 'in-article' ||
+      placement === 'native'
+    ) {
+      // Serve proven high-CPM 728x90 ($0.804) on desktop and 320x50 ($0.226) on mobile
+      // instead of sandboxed NativeBanner ($0.002 CPM / $0 revenue).
       const spec = resolveLeaderboardSpec(viewportWidth);
       if (!spec.key) return null;
       return (
@@ -588,7 +590,7 @@ function AdsterraPlacementUnit({
     }
 
     if (placement === 'skyscraper') {
-      if (viewportWidth < 1400) return null;
+      if (viewportWidth < 1280) return null;
       const spec = resolveSkyscraperSpec(viewportHeight);
       if (!spec.key) return null;
       return (
@@ -611,35 +613,29 @@ function AdsterraPlacementUnit({
       );
     }
 
-    if (
-      (placement === 'in-article' || placement === 'native') &&
-      adsterraConfig.slots.nativeBanner.scriptSrc
-    ) {
-      const frameHeight = viewportWidth >= 768 ? 260 : viewportWidth >= 480 ? 280 : 300;
-      return (
-        <iframe
-          key={`${pathname}-${placement}-native-${frameHeight}-${refreshKey ?? 'default'}`}
-          title="Native banner"
-          referrerPolicy="no-referrer-when-downgrade"
-          width="100%"
-          height={frameHeight}
-          loading="eager"
-          style={{
-            border: 'none',
-            overflow: 'hidden',
-            width: '100%',
-            maxWidth: '960px',
-            height: frameHeight,
-            display: 'block',
-          }}
-          srcDoc={buildAdsterraNativeSrcDoc(
-            adsterraConfig.slots.nativeBanner.scriptSrc,
-            adsterraConfig.slots.nativeBanner.containerId,
-            frameHeight,
-            adsterraConfig.slots.nativeBanner.fallbackScriptSrc,
-          )}
-        />
-      );
+    if (placement === 'sidebar' && viewportWidth >= 1024) {
+      // Promote top-earning 160x600 ($2.157 CPM — 24x higher than 300x250's $0.088) to all desktop sidebars.
+      const spec = resolveSkyscraperSpec(viewportHeight);
+      if (spec.key) {
+        return (
+          <iframe
+            key={`${pathname}-sidebar-${spec.width}x${spec.height}-${refreshKey ?? 'default'}`}
+            title="Sidebar display banner"
+            referrerPolicy="no-referrer-when-downgrade"
+            width={spec.width}
+            height={spec.height}
+            loading="eager"
+            style={{
+              border: 'none',
+              overflow: 'hidden',
+              width: spec.width,
+              height: spec.height,
+              display: 'block',
+            }}
+            srcDoc={buildAdsterraBannerSrcDoc(spec.key, spec.width, spec.height)}
+          />
+        );
+      }
     }
 
     const rect = adsterraConfig.slots.banner300x250;
@@ -665,10 +661,7 @@ function AdsterraPlacementUnit({
     );
   };
 
-  const isFramedRect =
-    placement === 'post-download' ||
-    placement === 'sidebar' ||
-    ((placement === 'below-tool' || placement === 'footer') && viewportWidth < 768);
+  const isFramedRect = placement === 'post-download' || (placement === 'sidebar' && viewportWidth < 1024);
 
   return (
     <div
@@ -734,7 +727,7 @@ export function ToolSkyscraperRail({ className }: { className?: string }) {
     <aside
       aria-label="Side advertisement"
       className={cn(
-        'hidden min-[1400px]:flex fixed right-2 top-1/2 -translate-y-1/2 z-20 flex-col items-center',
+        'hidden min-[1280px]:flex fixed right-2 top-1/2 -translate-y-1/2 z-20 flex-col items-center',
         className,
       )}
     >
