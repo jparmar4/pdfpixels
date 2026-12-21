@@ -6,6 +6,7 @@ import { ToolContext } from '@/hooks/use-active-tool';
 import { useEffect, useRef } from 'react';
 import { ErrorBoundary } from '@/components/ui/error-boundary';
 import { useGlobalToolShortcuts } from '@/hooks/use-pro-tool-shortcuts';
+import { recordRecentTool } from '@/lib/recent-tools';
 
 // Dynamically import workspace components
 const CompressWorkspace = dynamic(
@@ -495,6 +496,9 @@ export function ToolPageClient({ toolId, toolName, toolDescription, locale }: To
       description: toolDescription,
       locale,
     });
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/tools/')) {
+      recordRecentTool(window.location.pathname, toolName);
+    }
 
   }, [toolId, toolName, toolDescription, locale, setActiveTool, reset]);
 

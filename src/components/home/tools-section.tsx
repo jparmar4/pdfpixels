@@ -5,6 +5,7 @@ import { ArrowRight, ArrowUpRight, Clock, FileImage, Files, Minimize2, Search, S
 import Link from 'next/link';
 import { CategorySection } from '@/components/layout/category-section';
 import { TOOL_COUNTS, toolCategories, ToolCategory, searchTools, searchPdfTools } from '@/lib/tools-data';
+import { clearRecentTools, getRecentTools, type RecentToolEntry } from '@/lib/recent-tools';
 import { TypingText } from './typing-text';
 import { GeoRegion } from '@/lib/geo-data';
 
@@ -33,6 +34,17 @@ function ToolsHeader({
     { icon: Wrench, label: `${TOOL_COUNTS.totalPlus} free tools` },
     { icon: Clock, label: 'Results in seconds' },
   ];
+
+  const [recentTools, setRecentTools] = useState<RecentToolEntry[]>([]);
+
+  useEffect(() => {
+    setRecentTools(getRecentTools());
+  }, []);
+
+  const handleClearRecent = () => {
+    clearRecentTools();
+    setRecentTools([]);
+  };
 
   const quickLinks = [
     { label: 'Compress PDF', href: '/tools/compress-pdf' },
@@ -133,6 +145,32 @@ function ToolsHeader({
                 </Link>
               ))}
             </div>
+
+            {recentTools.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs">
+                <span className="inline-flex items-center gap-1 font-semibold text-foreground/80">
+                  <Clock className="h-3.5 w-3.5 text-primary" />
+                  Recent:
+                </span>
+                {recentTools.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="inline-flex items-center rounded-full border border-primary/25 bg-primary/5 px-3 py-1 font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-primary/10 hover:text-primary"
+                  >
+                    {item.name}
+                  </Link>
+                ))}
+                <button
+                  type="button"
+                  onClick={handleClearRecent}
+                  className="ml-1 text-[11px] font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                  aria-label="Clear recent tools"
+                >
+                  Clear
+                </button>
+              </div>
+            )}
 
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
               <Link

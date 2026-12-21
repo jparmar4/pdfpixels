@@ -250,65 +250,6 @@ function buildAdsterraBannerSrcDoc(key: string, width: number, height: number): 
 </html>`;
 }
 
-function buildAdsterraNativeSrcDoc(
-  scriptSrc: string,
-  containerId: string,
-  frameHeight: number,
-  fallbackScriptSrc?: string,
-): string {
-  const safeContainer = containerId.replace(/[^a-zA-Z0-9_-]/g, '');
-  const safePrimarySrc = escapeHtmlAttr(scriptSrc);
-  const safeFallbackSrc = fallbackScriptSrc?.trim() || '';
-  const fallbackScriptBlock = safeFallbackSrc
-    ? `<script type="text/javascript">
-      var __ppNativeFallbackAttempted = false;
-      function __ppLoadNativeFallback() {
-        if (__ppNativeFallbackAttempted) return;
-        __ppNativeFallbackAttempted = true;
-        try {
-          var s = document.createElement('script');
-          s.async = true;
-          s.setAttribute('data-cfasync', 'false');
-          s.src = ${JSON.stringify(safeFallbackSrc).replace(/</g, '\\u003c')};
-          document.body.appendChild(s);
-        } catch (e) {}
-      }
-    </script>`
-    : '';
-  const onErrorAttr = safeFallbackSrc ? ' onerror="__ppLoadNativeFallback()"' : '';
-  const smartlinkFallback = buildPassiveSmartlinkFallbackScript(
-    `document.getElementById(${JSON.stringify(safeContainer)})`,
-    false,
-  );
-
-  return `<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <base target="_blank" />
-    <style>
-      * { margin: 0; padding: 0; box-sizing: border-box; }
-      html, body {
-        width: 100%;
-        height: ${frameHeight}px;
-        overflow: hidden;
-        background: transparent;
-      }
-    </style>
-  </head>
-  <body>
-    <script type="text/javascript">
-      ${buildReferrerAndSlotPreamble(`native-${safeContainer}`)}
-    </script>
-    <div id="${safeContainer}"></div>
-    ${fallbackScriptBlock}
-    <script async="async" data-cfasync="false" src="${safePrimarySrc}"${onErrorAttr}></script>
-    ${smartlinkFallback}
-  </body>
-</html>`;
-}
-
 function useAdConsent(): { consentAllowed: boolean; consentChecked: boolean } {
   const [state, setState] = useState<{ consentAllowed: boolean; consentChecked: boolean }>({
     consentAllowed: AD_PROVIDER !== 'none',
@@ -381,9 +322,9 @@ function useLazyAdGate(
           observer.disconnect();
         }
       },
-      // Fire impressions only when the slot actually nears/enters the viewport so off-screen
-      // zero-click impressions do not dilute Adsterra CTR and eCPM.
-      { rootMargin: '40px 0px', threshold: 0.1 },
+      // Pre-load 240px before entering the viewport so creatives are already rendered & viewable
+      // the moment the user scrolls to the slot (lifts viewability and Adsterra eCPM).
+      { rootMargin: '240px 0px', threshold: 0.01 },
     );
 
     observer.observe(node);

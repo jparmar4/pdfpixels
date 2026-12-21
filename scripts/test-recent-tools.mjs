@@ -884,16 +884,16 @@ if (AD_PROVIDER !== 'none') {
   assert.match(belowToolMarkup, /Advertisement/, 'below-tool AdUnit renders visible Advertisement caption');
   assert.match(belowToolMarkup, /aria-label="Sponsored content"/, 'below-tool AdUnit renders Sponsored content aria-label');
   assert.ok(
-    belowToolMarkup.includes('min-h-[278px]') && belowToolMarkup.includes('md:min-h-[108px]'),
+    belowToolMarkup.includes('min-h-[68px]') && belowToolMarkup.includes('md:min-h-[108px]'),
     'below-tool AdUnit enforces responsive zero-CLS min-heights',
   );
   const sidebarMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'sidebar' }));
   assert.match(sidebarMarkup, /Advertisement/, 'sidebar AdUnit renders visible Advertisement caption');
-  assert.ok(sidebarMarkup.includes('min-h-[278px]') && sidebarMarkup.includes('max-w-[324px]'), 'sidebar AdUnit reserves non-clipping 300x250 container');
+  assert.ok(sidebarMarkup.includes('lg:min-h-[618px]') && sidebarMarkup.includes('max-w-[324px]'), 'sidebar AdUnit reserves desktop 160x600 and mobile 300x250 container');
   const nativeMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'native' }));
-  assert.ok(nativeMarkup.includes('min-h-[318px]') && nativeMarkup.includes('min-[480px]:min-h-[298px]') && nativeMarkup.includes('md:min-h-[278px]'), 'native AdUnit reserves responsive non-clipping container');
+  assert.ok(nativeMarkup.includes('min-h-[68px]') && nativeMarkup.includes('md:min-h-[108px]'), 'native AdUnit reserves responsive 728x90/320x50 container');
   const skyscraperMarkup = renderToStaticMarkup(createElement(ToolSkyscraperRail));
-  assert.ok(skyscraperMarkup.includes('min-[1400px]:flex') && skyscraperMarkup.includes('min-[620px]:min-h-[618px]'), 'ToolSkyscraperRail reserves wide-screen zero-overlap rail');
+  assert.ok(skyscraperMarkup.includes('min-[1280px]:flex') && skyscraperMarkup.includes('min-[620px]:min-h-[618px]'), 'ToolSkyscraperRail reserves desktop 160x600 rail');
   const footerStripMarkup = renderToStaticMarkup(createElement(FooterAdStrip));
   assert.match(footerStripMarkup, /Advertisement/, 'FooterAdStrip renders leaderboard slot above footer');
   // Ensure post-download AdUnit is lazy by default (never eager-loads inside hidden blog wrappers)
