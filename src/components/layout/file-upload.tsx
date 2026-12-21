@@ -464,7 +464,7 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(14,76,181,0.1),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(14,165,170,0.08),transparent_28%),radial-gradient(circle_at_top_right,rgba(184,134,39,0.08),transparent_24%)] pointer-events-none" />
             <div className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
 
-            <div className="relative z-10 flex flex-col items-center px-6 py-7 text-center md:px-10 md:py-9">
+            <div className="relative z-10 flex flex-col items-center px-5 py-6 text-center md:px-8 md:py-7">
               {/* Animated icon area */}
               <motion.div
                 animate={
@@ -472,7 +472,7 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
                     ? { y: 0, scale: 1 }
                     : dragOver
                       ? { y: -6, scale: [1, 1.12, 1] }
-                      : { y: [0, -4, 0], scale: 1 }
+                      : { y: [0, -3, 0], scale: 1 }
                 }
                 transition={
                   reduceMotion
@@ -481,69 +481,55 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
                       ? { type: 'spring', stiffness: 260, damping: 18, repeat: Infinity, repeatType: 'reverse' }
                       : { type: 'spring', stiffness: 260, damping: 18, repeat: Infinity, repeatType: 'reverse', duration: 3 }
                 }
-                className={`mb-4 flex h-16 w-16 md:h-20 md:w-20 items-center justify-center rounded-[1.5rem] border shadow-lg transition-colors duration-300 ${
+                className={`mb-3 flex h-14 w-14 md:h-16 md:w-16 items-center justify-center rounded-2xl border shadow-md transition-colors duration-300 ${
                   dragOver
                     ? 'border-primary/30 bg-gradient-to-br from-primary to-sky-500 text-white shadow-primary/30'
-                    : 'border-border/60 bg-background/80 text-primary'
+                    : 'border-border/60 bg-background/90 text-primary'
                 }`}
               >
-                {dragOver ? <Upload className="h-8 w-8 md:h-9 md:w-9" /> : dropZoneIcon}
+                {dragOver ? <Upload className="h-7 w-7" /> : dropZoneIcon}
               </motion.div>
 
-              <div className="space-y-2">
-                <h2 className="text-xl font-bold tracking-tight text-foreground md:text-2xl">
+              <div className="space-y-1">
+                <h2 className="text-lg font-extrabold tracking-tight text-foreground md:text-2xl">
                   {dragOver ? uploadHeading : uploadLabel}
                 </h2>
-                <p className="max-w-2xl text-sm font-medium leading-6 text-muted-foreground">
+                <p className="max-w-xl text-xs font-medium leading-5 text-muted-foreground sm:text-sm">
                   {ui.upload.dragDropDesc}
                 </p>
               </div>
 
-              {/* File type badges */}
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                {acceptedLabels.map((label) => (
-                  <Badge key={label} variant="secondary" className="rounded-full border border-border/60 bg-background/80 px-3 py-1 font-medium">
-                    {label}
-                  </Badge>
-                ))}
-                <Badge variant="secondary" className="rounded-full border border-border/60 bg-background/80 px-3 py-1 font-medium tabular-nums">
-                  {ui.upload.maxLimit(resolvedMaxMb)}
-                </Badge>
-                <Badge variant="secondary" className="rounded-full border border-border/60 bg-background/80 px-3 py-1 font-medium">
-                  {ui.upload.singleFile}
-                </Badge>
-              </div>
-
-              {/* Trust indicators */}
-              <div className="mt-4 grid gap-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground sm:grid-cols-3">
-                <span className="inline-flex items-center justify-center gap-2 rounded-full border border-border/60 bg-background/75 px-3 py-1.5">
-                  <ShieldCheck className="h-3.5 w-3.5 text-success" />
-                  {ui.upload.trustHttps}
-                </span>
-                <span className="inline-flex items-center justify-center gap-2 rounded-full border border-border/60 bg-background/75 px-3 py-1.5">
-                  <Sparkles className="h-3.5 w-3.5 text-primary" />
-                  {ui.upload.trustNoSignup}
-                </span>
-                <span className="inline-flex items-center justify-center gap-2 rounded-full border border-border/60 bg-background/75 px-3 py-1.5">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-info" />
-                  {ui.upload.trustPreview}
-                </span>
-              </div>
-
-              {/* Prominent upload button — presentational only. The dropzone
-                  itself is the keyboard-focusable control (role="button"), so
-                  this nested button stays out of the tab order and ARIA tree
-                  to avoid a dead control and a nested-interactive violation. */}
+              {/* Prominent upload button immediately beneath heading for zero-scroll action */}
               <Button
                 size="lg"
-                className="btn-premium btn-shimmer mt-5 h-12 rounded-2xl px-9 text-base font-bold pointer-events-none shadow-primary"
+                className="btn-premium btn-shimmer mt-4 h-11 rounded-2xl px-8 text-sm sm:text-base font-bold pointer-events-none shadow-primary"
                 type="button"
                 tabIndex={-1}
                 aria-hidden="true"
               >
-                <Upload className="h-5 w-5" />
+                <Upload className="h-4 w-4 sm:h-5 sm:w-5" />
                 {uploadLabel}
               </Button>
+
+              {/* Compact unified format + trust strip */}
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+                {acceptedLabels.map((label) => (
+                  <Badge key={label} variant="secondary" className="rounded-full border border-border/55 bg-background/80 px-2.5 py-0.5 text-[11px] font-semibold">
+                    {label}
+                  </Badge>
+                ))}
+                <Badge variant="secondary" className="rounded-full border border-border/55 bg-background/80 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums">
+                  {ui.upload.maxLimit(resolvedMaxMb)}
+                </Badge>
+                <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-border/55 bg-background/75 px-2.5 py-0.5 text-[11px] font-semibold">
+                  <ShieldCheck className="h-3 w-3 text-success" />
+                  {ui.upload.trustHttps}
+                </span>
+                <span className="hidden md:inline-flex items-center gap-1 rounded-full border border-border/55 bg-background/75 px-2.5 py-0.5 text-[11px] font-semibold">
+                  <Sparkles className="h-3 w-3 text-primary" />
+                  {ui.upload.trustNoSignup}
+                </span>
+              </div>
 
               {/* Inline validation notice — persistent (unlike a toast) so users
                   can read the limit and act on it. Tone follows the semantic

@@ -646,16 +646,21 @@ function AdsterraPlacementUnit({
       ref={containerRef}
       aria-label="Sponsored content"
       className={cn(
-        'w-full flex flex-col items-center justify-start overflow-hidden',
-        isFramedSlot && 'rounded-2xl border border-border/45 bg-card/55 px-1 min-[375px]:px-2.5 pt-1.5 pb-2.5 shadow-xs',
+        'relative w-full flex flex-col items-center justify-start overflow-hidden',
+        isFramedSlot &&
+          'rounded-2xl border border-border/55 bg-card/75 px-1 min-[375px]:px-2.5 pt-1.5 pb-2.5 shadow-soft backdrop-blur-sm ring-1 ring-black/[0.02] dark:ring-white/[0.03]',
         getPlacementContainerClass(placement, wide),
         className,
       )}
     >
-      <span className="h-[18px] leading-[18px] text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground/70 select-none">
-        Advertisement
-      </span>
-      {renderInnerFrame()}
+      <div className="mb-0.5 flex h-[16px] w-full items-center justify-center border-b border-border/35">
+        <span className="text-[9.5px] leading-none font-semibold uppercase tracking-[0.18em] text-muted-foreground/65 select-none">
+          Advertisement
+        </span>
+      </div>
+      <div className="relative flex w-full flex-1 items-center justify-center overflow-hidden rounded-xl bg-muted/15">
+        {renderInnerFrame()}
+      </div>
     </div>
   );
 }
