@@ -5,7 +5,7 @@ import { ArrowRight, ArrowUpRight, Clock, FileImage, Files, Minimize2, Search, S
 import Link from 'next/link';
 import { CategorySection } from '@/components/layout/category-section';
 import { TOOL_COUNTS, toolCategories, ToolCategory, searchTools, searchPdfTools } from '@/lib/tools-data';
-import { clearRecentTools, getRecentTools, type RecentToolEntry } from '@/lib/recent-tools';
+import { clearRecentTools, getPinnedTools, getRecentTools, SAVED_TOOLS_EVENT, type PinnedToolEntry, type RecentToolEntry } from '@/lib/recent-tools';
 import { TypingText } from './typing-text';
 import { GeoRegion } from '@/lib/geo-data';
 
@@ -35,10 +35,21 @@ function ToolsHeader({
     { icon: Clock, label: 'Results in seconds' },
   ];
 
+  const [pinnedTools, setPinnedTools] = useState<PinnedToolEntry[]>([]);
   const [recentTools, setRecentTools] = useState<RecentToolEntry[]>([]);
 
   useEffect(() => {
-    setRecentTools(getRecentTools());
+    const syncSaved = () => {
+      setPinnedTools(getPinnedTools());
+      setRecentTools(getRecentTools());
+    };
+    syncSaved();
+    window.addEventListener(SAVED_TOOLS_EVENT, syncSaved);
+    window.addEventListener('storage', syncSaved);
+    return () => {
+      window.removeEventListener(SAVED_TOOLS_EVENT, syncSaved);
+      window.removeEventListener('storage', syncSaved);
+    };
   }, []);
 
   const handleClearRecent = () => {
@@ -146,29 +157,50 @@ function ToolsHeader({
               ))}
             </div>
 
-            {recentTools.length > 0 && (
+            {(pinnedTools.length > 0 || recentTools.length > 0) && (
               <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs">
-                <span className="inline-flex items-center gap-1 font-semibold text-foreground/80">
-                  <Clock className="h-3.5 w-3.5 text-primary" />
-                  Recent:
-                </span>
-                {recentTools.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="inline-flex items-center rounded-full border border-primary/25 bg-primary/5 px-3 py-1 font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-primary/10 hover:text-primary"
-                  >
-                    {item.name}
-                  </Link>
-                ))}
-                <button
-                  type="button"
-                  onClick={handleClearRecent}
-                  className="ml-1 text-[11px] font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-                  aria-label="Clear recent tools"
-                >
-                  Clear
-                </button>
+                {pinnedTools.length > 0 && (
+                  <>
+                    <span className="inline-flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-300">
+                      <Star className="h-3.5 w-3.5 fill-current" />
+                      Pinned:
+                    </span>
+                    {pinnedTools.map((item) => (
+                      <Link
+                        key={`pin-${item.href}`}
+                        href={item.href}
+                        className="inline-flex items-center rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1 font-medium text-foreground transition-colors hover:border-amber-500/60 hover:bg-amber-500/15"
+                      >
+                        {item.name}
+                      </Link>
+                    ))}
+                  </>
+                )}
+                {recentTools.length > 0 && (
+                  <>
+                    <span className="inline-flex items-center gap-1 font-semibold text-foreground/80">
+                      <Clock className="h-3.5 w-3.5 text-primary" />
+                      Recent:
+                    </span>
+                    {recentTools.map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className="inline-flex items-center rounded-full border border-primary/25 bg-primary/5 px-3 py-1 font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-primary/10 hover:text-primary"
+                      >
+                        {item.name}
+                      </Link>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={handleClearRecent}
+                      className="ml-1 text-[11px] font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                      aria-label="Clear recent tools"
+                    >
+                      Clear
+                    </button>
+                  </>
+                )}
               </div>
             )}
 

@@ -74,7 +74,7 @@ export function Navigation() {
       const targetTag = (event.target as HTMLElement).tagName;
       const isTypingTarget = ['INPUT', 'TEXTAREA'].includes(targetTag);
 
-      if ((event.ctrlKey && event.key.toLowerCase() === 'k') || (event.key === '/' && !isTypingTarget)) {
+      if (((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') || (event.key === '/' && !isTypingTarget)) {
         event.preventDefault();
         setSearchOpen(true);
         setSearchFocused(true);

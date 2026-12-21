@@ -1,14 +1,16 @@
 'use client';
 
-import React from 'react';
-import { Download, Keyboard, MonitorSmartphone, Server, ShieldCheck, Sparkles, Wand2, Wifi, WifiOff, Zap } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Check, Download, Keyboard, MonitorSmartphone, Server, Share2, ShieldCheck, Sparkles, Star, Wand2, Wifi, WifiOff, Zap } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { type LucideIcon } from 'lucide-react';
+import { toast } from 'sonner';
 import { useLiveOnlineStatus } from '@/hooks/use-pro-tool-shortcuts';
 import { normalizeDisplayText } from '@/lib/display-text';
 import { getToolById } from '@/lib/tools-data';
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { getUiDictionary } from '@/lib/locale-ui';
+import { isToolPinned, SAVED_TOOLS_EVENT, togglePinnedTool } from '@/lib/recent-tools';
 
 interface ToolPageHeaderProps {
   title: string;
@@ -33,6 +35,8 @@ export function ToolPageHeader({
   const ui = getUiDictionary(activeTool?.locale);
   const isLocalized = Boolean(activeTool?.locale && activeTool.locale !== 'en');
   const isOnline = useLiveOnlineStatus();
+  const [pinned, setPinned] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const isIconComponentType =
     typeof icon === 'function' ||
     (typeof icon === 'object' && icon !== null && '$$typeof' in (icon as { $$typeof?: unknown }));
@@ -40,6 +44,43 @@ export function ToolPageHeader({
   const safeTitle = normalizeDisplayText(isLocalized && activeTool?.name ? activeTool.name : title);
   const safeDescription = normalizeDisplayText(isLocalized && activeTool?.description ? activeTool.description : description);
   const tool = activeToolId ? getToolById(activeToolId) : undefined;
+  const toolHref = tool?.slug ? `/tools/${tool.slug}` : '';
+
+  useEffect(() => {
+    if (!toolHref) return;
+    const syncPinned = () => setPinned(isToolPinned(toolHref));
+    syncPinned();
+    window.addEventListener(SAVED_TOOLS_EVENT, syncPinned);
+    window.addEventListener('storage', syncPinned);
+    return () => {
+      window.removeEventListener(SAVED_TOOLS_EVENT, syncPinned);
+      window.removeEventListener('storage', syncPinned);
+    };
+  }, [toolHref]);
+
+  const handleTogglePin = () => {
+    if (!toolHref) return;
+    const nowPinned = togglePinnedTool(toolHref, safeTitle);
+    setPinned(nowPinned);
+    toast.success(nowPinned ? `Pinned "${safeTitle}" for 1-click access` : `Removed "${safeTitle}" from pinned tools`);
+  };
+
+  const handleShareTool = async () => {
+    if (typeof window === 'undefined') return;
+    const shareUrl = window.location.href;
+    try {
+      if (typeof navigator.share === 'function') {
+        await navigator.share({ title: `${safeTitle} — PdfPixels`, text: safeDescription, url: shareUrl });
+        return;
+      }
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedLink(true);
+      toast.success('Tool link copied — share with your team!');
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // Ignore user-cancelled share sheet
+    }
+  };
   const lowerText = `${tool?.id || ''} ${safeTitle} ${safeDescription} ${title}`.toLowerCase();
   const processingMeta = tool?.processing === 'client'
     ? { label: ui.header.browserNative, icon: MonitorSmartphone, tone: 'text-success' }
@@ -108,6 +149,33 @@ export function ToolPageHeader({
                   <Badge className="rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-700 dark:text-amber-300">
                     {tool.badge}
                   </Badge>
+                ) : null}
+                {toolHref ? (
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handleTogglePin}
+                      aria-pressed={pinned}
+                      aria-label={pinned ? `Unpin ${safeTitle}` : `Pin ${safeTitle} for quick access`}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                        pinned
+                          ? 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                          : 'border-border/60 bg-background/75 text-muted-foreground hover:border-primary/40 hover:text-foreground'
+                      }`}
+                    >
+                      <Star className={`h-3 w-3 ${pinned ? 'fill-current' : ''}`} />
+                      {pinned ? 'Pinned' : 'Pin'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleShareTool()}
+                      aria-label={`Share ${safeTitle} link`}
+                      className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-background/75 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+                    >
+                      {copiedLink ? <Check className="h-3 w-3 text-emerald-500" /> : <Share2 className="h-3 w-3" />}
+                      {copiedLink ? 'Copied' : 'Share'}
+                    </button>
+                  </div>
                 ) : null}
               </div>
 
