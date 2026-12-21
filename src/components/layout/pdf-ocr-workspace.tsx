@@ -10,6 +10,7 @@ import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
 import { PostDownloadPanel } from '@/components/layout/post-download-panel';
+import { ServerProgressHint } from './server-progress-hint';
 import { recordDownloadSuccess } from '@/lib/ads-config';
 import { useState, useCallback, useEffect } from 'react';
 import { toast } from 'sonner';
@@ -58,7 +59,7 @@ type OcrResult = {
 };
 
 export function PDFOcrWorkspace() {
-  const { activeTool, uploadedFile, isProcessing, setIsProcessing, setProgress, reset } = useActiveTool();
+  const { activeTool, uploadedFile, isProcessing, progress, setIsProcessing, setProgress, reset } = useActiveTool();
 
   const [result, setResult] = useState<OcrResult | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
@@ -261,6 +262,13 @@ export function PDFOcrWorkspace() {
               </Button>
             </div>
           </div>
+
+          <ServerProgressHint
+            active={isProcessing}
+            progress={progress}
+            engineLabel="Tesseract multi-language OCR"
+            typicalRange="5–35s"
+          />
 
           <div className="relative border rounded-2xl bg-card shadow-sm p-6 overflow-hidden">
             <textarea

@@ -376,19 +376,6 @@ const nextConfig: NextConfig = {
           },
         ],
       },
-      {
-        source: '/manifest.json',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=86400',
-          },
-          {
-            key: 'Content-Type',
-            value: 'application/manifest+json',
-          },
-        ],
-      },
     ];
   },
 
@@ -555,7 +542,11 @@ const nextConfig: NextConfig = {
       { source: '/shrink-pdf', destination: '/tools/compress-pdf', permanent: true },
       { source: '/pdf-compressor', destination: '/tools/compress-pdf', permanent: true },
       { source: '/compress-pdf-online', destination: '/tools/compress-pdf', permanent: true },
-      { source: '/organize-pdf', destination: '/tools/reorder-pdf-pages', permanent: true },
+      { source: '/organize-pdf', destination: '/tools/organize-pdf', permanent: true },
+      { source: '/deskew-pdf', destination: '/tools/deskew-pdf', permanent: true },
+      { source: '/clean-scanned-pdf', destination: '/tools/deskew-pdf', permanent: true },
+      { source: '/header-footer-pdf', destination: '/tools/header-footer-pdf', permanent: true },
+      { source: '/add-header-footer-pdf', destination: '/tools/header-footer-pdf', permanent: true },
       { source: '/remove-pdf-pages', destination: '/tools/delete-pdf-pages', permanent: true },
       { source: '/pdf-editor', destination: '/tools/edit-pdf', permanent: true },
       { source: '/free-pdf-editor', destination: '/tools/edit-pdf', permanent: true },
@@ -589,6 +580,9 @@ const nextConfig: NextConfig = {
       // Deleted root /api route (was removed in Phase 6, still indexed by Google)
       { source: '/api', destination: '/api-docs', permanent: true },
       { source: '/security', destination: '/privacy', permanent: true },
+      { source: '/benchmarks', destination: '/research', permanent: true },
+      // Single canonical Web App Manifest (includes OS file_handlers)
+      { source: '/manifest.json', destination: '/manifest.webmanifest', permanent: true },
       // Missing root redirect for full tool slug
       { source: '/add-page-numbers-to-pdf', destination: '/tools/add-page-numbers-to-pdf', permanent: true },
       // Common RSS/feed discovery paths

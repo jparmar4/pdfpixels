@@ -869,7 +869,7 @@ assert.ok(!/\bfont-src\b[^;]*\bhttps:/i.test(embedCsp), 'Embed CSP font-src rema
 const { createElement } = await import('react');
 const { renderToStaticMarkup } = await import('react-dom/server');
 const { AdUnit, FooterAdStrip, ToolSkyscraperRail } = await import('../src/components/ads/ad-unit.tsx');
-const allPlacements = ['below-tool', 'post-download', 'in-article', 'sidebar', 'native', 'skyscraper', 'footer'];
+const allPlacements = ['below-tool', 'tool-rectangle', 'post-download', 'in-article', 'sidebar', 'native', 'skyscraper', 'footer'];
 for (const suppressedPath of ['/embed/compress-pdf', '/privacy-policy', '/terms']) {
   globalThis.__ppMockPathname = suppressedPath;
   for (const placement of allPlacements) {
@@ -884,16 +884,24 @@ if (AD_PROVIDER !== 'none') {
   assert.match(belowToolMarkup, /Advertisement/, 'below-tool AdUnit renders visible Advertisement caption');
   assert.match(belowToolMarkup, /aria-label="Sponsored content"/, 'below-tool AdUnit renders Sponsored content aria-label');
   assert.ok(
-    belowToolMarkup.includes('min-h-[68px]') && belowToolMarkup.includes('md:min-h-[108px]'),
-    'below-tool AdUnit enforces responsive zero-CLS min-heights',
+    belowToolMarkup.includes('min-h-[86px]') && belowToolMarkup.includes('md:min-h-[126px]'),
+    'below-tool AdUnit enforces exact zero-CLS min-heights including frame chrome',
   );
   const sidebarMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'sidebar' }));
   assert.match(sidebarMarkup, /Advertisement/, 'sidebar AdUnit renders visible Advertisement caption');
-  assert.ok(sidebarMarkup.includes('lg:min-h-[618px]') && sidebarMarkup.includes('max-w-[324px]'), 'sidebar AdUnit reserves desktop 160x600 and mobile 300x250 container');
+  assert.ok(sidebarMarkup.includes('lg:min-h-[636px]') && sidebarMarkup.includes('max-w-[324px]'), 'sidebar AdUnit reserves exact desktop 160x600 and mobile 300x250 container');
   const nativeMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'native' }));
-  assert.ok(nativeMarkup.includes('min-h-[68px]') && nativeMarkup.includes('md:min-h-[108px]'), 'native AdUnit reserves responsive 728x90/320x50 container');
+  assert.ok(nativeMarkup.includes('min-h-[86px]') && nativeMarkup.includes('md:min-h-[126px]'), 'native AdUnit reserves responsive 728x90/320x50 container');
+  const toolRectMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'tool-rectangle' }));
+  assert.match(toolRectMarkup, /Advertisement/, 'tool-rectangle AdUnit renders visible Advertisement caption');
+  assert.ok(
+    toolRectMarkup.includes('min-h-[286px]') && toolRectMarkup.includes('max-w-[324px]'),
+    'tool-rectangle AdUnit reserves exact zero-CLS 300x250 container',
+  );
+  const widePostMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'post-download', wide: true }));
+  assert.ok(widePostMarkup.includes('min-h-[86px]') && widePostMarkup.includes('md:min-h-[126px]'), 'wide post-download AdUnit reserves horizontal 728x90/320x50 container');
   const skyscraperMarkup = renderToStaticMarkup(createElement(ToolSkyscraperRail));
-  assert.ok(skyscraperMarkup.includes('min-[1280px]:flex') && skyscraperMarkup.includes('min-[620px]:min-h-[618px]'), 'ToolSkyscraperRail reserves desktop 160x600 rail');
+  assert.ok(skyscraperMarkup.includes('min-[1536px]:flex') && skyscraperMarkup.includes('min-[620px]:min-h-[618px]'), 'ToolSkyscraperRail reserves wide-desktop 160x600 rail without laptop overlap');
   const footerStripMarkup = renderToStaticMarkup(createElement(FooterAdStrip));
   assert.match(footerStripMarkup, /Advertisement/, 'FooterAdStrip renders leaderboard slot above footer');
   // Ensure post-download AdUnit is lazy by default (never eager-loads inside hidden blog wrappers)
@@ -902,6 +910,8 @@ if (AD_PROVIDER !== 'none') {
   const adUnitSource = readFileSync(new URL('../src/components/ads/ad-unit.tsx', import.meta.url), 'utf8');
   assert.match(adUnitSource, /6500\);/, 'Smartlink fallback waits 6500ms so slow creatives are not wiped prematurely');
   assert.match(adUnitSource, /if \(document\.querySelector\('iframe'\)\) return;/, 'Smartlink fallback does not wipe active iframes');
+  assert.match(adUnitSource, /ResizeObserver/, 'AdUnit measures actual container width to avoid 728x90 overflow in narrow columns');
+  assert.match(adUnitSource, /rootMargin: '400px 0px'/, 'AdUnit preloads creatives 400px before viewport entry for higher viewability');
   const adOverlaysSource = readFileSync(new URL('../src/components/ads/ad-overlays.tsx', import.meta.url), 'utf8');
   assert.ok(!adOverlaysSource.includes('bannerVisible'), 'Social Bar is not permanently blocked by the cookie banner visibility flag');
   const blogPostSource = readFileSync(new URL('../src/app/(default)/blog/[slug]/page.tsx', import.meta.url), 'utf8');
@@ -1130,7 +1140,7 @@ const mcpCard = JSON.parse(readFileSync(path.join(root, 'public', '.well-known',
 assert.equal(mcpCard.a2ui.protocolVersion, A2UI_PROTOCOL_VERSION);
 assert.ok(mcpCard.tools.some((t) => t.name === 'render_a2ui_surface'), 'MCP server card lists render_a2ui_surface');
 
-// Verify Wave 4 new tools & QR matrix encoder
+// Verify Wave 4 & Wave 5 new tools & QR matrix encoder
 for (const newSlug of [
   'markdown-to-pdf',
   'html-to-pdf',
@@ -1140,6 +1150,12 @@ for (const newSlug of [
 ]) {
   assert.ok(getToolBySlug(newSlug), `New flagship tool registered: ${newSlug}`);
 }
+for (const wave5Slug of ['organize-pdf', 'deskew-pdf', 'header-footer-pdf']) {
+  const tool = getToolBySlug(wave5Slug);
+  assert.ok(tool, `Wave 5 competitive tool registered: ${wave5Slug}`);
+  assert.equal(tool.processing, 'client', `Wave 5 tool runs client-side: ${wave5Slug}`);
+}
+assert.equal(getToolBySlug('reorder-pdf-pages')?.processing, 'client', 'reorder-pdf-pages runs client-side');
 const { encodeQrMatrix } = await import('../src/lib/qr-encoder.ts');
 const qrGrid = encodeQrMatrix('https://www.pdfpixels.com');
 assert.ok(Array.isArray(qrGrid) && qrGrid.length >= 21 && qrGrid.length === qrGrid[0].length, 'QR encoder builds square module matrix');
@@ -1153,5 +1169,29 @@ assert.equal(ratingGetRes.status, 200, 'GET /api/ratings?tool=compress-pdf retur
 const ratingGetJson = await ratingGetRes.json();
 assert.equal(ratingGetJson.ok, true);
 assert.equal(ratingGetJson.toolSlug, 'compress-pdf');
+
+// Verify Authority / Backlink assets: 17 embed widgets + CC BY 4.0 datasets + vector badge
+const { EMBED_TOOLS, resolveEmbedToolSpec } = await import('../src/lib/embed-tools.ts');
+assert.equal(EMBED_TOOLS.length, 17, 'EMBED_TOOLS registers 17 ad-free embeddable widgets');
+for (const embedSlug of [
+  'organize-pdf',
+  'deskew-pdf',
+  'header-footer-pdf',
+  'id-card-front-back-merger',
+  'qr-code-generator',
+]) {
+  assert.ok(resolveEmbedToolSpec(embedSlug), `New embed widget resolves cleanly: ${embedSlug}`);
+}
+for (const dataFile of [
+  'jpeg-webp-compression-benchmark-2026.csv',
+  'jpeg-webp-compression-benchmark-2026.json',
+  'client-side-vs-cloud-pdf-benchmark-2026.csv',
+  'client-side-vs-cloud-pdf-benchmark-2026.json',
+  'email-portal-pdf-size-limits-2026.csv',
+  'email-portal-pdf-size-limits-2026.json',
+]) {
+  assert.ok(existsSync(path.join(root, 'public', 'data', dataFile)), `Open dataset exists: public/data/${dataFile}`);
+}
+assert.ok(existsSync(path.join(root, 'public', 'badge', 'pdfpixels-free-tools.svg')), 'Embed attribution SVG badge exists');
 
 console.log('Recent-tool regressions passed (including Google A2UI v1.0 strict conformance). PDF fixtures:', out);

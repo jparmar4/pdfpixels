@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { Code2, Globe, ShieldCheck, Zap } from 'lucide-react';
 import { Navigation } from '@/components/layout/navigation';
 import { Footer } from '@/components/layout/footer';
@@ -22,7 +23,7 @@ const EMBED_PAGE_URL = absoluteUrl('/embed');
 export const metadata: Metadata = {
   title: 'Embed Free PDF & Image Tools on Your Website | PdfPixels',
   description:
-    'Add ad-free Compress PDF, Merge PDF, Image to PDF, Resize Image, and Remove Background widgets to your blog, accounting portal, or intranet with one HTML snippet.',
+    `Add ${EMBED_TOOLS.length} ad-free PDF & image widgets (Compress PDF, Organize PDF, Deskew PDF, ID Card Merger, QR Code Generator & more) to your blog or portal with one HTML snippet.`,
   keywords: [
     'embed pdf tools on website',
     'free pdf widget iframe',
@@ -117,7 +118,7 @@ export default function EmbedToolsLandingPage() {
                 Embed Free PDF &amp; Image Tools on Your Website
               </h1>
               <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-muted-foreground md:text-lg">
-                Give your blog readers, accounting clients, or form applicants an instant, ad-free PDF compressor, merger, image-to-PDF converter, resizer, or background remover directly inside your site.
+                Give your blog readers, accounting clients, students, or applicants {EMBED_TOOLS.length} ad-free PDF &amp; image widgets — including Compress PDF, Organize PDF, Deskew PDF, ID Card Merger, and permanent QR Code Generator — directly inside your site.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center justify-center gap-4 text-xs font-semibold text-muted-foreground">
@@ -138,7 +139,9 @@ export default function EmbedToolsLandingPage() {
           </section>
 
           <section className="container mx-auto max-w-6xl px-4 py-10 lg:px-8">
-            <EmbedBuilderClient />
+            <Suspense fallback={<div className="rounded-3xl border border-border/60 bg-card/85 p-8 text-center text-sm text-muted-foreground">Loading embed configurator...</div>}>
+              <EmbedBuilderClient />
+            </Suspense>
           </section>
 
           {/* Included Embed Endpoints + SEO Benefits */}

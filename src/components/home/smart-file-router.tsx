@@ -41,13 +41,13 @@ function detectFileRecommendations(file: File): {
       kindLabel: 'PDF Document',
       actions: [
         { slug: 'compress-pdf', label: 'Compress PDF', desc: 'Shrink size while keeping text crisp', badge: 'Most popular' },
+        { slug: 'organize-pdf', label: 'Organize PDF', desc: 'Reorder, rotate & mix page thumbnails', badge: 'Studio' },
         { slug: 'pdf-to-word', label: 'PDF to Word', desc: 'Convert to editable .DOCX' },
         { slug: 'edit-pdf', label: 'Edit PDF', desc: 'Add text, whiteout, highlights & stamps' },
         { slug: 'merge-pdf', label: 'Merge PDF', desc: 'Combine with other PDF files' },
         { slug: 'split-pdf', label: 'Split PDF', desc: 'Extract pages or split by range/size' },
+        { slug: 'deskew-pdf', label: 'Deskew & Clean Scan', desc: 'Straighten crooked scans & remove shadows' },
         { slug: 'sign-pdf', label: 'Sign PDF', desc: 'Draw, type, or place signature' },
-        { slug: 'pdf-to-excel', label: 'PDF to Excel', desc: 'Extract tables into .XLSX' },
-        { slug: 'ocr-pdf', label: 'OCR Scanned PDF', desc: 'Extract text in 13 languages' },
       ],
     };
   }
@@ -318,11 +318,11 @@ export function SmartFileRouter() {
                 <Upload className="h-5 w-5" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-bold text-foreground truncate">
-                  Have a file ready? Drop any PDF, Photo, or Office file here
+                <p className="text-sm font-bold leading-snug text-foreground sm:truncate">
+                  Drop any PDF, Photo, or Office file to get started
                 </p>
-                <p className="text-xs text-muted-foreground truncate">
-                  Auto-detects PDF, JPG, PNG, HEIC, WebP, Word, Excel &amp; PowerPoint — opens your chosen tool pre-loaded
+                <p className="mt-0.5 text-xs leading-snug text-muted-foreground sm:truncate">
+                  Auto-detects PDF, JPG, PNG, HEIC, WebP, Word, Excel &amp; PowerPoint — opens pre-loaded
                 </p>
               </div>
             </div>
@@ -350,8 +350,8 @@ export function SmartFileRouter() {
                   )}
                 </div>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="truncate text-sm font-bold text-foreground">{selectedFile.name}</p>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <p className="truncate max-w-[200px] sm:max-w-[280px] text-sm font-bold text-foreground">{selectedFile.name}</p>
                     <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
                       {detected?.kindLabel} · {formatSize(selectedFile.size)}
                     </span>

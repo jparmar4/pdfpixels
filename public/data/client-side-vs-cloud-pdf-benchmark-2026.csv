@@ -1,0 +1,5 @@
+tier,size_mb,page_count,local_merge_ms,local_split_ms,local_sanitize_ms,local_upload_bytes,cloud_transfer_25mbps_up_ms,cloud_transfer_10mbps_up_ms
+1 MB tier,1.76,2,4.8,8.3,3.4,0,704,1690
+5 MB tier,5.28,6,10.0,10.5,8.3,0,2112,5069
+10 MB tier,10.56,12,29.9,12.3,25.4,0,4224,10138
+25 MB tier,25.51,29,59.1,21.3,58.7,0,10204,24490

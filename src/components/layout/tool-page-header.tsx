@@ -83,11 +83,31 @@ export function ToolPageHeader({
     }
   };
   const lowerText = `${tool?.id || ''} ${safeTitle} ${safeDescription} ${title}`.toLowerCase();
+  const toolIdLower = (tool?.id || '').toLowerCase();
+  const isTextOutputTool =
+    toolIdLower.includes('ocr') ||
+    toolIdLower.includes('to-text') ||
+    toolIdLower === 'pdf-word-counter';
   const processingMeta = tool?.processing === 'client'
     ? { label: ui.header.browserNative, icon: MonitorSmartphone, tone: 'text-success' }
     : tool?.processing === 'ai' || isAI
       ? { label: ui.header.aiEnhanced, icon: Wand2, tone: 'text-violet-600 dark:text-violet-300' }
       : { label: ui.header.serverOptimized, icon: Server, tone: 'text-info' };
+  const outputValue = isTextOutputTool
+    ? ui.header.extractedText
+    : toolIdLower === 'pdf-to-word'
+      ? 'Word (.docx)'
+      : toolIdLower === 'pdf-to-excel' || toolIdLower.includes('statement-to-excel') || toolIdLower === 'qbo-ofx-qfx-to-excel-csv'
+        ? 'Excel (.xlsx) / CSV'
+        : toolIdLower === 'pdf-to-pptx'
+          ? 'PowerPoint (.pptx)'
+          : toolIdLower === 'pdf-to-csv'
+            ? 'CSV file'
+            : toolIdLower === 'pdf-to-jpg' || toolIdLower === 'pdf-to-png'
+              ? ui.header.optimizedImage
+              : lowerText.includes('pdf')
+                ? ui.header.exportReadyPdf
+                : ui.header.optimizedImage;
   const workflowMeta = [
     {
       label: ui.header.inputLabel,
@@ -103,17 +123,13 @@ export function ToolPageHeader({
     },
     {
       label: ui.header.outputLabel,
-      value: lowerText.includes('ocr') || lowerText.includes('text')
-        ? ui.header.extractedText
-        : lowerText.includes('pdf')
-          ? ui.header.exportReadyPdf
-          : ui.header.optimizedImage,
+      value: outputValue,
     },
   ];
   const ProcessingIcon = processingMeta.icon;
 
   return (
-    <div className="relative mb-5 md:mb-8 overflow-hidden rounded-2xl md:rounded-[2rem] border border-border/50 bg-card/85 p-4 sm:p-5 shadow-premium backdrop-blur-sm md:p-7">
+    <div className="relative mb-4 md:mb-5 overflow-hidden rounded-2xl md:rounded-[2rem] border border-border/50 bg-card/85 p-4 sm:p-5 shadow-premium backdrop-blur-sm">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(79,70,229,0.12),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(124,58,237,0.1),transparent_28%),radial-gradient(circle_at_top_right,rgba(59,130,246,0.08),transparent_26%)] pointer-events-none" />
       <div className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-primary/35 to-transparent" />
       <div className="pointer-events-none absolute -right-16 top-10 h-36 w-36 rounded-full bg-primary/10 blur-3xl" />

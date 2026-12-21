@@ -1972,3 +1972,9 @@ h6 {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
+
+/* Defer layout/paint of offscreen below-the-fold marketing sections for better mobile LCP & INP */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 640px;
+}

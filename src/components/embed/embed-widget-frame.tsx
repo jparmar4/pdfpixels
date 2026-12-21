@@ -12,6 +12,7 @@ interface EmbedWidgetFrameProps {
   toolName: string;
   toolDescription: string;
   canonicalToolUrl: string;
+  privacyNote: string;
 }
 
 export function EmbedWidgetFrame({
@@ -19,6 +20,7 @@ export function EmbedWidgetFrame({
   toolName,
   toolDescription,
   canonicalToolUrl,
+  privacyNote,
 }: EmbedWidgetFrameProps) {
   const searchParams = useSearchParams();
   const rawTheme = searchParams.get('theme')?.trim().toLowerCase();
@@ -65,7 +67,7 @@ export function EmbedWidgetFrame({
             rel="noopener"
             className="inline-flex items-center gap-1.5 font-semibold text-foreground/85 hover:text-primary transition-colors"
           >
-            <span>100% Private Browser Processing · Powered by PdfPixels</span>
+            <span>{privacyNote}</span>
             <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
           </a>
         </div>

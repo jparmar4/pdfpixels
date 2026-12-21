@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ToolPageClient } from '@/components/layout/tool-page-client';
-import { AdUnit, ToolSkyscraperRail } from '@/components/ads/ad-unit';
+import { AdUnit } from '@/components/ads/ad-unit';
 import { SetHtmlLang } from '@/components/seo/set-html-lang';
 import {
   getLocalePack,
@@ -253,12 +253,41 @@ export async function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; 
         </div>
       </div>
 
-      <ToolPageClient toolId={tool.id} toolName={copy.name} toolDescription={copy.description} locale={locale} />
-      <div className="container mx-auto px-4 lg:px-8 max-w-5xl">
-        <AdUnit placement="below-tool" className="my-6" />
+      {/* Above-the-fold in-flow companion 160x600 rail on 1280px+ Tier-1/2 desktop sessions (zero overlap) */}
+      <div className="mx-auto w-full max-w-[1440px] xl:grid xl:grid-cols-[minmax(0,1fr)_188px] xl:gap-5 xl:items-start xl:px-4">
+        <div className="min-w-0">
+          <ToolPageClient toolId={tool.id} toolName={copy.name} toolDescription={copy.description} locale={locale} />
+          {/* Near-tool 300x250 Adsterra rectangle paired with localized next steps */}
+          <div className="container mx-auto px-4 lg:px-8 max-w-5xl my-3">
+            <div className="grid gap-4 rounded-2xl border border-border/50 bg-card/65 p-4 shadow-xs md:grid-cols-[minmax(0,1fr)_324px] md:items-center">
+              <div className="min-w-0 space-y-3">
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">
+                  {pack.hubLabel}
+                </p>
+                <p className="text-base font-extrabold text-foreground">{pack.relatedHeading}</p>
+                <nav className="flex flex-wrap gap-2">
+                  {siblings.slice(0, 3).map((item) => (
+                    <Link
+                      key={`near-${item}`}
+                      href={`/${locale}/tools/${item}`}
+                      className="rounded-full border border-border/60 bg-background/80 px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                    >
+                      {getLocalizedTool(locale, item)?.name}
+                    </Link>
+                  ))}
+                </nav>
+              </div>
+              <AdUnit placement="tool-rectangle" />
+            </div>
+          </div>
+        </div>
+        <aside
+          aria-label={pack.relatedHeading}
+          className="hidden xl:block xl:sticky xl:top-20 xl:pt-2"
+        >
+          <AdUnit placement="sidebar" />
+        </aside>
       </div>
-
-      <ToolSkyscraperRail />
 
       <article className="container mx-auto max-w-6xl px-4 lg:px-8 py-10">
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_324px] lg:gap-8 lg:items-start">

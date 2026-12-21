@@ -93,7 +93,7 @@ function forceInstantScrollTop() {
     const canScroll = docHeight > viewport + 80;
 
     setShowTop(scrollY > SHOW_AFTER_PX);
-    setShowBottom(canScroll && distanceFromBottom > NEAR_BOTTOM_PX);
+    setShowBottom(scrollY > 120 && canScroll && distanceFromBottom > NEAR_BOTTOM_PX);
   }, []);
 
   useEffect(() => {
@@ -136,7 +136,7 @@ function forceInstantScrollTop() {
 
   return (
     <div
-      className="fixed bottom-5 right-4 z-40 flex flex-col gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200 sm:bottom-6 sm:right-6"
+      className="fixed bottom-3 right-3 z-40 flex flex-col gap-1.5 animate-in fade-in slide-in-from-bottom-2 duration-200 sm:bottom-3.5 sm:right-3.5"
       role="navigation"
       aria-label="Page scroll jump controls"
     >
@@ -145,7 +145,7 @@ function forceInstantScrollTop() {
           key="jump-top"
           type="button"
           onClick={jumpTop}
-          className="icon-btn-premium flex h-11 w-11 items-center justify-center rounded-2xl border border-border/60 bg-card/95 text-foreground shadow-lg backdrop-blur-md transition-all hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 active:scale-95 sm:h-12 sm:w-12"
+          className="icon-btn-premium flex h-10 w-10 items-center justify-center rounded-2xl border border-border/60 bg-card/95 text-foreground shadow-lg backdrop-blur-md transition-all hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 active:scale-95"
           aria-label="Jump to top of page"
           title="Jump to top"
         >
@@ -158,7 +158,7 @@ function forceInstantScrollTop() {
           key="jump-bottom"
           type="button"
           onClick={jumpBottom}
-          className="btn-premium flex h-11 w-11 items-center justify-center rounded-2xl shadow-lg transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-95 sm:h-12 sm:w-12"
+          className="btn-premium flex h-10 w-10 items-center justify-center rounded-2xl shadow-lg transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-95"
           aria-label="Jump to bottom of page"
           title="Jump to bottom"
         >

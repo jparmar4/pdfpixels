@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Cpu, Database, Lock, ShieldCheck, Zap } from 'lucide-react';
 import { AdUnit } from '@/components/ads/ad-unit';
 import { SitePageShell } from '@/components/layout/site-page-shell';
+import { CiteResearchBox } from '@/components/research/cite-research-box';
+import { LocalVsCloudLatencyChart } from '@/components/research/research-charts';
 import { TOOL_COUNTS } from '@/lib/tools-data';
 import {
   absoluteUrl,
@@ -261,6 +263,18 @@ export default function ClientSideVsCloudBenchmarkPage() {
         license: 'https://creativecommons.org/licenses/by/4.0/',
         isAccessibleForFree: true,
         inLanguage: 'en',
+        distribution: [
+          {
+            '@type': 'DataDownload',
+            encodingFormat: 'text/csv',
+            contentUrl: absoluteUrl('/data/client-side-vs-cloud-pdf-benchmark-2026.csv'),
+          },
+          {
+            '@type': 'DataDownload',
+            encodingFormat: 'application/json',
+            contentUrl: absoluteUrl('/data/client-side-vs-cloud-pdf-benchmark-2026.json'),
+          },
+        ],
         measurementTechnique:
           'Automated timing via Node performance.now() using pdf-lib 1.17.1 on deterministic multi-page PNG-embedded PDF fixtures (1.76 MB to 25.51 MB), compared against deterministic round-trip transfer time formula (bytes * 8 / uplink_bps + bytes * 8 / downlink_bps) for 10 Mbps/50 Mbps and 25 Mbps/100 Mbps connections.',
         variableMeasured: [
@@ -311,7 +325,7 @@ export default function ClientSideVsCloudBenchmarkPage() {
         '@type': 'BreadcrumbList',
         itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'Home', item: siteConfig.url },
-          { '@type': 'ListItem', position: 2, name: 'Benchmarks', item: BENCHMARK_URL },
+          { '@type': 'ListItem', position: 2, name: 'Research & Datasets', item: absoluteUrl('/research') },
           { '@type': 'ListItem', position: 3, name: 'Client-Side vs Cloud PDF Tools', item: BENCHMARK_URL },
         ],
       },
@@ -383,6 +397,8 @@ export default function ClientSideVsCloudBenchmarkPage() {
                   Source: scripts/pdf-benchmark.mjs · pdf-lib 1.17.1
                 </span>
               </div>
+
+              <LocalVsCloudLatencyChart />
 
               <div className="overflow-x-auto rounded-2xl border border-border/60 bg-card/75 shadow-xs">
                 <table className="w-full min-w-[720px] border-collapse text-left text-sm">
@@ -604,6 +620,27 @@ export default function ClientSideVsCloudBenchmarkPage() {
                 ))}
               </div>
             </section>
+
+            <CiteResearchBox
+              title="Client-Side Browser PDF Tools vs. Cloud PDF Platforms: 2026 Speed, Privacy & Cost Benchmark"
+              shortTitle="Client-Side vs. Cloud PDF Benchmark (2026)"
+              canonicalUrl={BENCHMARK_URL}
+              csvPath="/data/client-side-vs-cloud-pdf-benchmark-2026.csv"
+              jsonPath="/data/client-side-vs-cloud-pdf-benchmark-2026.json"
+              bibtexKey="pdfpixels_client_vs_cloud_pdf_2026"
+              relatedStudies={[
+                {
+                  title: 'JPEG & WebP Quality Benchmark 2026',
+                  href: '/research/compression-benchmark-2026',
+                  stat: 'JPEG 85 cuts 41.5% · WebP 85 beats JPEG 80 by 16%',
+                },
+                {
+                  title: 'Email & Portal File Size Limits 2026',
+                  href: '/research/pdf-size-limits-2026',
+                  stat: '100 KB strict portals up to 25 MB Gmail caps',
+                },
+              ]}
+            />
           </div>
         </SitePageShell>
       </div>

@@ -349,6 +349,21 @@ const ImageToSvgWorkspace = dynamic(
   { loading: () => <WorkspaceLoading /> }
 );
 
+const OrganizePdfWorkspace = dynamic(
+  () => import('@/components/layout/organize-pdf-workspace').then(mod => ({ default: mod.OrganizePdfWorkspace })),
+  { loading: () => <WorkspaceLoading /> }
+);
+
+const DeskewPdfWorkspace = dynamic(
+  () => import('@/components/layout/deskew-pdf-workspace').then(mod => ({ default: mod.DeskewPdfWorkspace })),
+  { loading: () => <WorkspaceLoading /> }
+);
+
+const HeaderFooterPdfWorkspace = dynamic(
+  () => import('@/components/layout/header-footer-pdf-workspace').then(mod => ({ default: mod.HeaderFooterPdfWorkspace })),
+  { loading: () => <WorkspaceLoading /> }
+);
+
 function WorkspaceLoading() {
   return (
     <div className="container mx-auto px-4 lg:px-8 py-8">
@@ -432,7 +447,10 @@ function getWorkspaceComponent(toolId: string) {
   if (toolId === 'compress-pdf-to-2mb') return <PDFCompressWorkspace targetPreset="2mb" />;
   if (toolId === 'compress-pdf-to-5mb') return <PDFCompressWorkspace targetPreset="5mb" />;
   if (toolId === 'compress-pdf-to-50kb') return <PDFCompressWorkspace targetPreset="50kb" />;
-  if (['pdf-rotate', 'pdf-watermark', 'pdf-protect', 'pdf-unlock', 'pdf-delete-pages', 'pdf-reorder', 'pdf-linearize', 'pdf-add-page-numbers', 'repair-pdf', 'resize-pdf', 'pdf-n-up', 'pdf-metadata'].includes(toolId)) {
+  if (toolId === 'organize-pdf' || toolId === 'pdf-reorder') return <OrganizePdfWorkspace />;
+  if (toolId === 'deskew-pdf') return <DeskewPdfWorkspace />;
+  if (toolId === 'header-footer-pdf') return <HeaderFooterPdfWorkspace />;
+  if (['pdf-rotate', 'pdf-watermark', 'pdf-protect', 'pdf-unlock', 'pdf-delete-pages', 'pdf-linearize', 'pdf-add-page-numbers', 'repair-pdf', 'resize-pdf', 'pdf-n-up', 'pdf-metadata'].includes(toolId)) {
     return <PDFToolsWorkspace />;
   }
   if (toolId === 'split-pdf-by-size' || toolId === 'pdf-split') return <PDFSplitWorkspace />;

@@ -144,7 +144,7 @@ export function ToolRatingWidget({ className }: { className?: string }) {
                 onClick={() => void submitVote(star)}
                 aria-label={`Rate ${star} out of 5 stars`}
                 aria-pressed={selected === star}
-                className="rounded-lg p-1 transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-60"
+                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-60 sm:min-h-0 sm:min-w-0 sm:p-1"
               >
                 <Star
                   className={cn(

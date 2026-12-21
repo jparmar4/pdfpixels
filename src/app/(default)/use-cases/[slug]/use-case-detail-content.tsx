@@ -217,6 +217,8 @@ export function UseCaseDetailContent({
             </section>
           )}
 
+          <AdUnit placement="tool-rectangle" className="my-6" />
+
           {relatedTools.length > 0 && (
             <section className="mt-6">
               <div className="section-panel rounded-[2rem] p-6 md:p-8">

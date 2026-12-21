@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Lock, MonitorSmartphone, ShieldCheck, Wifi, WifiOff } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useLiveOnlineStatus } from '@/hooks/use-pro-tool-shortcuts';
@@ -45,7 +46,12 @@ export function PrivateModeBadge({
               Zero Retention
             </Badge>
           </div>
-          <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {description}{' '}
+            <Link href="/privacy#processing-matrix" className="font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-800 dark:text-emerald-300">
+              Verify full tool map
+            </Link>
+          </p>
         </div>
       </div>
 

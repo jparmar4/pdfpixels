@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AdUnit } from '@/components/ads/ad-unit';
 import { SitePageShell } from '@/components/layout/site-page-shell';
+import { CiteResearchBox } from '@/components/research/cite-research-box';
+import { PortalSizeLimitsChart } from '@/components/research/research-charts';
 import { absoluteUrl, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, getRobotsMetadata, organizationId } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { platformLimits } from '@/lib/limits';
@@ -105,10 +107,40 @@ export default function ResearchPage() {
     },
     {
       '@context': 'https://schema.org',
+      '@type': 'Dataset',
+      '@id': `${url}#dataset`,
+      name: 'Email & Portal File Size Limits 2026 Reference Dataset',
+      description:
+        'Structured 2026 reference dataset of email attachment caps (Gmail, Outlook.com, Corporate M365) and web portal upload limits (100 KB to 25 MB).',
+      url,
+      creator: { '@id': organizationId() },
+      publisher: { '@id': organizationId() },
+      datePublished: '2026-09-20',
+      dateModified: SITE_CONTENT_UPDATED.toISOString(),
+      temporalCoverage: '2026',
+      license: 'https://creativecommons.org/licenses/by/4.0/',
+      isAccessibleForFree: true,
+      inLanguage: 'en',
+      distribution: [
+        {
+          '@type': 'DataDownload',
+          encodingFormat: 'text/csv',
+          contentUrl: absoluteUrl('/data/email-portal-pdf-size-limits-2026.csv'),
+        },
+        {
+          '@type': 'DataDownload',
+          encodingFormat: 'application/json',
+          contentUrl: absoluteUrl('/data/email-portal-pdf-size-limits-2026.json'),
+        },
+      ],
+    },
+    {
+      '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Home', item: absoluteUrl('/') },
-        { '@type': 'ListItem', position: 2, name: 'Research: File Size Limits 2026', item: url },
+        { '@type': 'ListItem', position: 2, name: 'Research & Datasets', item: absoluteUrl('/research') },
+        { '@type': 'ListItem', position: 3, name: 'File Size Limits 2026', item: url },
       ],
     },
   ];
@@ -142,6 +174,9 @@ export default function ResearchPage() {
             form owners change rules, so treat the portal’s own error message as final —
             and leave headroom (target ~80% of any stated cap).
           </p>
+          <div className="mt-5">
+            <PortalSizeLimitsChart />
+          </div>
           <div className="mt-5 overflow-x-auto rounded-2xl border border-border/40">
             <table className="w-full min-w-[560px] text-left text-sm">
               <thead>
@@ -236,6 +271,28 @@ export default function ResearchPage() {
             <li><Link href="/use-cases/compress-pdf-for-email" className="font-semibold text-primary hover:underline">Use case: compress PDF for email</Link></li>
           </ul>
         </section>
+        <div className="mt-8">
+          <CiteResearchBox
+            title="Email & Portal File Size Limits 2026 Reference"
+            shortTitle="Email & Portal File Size Limits 2026"
+            canonicalUrl={url}
+            csvPath="/data/email-portal-pdf-size-limits-2026.csv"
+            jsonPath="/data/email-portal-pdf-size-limits-2026.json"
+            bibtexKey="pdfpixels_size_limits_2026"
+            relatedStudies={[
+              {
+                title: 'Client-Side vs. Cloud PDF Benchmark',
+                href: '/benchmarks/client-side-vs-cloud-pdf-tools',
+                stat: '59.1 ms local vs. 24.49 s cloud transfer @ 10 Mbps',
+              },
+              {
+                title: 'JPEG & WebP Quality Benchmark 2026',
+                href: '/research/compression-benchmark-2026',
+                stat: 'JPEG 85 cuts 41.5% · WebP 85 beats JPEG 80 by 16%',
+              },
+            ]}
+          />
+        </div>
       </SitePageShell>
     </>
   );

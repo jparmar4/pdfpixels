@@ -6,7 +6,7 @@ import { ArrowRight, BookOpen, ChevronRight, GitCompareArrows, Layers3, LayoutTe
 import { ToolContentSection } from '@/components/layout/tool-content-section';
 import { ToolGeoSection } from '@/components/seo/tool-geo-section';
 import { ToolPageClient } from '@/components/layout/tool-page-client';
-import { AdUnit, ToolSkyscraperRail } from '@/components/ads/ad-unit';
+import { AdUnit } from '@/components/ads/ad-unit';
 import { ErrorBoundary } from '@/components/ui/error-boundary';
 import { comparisonPages } from '@/lib/comparisons';
 import { normalizeDisplayText } from '@/lib/display-text';
@@ -55,8 +55,9 @@ const TOOL_SLUG_ALIASES: Record<string, string> = {
   'compress-pdf-under-5mb': 'compress-pdf-to-5mb',
   'pdf-merger': 'merge-pdf',
   'pdf-splitter': 'split-pdf',
-  'organize-pdf': 'reorder-pdf-pages',
   'remove-pdf-pages': 'delete-pdf-pages',
+  'clean-scanned-pdf': 'deskew-pdf',
+  'add-header-footer-pdf': 'header-footer-pdf',
   'pdf-to-powerpoint': 'pdf-to-pptx',
   'ppt-to-pdf': 'powerpoint-to-pdf',
   'pptx-to-pdf': 'powerpoint-to-pdf',
@@ -515,27 +516,71 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
           </ol>
         </nav>
 
-        <ErrorBoundary>
-          <Suspense fallback={<WorkspaceLoading tool={tool} containerClass={WORKSPACE_CONTAINER_CLASS[tool.id] || (tool.id.includes('statement-to-excel') ? 'container mx-auto px-4 lg:px-8 max-w-5xl' : undefined)} />}>
-            <ToolPageClient key={tool.id} toolId={tool.id} toolName={cleanToolName} toolDescription={normalizeDisplayText(tool.description)} />
-          </Suspense>
-        </ErrorBoundary>
+        {/* Above-the-fold in-flow companion 160x600 rail on 1280px+ laptops/desktops (zero overlap) */}
+        <div className="mx-auto w-full max-w-[1440px] xl:grid xl:grid-cols-[minmax(0,1fr)_188px] xl:gap-5 xl:items-start xl:px-4">
+          <div className="min-w-0">
+            <ErrorBoundary>
+              <Suspense fallback={<WorkspaceLoading tool={tool} containerClass={WORKSPACE_CONTAINER_CLASS[tool.id] || (tool.id.includes('statement-to-excel') ? 'container mx-auto px-4 lg:px-8 max-w-5xl' : undefined)} />}>
+                <ToolPageClient key={tool.id} toolId={tool.id} toolName={cleanToolName} toolDescription={normalizeDisplayText(tool.description)} />
+              </Suspense>
+            </ErrorBoundary>
 
-        {(() => {
-          const embedSpec = resolveEmbedToolSpec(tool.slug);
-          if (!embedSpec) return null;
-          return (
-            <ToolEmbedSnippet
-              embedSlug={embedSpec.spec.embedSlug}
-              canonicalSlug={embedSpec.spec.canonicalSlug}
-              toolName={cleanToolName}
-              recommendedHeight={embedSpec.spec.recommendedHeight}
-            />
-          );
-        })()}
+            {/* Near-tool 300x250 Adsterra rectangle paired with quick workflow links (visible on mobile & desktop, clearly separated from tool CTAs) */}
+            <div className="container mx-auto px-4 lg:px-8 max-w-5xl my-3">
+              <div className="grid gap-4 rounded-2xl border border-border/50 bg-card/65 p-4 shadow-xs md:grid-cols-[minmax(0,1fr)_324px] md:items-center">
+                <div className="min-w-0 space-y-3">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">
+                      100% Free · No Signup · No Watermarks
+                    </p>
+                    <h2 className="mt-1 text-base font-extrabold text-foreground">
+                      Need another step after {cleanToolName}?
+                    </h2>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                      {tool.processing === 'client'
+                        ? 'This workflow runs directly in your browser — your files stay on your device.'
+                        : 'Files are processed over encrypted TLS and removed automatically after completion.'}
+                    </p>
+                  </div>
+                  {relatedTools.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {relatedTools.slice(0, 3).map((item) => (
+                        <Link
+                          key={`quick-${item.id}`}
+                          href={`/tools/${item.slug}`}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/80 px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                        >
+                          <span>{normalizeDisplayText(item.name)}</span>
+                          <ArrowRight className="h-3 w-3 shrink-0 text-muted-foreground" />
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <AdUnit placement="tool-rectangle" />
+              </div>
+            </div>
 
-        <div className="container mx-auto px-4 lg:px-8 max-w-5xl">
-          <AdUnit placement="below-tool" className="my-6" />
+            {(() => {
+              const embedSpec = resolveEmbedToolSpec(tool.slug);
+              if (!embedSpec) return null;
+              return (
+                <ToolEmbedSnippet
+                  embedSlug={embedSpec.spec.embedSlug}
+                  canonicalSlug={embedSpec.spec.canonicalSlug}
+                  toolName={cleanToolName}
+                  recommendedHeight={embedSpec.spec.recommendedHeight}
+                />
+              );
+            })()}
+          </div>
+
+          <aside
+            aria-label="Workspace side advertisement"
+            className="hidden xl:block xl:sticky xl:top-20 xl:pt-2"
+          >
+            <AdUnit placement="sidebar" />
+          </aside>
         </div>
 
         {/* GEO / AEO overview, native slot & editorial guides paired with desktop sticky sidebar */}
@@ -545,7 +590,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
               <ToolGeoSection tool={tool} content={content} />
 
               <div className="px-4 lg:px-0 py-4">
-                <AdUnit placement="native" />
+                <AdUnit placement="below-tool" className="my-2" />
               </div>
 
               {/* Editorial content (indexable) */}
@@ -590,8 +635,6 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
             </aside>
           </div>
         </div>
-
-        <ToolSkyscraperRail />
 
         {(relatedTools.length > 0 || relatedUseCases.length > 0 || relatedComparisons.length > 0 || relatedPosts.length > 0) ? (
           <section className="container mx-auto px-4 pb-12 lg:px-8">

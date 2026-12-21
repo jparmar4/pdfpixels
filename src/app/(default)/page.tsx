@@ -54,16 +54,20 @@ export default function Home() {
         <div className="container mx-auto px-4 lg:px-8 max-w-5xl">
           <AdUnit placement="below-tool" className="my-6" />
         </div>
-        <HowItWorks />
-        <FeaturesSection />
+        <div className="cv-auto">
+          <HowItWorks />
+          <FeaturesSection />
+        </div>
         <div className="container mx-auto px-4 lg:px-8 max-w-5xl">
           <AdUnit placement="native" className="my-6" />
         </div>
-        <WorkflowGuides />
-        <GuidesSection />
-        <AnswerEngineSection />
-        <FAQSection />
-        <AIContentSection />
+        <div className="cv-auto">
+          <WorkflowGuides />
+          <GuidesSection />
+          <AnswerEngineSection />
+          <FAQSection />
+          <AIContentSection />
+        </div>
       </main>
     </div>
   );

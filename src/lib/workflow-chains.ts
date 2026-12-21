@@ -50,6 +50,21 @@ export const WORKFLOW_CHAINS: Record<string, WorkflowChainTarget[]> = {
     { slug: 'add-page-numbers-to-pdf', actionLabel: 'Number Pages' },
     { slug: 'pdf-to-pdfa', actionLabel: 'Archive to PDF/A' },
   ],
+  'organize-pdf': [
+    { slug: 'compress-pdf', actionLabel: 'Shrink File Size' },
+    { slug: 'header-footer-pdf', actionLabel: 'Add Header & Footer' },
+    { slug: 'add-page-numbers-to-pdf', actionLabel: 'Number Pages' },
+  ],
+  'deskew-pdf': [
+    { slug: 'ocr-pdf', actionLabel: 'Run Text OCR' },
+    { slug: 'compress-pdf', actionLabel: 'Shrink Scan Size' },
+    { slug: 'organize-pdf', actionLabel: 'Reorder Pages' },
+  ],
+  'header-footer-pdf': [
+    { slug: 'compress-pdf', actionLabel: 'Shrink File Size' },
+    { slug: 'protect-pdf', actionLabel: 'Lock with Password' },
+    { slug: 'pdf-to-pdfa', actionLabel: 'Archive to PDF/A' },
+  ],
   'rotate-pdf': [
     { slug: 'compress-pdf', actionLabel: 'Compress PDF' },
     { slug: 'merge-pdf', actionLabel: 'Combine Pages' },

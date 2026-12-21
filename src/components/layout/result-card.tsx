@@ -6,7 +6,6 @@ import { usePathname } from 'next/navigation';
 import { ArrowRight, CheckCircle2, Download, ShieldCheck, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { normalizeDisplayText } from '@/lib/display-text';
-import { cn } from '@/lib/utils';
 import { AdUnit } from '@/components/ads/ad-unit';
 import { AD_PROVIDER, recordDownloadSuccess } from '@/lib/ads-config';
 import { OptimizationVerificationSummary } from './optimization-verification-summary';
@@ -108,41 +107,7 @@ export function ResultCard({
           </div>
         </div>
 
-        {/* Optimization & Verification Summary + Continue Your Workflow paired beside the post-download AdUnit */}
-        <div className={cn('grid gap-4 lg:items-start', showAdColumn && 'lg:grid-cols-[minmax(0,1fr)_minmax(300px,336px)]')}>
-          <div className="min-w-0 space-y-4">
-            <OptimizationVerificationSummary
-              originalSize={originalSize}
-              processedSize={processedSize}
-              savedPercent={savedPercent}
-              formatLabel={formatLabel}
-              dpiLabel={dpiLabel}
-              privacyStatus={privacyStatus}
-              resultUrl={effectiveUrl}
-              fileName={resultFileName}
-            />
-            {!isEmbed && (
-              <WorkflowChainBar
-                visible
-                downloaded={hasDownloaded}
-                className="!mt-0"
-                outputOverride={{
-                  url: effectiveUrl,
-                  fileName: resultFileName,
-                  originalSize,
-                  processedSize,
-                  savedPercent,
-                }}
-              />
-            )}
-          </div>
-          {showAdColumn && (
-            <div className="min-w-0 w-full">
-              <AdUnit placement="post-download" refreshKey={runKey !== undefined ? String(runKey) : undefined} eager />
-            </div>
-          )}
-        </div>
-
+        {/* Primary Download & Next Actions placed first for zero-scroll UX and zero misclicks */}
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button
             onClick={handleDownloadClick}
@@ -167,6 +132,37 @@ export function ResultCard({
             </div>
           ) : null}
         </div>
+
+        <OptimizationVerificationSummary
+          originalSize={originalSize}
+          processedSize={processedSize}
+          savedPercent={savedPercent}
+          formatLabel={formatLabel}
+          dpiLabel={dpiLabel}
+          privacyStatus={privacyStatus}
+          resultUrl={effectiveUrl}
+          fileName={resultFileName}
+        />
+
+        {/* Wide high-CPM post-download banner (728x90 when >=728px, 320x50 otherwise — zero overflow) */}
+        {showAdColumn && (
+          <AdUnit placement="post-download" refreshKey={runKey !== undefined ? String(runKey) : undefined} wide eager />
+        )}
+
+        {!isEmbed && (
+          <WorkflowChainBar
+            visible
+            downloaded={hasDownloaded}
+            className="!mt-0"
+            outputOverride={{
+              url: effectiveUrl,
+              fileName: resultFileName,
+              originalSize,
+              processedSize,
+              savedPercent,
+            }}
+          />
+        )}
       </div>
     </div>
   );

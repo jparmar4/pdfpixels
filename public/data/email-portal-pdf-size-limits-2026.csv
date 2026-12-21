@@ -1,0 +1,6 @@
+destination,typical_cap_min_kb,typical_cap_max_kb,recommended_target_kb,notes
+Gmail (per message),25600,25600,20480,25 MB total per message including attachments; aim under ~20 MB for encoding headroom
+Outlook.com,20480,20480,16384,~20 MB typical consumer Outlook.com limit
+Corporate Microsoft 365 (common),10240,10240,8192,Enterprise tenants often lower default attachment caps to ~10 MB
+Job / admissions portals (typical),1024,5120,2048,Common web form upload range across hiring and university portals
+Government / visa forms (strict tiers),100,1024,200,Strict single-page PDF and exact-KB portrait/signature upload caps

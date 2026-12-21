@@ -88,6 +88,7 @@ export default async function EmbedToolPage({
           toolName={cleanName}
           toolDescription={cleanDescription}
           canonicalToolUrl={resolved.canonicalToolUrl}
+          privacyNote={resolved.spec.privacyNote}
         />
       </Suspense>
     </>

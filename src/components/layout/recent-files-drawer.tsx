@@ -78,8 +78,9 @@ export function RecentFilesVaultTrigger() {
           type="button"
           variant="ghost"
           size="sm"
+          data-testid="recent-files-vault-trigger"
           aria-label="Recent local files vault"
-          className="relative h-9 rounded-full px-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
+          className="relative h-11 min-w-11 rounded-full px-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground lg:h-9 lg:min-w-0"
         >
           <FolderClock className="h-4 w-4 text-primary" />
           <span className="ml-1.5 hidden xl:inline">My Files</span>

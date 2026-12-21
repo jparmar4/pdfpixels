@@ -231,8 +231,8 @@ export function Navigation() {
       </div>
 
       <header className={`sticky top-0 z-50 w-full pointer-events-none transition-all duration-500 ${scrolled ? 'pt-3 lg:pt-5' : 'pt-0'}`}>
-        <div className={`mx-auto w-full transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-auto ${scrolled ? 'px-3 sm:px-6 lg:px-8 max-w-[85rem]' : 'px-0 max-w-full'}`}>
-          <div className={`mx-auto flex w-full items-center justify-between gap-2 xl:gap-3 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-auto ${scrolled ? 'rounded-[2.5rem] border border-border/40 bg-card/75 backdrop-blur-md shadow-[0_8px_30px_rgb(0,0,0,0.06)] dark:shadow-[0_8px_30px_rgb(255,255,255,0.02)] px-3 py-2 sm:px-5 lg:w-[98%]' : 'border-b border-border/20 bg-background/70 backdrop-blur-sm px-4 py-3 sm:px-6 lg:px-6'}`}>
+        <div className={`mx-auto w-full transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-auto ${scrolled ? 'px-3 sm:px-5 lg:px-5 max-w-[90rem]' : 'px-0 max-w-full'}`}>
+          <div className={`mx-auto flex w-full items-center justify-between gap-2 xl:gap-3 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-auto ${scrolled ? 'rounded-[2.5rem] border border-border/40 bg-card/90 backdrop-blur-md shadow-[0_8px_30px_rgb(0,0,0,0.06)] dark:shadow-[0_8px_30px_rgb(255,255,255,0.02)] px-3 py-2 sm:px-4' : 'border-b border-border/20 bg-background/70 backdrop-blur-sm px-4 py-3 sm:px-6 lg:px-6'}`}>
             <Link
               href="/"
               className="group flex flex-shrink-0 items-center gap-3"
@@ -259,10 +259,10 @@ export function Navigation() {
             </Link>
 
             {/* Center Desktop Navigation */}
-            <nav aria-label="Primary navigation" className="hidden lg:flex flex-1 items-center justify-center gap-1 xl:gap-2">
+            <nav aria-label="Primary navigation" className="hidden lg:flex min-w-0 flex-1 items-center justify-center gap-0.5 xl:gap-1">
               {/* Prominent PDF Tools Mega Dropdown */}
               <div
-                className="relative group py-1.5"
+                className="relative group shrink-0 py-1.5"
                 onMouseEnter={() => openMega('pdf-tools')}
                 onMouseLeave={closeMega}
                 onFocus={() => openMega('pdf-tools')}
@@ -273,15 +273,15 @@ export function Navigation() {
                   onClick={dismissMega}
                   aria-haspopup="true"
                   aria-expanded={activeMegaCategory === 'pdf-tools'}
-                  className={`relative z-10 inline-flex items-center gap-1.5 rounded-full px-3 xl:px-4 py-2 text-sm font-medium transition-all duration-200 ${
+                  className={`relative z-10 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 xl:px-3 py-2 text-[13px] xl:text-sm font-medium transition-all duration-200 ${
                     activeMegaCategory === 'pdf-tools' ? 'text-primary' : 'text-foreground hover:text-primary'
                   }`}
                 >
-                  <FileText className="h-4 w-4 text-primary" />
-                  PDF Tools
+                  <FileText className="h-4 w-4 shrink-0 text-primary" />
+                  <span>PDF Tools</span>
                   <span className="rounded-full bg-primary/10 px-1.5 py-0.2 text-[10px] font-black text-primary">{TOOL_COUNTS.pdf}</span>
                   <ChevronRight
-                    className={`h-3 w-3 opacity-60 transition-transform duration-300 ${
+                    className={`h-3 w-3 shrink-0 opacity-60 transition-transform duration-300 ${
                       activeMegaCategory === 'pdf-tools' ? 'rotate-90' : 'group-hover:translate-y-0.5 group-hover:rotate-90'
                     }`}
                   />
@@ -294,16 +294,16 @@ export function Navigation() {
               {toolCategories.filter(c => ['pdf-organize', 'pdf-optimize', 'pdf-convert', 'basic-editing'].includes(c.id)).map(category => {
                 const isActive = activeMegaCategory === category.id;
                 const label = category.id === 'pdf-organize'
-                  ? 'Organize PDF'
+                  ? 'Organize'
                   : category.id === 'pdf-optimize'
-                    ? 'Compress PDF'
+                    ? 'Compress'
                     : category.id === 'pdf-convert'
-                      ? 'Convert PDF'
-                      : 'Image Tools';
+                      ? 'Convert'
+                      : 'Images';
                 return (
                   <div
                     key={category.id}
-                    className="relative group py-1.5"
+                    className="relative group shrink-0 py-1.5"
                     onMouseEnter={() => openMega(category.id)}
                     onMouseLeave={closeMega}
                     onFocus={() => openMega(category.id)}
@@ -314,10 +314,10 @@ export function Navigation() {
                       onClick={dismissMega}
                       aria-haspopup="true"
                       aria-expanded={isActive}
-                      className={`relative z-10 inline-flex items-center gap-1.5 rounded-full px-3 xl:px-4 py-2 text-sm font-medium transition-all duration-200 ${isActive ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                      className={`relative z-10 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 xl:px-2.5 py-2 text-[13px] xl:text-sm font-medium transition-all duration-200 ${isActive ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
                     >
-                      {label}
-                      <ChevronRight className={`h-3 w-3 opacity-60 transition-transform duration-300 ${isActive ? 'rotate-90' : 'group-hover:translate-y-0.5 group-hover:rotate-90'}`} />
+                      <span>{label}</span>
+                      <ChevronRight className={`h-3 w-3 shrink-0 opacity-60 transition-transform duration-300 ${isActive ? 'rotate-90' : 'group-hover:translate-y-0.5 group-hover:rotate-90'}`} />
                     </Link>
                     {isActive && (
                       <span className="absolute inset-0 z-0 rounded-full bg-secondary shadow-sm ring-1 ring-border/20" />
@@ -327,7 +327,7 @@ export function Navigation() {
               })}
 
               <div
-                className="relative group py-1.5"
+                className="relative group shrink-0 py-1.5"
                 onMouseEnter={() => openMega('workflows')}
                 onMouseLeave={closeMega}
                 onFocus={() => openMega('workflows')}
@@ -338,12 +338,12 @@ export function Navigation() {
                   onClick={dismissMega}
                   aria-haspopup="true"
                   aria-expanded={activeMegaCategory === 'workflows'}
-                  className={`relative z-10 inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 ${
+                  className={`relative z-10 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 xl:px-2.5 py-2 text-[13px] xl:text-sm font-medium transition-all duration-200 ${
                     activeMegaCategory === 'workflows' ? 'text-primary' : 'text-foreground hover:text-primary'
                   }`}
                 >
-                  <Workflow className="h-3.5 w-3.5 text-primary" />
-                  Business Workflows
+                  <Workflow className="h-3.5 w-3.5 shrink-0 text-primary" />
+                  <span>Workflows</span>
                   <span className="rounded-full bg-primary/10 px-1.5 py-0.2 text-[10px] font-black text-primary">{BUSINESS_WORKFLOWS.length + WORKFLOW_RECIPES.length}</span>
                 </Link>
                 {activeMegaCategory === 'workflows' && (
@@ -353,14 +353,14 @@ export function Navigation() {
 
               <Link
                 href="/tools"
-                className="relative inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground transition-all duration-200 hover:text-foreground"
+                className="relative hidden min-[1440px]:inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground transition-all duration-200 hover:text-foreground"
               >
                 All Tools
               </Link>
               
               <Link
                 href="/pricing"
-                className="relative hidden 2xl:inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground transition-all duration-200 hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-500"
+                className="relative hidden 2xl:inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground transition-all duration-200 hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-500"
               >
                 <Sparkles className="h-3 w-3 text-amber-500" />
                 Pricing
@@ -368,31 +368,32 @@ export function Navigation() {
             </nav>
 
             {/* Right Actions */}
-            <div className="flex flex-shrink-0 items-center gap-1.5 xl:gap-2">
-              <Link href="/about" className="hidden 2xl:inline-flex text-sm font-medium text-muted-foreground hover:text-foreground transition-colors px-2.5 py-2">
+            <div className="flex flex-shrink-0 items-center gap-1 xl:gap-1.5">
+              <Link href="/about" className="hidden 2xl:inline-flex shrink-0 whitespace-nowrap text-sm font-medium text-muted-foreground hover:text-foreground transition-colors px-2 py-2">
                 About
               </Link>
 
-              <Link href="/blog" className="hidden lg:inline-flex text-sm font-medium text-muted-foreground hover:text-foreground transition-colors px-2.5 py-2">
+              <Link href="/blog" className="hidden min-[1360px]:inline-flex shrink-0 whitespace-nowrap text-sm font-medium text-muted-foreground hover:text-foreground transition-colors px-2 py-2">
                 Blog
               </Link>
 
-              <div className="hidden lg:block h-4 w-px bg-border/60 mx-0.5" />
+              <div className="hidden min-[1360px]:block h-4 w-px bg-border/60 mx-0.5" />
 
               <RecentFilesVaultTrigger />
 
               <Button
                 variant="outline"
                 size="sm"
-                className={`hidden lg:inline-flex h-9 rounded-full border-border/40 px-3 text-xs font-bold text-muted-foreground shadow-none transition-colors hover:bg-secondary hover:text-foreground ${scrolled ? 'bg-background/50' : 'bg-background/80'}`}
+                aria-label="Search tools"
+                className={`hidden lg:inline-flex shrink-0 whitespace-nowrap h-9 rounded-full border-border/40 px-2.5 xl:px-3 text-xs font-bold text-muted-foreground shadow-none transition-colors hover:bg-secondary hover:text-foreground ${scrolled ? 'bg-background/50' : 'bg-background/80'}`}
                 onClick={() => {
                   setSearchOpen(true);
                   setSearchFocused(true);
                   setTimeout(() => searchRef.current?.focus(), 50);
                 }}
               >
-                <Search className="mr-1.5 h-3.5 w-3.5" />
-                Search...
+                <Search className="h-3.5 w-3.5 xl:mr-1.5" />
+                <span className="hidden xl:inline">Search...</span>
                 <kbd className="ml-2 hidden 2xl:inline-flex h-5 select-none items-center gap-1 rounded bg-muted/80 px-1.5 font-mono text-[10px] font-bold text-muted-foreground">
                   ⌘K
                 </kbd>
@@ -412,7 +413,7 @@ export function Navigation() {
                 <Search className="h-5 w-5" aria-hidden="true" />
               </Button>
 
-              <Button asChild size="sm" className="hidden lg:inline-flex h-9 rounded-full px-4 text-sm font-bold shadow-lg shadow-primary/20 transition-all hover:scale-105 btn-premium">
+              <Button asChild size="sm" className="hidden lg:inline-flex shrink-0 whitespace-nowrap h-9 rounded-full px-3.5 xl:px-4 text-xs xl:text-sm font-bold shadow-lg shadow-primary/20 transition-all hover:scale-105 btn-premium">
                 <Link href="/tools/compress-pdf">Get Started</Link>
               </Button>
 

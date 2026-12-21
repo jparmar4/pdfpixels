@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { ToolResultBar } from './tool-result-bar';
+import { ServerProgressHint } from './server-progress-hint';
 import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
@@ -327,6 +328,12 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
                 >
                   <FileSpreadsheet className="w-5 h-5" /> {isProcessing ? `Extracting… ${Math.round(progress)}%` : `Convert to ${format.toUpperCase()}`}
                 </Button>
+                <ServerProgressHint
+                  active={isProcessing}
+                  progress={progress}
+                  engineLabel="spatial table extractor"
+                  typicalRange="2–12s"
+                />
                 <Button
                   type="button"
                   variant="ghost"

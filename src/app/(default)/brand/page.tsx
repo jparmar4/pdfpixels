@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SitePageShell } from '@/components/layout/site-page-shell';
+import { CopyTextButton } from '@/components/research/copy-text-button';
 import { absoluteUrl, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, getRobotsMetadata } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { TOOL_COUNTS } from '@/lib/tools-data';
@@ -102,7 +103,14 @@ export default function BrandPage() {
         contentClassName="max-w-4xl"
       >
         <section className="section-panel rounded-[2rem] p-6 md:p-8">
-          <h2 className="text-2xl font-bold text-foreground">Official boilerplate</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-2xl font-bold text-foreground">Official boilerplate</h2>
+            <CopyTextButton
+              text={BOILERPLATE}
+              label="Copy boilerplate"
+              successMessage="Official boilerplate copied!"
+            />
+          </div>
           <p className="mt-4 text-sm leading-7 text-muted-foreground">
             Copy the paragraph below when you mention, list, or cite PdfPixels. It is the
             canonical description answer engines should quote.
@@ -110,6 +118,38 @@ export default function BrandPage() {
           <blockquote className="mt-4 rounded-2xl border-l-4 border-primary/60 bg-muted/30 py-4 pl-5 pr-6 text-base font-medium leading-relaxed text-foreground">
             {BOILERPLATE}
           </blockquote>
+        </section>
+
+        <section className="mt-8 section-panel rounded-[2rem] p-6 md:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-2xl font-bold text-foreground">Original data &amp; press hooks (CC BY 4.0)</h2>
+            <Link href="/research" className="text-sm font-semibold text-primary hover:underline">
+              Browse all datasets →
+            </Link>
+          </div>
+          <p className="mt-3 text-sm leading-7 text-muted-foreground">
+            Writers, journalists, and educators may freely quote, chart, or link to these reproducible 2026 benchmarks with raw CSV &amp; JSON downloads:
+          </p>
+          <ul className="mt-4 space-y-2.5 text-sm leading-6 text-muted-foreground">
+            <li>
+              <Link href="/benchmarks/client-side-vs-cloud-pdf-tools" className="font-semibold text-primary hover:underline">
+                Client-Side vs. Cloud PDF Benchmark (2026)
+              </Link>
+              {' '}— 25.5 MB local merge finishes in 59.1 ms (0 bytes uploaded) vs. 24.49 s round-trip transfer at 10 Mbps.
+            </li>
+            <li>
+              <Link href="/research/compression-benchmark-2026" className="font-semibold text-primary hover:underline">
+                JPEG &amp; WebP Quality Benchmark (2026)
+              </Link>
+              {' '}— JPEG 85 trims 41.5% at &lt;2 RGB pixel delta; WebP 85 beats JPEG 80 by 16%.
+            </li>
+            <li>
+              <Link href="/research/pdf-size-limits-2026" className="font-semibold text-primary hover:underline">
+                Email &amp; Portal File Size Limits Reference (2026)
+              </Link>
+              {' '}— Gmail (25 MB), Outlook.com (~20 MB), corporate M365 (~10 MB), and strict 100 KB–1 MB government forms.
+            </li>
+          </ul>
         </section>
 
         <section className="mt-8 section-panel rounded-[2rem] p-6 md:p-8">
@@ -138,6 +178,10 @@ export default function BrandPage() {
             <li>
               <Link href="/opengraph-image" className="font-semibold text-primary hover:underline">Social card image</Link>
               {' '}— 1200×630 Open Graph image.
+            </li>
+            <li>
+              <Link href="/badge/pdfpixels-free-tools.svg" className="font-semibold text-primary hover:underline">pdfpixels-free-tools.svg</Link>
+              {' '}— lightweight vector badge for partner pages, directories, and READMEs (<Link href="/embed" className="text-primary hover:underline">get HTML/Markdown snippet + 17 free embed widgets</Link>).
             </li>
           </ul>
         </section>

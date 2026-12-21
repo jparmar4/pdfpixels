@@ -74,41 +74,36 @@ export function PostDownloadPanel({
 
   return (
     <div className={cn('w-full space-y-4', !suppressSummary && 'pt-4 mt-3 border-t border-border/40', className)}>
-      <div
-        className={cn(
-          'grid gap-4 lg:items-start',
-          showAdColumn && !stacked && 'lg:grid-cols-[minmax(0,1fr)_minmax(300px,336px)]',
-        )}
-      >
-        <div className="min-w-0 space-y-4">
-          {!suppressSummary && (
-            <OptimizationVerificationSummary
-              originalSize={originalSize}
-              processedSize={processedSize}
-              savedPercent={savedPercent}
-              formatLabel={formatLabel}
-              dpiLabel={dpiLabel}
-              resultUrl={resultUrlStr}
-              fileName={fileName}
-            />
-          )}
-          {!suppressChainBar && !isEmbed && (
-            <WorkflowChainBar
-              visible
-              downloaded={downloadedForRun}
-              className="!mt-0"
-              outputOverride={{ url: resultUrlStr, fileName, originalSize, processedSize, savedPercent }}
-            />
-          )}
-          {!isEmbed && <ToolRatingWidget />}
-        </div>
+      {!suppressSummary && (
+        <OptimizationVerificationSummary
+          originalSize={originalSize}
+          processedSize={processedSize}
+          savedPercent={savedPercent}
+          formatLabel={formatLabel}
+          dpiLabel={dpiLabel}
+          resultUrl={resultUrlStr}
+          fileName={fileName}
+        />
+      )}
 
-        {showAdColumn && (
-          <div className="min-w-0 w-full">
-            <AdUnit placement="post-download" refreshKey={refreshKeyStr} eager />
-          </div>
-        )}
-      </div>
+      {showAdColumn && (
+        <AdUnit
+          placement="post-download"
+          refreshKey={refreshKeyStr}
+          wide={!stacked}
+          eager
+        />
+      )}
+
+      {!suppressChainBar && !isEmbed && (
+        <WorkflowChainBar
+          visible
+          downloaded={downloadedForRun}
+          className="!mt-0"
+          outputOverride={{ url: resultUrlStr, fileName, originalSize, processedSize, savedPercent }}
+        />
+      )}
+      {!isEmbed && <ToolRatingWidget />}
     </div>
   );
 }

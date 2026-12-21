@@ -1,0 +1,14 @@
+{
+  "dataset": "Email & Portal File Size Limits 2026 Reference",
+  "source": "https://www.pdfpixels.com/research/pdf-size-limits-2026",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "PdfPixels Research (2026)",
+  "notes": "Commonly documented attachment and form upload caps as of 2026. Always target ~80% of any stated cap for headroom.",
+  "rows": [
+    { "destination": "Gmail (per message)", "typicalCapMinKb": 25600, "typicalCapMaxKb": 25600, "recommendedTargetKb": 20480, "notes": "25 MB total per message including attachments; aim under ~20 MB for encoding headroom." },
+    { "destination": "Outlook.com", "typicalCapMinKb": 20480, "typicalCapMaxKb": 20480, "recommendedTargetKb": 16384, "notes": "~20 MB typical consumer Outlook.com limit." },
+    { "destination": "Corporate Microsoft 365 (common)", "typicalCapMinKb": 10240, "typicalCapMaxKb": 10240, "recommendedTargetKb": 8192, "notes": "Enterprise tenants often lower default attachment caps to ~10 MB." },
+    { "destination": "Job / admissions portals (typical)", "typicalCapMinKb": 1024, "typicalCapMaxKb": 5120, "recommendedTargetKb": 2048, "notes": "Common web form upload range across hiring and university portals." },
+    { "destination": "Government / visa forms (strict tiers)", "typicalCapMinKb": 100, "typicalCapMaxKb": 1024, "recommendedTargetKb": 200, "notes": "Strict single-page PDF and exact-KB portrait/signature upload caps." }
+  ]
+}

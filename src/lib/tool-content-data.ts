@@ -1886,7 +1886,7 @@ export const toolContentMap: Record<string, ToolContent> = {
             'Supports multi-page drag-and-drop and arrow key reordering',
             'Accurately updates internal PDF page catalog references and bookmarks',
             'Retains all original vector objects, form controls, and embedded fonts',
-            'Private and secure with zero permanent storage of your uploaded files',
+            '100% browser-native execution with zero server upload or storage',
         ],
         useCases: [
             'Reversing backward page sequences caused by reverse-order scanner feeds',
@@ -4584,6 +4584,104 @@ export const toolContentMap: Record<string, ToolContent> = {
         ],
         supportedFormats: 'Input: PNG, JPG, WebP | Output: Scalable Vector Graphics (.svg)',
         relatedTools: ['svg-to-png', 'remove-image-background', 'png-to-ico', 'png-to-webp'],
+    },
+    'organize-pdf': {
+        about: 'Organize PDF is a visual page studio that lets you drag and drop live page thumbnails to reorder, rotate, duplicate, delete, insert blank A4 pages, reverse sequence, and mix pages from multiple PDF files 100% locally in your browser. Unlike cloud PDF suites that upload your documents to remote servers and enforce daily task caps or paywalls, every thumbnail render and PDF page-tree rebuild executes directly on your device with pdf.js and pdf-lib — unlimited, watermark-free, and with no signup required.',
+        directAnswer: 'Open PdfPixels Organize PDF, drop one or more PDF files (up to 50 MB each), drag visual page thumbnails (or tap left/right arrows on mobile) to reorder, rotate, duplicate, delete, or insert blank pages, then download your rebuilt PDF 100% locally with zero upload and zero daily caps.',
+        features: [
+            '100% browser-native pdf.js thumbnail rendering and pdf-lib page assembly — files never leave your device',
+            'Mix and interleave pages from multiple PDFs in one visual drag-and-drop grid',
+            'Per-page and bulk rotate, duplicate, delete, insert blank A4 page, reverse order, and undo support',
+            'Desktop drag-and-drop plus accessible left/right arrow controls on mobile devices',
+            'Zero daily task limits, zero watermarks, and zero account signup required',
+        ],
+        useCases: [
+            'Assembling contracts, appendices, and board packets from multiple PDF files into one clean sequence',
+            'Fixing backward, duplicated, or sideways pages produced by automatic document feeder (ADF) scanners',
+            'Adding blank separator or notes pages before double-sided printing',
+            'Pruning unwanted cover sheets or blank backsides before archiving or emailing',
+        ],
+        faqs: [
+            { question: 'Is Organize PDF completely free with no daily limit?', answer: 'Yes. Because every page thumbnail and export runs locally in your browser, PdfPixels imposes zero daily task caps, zero watermarks, and no signup requirement.' },
+            { question: 'Can I combine and interleave pages from multiple PDFs at once?', answer: 'Yes. Use the Add PDF control to load additional PDFs (up to 50 MB each) into the same thumbnail grid, drag pages into any mixed order, and export a single PDF.' },
+            { question: 'Are my PDF pages uploaded to a server?', answer: 'No. All thumbnail rendering and final PDF assembly run strictly client-side in your browser tab.' },
+            { question: 'How many pages can I preview per PDF?', answer: 'The visual grid previews up to the first 120 pages per PDF for smooth browser performance.' },
+        ],
+        steps: [
+            { title: 'Add one or more PDFs', description: 'Drop your PDF file (or multiple PDFs up to 50 MB each) into the Organize PDF studio.' },
+            { title: 'Rearrange and edit thumbnails', description: 'Drag thumbnails on desktop or tap arrow controls on mobile to reorder, rotate, duplicate, delete, reverse, or insert blank A4 pages.' },
+            { title: 'Download your organized PDF', description: 'Export the rebuilt PDF immediately with zero server upload and zero watermarks.' },
+        ],
+        commonProblems: [
+            { problem: 'One scanned page came out sideways or upside down', solution: 'Use the rotate icon directly on that page thumbnail (or Rotate All) before downloading your organized PDF.' },
+            { problem: 'Accidentally deleted the wrong page', solution: 'Click Undo in the workspace toolbar to restore your previous page arrangement immediately.' },
+        ],
+        supportedFormats: 'Input/Output: PDF (up to 50 MB per file; first 120 pages previewed per PDF)',
+        relatedTools: ['merge-pdf', 'split-pdf', 'reorder-pdf-pages', 'header-footer-pdf', 'compress-pdf'],
+    },
+    'deskew-pdf': {
+        about: 'Deskew & Clean PDF automatically detects tilt angles on crooked scanned PDFs, rotates pages straight, removes gray paper shadows, and boosts text contrast 100% locally in your browser. Running scans through deskewing and background whitening before OCR or printing dramatically improves character recognition accuracy, readability, and toner savings — without uploading sensitive paperwork to a cloud server.',
+        directAnswer: 'Upload a crooked or shadowed scanned PDF (up to 50 MB / 60 pages) to PdfPixels Deskew & Clean PDF. The tool auto-detects skew between −8° and +8° (or lets you fine-tune −15° to +15°), applies optional background whitening or B&W contrast cleanup, and exports a clean PDF directly in your browser.',
+        features: [
+            '100% client-side canvas processing — private scans, IDs, and legal records never leave your browser',
+            'Automatic skew detection (−8° to +8°) using horizontal projection variance plus manual −15° to +15° slider',
+            'Background cleanup modes: Whiten Paper, Grayscale, crisp Black & White, or Original Color',
+            'Adjustable contrast and output quality sliders with live preview before exporting',
+            'Processes up to 60 scanned pages per browser pass with no signup or watermarks',
+        ],
+        useCases: [
+            'Straightening tilted receipts, tax forms, and contracts captured on a phone or flatbed scanner',
+            'Removing gray shadow margins before printing scanned booklets or manuals to save toner',
+            'Pre-cleaning skewed or low-contrast PDFs before running multi-language OCR text recognition',
+        ],
+        faqs: [
+            { question: 'How does automatic deskewing detect the tilt angle?', answer: 'It analyzes horizontal projection variance across sample text rows locally on your device canvas to locate the angle between −8° and +8° where text lines align most sharply.' },
+            { question: 'Should I run Deskew before OCR?', answer: 'Yes. Straightening tilted lines and whitening gray paper backgrounds significantly improves Tesseract OCR accuracy on scanned documents.' },
+            { question: 'How many pages can Deskew & Clean PDF process at once?', answer: 'Up to 60 pages per browser pass for PDFs up to 50 MB. For longer binders, split the PDF first and run each section.' },
+            { question: 'Does straightening remove my sensitive scan from my device?', answer: 'No. Every page is rendered, straightened, filtered, and rebuilt inside your browser with zero server upload.' },
+        ],
+        steps: [
+            { title: 'Upload your scanned PDF', description: 'Drop a crooked or gray-shadowed scanned PDF (up to 50 MB) into the workspace.' },
+            { title: 'Auto-straighten and pick cleanup mode', description: 'Use auto-detected deskew or fine-tune the angle slider (−15° to +15°), then choose Whiten, Grayscale, B&W, or None.' },
+            { title: 'Preview and export clean PDF', description: 'Check the straightened preview, adjust contrast or quality, and download your cleaned PDF locally.' },
+        ],
+        commonProblems: [
+            { problem: 'Auto-angle missed a heavily tilted phone photo (>8°)', solution: 'Drag the manual angle slider between −15° and +15° while watching the live preview until text lines look level.' },
+            { problem: 'Output PDF contains faint halftone speckles', solution: 'Switch the cleanup mode to Whiten or adjust the contrast slider slightly upward to clear background noise.' },
+        ],
+        supportedFormats: 'Input/Output: PDF (up to 50 MB, up to 60 pages per browser pass)',
+        relatedTools: ['ocr-pdf', 'compress-pdf', 'grayscale-pdf', 'organize-pdf'],
+    },
+    'header-footer-pdf': {
+        about: 'Header & Footer PDF stamps clean running headers, confidential footers, dynamic dates, source filenames, and Page X of Y numbering onto multi-page PDF documents 100% locally in your browser. Place custom text in left, center, or right header and footer zones, optionally skip cover page 1, add crisp hairline divider rules, and inspect a live preview before saving — with zero watermarks and zero server upload.',
+        directAnswer: 'Upload a PDF (up to 50 MB) to PdfPixels Header & Footer PDF, enter text or tokens ({page}, {total}, {date}, {filename}) in the left/center/right header or footer slots, customize font, size, margin, and color, and download your stamped PDF locally in your browser.',
+        features: [
+            '100% browser-native PDF stamping — confidential contracts and reports stay on your device',
+            'Six independent placement zones: Left, Center, and Right for both Header and Footer',
+            'Dynamic tokens supported: {page}, {total}, {date}, and {filename}',
+            'Skip cover page (Page 1) toggle, optional hairline divider rules, and custom font, size, margin, and color',
+            'Live page preview with zero watermarks, zero daily limits, and no signup',
+        ],
+        useCases: [
+            'Adding "Confidential" footers and "Page {page} of {total}" counters to legal briefs and investor decks',
+            'Stamping document titles, revision dates, and filenames on SOPs, handbooks, and audit packs',
+            'Preparing multi-chapter academic theses and proposals while keeping the cover page unnumbered',
+        ],
+        faqs: [
+            { question: 'Which dynamic tokens can I use in headers and footers?', answer: 'You can insert {page} (current page number), {total} (total page count), {date} (formatted date), and {filename} (original PDF name) into any left, center, or right slot.' },
+            { question: 'Can I keep Page 1 (the cover page) clean with no header or footer?', answer: 'Yes. Enable the skip cover page option so Page 1 remains unmarked while headers and footers start on Page 2.' },
+            { question: 'Is my document uploaded to add headers and footers?', answer: 'No. Stamping is performed strictly client-side in your browser using pdf-lib, so files never leave your computer.' },
+        ],
+        steps: [
+            { title: 'Upload your PDF', description: 'Select any PDF document up to 50 MB inside the browser workspace.' },
+            { title: 'Configure header & footer zones', description: 'Type custom text or insert {page}, {total}, {date}, or {filename} tokens across left, center, or right zones.' },
+            { title: 'Style and download', description: 'Check the live preview, toggle hairline rules or skip cover page if needed, and download your stamped PDF.' },
+        ],
+        commonProblems: [
+            { problem: 'Footer text overlaps existing bottom-margin text', solution: 'Reduce the margin offset or font size slightly in the controls while checking the live preview until spacing clears body text.' },
+        ],
+        supportedFormats: 'Input/Output: PDF (up to 50 MB)',
+        relatedTools: ['add-page-numbers-to-pdf', 'bates-numbering-pdf', 'add-watermark-pdf', 'compress-pdf'],
     },
     ...TIER1_TOOL_CONTENT_MAP,
 };

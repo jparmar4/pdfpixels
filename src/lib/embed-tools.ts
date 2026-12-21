@@ -15,7 +15,12 @@ export interface EmbedToolSpec {
     | 'image-to-pdf'
     | 'resize-image'
     | 'remove-background'
-    | 'heic-to-jpg';
+    | 'heic-to-jpg'
+    | 'organize-pdf'
+    | 'deskew-pdf'
+    | 'header-footer-pdf'
+    | 'id-card-front-back-merger'
+    | 'qr-code-generator';
   /** Underlying workspace ID consumed by ToolPageClient */
   toolId: string;
   /** Canonical web tool path slug under `/tools/<canonicalSlug>` */
@@ -135,6 +140,51 @@ export const EMBED_TOOLS: EmbedToolSpec[] = [
     recommendedHeight: 620,
     privacyNote: '100% Private Processing · Powered by PdfPixels',
   },
+  {
+    embedSlug: 'organize-pdf',
+    toolId: 'organize-pdf',
+    canonicalSlug: 'organize-pdf',
+    title: 'Organize PDF',
+    shortDescription: 'Drag-and-drop visual thumbnail studio to reorder, rotate, duplicate, delete, or mix PDF pages locally.',
+    recommendedHeight: 700,
+    privacyNote: '100% Private Browser Processing · Powered by PdfPixels',
+  },
+  {
+    embedSlug: 'deskew-pdf',
+    toolId: 'deskew-pdf',
+    canonicalSlug: 'deskew-pdf',
+    title: 'Deskew & Clean PDF',
+    shortDescription: 'Auto-straighten crooked scanned PDFs, whiten gray paper shadows, and boost contrast in the browser.',
+    recommendedHeight: 680,
+    privacyNote: '100% Private Browser Processing · Powered by PdfPixels',
+  },
+  {
+    embedSlug: 'header-footer-pdf',
+    toolId: 'header-footer-pdf',
+    canonicalSlug: 'header-footer-pdf',
+    title: 'Header & Footer PDF',
+    shortDescription: 'Stamp running headers, footers, dates, filenames, and Page X of Y numbering locally.',
+    recommendedHeight: 680,
+    privacyNote: '100% Private Browser Processing · Powered by PdfPixels',
+  },
+  {
+    embedSlug: 'id-card-front-back-merger',
+    toolId: 'id-card-merger',
+    canonicalSlug: 'id-card-front-back-merger',
+    title: 'ID Card Front & Back Merger',
+    shortDescription: 'Combine front and back ID photos onto a 1:1 CR80 A4/Letter sheet locally with zero upload.',
+    recommendedHeight: 680,
+    privacyNote: '100% Private Browser Processing · Powered by PdfPixels',
+  },
+  {
+    embedSlug: 'qr-code-generator',
+    toolId: 'qr-code-generator',
+    canonicalSlug: 'qr-code-generator',
+    title: 'QR Code Generator',
+    shortDescription: 'Create permanent, zero-expiry static QR codes for URLs, Wi-Fi, and email in Vector PDF, SVG, or PNG.',
+    recommendedHeight: 660,
+    privacyNote: '100% Private Browser Processing · Powered by PdfPixels',
+  },
 ];
 
 const EMBED_ALIASES: Record<string, EmbedToolSpec['embedSlug']> = {
@@ -151,6 +201,12 @@ const EMBED_ALIASES: Record<string, EmbedToolSpec['embedSlug']> = {
   'resize-image': 'resize-image',
   'remove-background': 'remove-background',
   'heic-to-jpg': 'heic-to-jpg',
+  'organize-pdf': 'organize-pdf',
+  'deskew-pdf': 'deskew-pdf',
+  'header-footer-pdf': 'header-footer-pdf',
+  'id-card-front-back-merger': 'id-card-front-back-merger',
+  'id-card-merger': 'id-card-front-back-merger',
+  'qr-code-generator': 'qr-code-generator',
 };
 
 export function resolveEmbedToolSpec(rawSlug: string): {

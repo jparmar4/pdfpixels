@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { getUiDictionary } from '@/lib/locale-ui';
 import { ToolResultBar } from './tool-result-bar';
+import { ServerProgressHint } from './server-progress-hint';
 import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
@@ -210,6 +211,12 @@ export function PDFToWordWorkspace() {
                   <FileText className="w-5 h-5" />{' '}
                   {isProcessing ? ui.office.convertingPercent(Math.round(progress)) : ui.office.convertToWord}
                 </Button>
+                <ServerProgressHint
+                  active={isProcessing}
+                  progress={progress}
+                  engineLabel={layoutMode === 'visual' ? 'LibreOffice layout engine' : 'DOCX table & text builder'}
+                  typicalRange="4–20s"
+                />
                 <Button
                   type="button"
                   variant="ghost"

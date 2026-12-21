@@ -1,23 +1,35 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Code2, Copy, ExternalLink, Eye, Moon, ShieldCheck, Sun } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import { Award, Check, Code2, Copy, ExternalLink, Eye, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { EMBED_TOOLS, type EmbedToolSpec } from '@/lib/embed-tools';
 import { SITE_URL } from '@/lib/seo';
 
+type SnippetTab = 'iframe' | 'badge-html' | 'badge-md';
+
 export function EmbedBuilderClient() {
-  const [selectedSlug, setSelectedSlug] = useState<EmbedToolSpec['embedSlug']>('compress-pdf');
+  const searchParams = useSearchParams();
+  const initialParam = searchParams.get('tool')?.trim().toLowerCase();
+  const initialTool =
+    EMBED_TOOLS.find(
+      (item) => item.embedSlug === initialParam || item.canonicalSlug === initialParam,
+    ) ?? EMBED_TOOLS[0];
+
+  const [selectedSlug, setSelectedSlug] = useState<EmbedToolSpec['embedSlug']>(initialTool.embedSlug);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
-  const [heightPx, setHeightPx] = useState<number>(640);
+  const [heightPx, setHeightPx] = useState<number>(initialTool.recommendedHeight);
+  const [activeTab, setActiveTab] = useState<SnippetTab>('iframe');
   const [copied, setCopied] = useState<boolean>(false);
 
   const selected = EMBED_TOOLS.find((item) => item.embedSlug === selectedSlug) ?? EMBED_TOOLS[0];
   const widgetPath = `/embed/${selected.embedSlug}?theme=${theme}`;
   const publicWidgetUrl = `${SITE_URL}${widgetPath}`;
   const canonicalToolUrl = `${SITE_URL}/tools/${selected.canonicalSlug}`;
+  const badgeSvgUrl = `${SITE_URL}/badge/pdfpixels-free-tools.svg`;
 
   const htmlSnippet = `<iframe
   src="${publicWidgetUrl}"
@@ -29,32 +41,46 @@ export function EmbedBuilderClient() {
 ></iframe>
 <p><a href="${canonicalToolUrl}" target="_blank" rel="noopener">Free ${selected.title} by PdfPixels</a></p>`;
 
+  const badgeHtmlSnippet = `<a href="${canonicalToolUrl}" target="_blank" rel="noopener" title="Free ${selected.title} on PdfPixels">
+  <img src="${badgeSvgUrl}" alt="Free PDF &amp; Image Tools — Powered by PdfPixels" width="224" height="36" loading="lazy" />
+</a>`;
+
+  const badgeMdSnippet = `[![Free ${selected.title} — Powered by PdfPixels](${badgeSvgUrl})](${canonicalToolUrl})`;
+
+  const activeSnippet =
+    activeTab === 'iframe' ? htmlSnippet : activeTab === 'badge-html' ? badgeHtmlSnippet : badgeMdSnippet;
+
   const handleSelectTool = (tool: EmbedToolSpec) => {
     setSelectedSlug(tool.embedSlug);
     setHeightPx(tool.recommendedHeight);
+    setCopied(false);
   };
 
   const handleCopySnippet = async () => {
     try {
-      await navigator.clipboard.writeText(htmlSnippet);
+      await navigator.clipboard.writeText(activeSnippet);
       setCopied(true);
-      toast.success(`Copied ${selected.title} embed HTML snippet!`);
+      toast.success(
+        activeTab === 'iframe'
+          ? `Copied ${selected.title} embed HTML snippet!`
+          : `Copied ${activeTab === 'badge-html' ? 'HTML' : 'Markdown'} badge snippet!`,
+      );
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error('Clipboard permission denied — copy the HTML block manually.');
+      toast.error('Clipboard permission denied — copy the snippet manually.');
     }
   };
 
   return (
     <div className="space-y-8">
       {/* Controls & Snippet Configurator */}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,390px)_minmax(0,1fr)]">
         <div className="rounded-3xl border border-border/60 bg-card/85 p-6 shadow-soft space-y-6">
           <div className="space-y-3">
             <label className="block text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">
-              1. Choose Embeddable Tool
+              1. Choose Embeddable Tool ({EMBED_TOOLS.length})
             </label>
-            <div className="grid gap-2">
+            <div className="grid max-h-[380px] gap-2 overflow-y-auto pr-1">
               {EMBED_TOOLS.map((tool) => {
                 const active = tool.embedSlug === selected.embedSlug;
                 return (
@@ -150,35 +176,79 @@ export function EmbedBuilderClient() {
           </div>
         </div>
 
-        {/* Copyable HTML Snippet + Code Box */}
+        {/* Copyable HTML / Badge Snippet + Code Box */}
         <div className="min-w-0 rounded-3xl border border-border/60 bg-card/85 p-6 shadow-soft flex flex-col justify-between gap-5">
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <Code2 className="h-4 w-4" />
+                  {activeTab === 'iframe' ? <Code2 className="h-4 w-4" /> : <Award className="h-4 w-4" />}
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold text-foreground">Embed HTML Snippet</h2>
+                  <h2 className="text-lg font-bold text-foreground">
+                    {activeTab === 'iframe' ? 'Embed HTML Snippet' : 'Free Attribution Badge'}
+                  </h2>
                   <p className="text-xs text-muted-foreground">
-                    Paste into WordPress HTML blocks, Webflow, Notion embeds, or custom documentation.
+                    {activeTab === 'iframe'
+                      ? 'Paste into WordPress HTML blocks, Webflow, Notion embeds, or custom documentation.'
+                      : 'Lightweight vector SVG badge for resource pages, GitHub READMEs, and blog roundups.'}
                   </p>
                 </div>
               </div>
 
               <Button
                 type="button"
-                onClick={handleCopySnippet}
+                onClick={() => void handleCopySnippet()}
                 className="btn-premium gap-2 rounded-xl"
                 size="sm"
               >
                 {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                {copied ? 'Copied HTML' : 'Copy HTML Snippet'}
+                {copied ? 'Copied!' : 'Copy Snippet'}
               </Button>
             </div>
 
-            <pre className="overflow-x-auto rounded-2xl border border-border/70 bg-slate-950 p-4 font-mono text-xs leading-6 text-slate-100">
-              <code>{htmlSnippet}</code>
+            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Embed format">
+              {(
+                [
+                  ['iframe', 'Iframe Widget (HTML)'],
+                  ['badge-html', 'Badge (HTML)'],
+                  ['badge-md', 'Badge (Markdown)'],
+                ] as Array<[SnippetTab, string]>
+              ).map(([tab, label]) => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === tab}
+                  onClick={() => {
+                    setActiveTab(tab);
+                    setCopied(false);
+                  }}
+                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                    activeTab === tab
+                      ? 'border-primary/40 bg-primary/10 text-primary'
+                      : 'border-border/60 bg-background text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {activeTab !== 'iframe' && (
+              <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-border/50 bg-muted/25 px-4 py-3">
+                <span className="text-xs font-semibold text-muted-foreground">Badge preview:</span>
+                <img
+                  src="/badge/pdfpixels-free-tools.svg"
+                  alt="Free PDF & Image Tools — Powered by PdfPixels"
+                  width={224}
+                  height={36}
+                />
+              </div>
+            )}
+
+            <pre className="overflow-x-auto rounded-2xl border border-border/70 bg-slate-950 p-4 font-mono text-xs leading-6 text-slate-100 select-all">
+              <code>{activeSnippet}</code>
             </pre>
           </div>
 

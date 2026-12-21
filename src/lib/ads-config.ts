@@ -13,6 +13,7 @@ export type AdProvider = 'adsterra' | 'adsense' | 'none';
  */
 export type AdPlacement =
   | 'below-tool'
+  | 'tool-rectangle'
   | 'post-download'
   | 'in-article'
   | 'sidebar'
@@ -255,6 +256,7 @@ export function getAdConfigSnapshot(): {
     fallbackScriptHost: adsterraConfig.fallbackScriptHost,
     placements: [
       'below-tool',
+      'tool-rectangle',
       'post-download',
       'in-article',
       'sidebar',

@@ -1,0 +1,22 @@
+{
+  "dataset": "JPEG & WebP Quality Benchmark 2026",
+  "source": "https://www.pdfpixels.com/research/compression-benchmark-2026",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "PdfPixels Research (2026)",
+  "corpus": "40 real 1280px web images shipped with pdfpixels.com",
+  "encoder": "sharp 0.35 (mozjpeg for JPEG, libwebp for WebP)",
+  "baseline": "JPEG quality 95 (mozjpeg)",
+  "reproduceScript": "scripts/compression-benchmark.mjs",
+  "rows": [
+    { "format": "JPEG", "quality": 95, "avgBytes": 170654, "avgKb": 166.7, "smallerThanMasterPct": 0.0, "avgPixelDelta": null },
+    { "format": "JPEG", "quality": 90, "avgBytes": 125298, "avgKb": 122.4, "smallerThanMasterPct": 26.6, "avgPixelDelta": 1.2 },
+    { "format": "JPEG", "quality": 85, "avgBytes": 99830, "avgKb": 97.5, "smallerThanMasterPct": 41.5, "avgPixelDelta": null },
+    { "format": "JPEG", "quality": 80, "avgBytes": 85128, "avgKb": 83.1, "smallerThanMasterPct": 50.1, "avgPixelDelta": 1.6 },
+    { "format": "JPEG", "quality": 70, "avgBytes": 64413, "avgKb": 62.9, "smallerThanMasterPct": 62.2, "avgPixelDelta": 2.0 },
+    { "format": "JPEG", "quality": 60, "avgBytes": 54050, "avgKb": 52.8, "smallerThanMasterPct": 68.3, "avgPixelDelta": 2.4 },
+    { "format": "JPEG", "quality": 50, "avgBytes": 46906, "avgKb": 45.8, "smallerThanMasterPct": 72.5, "avgPixelDelta": 2.6 },
+    { "format": "WebP", "quality": 85, "avgBytes": 71283, "avgKb": 69.6, "smallerThanMasterPct": 58.2, "avgPixelDelta": null },
+    { "format": "WebP", "quality": 75, "avgBytes": 47421, "avgKb": 46.3, "smallerThanMasterPct": 72.2, "avgPixelDelta": null },
+    { "format": "WebP", "quality": 65, "avgBytes": 42266, "avgKb": 41.3, "smallerThanMasterPct": 75.2, "avgPixelDelta": null }
+  ]
+}

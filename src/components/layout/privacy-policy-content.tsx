@@ -1,8 +1,12 @@
+import Link from 'next/link';
 import { CookieSettingsButton } from '@/components/ads/cookie-consent';
 import { CookieActions, LegalMetaRow, LegalPageLayout } from '@/components/layout/legal-page-layout';
+import { allTools } from '@/lib/tools-data';
 
 export function PrivacyPolicyContent() {
-  const updatedAt = 'December 5, 2026';
+  const updatedAt = 'December 21, 2026';
+  const clientTools = allTools.filter((t) => t.processing === 'client');
+  const serverTools = allTools.filter((t) => t.processing !== 'client');
 
   return (
     <LegalPageLayout
@@ -35,6 +39,9 @@ export function PrivacyPolicyContent() {
           <li><strong>Client-Side Processing (Zero Server Transmission):</strong> The majority of our browser tools (such as image cropping, resizing, canvas filtering, rotation, and client-side PDF utilities) execute entirely inside your local web browser via HTML5 Canvas and WebAssembly. Your files stay on your local device and are never transmitted to or processed by our servers.</li>
           <li><strong>Server-Side Processing:</strong> For advanced workflows that require backend computing (such as HEIC photo decoding, optical character recognition (OCR), or complex multi-page PDF rendering), files are transmitted to our secure servers solely to complete the requested operation.</li>
           <li><strong>Zero Permanent Storage (60-Minute Purge SLA):</strong> Files uploaded for server processing are stored in isolated, temporary volatile storage for the duration of your session. Temporary files are automatically deleted immediately upon task completion or purged by automated cleanup cycles within 60 minutes. We never store, archive, or retain your files permanently.</li>
+          <li><strong>Optional On-Device Recent Files Vault:</strong> After downloading an output, your browser can keep up to 6 recent outputs (each ≤ 15 MB) locally inside your browser&apos;s <code>IndexedDB</code> for 7 days so you can re-download or send them to another tool. These copies stay 100% on your device, are never uploaded to our servers, and can be paused or wiped at any time from the &quot;My Files&quot; menu in the header.</li>
+          <li><strong>Offline Service Worker Cache:</strong> Our service worker caches only public static assets (icons, scripts, styles, and pdf.js worker files) so browser-native tools keep working offline. It never caches uploaded user documents or <code>/api/</code> responses.</li>
+          <li><strong>Anonymous Tool Quality Ratings:</strong> When you rate a tool output (1–5 stars with an optional issue tag), we store the score alongside a one-way salted SHA-256 hash to prevent duplicate voting. Raw IP addresses and file contents are never stored with ratings.</li>
           <li><strong>No Content Inspection or Indexing:</strong> We do not inspect, read, sell, share, or use your uploaded files or document contents for artificial intelligence training, search engine indexing, or public distribution.</li>
           <li><strong>Encrypted in Transit:</strong> All data transmitted between your browser and our servers is protected using industry-standard TLS 1.3 / HTTPS encryption.</li>
         </ul>
@@ -52,6 +59,56 @@ export function PrivacyPolicyContent() {
         <p>
           We may receive aggregated reporting from analytics and advertising providers to measure performance and help keep tools free without charging subscriptions.
         </p>
+      </section>
+
+      <section id="processing-matrix">
+        <h2>2.4 Live Tool Processing Map (Browser vs. Server)</h2>
+        <p>
+          Transparency matters. Below is the live directory of all <strong>{allTools.length}</strong> PdfPixels tools grouped by whether files stay strictly inside your browser memory or use ephemeral TLS-encrypted server processing:
+        </p>
+        <div className="not-prose mt-4 grid gap-4 md:grid-cols-2">
+          <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] p-4">
+            <h3 className="text-sm font-bold text-emerald-800 dark:text-emerald-300">
+              100% Browser-Native · Zero Upload ({clientTools.length} tools)
+            </h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Processed locally in browser memory via Canvas / WebAssembly. Files never leave your device.
+            </p>
+            <ul className="mt-3 flex flex-wrap gap-1.5">
+              {clientTools.map((tool) => (
+                <li key={tool.slug}>
+                  <Link
+                    href={`/tools/${tool.slug}`}
+                    className="inline-block rounded-full border border-emerald-500/25 bg-background/85 px-2.5 py-0.5 text-[11px] font-medium text-foreground hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-300"
+                  >
+                    {tool.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="rounded-2xl border border-sky-500/30 bg-sky-500/[0.06] p-4">
+            <h3 className="text-sm font-bold text-sky-800 dark:text-sky-300">
+              Ephemeral Server Processing · TLS 1.3 ({serverTools.length} tools)
+            </h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Powered by Ghostscript, LibreOffice, Sharp, ONNX, or Tesseract. Deleted immediately or within 60 minutes.
+            </p>
+            <ul className="mt-3 flex flex-wrap gap-1.5">
+              {serverTools.map((tool) => (
+                <li key={tool.slug}>
+                  <Link
+                    href={`/tools/${tool.slug}`}
+                    className="inline-block rounded-full border border-sky-500/25 bg-background/85 px-2.5 py-0.5 text-[11px] font-medium text-foreground hover:border-sky-500 hover:text-sky-700 dark:hover:text-sky-300"
+                  >
+                    {tool.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </section>
 
       <section>

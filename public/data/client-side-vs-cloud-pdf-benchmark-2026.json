@@ -1,0 +1,15 @@
+{
+  "dataset": "PdfPixels Client-Side vs. Cloud PDF Latency & Privacy Benchmark (2026)",
+  "source": "https://www.pdfpixels.com/benchmarks/client-side-vs-cloud-pdf-tools",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "PdfPixels Research (2026)",
+  "engine": "pdf-lib 1.17.1 (Node v24.13.0 warm JIT)",
+  "cloudTransferModel": "(bytes * 8 / uplink_bps) + (bytes * 8 / downlink_bps) at 10/50 Mbps and 25/100 Mbps, excluding TLS handshakes and queue wait",
+  "reproduceScript": "scripts/pdf-benchmark.mjs",
+  "rows": [
+    { "tier": "1 MB tier", "sizeMb": 1.76, "pageCount": 2, "localMergeMs": 4.8, "localSplitMs": 8.3, "localSanitizeMs": 3.4, "localUploadBytes": 0, "cloudTransfer25MbpsUpMs": 704, "cloudTransfer10MbpsUpMs": 1690 },
+    { "tier": "5 MB tier", "sizeMb": 5.28, "pageCount": 6, "localMergeMs": 10.0, "localSplitMs": 10.5, "localSanitizeMs": 8.3, "localUploadBytes": 0, "cloudTransfer25MbpsUpMs": 2112, "cloudTransfer10MbpsUpMs": 5069 },
+    { "tier": "10 MB tier", "sizeMb": 10.56, "pageCount": 12, "localMergeMs": 29.9, "localSplitMs": 12.3, "localSanitizeMs": 25.4, "localUploadBytes": 0, "cloudTransfer25MbpsUpMs": 4224, "cloudTransfer10MbpsUpMs": 10138 },
+    { "tier": "25 MB tier", "sizeMb": 25.51, "pageCount": 29, "localMergeMs": 59.1, "localSplitMs": 21.3, "localSanitizeMs": 58.7, "localUploadBytes": 0, "cloudTransfer25MbpsUpMs": 10204, "cloudTransfer10MbpsUpMs": 24490 }
+  ]
+}

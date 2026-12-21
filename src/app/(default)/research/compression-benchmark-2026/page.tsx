@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { AdUnit } from '@/components/ads/ad-unit';
 import { SitePageShell } from '@/components/layout/site-page-shell';
+import { CiteResearchBox } from '@/components/research/cite-research-box';
+import { CompressionCurveChart } from '@/components/research/research-charts';
 import { absoluteUrl, getRobotsMetadata, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, organizationId } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 
@@ -81,12 +83,41 @@ export default function CompressionBenchmarkPage() {
           '@type': 'SpeakableSpecification',
           cssSelector: ['h1', 'h2'],
         },
+        citation: `${absoluteUrl('/research/compression-benchmark-2026')}#dataset`,
+      },
+      {
+        '@type': 'Dataset',
+        '@id': `${absoluteUrl('/research/compression-benchmark-2026')}#dataset`,
+        name: 'JPEG & WebP Quality Benchmark 2026 Dataset (40 Real Web Images)',
+        description:
+          'Average byte counts, savings vs JPEG 95 master, and RGB pixel deltas across 40 real 1280px web images encoded with sharp/mozjpeg and WebP.',
+        url: absoluteUrl('/research/compression-benchmark-2026'),
+        creator: { '@id': organizationId() },
+        publisher: { '@id': organizationId() },
+        datePublished: '2026-11-18',
+        dateModified: SITE_CONTENT_UPDATED.toISOString(),
+        temporalCoverage: '2026',
+        license: 'https://creativecommons.org/licenses/by/4.0/',
+        isAccessibleForFree: true,
+        inLanguage: 'en',
+        distribution: [
+          {
+            '@type': 'DataDownload',
+            encodingFormat: 'text/csv',
+            contentUrl: absoluteUrl('/data/jpeg-webp-compression-benchmark-2026.csv'),
+          },
+          {
+            '@type': 'DataDownload',
+            encodingFormat: 'application/json',
+            contentUrl: absoluteUrl('/data/jpeg-webp-compression-benchmark-2026.json'),
+          },
+        ],
       },
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'Home', item: siteConfig.url },
-          { '@type': 'ListItem', position: 2, name: 'Guides & Research', item: absoluteUrl('/blog') },
+          { '@type': 'ListItem', position: 2, name: 'Research & Datasets', item: absoluteUrl('/research') },
           { '@type': 'ListItem', position: 3, name: 'JPEG Quality Benchmark 2026', item: absoluteUrl('/research/compression-benchmark-2026') },
         ],
       },
@@ -121,9 +152,10 @@ export default function CompressionBenchmarkPage() {
             </ul>
           </section>
 
-          {/* Aggregate table */}
-          <section>
-            <h2 className="text-2xl font-extrabold tracking-tight mb-4">The data: average file size per quality setting</h2>
+          {/* Aggregate chart + table */}
+          <section className="space-y-5">
+            <h2 className="text-2xl font-extrabold tracking-tight">The data: average file size per quality setting</h2>
+            <CompressionCurveChart />
             <div className="overflow-x-auto rounded-2xl border border-border/50">
               <table className="w-full text-sm">
                 <thead>
@@ -259,12 +291,26 @@ export default function CompressionBenchmarkPage() {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-border/50 bg-muted/20 p-6">
-            <h2 className="text-lg font-extrabold tracking-tight mb-2">Cite this study</h2>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              PdfPixels Research (2026). <em>JPEG Quality Benchmark: 40 Real Web Images Across 7 Quality Settings and WebP</em>. Measured with sharp/mozjpeg; methodology and reproducible script published with the study. Available at pdfpixels.com/research/compression-benchmark-2026.
-            </p>
-          </section>
+          <CiteResearchBox
+            title="JPEG Quality Benchmark 2026: 40 Real Web Images Across 7 Quality Settings and WebP"
+            shortTitle="JPEG & WebP Quality Benchmark 2026"
+            canonicalUrl={absoluteUrl('/research/compression-benchmark-2026')}
+            csvPath="/data/jpeg-webp-compression-benchmark-2026.csv"
+            jsonPath="/data/jpeg-webp-compression-benchmark-2026.json"
+            bibtexKey="pdfpixels_jpeg_benchmark_2026"
+            relatedStudies={[
+              {
+                title: 'Client-Side vs. Cloud PDF Benchmark',
+                href: '/benchmarks/client-side-vs-cloud-pdf-tools',
+                stat: '59.1 ms local vs. 24.49 s cloud transfer @ 10 Mbps',
+              },
+              {
+                title: 'Email & Portal File Size Limits 2026',
+                href: '/research/pdf-size-limits-2026',
+                stat: '100 KB strict portals up to 25 MB Gmail caps',
+              },
+            ]}
+          />
         </div>
         </SitePageShell>
 

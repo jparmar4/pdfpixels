@@ -15,6 +15,7 @@ import { FileUpload } from './file-upload';
 import { PdfSharpnessCompare } from './pdf-sharpness-compare';
 import { PostDownloadPanel } from './post-download-panel';
 import { ResultCard } from './result-card';
+import { ServerProgressHint } from './server-progress-hint';
 import { ToolLimitNotice } from './tool-limit-notice';
 import { ToolPageHeader } from './tool-page-header';
 
@@ -462,7 +463,7 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
     : 0;
 
   return (
-    <div aria-busy={isProcessing} className={`container mx-auto max-w-5xl px-4 py-8 lg:px-8 md:py-12 ${uploadedFile && !result ? 'pb-24 md:pb-12' : ''}`}>
+    <div aria-busy={isProcessing} className={`container mx-auto max-w-5xl px-4 py-4 lg:px-8 md:py-6 ${uploadedFile && !result ? 'pb-24 md:pb-8' : ''}`}>
       <ToolPageHeader
         title={activeTool?.name || (preset ? preset.title : "Compress PDF")}
         description={activeTool?.description || (preset ? preset.description : "Reduce PDF size while protecting text clarity. Choose a quality profile tuned for email, forms, or maximum savings.")}
@@ -470,7 +471,7 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
         onReset={handleReset}
       />
 
-      <div className="space-y-6">
+      <div className="space-y-4">
         {!targetPreset && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/60 bg-card/75 p-2 shadow-soft">
             <div className="inline-flex rounded-xl bg-muted/60 p-1" role="tablist" aria-label="Compression mode">
@@ -818,6 +819,14 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
                   </>
                 )}
               </Button>
+
+              <ServerProgressHint
+                active={isProcessing}
+                progress={progress}
+                engineLabel="Ghostscript optimizer"
+                typicalRange="3–15s"
+                className="mt-3"
+              />
 
               <Button variant="outline" className="mt-3 h-11 w-full rounded-2xl" onClick={handleReset}>
                 <RefreshCw className="mr-2 h-4 w-4" />
