@@ -281,7 +281,7 @@ export function PDFMergeWorkspace() {
   return (
     <div
       aria-busy={isProcessing}
-      className={`container mx-auto px-4 lg:px-8 py-8 ${files.length >= 2 && !result ? 'pb-24 md:pb-8' : ''}`}
+      className={`container mx-auto px-4 lg:px-8 py-4 md:py-5 ${files.length >= 2 && !result ? 'pb-24 md:pb-5' : ''}`}
     >
       <ToolPageHeader
         title={activeTool.name}
@@ -299,12 +299,12 @@ export function PDFMergeWorkspace() {
 
       {/* Main Content */}
       <PrivateModeBadge
-        className="mb-6"
+        className="mb-3"
         description="PDFs are combined directly in browser memory via pdf-lib — zero files are uploaded to any server."
       />
-      <div className="grid lg:grid-cols-3 gap-8">
+      <div className="grid lg:grid-cols-3 gap-5">
         {/* Left Panel - Upload & File List */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="lg:col-span-2 space-y-4">
           {/* Drop Zone */}
           <div
             onDragOver={(e) => e.preventDefault()}
@@ -318,7 +318,7 @@ export function PDFMergeWorkspace() {
                 fileInputRef.current?.click();
               }
             }}
-            className="drop-zone relative flex flex-col items-center justify-center p-8 rounded-2xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="drop-zone relative flex flex-col items-center justify-center p-6 md:p-7 rounded-2xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <input
               ref={fileInputRef}
@@ -330,16 +330,16 @@ export function PDFMergeWorkspace() {
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
             />
 
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center mb-4">
-              <Plus className="w-8 h-8 text-primary" />
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center mb-3">
+              <Plus className="w-6 h-6 text-primary" />
             </div>
 
-            <p className="text-lg font-semibold">Add PDF files</p>
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className="text-lg font-bold tracking-tight">Add PDF files</p>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
               Drag, drop, or click to choose files in merge order
             </p>
 
-            <Badge variant="secondary" className="mt-3">PDF Only</Badge>
+            <Badge variant="secondary" className="mt-2.5">PDF Only</Badge>
           </div>
 
           <ToolLimitNotice limits={['PDF only', '2–20 files per merge', 'Max 50MB per file', 'Max 100MB total']} />

@@ -926,6 +926,17 @@ if (AD_PROVIDER !== 'none') {
   assert.match(adUnitSource, /if \(document\.querySelector\('iframe'\)\) return;/, 'Smartlink fallback does not wipe active iframes');
   assert.match(adUnitSource, /ResizeObserver/, 'AdUnit measures actual container width to avoid 728x90 overflow in narrow columns');
   assert.match(adUnitSource, /rootMargin: '400px 0px'/, 'AdUnit preloads creatives 400px before viewport entry for higher viewability');
+  assert.ok(!adUnitSource.includes("Object.defineProperty(document, 'referrer'"), 'AdUnit must never spoof document.referrer');
+  assert.match(adUnitSource, /\/ad-frame\.html\?k=/, 'AdUnit serves default Adsterra banners from real same-origin /ad-frame.html instead of about:srcdoc');
+  const adFrameHtml = readFileSync(new URL('../public/ad-frame.html', import.meta.url), 'utf8');
+  assert.match(adFrameHtml, /ALLOWED_SIZES/, 'ad-frame.html enforces explicit dimension allowlist');
+  assert.match(adFrameHtml, /\^\[a-zA-Z0-9_-\]\{16,64\}\$/, 'ad-frame.html validates Adsterra zone key format');
+  assert.ok(!adFrameHtml.includes("params.get('host')") && !adFrameHtml.includes("params.get('src')"), 'ad-frame.html never accepts arbitrary script URLs from query params');
+  const toolResultBarSource = readFileSync(new URL('../src/components/layout/tool-result-bar.tsx', import.meta.url), 'utf8');
+  assert.ok(
+    toolResultBarSource.indexOf('ui.result.download') < toolResultBarSource.indexOf('<AdUnit placement="post-download"'),
+    'ToolResultBar renders primary Download CTA above post-download ad slot',
+  );
   const adOverlaysSource = readFileSync(new URL('../src/components/ads/ad-overlays.tsx', import.meta.url), 'utf8');
   assert.ok(!adOverlaysSource.includes('bannerVisible'), 'Social Bar is not permanently blocked by the cookie banner visibility flag');
   const blogPostSource = readFileSync(new URL('../src/app/(default)/blog/[slug]/page.tsx', import.meta.url), 'utf8');

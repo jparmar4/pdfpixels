@@ -269,7 +269,7 @@ export function ImageToPDFWorkspace() {
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="container mx-auto px-4 lg:px-8 py-8"
+      className="container mx-auto px-4 lg:px-8 py-4 md:py-5"
     >
       <ToolPageHeader
         title={activeTool.name}
@@ -285,16 +285,16 @@ export function ImageToPDFWorkspace() {
         )}
       </ToolPageHeader>
 
-      <div className="mb-6">
+      <div className="mb-3">
         <ToolLimitNotice
           limits={['Up to 30 images', '15 MB per image', '120 MB combined', 'JPG, PNG, WebP, HEIC']}
         />
       </div>
 
       {/* Main Content */}
-      <div className="grid lg:grid-cols-3 gap-8">
+      <div className="grid lg:grid-cols-3 gap-5">
         {/* Left Panel - Upload & File List */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="lg:col-span-2 space-y-4">
           {/* Drop Zone */}
           <motion.div
             onDragOver={(e) => e.preventDefault()}
@@ -302,7 +302,7 @@ export function ImageToPDFWorkspace() {
             role="button"
             tabIndex={0}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inputRef.current?.click(); } }}
-            className="drop-zone relative flex flex-col items-center justify-center p-8 rounded-2xl cursor-pointer"
+            className="drop-zone relative flex flex-col items-center justify-center p-6 md:p-7 rounded-2xl cursor-pointer"
           >
             <input
               ref={inputRef}
@@ -314,16 +314,16 @@ export function ImageToPDFWorkspace() {
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
             />
 
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center mb-4">
-              <Plus className="w-8 h-8 text-primary" />
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center mb-3">
+              <Plus className="w-6 h-6 text-primary" />
             </div>
 
-            <p className="text-lg font-semibold">Add Images</p>
-            <p className="text-sm text-muted-foreground mt-1">
-              Drag & drop or click to select images
+            <p className="text-lg font-bold tracking-tight">Add Images</p>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+              Drag &amp; drop or click to select images
             </p>
 
-            <div className="flex items-center gap-3 text-xs text-muted-foreground mt-3">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground mt-2.5">
               <Badge variant="secondary" className="font-normal">JPG</Badge>
               <Badge variant="secondary" className="font-normal">PNG</Badge>
               <Badge variant="secondary" className="font-normal">WebP</Badge>

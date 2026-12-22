@@ -319,7 +319,7 @@ export function OrganizePdfWorkspace() {
   };
 
   return (
-    <div className="container mx-auto max-w-6xl px-4 py-8 lg:px-8">
+    <div className="container mx-auto max-w-6xl px-4 py-4 md:py-5 lg:px-8">
       <ToolPageHeader
         title={activeTool?.name || 'Organize PDF — Visual Page Studio'}
         description={
@@ -331,7 +331,7 @@ export function OrganizePdfWorkspace() {
       />
 
       <PrivateModeBadge
-        className="mb-4"
+        className="mb-3"
         description="Every PDF page thumbnail is rendered locally in your browser. Zero uploads, zero daily caps, and unlimited page sorting."
       />
 
@@ -371,18 +371,18 @@ export function OrganizePdfWorkspace() {
             e.preventDefault();
             if (e.dataTransfer.files?.length) void loadPdfFiles(e.dataTransfer.files);
           }}
-          className="mt-6 cursor-pointer rounded-[2rem] border-2 border-dashed border-primary/40 bg-card/75 p-12 text-center shadow-premium transition-colors hover:border-primary hover:bg-primary/[0.04]"
+          className="mt-4 cursor-pointer rounded-[2rem] border-2 border-dashed border-primary/40 bg-card/75 p-7 md:p-8 text-center shadow-premium transition-colors hover:border-primary hover:bg-primary/[0.04]"
         >
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/12 text-primary">
-            <Upload className="h-8 w-8" />
+          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/12 text-primary">
+            <Upload className="h-7 w-7" />
           </div>
-          <h2 className="text-xl font-bold text-foreground">
+          <h2 className="text-lg sm:text-xl font-bold text-foreground">
             {isLoading ? 'Rendering page thumbnails…' : 'Drop one or more PDFs to organize pages visually'}
           </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground">
             Mix pages from multiple PDFs, rotate sideways scans, delete blanks, or duplicate sheets in seconds.
           </p>
-          <Button type="button" className="btn-premium mt-6 rounded-xl px-6 font-bold" disabled={isLoading}>
+          <Button type="button" className="btn-premium mt-4 rounded-xl px-6 font-bold" disabled={isLoading}>
             {isLoading ? 'Loading PDFs…' : 'Choose PDF File(s)'}
           </Button>
         </div>

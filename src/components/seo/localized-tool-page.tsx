@@ -296,7 +296,7 @@ export async function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; 
           aria-label={pack.relatedHeading}
           className="hidden xl:block xl:sticky xl:top-20 xl:pt-2"
         >
-          <AdUnit placement="sidebar" />
+          <AdUnit placement="sidebar" slotVariant="workspace" />
         </aside>
       </div>
 
@@ -402,7 +402,7 @@ export async function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; 
             className="hidden lg:block lg:sticky lg:top-24 space-y-5"
             aria-label={pack.relatedHeading}
           >
-            <AdUnit placement="sidebar" />
+            <AdUnit placement="sidebar" slotVariant="editorial" />
             <div className="rounded-2xl border border-border/60 bg-card/85 p-5 shadow-soft backdrop-blur-sm space-y-3">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">
                 {pack.hubLabel}

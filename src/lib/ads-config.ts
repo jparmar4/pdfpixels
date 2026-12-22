@@ -49,13 +49,18 @@ function resolveOptionalHttpsUrl(raw: string | undefined): string {
   return '';
 }
 
+export const DEFAULT_ADSTERRA_SCRIPT_HOST = 'https://bauval.org';
+export const DEFAULT_ADSTERRA_FALLBACK_HOST = 'https://www.highperformanceformat.com';
+export const DEFAULT_ADSTERRA_SMARTLINK_URL =
+  'https://araplhn.org/4/e2520ac9b4a8217fc6f4ca143b25a1a2';
+
 const ADSTERRA_SCRIPT_HOST = resolveHttpsHost(
   process.env.NEXT_PUBLIC_ADSTERRA_SCRIPT_HOST,
-  'https://bauval.org',
+  DEFAULT_ADSTERRA_SCRIPT_HOST,
 );
 const ADSTERRA_FALLBACK_HOST = resolveHttpsHost(
   process.env.NEXT_PUBLIC_ADSTERRA_FALLBACK_HOST,
-  'https://www.highperformanceformat.com',
+  DEFAULT_ADSTERRA_FALLBACK_HOST,
 );
 
 function resolveAdProvider(): AdProvider {
@@ -195,7 +200,7 @@ export const adsterraConfig = {
       enabled: process.env.NEXT_PUBLIC_ADSTERRA_SMARTLINK_ENABLED !== 'false',
       url:
         resolveOptionalHttpsUrl(process.env.NEXT_PUBLIC_ADSTERRA_SMARTLINK_URL) ||
-        'https://araplhn.org/4/e2520ac9b4a8217fc6f4ca143b25a1a2',
+        DEFAULT_ADSTERRA_SMARTLINK_URL,
     },
     socialBar: {
       unitId: '31836252',
@@ -212,6 +217,30 @@ export const adsterraConfig = {
         resolveOptionalHttpsUrl(process.env.NEXT_PUBLIC_ADSTERRA_POPUNDER_SCRIPT) ||
         'https://abscloud.org/1/893e27ddba5b4b20f76e839a457f8ca0',
     },
+  },
+  /**
+   * Optional per-placement Adsterra zone keys so each ad slot can be tracked
+   * and bid independently in the Adsterra dashboard. Falls back to the shared
+   * dimension zone key when a dedicated env var is not configured.
+   */
+  placementKeys: {
+    belowTool728x90: process.env.NEXT_PUBLIC_ADSTERRA_BELOW_TOOL_728X90_KEY?.trim() || '',
+    belowTool320x50: process.env.NEXT_PUBLIC_ADSTERRA_BELOW_TOOL_320X50_KEY?.trim() || '',
+    footer728x90: process.env.NEXT_PUBLIC_ADSTERRA_FOOTER_728X90_KEY?.trim() || '',
+    footer320x50: process.env.NEXT_PUBLIC_ADSTERRA_FOOTER_320X50_KEY?.trim() || '',
+    inArticle728x90: process.env.NEXT_PUBLIC_ADSTERRA_IN_ARTICLE_728X90_KEY?.trim() || '',
+    inArticle320x50: process.env.NEXT_PUBLIC_ADSTERRA_IN_ARTICLE_320X50_KEY?.trim() || '',
+    postDownload728x90: process.env.NEXT_PUBLIC_ADSTERRA_POST_DOWNLOAD_728X90_KEY?.trim() || '',
+    postDownload320x50: process.env.NEXT_PUBLIC_ADSTERRA_POST_DOWNLOAD_320X50_KEY?.trim() || '',
+    postDownload300x250: process.env.NEXT_PUBLIC_ADSTERRA_POST_DOWNLOAD_300X250_KEY?.trim() || '',
+    toolRectangle300x250: process.env.NEXT_PUBLIC_ADSTERRA_TOOL_RECT_300X250_KEY?.trim() || '',
+    sidebarWorkspace160x600: process.env.NEXT_PUBLIC_ADSTERRA_WORKSPACE_160X600_KEY?.trim() || '',
+    sidebarWorkspace160x300: process.env.NEXT_PUBLIC_ADSTERRA_WORKSPACE_160X300_KEY?.trim() || '',
+    sidebarEditorial160x600: process.env.NEXT_PUBLIC_ADSTERRA_SIDEBAR_160X600_KEY?.trim() || '',
+    sidebarEditorial160x300: process.env.NEXT_PUBLIC_ADSTERRA_SIDEBAR_160X300_KEY?.trim() || '',
+    sidebar300x250: process.env.NEXT_PUBLIC_ADSTERRA_SIDEBAR_300X250_KEY?.trim() || '',
+    rail160x600: process.env.NEXT_PUBLIC_ADSTERRA_RAIL_160X600_KEY?.trim() || '',
+    rail160x300: process.env.NEXT_PUBLIC_ADSTERRA_RAIL_160X300_KEY?.trim() || '',
   },
 } as const;
 
@@ -327,6 +356,30 @@ export const cookieConfig = {
       description: 'Supports free tools via non-intrusive display advertisements.',
       required: false,
     },
+  },
+  /**
+   * Optional per-placement Adsterra zone keys so each ad slot can be tracked
+   * and bid independently in the Adsterra dashboard. Falls back to the shared
+   * dimension zone key when a dedicated env var is not configured.
+   */
+  placementKeys: {
+    belowTool728x90: process.env.NEXT_PUBLIC_ADSTERRA_BELOW_TOOL_728X90_KEY?.trim() || '',
+    belowTool320x50: process.env.NEXT_PUBLIC_ADSTERRA_BELOW_TOOL_320X50_KEY?.trim() || '',
+    footer728x90: process.env.NEXT_PUBLIC_ADSTERRA_FOOTER_728X90_KEY?.trim() || '',
+    footer320x50: process.env.NEXT_PUBLIC_ADSTERRA_FOOTER_320X50_KEY?.trim() || '',
+    inArticle728x90: process.env.NEXT_PUBLIC_ADSTERRA_IN_ARTICLE_728X90_KEY?.trim() || '',
+    inArticle320x50: process.env.NEXT_PUBLIC_ADSTERRA_IN_ARTICLE_320X50_KEY?.trim() || '',
+    postDownload728x90: process.env.NEXT_PUBLIC_ADSTERRA_POST_DOWNLOAD_728X90_KEY?.trim() || '',
+    postDownload320x50: process.env.NEXT_PUBLIC_ADSTERRA_POST_DOWNLOAD_320X50_KEY?.trim() || '',
+    postDownload300x250: process.env.NEXT_PUBLIC_ADSTERRA_POST_DOWNLOAD_300X250_KEY?.trim() || '',
+    toolRectangle300x250: process.env.NEXT_PUBLIC_ADSTERRA_TOOL_RECT_300X250_KEY?.trim() || '',
+    sidebarWorkspace160x600: process.env.NEXT_PUBLIC_ADSTERRA_WORKSPACE_160X600_KEY?.trim() || '',
+    sidebarWorkspace160x300: process.env.NEXT_PUBLIC_ADSTERRA_WORKSPACE_160X300_KEY?.trim() || '',
+    sidebarEditorial160x600: process.env.NEXT_PUBLIC_ADSTERRA_SIDEBAR_160X600_KEY?.trim() || '',
+    sidebarEditorial160x300: process.env.NEXT_PUBLIC_ADSTERRA_SIDEBAR_160X300_KEY?.trim() || '',
+    sidebar300x250: process.env.NEXT_PUBLIC_ADSTERRA_SIDEBAR_300X250_KEY?.trim() || '',
+    rail160x600: process.env.NEXT_PUBLIC_ADSTERRA_RAIL_160X600_KEY?.trim() || '',
+    rail160x300: process.env.NEXT_PUBLIC_ADSTERRA_RAIL_160X300_KEY?.trim() || '',
   },
 } as const;
 

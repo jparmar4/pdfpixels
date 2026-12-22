@@ -8,6 +8,9 @@ import { useAppStore } from '@/store/app-store';
 import {
   AD_PROVIDER,
   COOKIE_CONSENT_EVENT,
+  DEFAULT_ADSTERRA_FALLBACK_HOST,
+  DEFAULT_ADSTERRA_SCRIPT_HOST,
+  DEFAULT_ADSTERRA_SMARTLINK_URL,
   type AdPlacement,
   adsenseConfig,
   adsterraConfig,
@@ -23,6 +26,8 @@ export interface AdUnitProps {
   eager?: boolean;
   /** Render a wide horizontal slot (728x90 when container >=728px, 320x50 otherwise) for higher CPM */
   wide?: boolean;
+  /** Distinguishes dual sidebar slots on the same page so each can use its own Adsterra zone key */
+  slotVariant?: 'workspace' | 'editorial';
 }
 
 type AdDimensionSpec = {
@@ -120,35 +125,119 @@ function escapeHtmlAttr(value: string): string {
     .replace(/>/g, '&gt;');
 }
 
-function resolveLeaderboardSpec(availableWidth: number): AdDimensionSpec {
+function resolveLeaderboardSpec(
+  availableWidth: number,
+  placement: AdPlacement,
+): AdDimensionSpec {
+  const pk = adsterraConfig.placementKeys;
   // Desktop containers >=728px: 728x90 ($0.804 CPM over 14d). Measure container width to prevent clipping.
   if (availableWidth >= 728 && adsterraConfig.slots.banner728x90.key) {
-    return adsterraConfig.slots.banner728x90;
+    const override =
+      placement === 'below-tool'
+        ? pk.belowTool728x90
+        : placement === 'footer'
+          ? pk.footer728x90
+          : placement === 'post-download'
+            ? pk.postDownload728x90
+            : pk.inArticle728x90;
+    return override
+      ? { ...adsterraConfig.slots.banner728x90, key: override }
+      : adsterraConfig.slots.banner728x90;
   }
   // Mobile & narrower columns (<728px): 320x50 ($0.226 CPM) beats 300x250 ($0.088 CPM) by 2.5x.
   if (adsterraConfig.slots.banner320x50.key) {
-    return adsterraConfig.slots.banner320x50;
+    const override =
+      placement === 'below-tool'
+        ? pk.belowTool320x50
+        : placement === 'footer'
+          ? pk.footer320x50
+          : placement === 'post-download'
+            ? pk.postDownload320x50
+            : pk.inArticle320x50;
+    return override
+      ? { ...adsterraConfig.slots.banner320x50, key: override }
+      : adsterraConfig.slots.banner320x50;
   }
   return adsterraConfig.slots.banner300x250;
 }
 
-function resolveSkyscraperSpec(viewportHeight: number): AdDimensionSpec {
-  // Lower threshold from 760px to 620px so standard laptops get 160x600 ($0.55 CPM) instead of 160x300 ($0.06 CPM).
+function resolveSkyscraperSpec(
+  viewportHeight: number,
+  placement: AdPlacement,
+  slotVariant?: 'workspace' | 'editorial',
+): AdDimensionSpec {
+  const pk = adsterraConfig.placementKeys;
+  // Lower threshold from 760px to 620px so standard laptops get 160x600 ($2.157 CPM) instead of 160x300 ($0.06 CPM).
   if (viewportHeight >= 620 && adsterraConfig.slots.banner160x600.key) {
-    return adsterraConfig.slots.banner160x600;
+    const override =
+      placement === 'skyscraper'
+        ? pk.rail160x600
+        : slotVariant === 'workspace'
+          ? pk.sidebarWorkspace160x600
+          : pk.sidebarEditorial160x600;
+    return override
+      ? { ...adsterraConfig.slots.banner160x600, key: override }
+      : adsterraConfig.slots.banner160x600;
   }
-  return adsterraConfig.slots.banner160x300;
+  const override =
+    placement === 'skyscraper'
+      ? pk.rail160x300
+      : slotVariant === 'workspace'
+        ? pk.sidebarWorkspace160x300
+        : pk.sidebarEditorial160x300;
+  return override
+    ? { ...adsterraConfig.slots.banner160x300, key: override }
+    : adsterraConfig.slots.banner160x300;
 }
 
-function buildReferrerAndSlotPreamble(slotToken: string): string {
+function resolveRectangleSpec(placement: AdPlacement): AdDimensionSpec {
+  const pk = adsterraConfig.placementKeys;
+  const override =
+    placement === 'tool-rectangle'
+      ? pk.toolRectangle300x250
+      : placement === 'post-download'
+        ? pk.postDownload300x250
+        : placement === 'sidebar'
+          ? pk.sidebar300x250
+          : '';
+  return override
+    ? { ...adsterraConfig.slots.banner300x250, key: override }
+    : adsterraConfig.slots.banner300x250;
+}
+
+const STATIC_AD_FRAME_ALLOWED_KEYS_RE = /^[a-zA-Z0-9_-]{16,64}$/;
+
+function canUseStaticAdFrame(key: string): boolean {
+  if (!STATIC_AD_FRAME_ALLOWED_KEYS_RE.test(key)) return false;
+  if (adsterraConfig.scriptHost !== DEFAULT_ADSTERRA_SCRIPT_HOST) return false;
+  if (adsterraConfig.fallbackScriptHost !== DEFAULT_ADSTERRA_FALLBACK_HOST) return false;
+  if (
+    adsterraConfig.slots.smartlink.enabled &&
+    adsterraConfig.slots.smartlink.url !== DEFAULT_ADSTERRA_SMARTLINK_URL
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function buildAdsterraIframeSource(key: string, width: number, height: number): {
+  src?: string;
+  srcDoc?: string;
+} {
+  const safeKey = key.replace(/[^a-zA-Z0-9_-]/g, '');
+  if (canUseStaticAdFrame(safeKey)) {
+    const slFlag = adsterraConfig.slots.smartlink.enabled ? '&sl=1' : '';
+    return {
+      src: `/ad-frame.html?k=${encodeURIComponent(safeKey)}&w=${width}&h=${height}${slFlag}`,
+    };
+  }
+  return { srcDoc: buildAdsterraBannerSrcDoc(safeKey, width, height) };
+}
+
+function buildSlotNamePreamble(slotToken: string): string {
   const safeToken = slotToken.replace(/[^a-zA-Z0-9_-]/g, '');
-  return `window.name = 'pp-slot-' + ${JSON.stringify(safeToken)};
-      try {
-        var __topHref = window.top && window.top.location ? window.top.location.href : '';
-        if (__topHref && document.referrer !== __topHref) {
-          Object.defineProperty(document, 'referrer', { get: function () { return __topHref; } });
-        }
-      } catch (e) {}`;
+  // Keep genuine browser document.referrer intact (avoid spoofing flags in ad-quality filters).
+  return `window.name = 'pp-slot-' + ${JSON.stringify(safeToken)};`;
 }
 
 function buildPassiveSmartlinkFallbackScript(
@@ -228,7 +317,7 @@ function buildAdsterraBannerSrcDoc(key: string, width: number, height: number): 
   </head>
   <body>
     <script type="text/javascript">
-      ${buildReferrerAndSlotPreamble(`${safeKey}-${width}x${height}`)}
+      ${buildSlotNamePreamble(`${safeKey}-${width}x${height}`)}
       atOptions = {
         key: '${safeKey}',
         format: 'iframe',
@@ -255,7 +344,7 @@ function buildAdsterraBannerSrcDoc(key: string, width: number, height: number): 
         } catch (e) {}
       }
     </script>
-    <script type="text/javascript" src="${escapeHtmlAttr(primarySrc)}" onerror="__ppLoadFallback()"></script>
+    <script type="text/javascript" data-cfasync="false" src="${escapeHtmlAttr(primarySrc)}" onerror="__ppLoadFallback()"></script>
     ${smartlinkFallback}
   </body>
 </html>`;
@@ -510,6 +599,7 @@ function AdsterraPlacementUnit({
   refreshKey,
   eager = false,
   wide = false,
+  slotVariant,
 }: AdUnitProps) {
   const pathname = usePathname();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -530,7 +620,14 @@ function AdsterraPlacementUnit({
   }
 
   const renderInnerFrame = () => {
-    if (!ready) return null;
+    if (!ready) {
+      return (
+        <div
+          aria-hidden="true"
+          className="h-full w-full min-h-[50px] animate-pulse rounded-lg bg-gradient-to-r from-muted/25 via-muted/45 to-muted/25"
+        />
+      );
+    }
 
     if (
       placement === 'below-tool' ||
@@ -541,13 +638,14 @@ function AdsterraPlacementUnit({
     ) {
       // Serve proven high-CPM 728x90 ($0.804) when slot fits >=728px and 320x50 ($0.226) otherwise
       // instead of 300x250 ($0.088) or sandboxed NativeBanner ($0.002 CPM).
-      const spec = resolveLeaderboardSpec(containerWidth);
+      const spec = resolveLeaderboardSpec(containerWidth, placement);
       if (!spec.key) return null;
+      const frameSource = buildAdsterraIframeSource(spec.key, spec.width, spec.height);
       return (
         <iframe
-          key={`${pathname}-${placement}-${spec.width}x${spec.height}-${refreshKey ?? 'default'}`}
+          key={`${pathname}-${placement}-${spec.key}-${spec.width}x${spec.height}-${refreshKey ?? 'default'}`}
           title="Display banner"
-          referrerPolicy="no-referrer-when-downgrade"
+          referrerPolicy="origin-when-cross-origin"
           width={spec.width}
           height={spec.height}
           loading="eager"
@@ -558,20 +656,21 @@ function AdsterraPlacementUnit({
             height: spec.height,
             display: 'block',
           }}
-          srcDoc={buildAdsterraBannerSrcDoc(spec.key, spec.width, spec.height)}
+          {...frameSource}
         />
       );
     }
 
     if (placement === 'skyscraper') {
       if (viewportWidth < 1536) return null;
-      const spec = resolveSkyscraperSpec(viewportHeight);
+      const spec = resolveSkyscraperSpec(viewportHeight, placement, slotVariant);
       if (!spec.key) return null;
+      const frameSource = buildAdsterraIframeSource(spec.key, spec.width, spec.height);
       return (
         <iframe
-          key={`${pathname}-skyscraper-${spec.width}x${spec.height}-${refreshKey ?? 'default'}`}
+          key={`${pathname}-skyscraper-${spec.key}-${spec.width}x${spec.height}-${refreshKey ?? 'default'}`}
           title="Side display banner"
-          referrerPolicy="no-referrer-when-downgrade"
+          referrerPolicy="origin-when-cross-origin"
           width={spec.width}
           height={spec.height}
           loading="eager"
@@ -582,20 +681,21 @@ function AdsterraPlacementUnit({
             height: spec.height,
             display: 'block',
           }}
-          srcDoc={buildAdsterraBannerSrcDoc(spec.key, spec.width, spec.height)}
+          {...frameSource}
         />
       );
     }
 
     if (placement === 'sidebar' && viewportWidth >= 1024) {
       // Promote top-earning 160x600 ($2.157 CPM — 24x higher than 300x250's $0.088) to all desktop sidebars.
-      const spec = resolveSkyscraperSpec(viewportHeight);
+      const spec = resolveSkyscraperSpec(viewportHeight, placement, slotVariant);
       if (spec.key) {
+        const frameSource = buildAdsterraIframeSource(spec.key, spec.width, spec.height);
         return (
           <iframe
-            key={`${pathname}-sidebar-${spec.width}x${spec.height}-${refreshKey ?? 'default'}`}
+            key={`${pathname}-sidebar-${slotVariant ?? 'default'}-${spec.key}-${spec.width}x${spec.height}-${refreshKey ?? 'default'}`}
             title="Sidebar display banner"
-            referrerPolicy="no-referrer-when-downgrade"
+            referrerPolicy="origin-when-cross-origin"
             width={spec.width}
             height={spec.height}
             loading="eager"
@@ -606,20 +706,21 @@ function AdsterraPlacementUnit({
               height: spec.height,
               display: 'block',
             }}
-            srcDoc={buildAdsterraBannerSrcDoc(spec.key, spec.width, spec.height)}
+            {...frameSource}
           />
         );
       }
     }
 
-    const rect = adsterraConfig.slots.banner300x250;
+    const rect = resolveRectangleSpec(placement);
     if (!rect.key) return null;
+    const rectFrameSource = buildAdsterraIframeSource(rect.key, rect.width, rect.height);
 
     return (
       <iframe
-        key={`${pathname}-${placement}-300x250-${refreshKey ?? 'default'}`}
+        key={`${pathname}-${placement}-${rect.key}-300x250-${refreshKey ?? 'default'}`}
         title="Display banner"
-        referrerPolicy="no-referrer-when-downgrade"
+        referrerPolicy="origin-when-cross-origin"
         width={rect.width}
         height={rect.height}
         loading="eager"
@@ -630,7 +731,7 @@ function AdsterraPlacementUnit({
           height: rect.height,
           display: 'block',
         }}
-        srcDoc={buildAdsterraBannerSrcDoc(rect.key, rect.width, rect.height)}
+        {...rectFrameSource}
       />
     );
   };
@@ -669,7 +770,7 @@ function AdsterraPlacementUnit({
  * Reusable, zero-CLS ad slot supporting Adsterra ("adsterra"), Google AdSense ("adsense"),
  * and disabled ("none") via `NEXT_PUBLIC_AD_PROVIDER`.
  */
-export function AdUnit({ placement, className, refreshKey, eager, wide }: AdUnitProps) {
+export function AdUnit({ placement, className, refreshKey, eager, wide, slotVariant }: AdUnitProps) {
   const pathname = usePathname();
   if (AD_PROVIDER === 'none' || isAdSuppressedPath(pathname)) {
     return null;
@@ -683,6 +784,7 @@ export function AdUnit({ placement, className, refreshKey, eager, wide }: AdUnit
         refreshKey={refreshKey}
         eager={eager}
         wide={wide}
+        slotVariant={slotVariant}
       />
     );
   }
@@ -694,6 +796,7 @@ export function AdUnit({ placement, className, refreshKey, eager, wide }: AdUnit
       refreshKey={refreshKey}
       eager={eager}
       wide={wide}
+      slotVariant={slotVariant}
     />
   );
 }

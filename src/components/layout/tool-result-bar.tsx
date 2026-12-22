@@ -50,32 +50,9 @@ export function ToolResultBar({
       {summary ? <p className="text-sm font-medium text-foreground">{summary}</p> : null}
       {downloadUrl ? (
         <div className="space-y-4">
-          <div className={`grid gap-4 lg:items-start${showAdColumn ? ' lg:grid-cols-[minmax(0,1fr)_minmax(300px,336px)]' : ''}`}>
-            <div className="min-w-0 space-y-4">
-              <OptimizationVerificationSummary
-                resultUrl={downloadUrl}
-                fileName={downloadName}
-                originalSize={originalSize}
-                processedSize={processedSize}
-              />
-              {!isEmbed && (
-                <WorkflowChainBar
-                  visible
-                  downloaded={hasDownloaded}
-                  className="!mt-0"
-                  outputOverride={{ url: downloadUrl, fileName: downloadName }}
-                />
-              )}
-            </div>
-            {showAdColumn && (
-              <div className="min-w-0 w-full">
-                <AdUnit placement="post-download" refreshKey={downloadUrl} eager />
-              </div>
-            )}
-          </div>
-
+          {/* Primary Download CTA always sits first above the sponsored slot for zero-misclick UX */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Button asChild className="btn-premium h-11 rounded-xl">
+            <Button asChild className="btn-premium h-12 w-full sm:w-auto sm:min-w-[200px] rounded-2xl font-bold">
               <a
                 href={downloadUrl}
                 download={downloadName || true}
@@ -100,6 +77,28 @@ export function ToolResultBar({
               </a>
             </Button>
           </div>
+
+          <OptimizationVerificationSummary
+            resultUrl={downloadUrl}
+            fileName={downloadName}
+            originalSize={originalSize}
+            processedSize={processedSize}
+          />
+
+          {showAdColumn && (
+            <div className="min-w-0 w-full">
+              <AdUnit placement="post-download" refreshKey={downloadUrl} eager />
+            </div>
+          )}
+
+          {!isEmbed && (
+            <WorkflowChainBar
+              visible
+              downloaded={hasDownloaded}
+              className="!mt-0"
+              outputOverride={{ url: downloadUrl, fileName: downloadName }}
+            />
+          )}
         </div>
       ) : null}
     </div>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <base target="_blank" />
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+    </style>
+  </head>
+  <body>
+    <script type="text/javascript">
+      (function () {
+        var PRIMARY_HOST = 'https://bauval.org';
+        var FALLBACK_HOST = 'https://www.highperformanceformat.com';
+        var SMARTLINK_URL = 'https://araplhn.org/4/e2520ac9b4a8217fc6f4ca143b25a1a2';
+        var ALLOWED_SIZES = {
+          '728x90': true,
+          '468x60': true,
+          '320x50': true,
+          '300x250': true,
+          '160x300': true,
+          '160x600': true
+        };
+
+        var params = new URLSearchParams(window.location.search);
+        var rawKey = params.get('k') || '';
+        var width = parseInt(params.get('w') || '', 10);
+        var height = parseInt(params.get('h') || '', 10);
+        var smartlinkEnabled = params.get('sl') === '1';
+
+        if (!/^[a-zA-Z0-9_-]{16,64}$/.test(rawKey)) return;
+        if (!ALLOWED_SIZES[width + 'x' + height]) return;
+
+        window.name = 'pp-slot-' + rawKey + '-' + width + 'x' + height;
+
+        window.atOptions = {
+          key: rawKey,
+          format: 'iframe',
+          height: height,
+          width: width,
+          params: {}
+        };
+
+        var fallbackAttempted = false;
+        window.__ppLoadFallback = function () {
+          if (fallbackAttempted) return;
+          fallbackAttempted = true;
+          try {
+            window.atOptions = {
+              key: rawKey,
+              format: 'iframe',
+              height: height,
+              width: width,
+              params: {}
+            };
+            var s = document.createElement('script');
+            s.type = 'text/javascript';
+            s.src = FALLBACK_HOST + '/' + rawKey + '/invoke.js';
+            document.body.appendChild(s);
+          } catch (e) {}
+        };
+
+        document.write(
+          '<script type="text/javascript" data-cfasync="false" src="' +
+            PRIMARY_HOST +
+            '/22/' +
+            rawKey +
+            '" onerror="__ppLoadFallback()"><\/script>'
+        );
+
+        if (smartlinkEnabled) {
+          var compactHorizontal = height <= 90 && width >= 300;
+          setTimeout(function () {
+            try {
+              var root = document.body;
+              if (!root) return;
+              var loadedNode = root.querySelector('iframe, img, object, canvas, video, svg, a[href]');
+              if (loadedNode && (loadedNode.tagName === 'IFRAME' || loadedNode.getBoundingClientRect().height > 8)) return;
+              if (document.querySelector('iframe')) return;
+              if ((root.innerText || '').trim().length > 24 && root.getBoundingClientRect().height > 40) return;
+
+              var isDark = false;
+              try {
+                isDark = Boolean(window.parent && window.parent.document && window.parent.document.documentElement.classList.contains('dark'));
+              } catch (e) {}
+              var fg = isDark ? '#e2e8f0' : '#334155';
+              var cta = isDark ? '#60a5fa' : '#2563eb';
+              var bg = isDark ? 'rgba(30,41,59,0.72)' : 'rgba(148,163,184,0.08)';
+              var bd = isDark ? 'rgba(148,163,184,0.28)' : 'rgba(148,163,184,0.32)';
+
+              var wrap = document.createElement('a');
+              wrap.href = SMARTLINK_URL;
+              wrap.target = '_blank';
+              wrap.rel = 'sponsored noopener noreferrer';
+              wrap.style.cssText = compactHorizontal
+                ? 'display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:720px;padding:10px 14px;border-radius:10px;border:1px solid ' + bd + ';background:' + bg + ';color:' + fg + ';text-decoration:none;font:500 12px/1.35 system-ui,-apple-system,sans-serif;'
+                : 'display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;width:100%;height:100%;padding:16px;border-radius:12px;border:1px solid ' + bd + ';background:' + bg + ';color:' + fg + ';text-decoration:none;font:500 13px/1.4 system-ui,-apple-system,sans-serif;';
+              wrap.innerHTML = compactHorizontal
+                ? '<span style="display:flex;align-items:center;gap:8px;"><strong style="font-size:10px;text-transform:uppercase;letter-spacing:0.08em;opacity:0.75;border:1px solid currentColor;padding:1px 5px;border-radius:4px;">Sponsored</strong><span>Explore recommended document &amp; productivity offers</span></span><span style="font-weight:600;color:' + cta + ';white-space:nowrap;">Visit Partner &rarr;</span>'
+                : '<span style="font-size:10px;text-transform:uppercase;letter-spacing:0.08em;opacity:0.75;border:1px solid currentColor;padding:2px 6px;border-radius:4px;">Sponsored Partner</span><span style="font-weight:600;">Boost your workflow with featured productivity tools</span><span style="font-size:12px;font-weight:600;color:' + cta + ';">Learn more &rarr;</span>';
+              document.body.innerHTML = '';
+              document.body.appendChild(wrap);
+            } catch (e) {}
+          }, 6500);
+        }
+      })();
+    </script>
+  </body>
+</html>

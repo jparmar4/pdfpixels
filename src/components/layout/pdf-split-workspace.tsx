@@ -273,7 +273,7 @@ export function PDFSplitWorkspace() {
   return (
     <div
       aria-busy={isProcessing}
-      className={`container mx-auto px-4 lg:px-8 py-8 ${file && !result ? 'pb-24 md:pb-8' : ''}`}
+      className={`container mx-auto px-4 lg:px-8 py-4 md:py-5 ${file && !result ? 'pb-24 md:pb-5' : ''}`}
     >
       <ToolPageHeader
         title={activeTool.name}
@@ -291,12 +291,12 @@ export function PDFSplitWorkspace() {
 
       {/* Main Content */}
       <PrivateModeBadge
-        className="mb-6"
+        className="mb-3"
         description="PDF page splitting runs 100% locally in browser memory via pdf-lib — zero files leave your device."
       />
-      <div className="grid lg:grid-cols-3 gap-8">
+      <div className="grid lg:grid-cols-3 gap-5">
         {/* Left Panel - Upload & Preview */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="lg:col-span-2 space-y-4">
           {/* Drop Zone */}
           {!file ? (
             <motion.div
@@ -311,7 +311,7 @@ export function PDFSplitWorkspace() {
                   fileInputRef.current?.click();
                 }
               }}
-              className="drop-zone relative flex flex-col items-center justify-center p-12 rounded-2xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="drop-zone relative flex flex-col items-center justify-center p-7 md:p-8 rounded-2xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <input
                 ref={fileInputRef}
@@ -322,12 +322,12 @@ export function PDFSplitWorkspace() {
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
               />
 
-              <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center mb-4">
-                <FileText className="w-10 h-10 text-primary" />
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center mb-3">
+                <FileText className="w-7 h-7 text-primary" />
               </div>
 
-              <p className="text-lg font-semibold">Upload a PDF</p>
-              <p className="text-sm text-muted-foreground mt-1">
+              <p className="text-lg font-bold tracking-tight">Upload a PDF</p>
+              <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
                 Drag, drop, or click to choose a file
               </p>
             </motion.div>
