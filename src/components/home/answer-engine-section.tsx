@@ -40,7 +40,7 @@ const answerCards = [
   },
   {
     question: 'How do I convert a PDF bank statement to Excel or CSV for QuickBooks and Xero?',
-    answer: 'Open the Bank Statement to Excel tool, upload your digital or scanned bank statement PDF, and extract transaction tables into a clean XLSX or CSV spreadsheet. All account numbers and balances are processed locally in your browser without cloud uploads.',
+    answer: 'Open the Bank Statement to Excel tool, upload your digital or scanned bank statement PDF, and extract transaction tables into a clean XLSX or CSV spreadsheet. Processing is server-side over TLS, and temporary files are deleted after the conversion.',
     href: '/tools/bank-statement-to-excel',
     cta: 'Convert Bank Statement',
   },
@@ -49,6 +49,24 @@ const answerCards = [
     answer: 'Use Redact PDF to burn black redaction boxes directly into the page image and strip hidden text layers or metadata, then apply sequential court exhibit labels with Bates Numbering PDF before e-filing.',
     href: '/tools/redact-pdf',
     cta: 'Redact PDF Permanently',
+  },
+  {
+    question: 'How do I convert a PDF to Markdown for notes or AI tools?',
+    answer: 'Open PDF to Markdown, upload a text PDF, and download a .md file with headings, lists, and paragraph breaks. Scanned PDFs need OCR first.',
+    href: '/tools/pdf-to-markdown',
+    cta: 'Convert PDF to Markdown',
+  },
+  {
+    question: 'How do I turn a public webpage URL into a PDF?',
+    answer: 'Open HTML to PDF, paste a public http or https URL, fetch the page, then generate an A4 or US Letter PDF from the preview.',
+    href: '/tools/html-to-pdf',
+    cta: 'Convert URL to PDF',
+  },
+  {
+    question: 'How do I create a fillable PDF form online?',
+    answer: 'Open Create PDF Form, start from a blank page or an existing PDF, place text fields, checkboxes, radio buttons, or dropdowns, move or resize them, and download a fillable AcroForm PDF.',
+    href: '/tools/create-pdf-form',
+    cta: 'Create PDF Form',
   },
 ];
 

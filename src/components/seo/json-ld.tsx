@@ -94,6 +94,10 @@ function KnowledgeGraphSchema({ lang = 'en' }: { lang?: string }) {
           'NIST SP 800-88 sanitization',
           'eSignature compliance and audit logs',
           'PDF to CSV financial table extraction',
+          'PDF to Markdown conversion',
+          'PDF summarization',
+          'fillable PDF form creation',
+          'HTML and webpage to PDF conversion',
         ],
       },
       {

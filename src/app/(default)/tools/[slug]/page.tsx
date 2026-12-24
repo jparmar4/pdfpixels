@@ -12,7 +12,7 @@ import { ErrorBoundary } from '@/components/ui/error-boundary';
 import { comparisonPages } from '@/lib/comparisons';
 import { normalizeDisplayText } from '@/lib/display-text';
 import { siteConfig } from '@/lib/seo-config';
-import { absoluteUrl, buildSerpTitle, clampMetaDescription, dedupeKeywords, organizationId, SITE_CONTENT_UPDATED, ADSENSE_REVIEW_MODE } from '@/lib/seo';
+import { absoluteUrl, buildSerpTitle, dedupeKeywords, organizationId, SITE_CONTENT_UPDATED, ADSENSE_REVIEW_MODE } from '@/lib/seo';
 import { toolLanguageAlternates } from '@/lib/localized-tools';
 import { toolContentMap } from '@/lib/tool-content-data';
 import { buildToolSeoMetadata } from '@/lib/tool-seo';
@@ -69,6 +69,11 @@ const TOOL_SLUG_ALIASES: Record<string, string> = {
   'background-remover': 'remove-image-background',
   'passport-photo-maker': 'passport-size-photo',
   'md-to-pdf': 'markdown-to-pdf',
+  'pdf-to-md': 'pdf-to-markdown',
+  'pdf-summarizer': 'summarize-pdf',
+  'url-to-pdf': 'html-to-pdf',
+  'webpage-to-pdf': 'html-to-pdf',
+  'pdf-form-creator': 'create-pdf-form',
   'id-card-merger': 'id-card-front-back-merger',
   'combine-id-card-front-and-back': 'id-card-front-back-merger',
   'png-to-svg': 'image-to-svg',
@@ -255,7 +260,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   return {
     title: buildSerpTitle(title),
-    description: clampMetaDescription(description),
+    description,
     keywords,
     alternates: {
       canonical: canonicalUrl,

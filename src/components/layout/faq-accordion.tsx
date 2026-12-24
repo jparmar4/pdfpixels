@@ -5,7 +5,7 @@ interface FAQ {
   answer: string;
 }
 
-// Server-rendered native <details>/<summary> accordion so all 83 tools' FAQ
+// Server-rendered native <details>/<summary> accordion so every tool FAQ
 // Q&A text lands in the served static HTML for answer engines (AEO/GEO),
 // crawlers, and no-JS visitors while preserving sleek styling and interaction.
 export function FAQAccordion({ faqs }: { faqs: FAQ[] }) {

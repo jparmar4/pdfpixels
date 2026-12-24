@@ -50,7 +50,7 @@ function buildHomepageMarkdown(): { markdown: string; canonical: string } {
 
   const markdown = `# PdfPixels — Free Online PDF & Image Tools
 
-> PdfPixels is a free, zero-signup, watermark-free online PDF and image processing platform offering ${TOOL_COUNTS.totalPlus} specialized tools across ${TOOL_COUNTS.categories} categories. Up to 80% of operations execute 100% locally in your browser via WebAssembly and HTML5 Canvas so confidential files never leave your device.
+> PdfPixels is a free, zero-signup, watermark-free online PDF and image processing platform offering ${TOOL_COUNTS.totalPlus} specialized tools across ${TOOL_COUNTS.categories} categories. ${TOOL_COUNTS.client} of ${TOOL_COUNTS.total} tools execute locally in your browser so those files never leave the device. Server and AI tools delete temporary files after processing.
 
 - **Canonical URL:** [${canonical}](${canonical})
 - **Pricing:** Free ($0, no account required, no watermarks)
@@ -356,7 +356,7 @@ function buildPathMarkdown(rawPath: string): { markdown: string; canonical: stri
     const canonical = absoluteUrl('/about');
     return {
       canonical,
-      markdown: `# About PdfPixels\n\n> PdfPixels is a free, privacy-first online PDF and image processing platform offering ${TOOL_COUNTS.totalPlus} specialized tools built for speed, accuracy, and zero-retention security.\n\n- **Canonical URL:** [${canonical}](${canonical})\n- **Founder:** Yuvi Parmar\n- **Contact:** ${organizationData.email}\n- **Architecture:** ~80% of tools execute locally inside the user's browser via WebAssembly (\`pdf-lib\`, \`pdfjs-dist\`, \`tesseract.js\`, HTML5 Canvas); server-assisted conversions run in ephemeral memory over TLS 1.3 and are deleted immediately.\n`,
+      markdown: `# About PdfPixels\n\n> PdfPixels is a free, privacy-first online PDF and image processing platform offering ${TOOL_COUNTS.totalPlus} specialized tools built for speed, accuracy, and zero-retention security.\n\n- **Canonical URL:** [${canonical}](${canonical})\n- **Founder:** Yuvi Parmar\n- **Contact:** ${organizationData.email}\n- **Architecture:** ${TOOL_COUNTS.client} of ${TOOL_COUNTS.total} tools execute locally inside the user's browser via WebAssembly (\`pdf-lib\`, \`pdfjs-dist\`, \`tesseract.js\`, HTML5 Canvas); ${TOOL_COUNTS.server} server-assisted conversions and ${TOOL_COUNTS.ai} AI tools run in ephemeral memory over TLS 1.3 and are deleted after processing.\n`,
     };
   }
 

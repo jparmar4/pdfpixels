@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { Code, Download, FileText, FlaskConical, Printer, RotateCcw, Upload } from 'lucide-react';
+import { Code, Download, FileText, FlaskConical, Globe, Printer, RotateCcw, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -162,6 +162,8 @@ export function HtmlToPdfWorkspace() {
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [resultBytes, setResultBytes] = useState<number>(0);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [pageUrl, setPageUrl] = useState('');
+  const [isFetchingUrl, setIsFetchingUrl] = useState(false);
 
   const loadHtmlFile = useCallback(async (file: File) => {
     const text = await file.text();
@@ -174,6 +176,32 @@ export function HtmlToPdfWorkspace() {
     (f) => loadHtmlFile(f),
     (f) => /\.(html?|xhtml)$/i.test(f.name) || f.type === 'text/html',
   );
+
+  const handleFetchUrl = async () => {
+    const nextUrl = pageUrl.trim();
+    if (!nextUrl) {
+      toast.error('Paste a webpage URL first.');
+      return;
+    }
+    setIsFetchingUrl(true);
+    try {
+      const { apiFetch } = await import('@/lib/api-client');
+      const res = await apiFetch('/api/pdf/fetch-page', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: nextUrl }),
+      });
+      const data = await res.json().catch(() => ({ error: 'Could not fetch that webpage' }));
+      if (!res.ok) throw new Error(data.error || 'Could not fetch that webpage');
+      setHtml(data.html || '');
+      setFileName((data.title || 'webpage-export').replace(/[^\w.-]+/g, '-').replace(/^-|-$/g, '') || 'webpage-export');
+      toast.success(`Loaded ${data.title || 'webpage'}`);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Could not fetch that webpage');
+    } finally {
+      setIsFetchingUrl(false);
+    }
+  };
 
   const handleConvertHtmlToPdf = async () => {
     if (!html.trim()) {
@@ -388,9 +416,9 @@ export function HtmlToPdfWorkspace() {
 
       <ToolLimitNotice
         limits={[
-          '100% Private Browser Engine — HTML files and invoices stay on your device',
-          'Sandboxed live HTML preview strips scripts automatically for security',
-          'Export a print-ready PDF that matches the live preview, or use Full CSS Print',
+          'Paste HTML, upload a file, or fetch a public URL',
+          'Preview strips scripts before rendering',
+          'Export a print-ready PDF or use Full CSS Print',
         ]}
       />
 
@@ -422,6 +450,27 @@ export function HtmlToPdfWorkspace() {
                 <RotateCcw className="h-3.5 w-3.5 mr-1" /> Clear
               </Button>
             </div>
+          </div>
+
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              id="webpage-url"
+              type="url"
+              value={pageUrl}
+              onChange={(e) => setPageUrl(e.target.value)}
+              placeholder="https://example.com/article"
+              className="h-10 flex-1 rounded-xl border border-border bg-background px-3 text-xs outline-none focus:border-primary/50"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void handleFetchUrl()}
+              disabled={isFetchingUrl || !pageUrl.trim()}
+              className="h-10 rounded-xl gap-1.5 text-xs"
+            >
+              <Globe className="h-3.5 w-3.5" />
+              {isFetchingUrl ? 'Fetching…' : 'Fetch URL'}
+            </Button>
           </div>
 
           <textarea

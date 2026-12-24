@@ -24,7 +24,7 @@ export function ToolLimitNotice({ title, limits }: ToolLimitNoticeProps) {
           {resolvedTitle}:
         </span>
         {limits.map((limit) => (
-          <Badge key={limit} variant="secondary" className="rounded-full border border-border/55 bg-background/80 px-2.5 py-0.5 text-[11px] font-medium">
+          <Badge key={limit} variant="secondary" className="max-w-full whitespace-normal break-words rounded-full border border-border/55 bg-background/80 px-2.5 py-0.5 text-left text-[11px] font-medium">
             {limit}
           </Badge>
         ))}

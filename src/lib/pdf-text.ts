@@ -443,7 +443,7 @@ function clusterByY(pageItems: PdfTextItem[]): PdfTextItem[][] {
   let current: PdfTextItem[] = [];
   let rowY = 0;
   for (const item of sorted) {
-    const slop = Math.max(3.5, Math.max(item.height, current[0]?.height || item.height) * 0.55);
+    const slop = Math.max(3.5, Math.min(item.height, current[0]?.height || item.height) * 0.55);
     if (current.length && Math.abs(item.y - rowY) > slop) {
       rows.push(current);
       current = [];

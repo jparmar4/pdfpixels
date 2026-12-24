@@ -1145,7 +1145,7 @@ export function buildPlatformLimitsA2uiSurface(options?: {
           },
           privacy: {
             localFirst:
-              '**Browser-First Execution:** Up to 80% of tools execute 100% locally via WebAssembly (`pdf-lib`, `pdfjs-dist`, `tesseract.js`, Canvas) so files never leave your device.',
+              `**Browser-First Execution:** ${TOOL_COUNTS.client} of ${TOOL_COUNTS.total} tools execute 100% locally via WebAssembly (\`pdf-lib\`, \`pdfjs-dist\`, \`tesseract.js\`, Canvas) so files never leave your device.`,
             retention: `**Zero-Retention Ephemeral Cloud:** ${l.retention.serverTempFilesNote}`,
             rateLimits: `**Fair-Use Rate Limits:** ${l.rateLimits.processingPerRoutePerMinute} requests/min per heavy processing route per IP, ${l.rateLimits.globalPerMinute} requests/min global.`,
           },

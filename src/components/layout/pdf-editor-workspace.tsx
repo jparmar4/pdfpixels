@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Download, Eraser, Highlighter, ImagePlus, MousePointer2, PenTool, Redo2, Stamp, Type, Undo2 } from 'lucide-react';
+import { ArrowUpRight, Circle, Download, Eraser, Highlighter, ImagePlus, Minus, MousePointer2, PenTool, Redo2, Replace, Square, Stamp, Type, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,12 +16,21 @@ import { toast } from 'sonner';
 // ── Element model (page point coordinates, origin top-left, matching the
 //    sign-workspace convention so export flips y once) ────────────────────────
 
-type EditorTool = 'select' | 'text' | 'highlight' | 'whiteout' | 'pen' | 'stamp' | 'image';
+type EditorTool = 'select' | 'text' | 'replace' | 'highlight' | 'whiteout' | 'pen' | 'stamp' | 'image' | 'rect' | 'ellipse' | 'line' | 'arrow';
 type EditorFontFamily = 'sans' | 'serif' | 'mono';
+
+interface PageTextLine {
+  text: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
 interface BaseElement {
   id: number;
   page: number;
+  batch?: number;
 }
 
 interface TextElement extends BaseElement {
@@ -70,7 +79,33 @@ interface PenElement extends BaseElement {
   color: string;
 }
 
-type EditorElement = TextElement | RectElement | PenElement | StampElement | ImageElement;
+interface ShapeElement extends BaseElement {
+  tool: 'rect' | 'ellipse' | 'line' | 'arrow';
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  color: string;
+  width: number;
+}
+
+type EditorElement = TextElement | RectElement | PenElement | StampElement | ImageElement | ShapeElement;
+
+function shapeBounds(el: ShapeElement) {
+  if (el.tool === 'line' || el.tool === 'arrow') {
+    return {
+      x: Math.min(el.x, el.x + el.w),
+      y: Math.min(el.y, el.y + el.h),
+      w: Math.max(8, Math.abs(el.w)),
+      h: Math.max(8, Math.abs(el.h)),
+    };
+  }
+  return { x: el.x, y: el.y, w: el.w, h: el.h };
+}
+
+function isShapeTool(tool: EditorTool): tool is ShapeElement['tool'] {
+  return tool === 'rect' || tool === 'ellipse' || tool === 'line' || tool === 'arrow';
+}
 
 const STAMP_PRESETS = [
   { label: 'APPROVED', color: '#16a34a' },
@@ -122,8 +157,9 @@ export function PdfEditorWorkspace() {
   const [penWidth, setPenWidth] = useState(2);
   const [textDraft, setTextDraft] = useState('');
   const [elements, setElements] = useState<EditorElement[]>([]);
-  const [redoStack, setRedoStack] = useState<EditorElement[]>([]);
+  const [redoStack, setRedoStack] = useState<EditorElement[][]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [pageTextLines, setPageTextLines] = useState<PageTextLine[]>([]);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const imageCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const [resultUrl, setResultUrl] = useState<string | null>(null);
@@ -134,6 +170,7 @@ export function PdfEditorWorkspace() {
   const pdfDocRef = useRef<{ numPages: number; getPage: (n: number) => Promise<any>; destroy: () => Promise<void> | void } | null>(null);
   const renderTaskRef = useRef<{ cancel: () => void } | null>(null);
   const nextIdRef = useRef(1);
+  const nextBatchRef = useRef(1);
   // Drag state lives in refs (not state) so pointermove doesn't re-render React.
   const dragRef = useRef<{
     mode: 'create-rect' | 'move' | 'resize';
@@ -152,6 +189,7 @@ export function PdfEditorWorkspace() {
     setElements([]);
     setSelectedId(null);
     setCurrentPage(1);
+    setPageTextLines([]);
     setResultUrl(null);
     if (!uploadedFile) {
       pdfDocRef.current?.destroy();
@@ -224,9 +262,59 @@ export function PdfEditorWorkspace() {
         const task = page.render({ canvas, viewport });
         renderTaskRef.current = task as { cancel: () => void };
         await task.promise;
-        if (!cancelled) setRenderReady(true);
+        const lines: PageTextLine[] = [];
+        try {
+        const content = await page.getTextContent();
+        const rawItems = (content.items as Array<{ str?: string; width?: number; height?: number; transform?: number[] }>)
+          .filter((item) => item?.str && item.str.trim() && item.transform)
+          .map((item) => {
+            const height = Math.abs(item.transform?.[3] || item.height || 10);
+            const x = item.transform?.[4] || 0;
+            const baseline = item.transform?.[5] || 0;
+            const width = item.width && item.width > 0 ? item.width : height * 0.5 * (item.str || '').length;
+            return { str: item.str || '', x, y: baseline, width, height };
+          })
+          .sort((a, b) => b.y - a.y || a.x - b.x);
+        const rows: typeof rawItems[] = [];
+        for (const item of rawItems) {
+          const row = rows[rows.length - 1];
+          const anchor = row?.[0];
+          if (anchor && Math.abs(anchor.y - item.y) <= Math.max(2.5, Math.min(anchor.height, item.height) * 0.5)) row.push(item);
+          else rows.push([item]);
+        }
+        for (const row of rows) {
+          const sorted = [...row].sort((a, b) => a.x - b.x);
+          let text = '';
+          let lastEnd = 0;
+          let height = 0;
+          let minX = sorted[0].x;
+          for (const item of sorted) {
+            const gap = item.x - lastEnd;
+            if (text && gap > 1.2 && !/\s$/.test(text) && !/^\s/.test(item.str)) {
+              text += ' ';
+            }
+            text += item.str;
+            lastEnd = Math.max(lastEnd, item.x + item.width);
+            height = Math.max(height, item.height);
+            minX = Math.min(minX, item.x);
+          }
+          const cleaned = text.replace(/\s+/g, ' ').trim();
+          if (!cleaned) continue;
+          const yTop = vp1.height - sorted[0].y - height * 0.8;
+          lines.push({ text: cleaned, x: minX, y: yTop, w: Math.max(12, lastEnd - minX), h: Math.max(8, height) });
+        }
+        } catch {
+          lines.length = 0;
+        }
+        if (!cancelled) {
+          setPageTextLines(lines);
+          setRenderReady(true);
+        }
       } catch {
-        if (!cancelled) setRenderReady(false);
+        if (!cancelled) {
+          setPageTextLines([]);
+          setRenderReady(false);
+        }
       }
     })();
     return () => {
@@ -261,6 +349,18 @@ export function PdfEditorWorkspace() {
     if (!ctx) return;
     const scale = canvas.width / pageWidth;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (tool === 'replace') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(37,99,235,0.55)';
+      ctx.fillStyle = 'rgba(37,99,235,0.08)';
+      ctx.lineWidth = 1;
+      for (const line of pageTextLines) {
+        ctx.fillRect(line.x * scale, line.y * scale, line.w * scale, line.h * scale);
+        ctx.strokeRect(line.x * scale, line.y * scale, line.w * scale, line.h * scale);
+      }
+      ctx.restore();
+    }
 
     const drawText = (el: TextElement) => {
       ctx.fillStyle = el.color;
@@ -318,6 +418,36 @@ export function PdfEditorWorkspace() {
           else ctx.lineTo(px * scale, py * scale);
         });
         ctx.stroke();
+      } else if (el.tool === 'rect' || el.tool === 'ellipse' || el.tool === 'line' || el.tool === 'arrow') {
+        ctx.save();
+        ctx.strokeStyle = el.color;
+        ctx.lineWidth = Math.max(1.5, el.width * scale);
+        ctx.lineCap = 'round';
+        if (el.tool === 'rect') {
+          ctx.strokeRect(el.x * scale, el.y * scale, el.w * scale, el.h * scale);
+        } else if (el.tool === 'ellipse') {
+          ctx.beginPath();
+          ctx.ellipse((el.x + el.w / 2) * scale, (el.y + el.h / 2) * scale, Math.abs(el.w * scale) / 2, Math.abs(el.h * scale) / 2, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          const x2 = (el.x + el.w) * scale;
+          const y2 = (el.y + el.h) * scale;
+          ctx.beginPath();
+          ctx.moveTo(el.x * scale, el.y * scale);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+          if (el.tool === 'arrow') {
+            const angle = Math.atan2(el.h, el.w);
+            const head = 10 * scale;
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - head * Math.cos(angle - 0.4), y2 - head * Math.sin(angle - 0.4));
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - head * Math.cos(angle + 0.4), y2 - head * Math.sin(angle + 0.4));
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
       } else {
         drawText(el as TextElement);
       }
@@ -326,13 +456,15 @@ export function PdfEditorWorkspace() {
           ? { x: el.x, y: el.y, ...measureText(el.lines, el.size) }
           : el.tool === 'pen'
             ? boundsOfPen(el)
-            : { x: el.x, y: el.y, w: el.w, h: el.h };
+            : el.tool === 'rect' || el.tool === 'ellipse' || el.tool === 'line' || el.tool === 'arrow'
+              ? shapeBounds(el)
+              : { x: el.x, y: el.y, w: el.w, h: el.h };
         ctx.save();
         ctx.strokeStyle = '#4f46e5';
         ctx.lineWidth = 1.5;
         ctx.setLineDash([5, 4]);
         ctx.strokeRect(b.x * scale, b.y * scale, b.w * scale, b.h * scale);
-        if (el.tool === 'highlight' || el.tool === 'whiteout' || el.tool === 'stamp' || el.tool === 'image') {
+        if (el.tool === 'highlight' || el.tool === 'whiteout' || el.tool === 'stamp' || el.tool === 'image' || el.tool === 'rect' || el.tool === 'ellipse') {
           ctx.setLineDash([]);
           ctx.fillStyle = '#4f46e5';
           const hs = 8;
@@ -361,7 +493,7 @@ export function PdfEditorWorkspace() {
       });
       ctx.stroke();
     }
-  }, [elements, currentPage, selectedId, pageWidth, measureText]);
+  }, [elements, currentPage, selectedId, pageWidth, measureText, tool, pageTextLines]);
 
   useEffect(() => {
     if (renderReady) drawOverlay();
@@ -388,26 +520,41 @@ export function PdfEditorWorkspace() {
         ? { x: el.x, y: el.y, ...measureText(el.lines, el.size) }
         : el.tool === 'pen'
           ? boundsOfPen(el)
-          : { x: el.x, y: el.y, w: el.w, h: el.h };
+          : el.tool === 'rect' || el.tool === 'ellipse' || el.tool === 'line' || el.tool === 'arrow'
+            ? shapeBounds(el)
+            : { x: el.x, y: el.y, w: el.w, h: el.h };
       if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return el;
     }
     return null;
   }, [elements, currentPage, measureText]);
 
-  const addElement = useCallback((el: Omit<TextElement, 'id'> | Omit<RectElement, 'id'> | Omit<PenElement, 'id'> | Omit<StampElement, 'id'> | Omit<ImageElement, 'id'>) => {
+  const addElement = useCallback((el: Omit<TextElement, 'id'> | Omit<RectElement, 'id'> | Omit<PenElement, 'id'> | Omit<StampElement, 'id'> | Omit<ImageElement, 'id'> | Omit<ShapeElement, 'id'>) => {
     const withId = { ...el, id: nextIdRef.current++ } as EditorElement;
     setElements((prev) => [...prev, withId]);
     setRedoStack([]);
     setSelectedId(withId.id);
   }, []);
 
+  const addElements = useCallback((els: Array<Omit<TextElement, 'id'> | Omit<RectElement, 'id'>>) => {
+    const batch = nextBatchRef.current++;
+    const withIds = els.map((el) => ({ ...el, id: nextIdRef.current++, batch })) as EditorElement[];
+    setElements((prev) => [...prev, ...withIds]);
+    setRedoStack([]);
+    setSelectedId(withIds[withIds.length - 1]?.id ?? null);
+  }, []);
+
   const undo = useCallback(() => {
     setElements((prev) => {
       if (!prev.length) return prev;
       const last = prev[prev.length - 1];
-      setRedoStack((r) => [...r, last]);
-      if (selectedId === last.id) setSelectedId(null);
-      return prev.slice(0, -1);
+      let cut = prev.length - 1;
+      if (last.batch != null) {
+        while (cut > 0 && prev[cut - 1].batch === last.batch) cut -= 1;
+      }
+      const removed = prev.slice(cut);
+      setRedoStack((r) => [...r, removed]);
+      if (selectedId != null && removed.some((el) => el.id === selectedId)) setSelectedId(null);
+      return prev.slice(0, cut);
     });
   }, [selectedId]);
 
@@ -415,8 +562,8 @@ export function PdfEditorWorkspace() {
     setRedoStack((prevRedo) => {
       if (!prevRedo.length) return prevRedo;
       const restored = prevRedo[prevRedo.length - 1];
-      setElements((els) => [...els, restored]);
-      setSelectedId(restored.id);
+      setElements((els) => [...els, ...restored]);
+      setSelectedId(restored[restored.length - 1]?.id ?? null);
       return prevRedo.slice(0, -1);
     });
   }, []);
@@ -454,6 +601,29 @@ export function PdfEditorWorkspace() {
         setTool('select');
         return;
       }
+      if (tool === 'replace') {
+        const hit = pageTextLines.find((line) => px >= line.x - 3 && px <= line.x + line.w + 3 && py >= line.y - 3 && py <= line.y + line.h + 3);
+        if (!hit) {
+          toast.error(pageTextLines.length ? 'Click a highlighted text line to replace it.' : 'No selectable text on this page. Run OCR first for scanned PDFs.');
+          return;
+        }
+        const pad = 1.6;
+        addElements([
+          {
+            tool: 'whiteout', page: currentPage,
+            x: Math.max(0, hit.x - pad), y: Math.max(0, hit.y - pad),
+            w: hit.w + pad * 2, h: hit.h + pad * 2, color: '#ffffff',
+          },
+          {
+            tool: 'text', page: currentPage, x: hit.x, y: hit.y,
+            lines: [hit.text], size: Math.max(8, Math.round(hit.h)),
+            color: textColor, fontFamily,
+          },
+        ]);
+        setTool('select');
+        toast.success('Text selected — edit the replacement in the side panel');
+        return;
+      }
       if (tool === 'stamp') {
         const preset = STAMP_PRESETS[stampIndex] ?? STAMP_PRESETS[0];
         const w = Math.max(105, preset.label.length * 8.5 + 24);
@@ -487,10 +657,18 @@ export function PdfEditorWorkspace() {
         };
         return;
       }
+      if (isShapeTool(tool)) {
+        dragRef.current = {
+          mode: 'create-rect',
+          startPage: [px, py],
+          element: { id: -1, page: currentPage, tool, x: px, y: py, w: 0, h: 0, color: penColor, width: Math.max(1.5, penWidth) },
+        };
+        return;
+      }
       // select tool
       const pageEls = elements.filter((e) => e.page === currentPage);
       const selected = pageEls.find((e) => e.id === selectedId);
-      if (selected && (selected.tool === 'highlight' || selected.tool === 'whiteout' || selected.tool === 'stamp' || selected.tool === 'image')) {
+      if (selected && (selected.tool === 'highlight' || selected.tool === 'whiteout' || selected.tool === 'stamp' || selected.tool === 'image' || selected.tool === 'rect' || selected.tool === 'ellipse')) {
         const b = { x: selected.x, y: selected.y, w: selected.w, h: selected.h };
         const handleSize = 10 / (canvas.width / pageWidth);
         if (Math.abs(px - (b.x + b.w)) < handleSize && Math.abs(py - (b.y + b.h)) < handleSize) {
@@ -529,20 +707,41 @@ export function PdfEditorWorkspace() {
       if (!drag) return;
 
       if (drag.mode === 'create-rect' && drag.element) {
-        const rect = drag.element as RectElement;
-        rect.w = Math.abs(px - drag.startPage[0]);
-        rect.h = Math.abs(py - drag.startPage[1]);
-        rect.x = Math.min(px, drag.startPage[0]);
-        rect.y = Math.min(py, drag.startPage[1]);
-        // draw preview directly on the overlay without committing state
+        const draft = drag.element;
+        if (draft.tool === 'line' || draft.tool === 'arrow') {
+          draft.w = px - drag.startPage[0];
+          draft.h = py - drag.startPage[1];
+        } else if ('w' in draft) {
+          draft.w = Math.abs(px - drag.startPage[0]);
+          draft.h = Math.abs(py - drag.startPage[1]);
+          draft.x = Math.min(px, drag.startPage[0]);
+          draft.y = Math.min(py, drag.startPage[1]);
+        }
         drawOverlay();
         const ctx = canvas.getContext('2d');
-        if (ctx) {
+        if (ctx && (draft.tool === 'highlight' || draft.tool === 'whiteout')) {
           const scale = canvas.width / pageWidth;
           ctx.save();
-          ctx.globalAlpha = rect.tool === 'highlight' ? 0.35 : 1;
-          ctx.fillStyle = rect.color;
-          ctx.fillRect(rect.x * scale, rect.y * scale, rect.w * scale, rect.h * scale);
+          ctx.globalAlpha = draft.tool === 'highlight' ? 0.35 : 1;
+          ctx.fillStyle = draft.color;
+          ctx.fillRect(draft.x * scale, draft.y * scale, draft.w * scale, draft.h * scale);
+          ctx.restore();
+        } else if (ctx && (draft.tool === 'rect' || draft.tool === 'ellipse' || draft.tool === 'line' || draft.tool === 'arrow')) {
+          const scale = canvas.width / pageWidth;
+          ctx.save();
+          ctx.strokeStyle = draft.color;
+          ctx.lineWidth = Math.max(1.5, draft.width * scale);
+          if (draft.tool === 'rect') ctx.strokeRect(draft.x * scale, draft.y * scale, draft.w * scale, draft.h * scale);
+          else if (draft.tool === 'ellipse') {
+            ctx.beginPath();
+            ctx.ellipse((draft.x + draft.w / 2) * scale, (draft.y + draft.h / 2) * scale, Math.abs(draft.w * scale) / 2, Math.abs(draft.h * scale) / 2, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.moveTo(draft.x * scale, draft.y * scale);
+            ctx.lineTo((draft.x + draft.w) * scale, (draft.y + draft.h) * scale);
+            ctx.stroke();
+          }
           ctx.restore();
         }
         return;
@@ -583,12 +782,22 @@ export function PdfEditorWorkspace() {
       const drag = dragRef.current;
       dragRef.current = null;
       if (drag?.mode === 'create-rect' && drag.element) {
-        const rect = drag.element as RectElement;
-        if (rect.w > 4 && rect.h > 3) {
-          const clean: Omit<RectElement, 'id'> = {
-            tool: rect.tool, page: rect.page, x: rect.x, y: rect.y, w: rect.w, h: rect.h, color: rect.color,
-          };
-          addElement(clean);
+        const draft = drag.element;
+        if (draft.tool === 'highlight' || draft.tool === 'whiteout') {
+          if (draft.w > 4 && draft.h > 3) {
+            addElement({
+              tool: draft.tool, page: draft.page, x: draft.x, y: draft.y, w: draft.w, h: draft.h, color: draft.color,
+            });
+          }
+        } else if (draft.tool === 'rect' || draft.tool === 'ellipse' || draft.tool === 'line' || draft.tool === 'arrow') {
+          const longEnough = draft.tool === 'line' || draft.tool === 'arrow'
+            ? Math.hypot(draft.w, draft.h) > 8
+            : draft.w > 6 && draft.h > 6;
+          if (longEnough) {
+            addElement({
+              tool: draft.tool, page: draft.page, x: draft.x, y: draft.y, w: draft.w, h: draft.h, color: draft.color, width: draft.width,
+            });
+          }
         }
         forceRedraw((v) => v + 1);
       }
@@ -604,7 +813,7 @@ export function PdfEditorWorkspace() {
       canvas.removeEventListener('pointerup', onUp);
       canvas.removeEventListener('pointercancel', onUp);
     };
-  }, [renderReady, uploadedFile, tool, currentPage, pageWidth, elements, selectedId, textDraft, fontSize, fontFamily, stampIndex, pendingImage, textColor, penWidth, penColor, highlightColor, addElement, hitTest, drawOverlay]);
+  }, [renderReady, uploadedFile, tool, currentPage, pageWidth, elements, selectedId, textDraft, fontSize, fontFamily, stampIndex, pendingImage, textColor, penWidth, penColor, highlightColor, addElement, addElements, hitTest, drawOverlay, pageTextLines]);
 
   // Keyboard: Delete removes selection, Ctrl+Z undo, Ctrl+Y / Ctrl+Shift+Z redo
   useEffect(() => {
@@ -724,6 +933,50 @@ export function PdfEditorWorkspace() {
             color: rgb(1, 1, 1),
           });
           applied++;
+        } else if (el.tool === 'rect' || el.tool === 'ellipse' || el.tool === 'line' || el.tool === 'arrow') {
+          const c = hexToRgb01(el.color);
+          const color = rgb(c.r, c.g, c.b);
+          if (el.tool === 'rect') {
+            page.drawRectangle({
+              x: el.x, y: ph - el.y - el.h, width: el.w, height: el.h,
+              borderColor: color, borderWidth: el.width,
+            });
+          } else if (el.tool === 'ellipse') {
+            page.drawEllipse({
+              x: el.x + el.w / 2,
+              y: ph - (el.y + el.h / 2),
+              xScale: Math.abs(el.w) / 2,
+              yScale: Math.abs(el.h) / 2,
+              borderColor: color,
+              borderWidth: el.width,
+            });
+          } else {
+            page.drawLine({
+              start: { x: el.x, y: ph - el.y },
+              end: { x: el.x + el.w, y: ph - (el.y + el.h) },
+              thickness: el.width,
+              color,
+            });
+            if (el.tool === 'arrow') {
+              const angle = Math.atan2(-(el.h), el.w);
+              const head = 10;
+              const x2 = el.x + el.w;
+              const y2 = ph - (el.y + el.h);
+              page.drawLine({
+                start: { x: x2, y: y2 },
+                end: { x: x2 - head * Math.cos(angle - 0.4), y: y2 - head * Math.sin(angle - 0.4) },
+                thickness: el.width,
+                color,
+              });
+              page.drawLine({
+                start: { x: x2, y: y2 },
+                end: { x: x2 - head * Math.cos(angle + 0.4), y: y2 - head * Math.sin(angle + 0.4) },
+                thickness: el.width,
+                color,
+              });
+            }
+          }
+          applied++;
         } else if (el.tool === 'pen') {
           const c = hexToRgb01(el.color);
           for (let i = 1; i < el.points.length; i++) {
@@ -790,9 +1043,14 @@ export function PdfEditorWorkspace() {
   const TOOL_BUTTONS: Array<{ id: EditorTool; label: string; icon: React.ReactNode }> = [
     { id: 'select', label: 'Select & move', icon: <MousePointer2 className="w-4 h-4" /> },
     { id: 'text', label: 'Add text', icon: <Type className="w-4 h-4" /> },
+    { id: 'replace', label: 'Replace text', icon: <Replace className="w-4 h-4" /> },
     { id: 'whiteout', label: 'Whiteout', icon: <Eraser className="w-4 h-4" /> },
     { id: 'highlight', label: 'Highlight', icon: <Highlighter className="w-4 h-4" /> },
     { id: 'pen', label: 'Draw / Pen', icon: <PenTool className="w-4 h-4" /> },
+    { id: 'rect', label: 'Rectangle', icon: <Square className="w-4 h-4" /> },
+    { id: 'ellipse', label: 'Ellipse', icon: <Circle className="w-4 h-4" /> },
+    { id: 'line', label: 'Line', icon: <Minus className="w-4 h-4" /> },
+    { id: 'arrow', label: 'Arrow', icon: <ArrowUpRight className="w-4 h-4" /> },
     { id: 'stamp', label: 'Add Stamp', icon: <Stamp className="w-4 h-4" /> },
     { id: 'image', label: 'Insert Image', icon: <ImagePlus className="w-4 h-4" /> },
   ];
@@ -837,8 +1095,8 @@ export function PdfEditorWorkspace() {
       <ToolLimitNotice
         limits={[
           'Renders and exports 100% in your browser — documents never upload',
-          'Edits export as a vector overlay; original text stays selectable',
-          'Text · Highlight · Whiteout · Pen · Move/resize · Undo (Ctrl+Z)',
+          'Replace text covers the original line and places editable overlay text',
+          'Text · Replace · Highlight · Whiteout · Pen · Shapes · Undo (Ctrl+Z)',
         ]}
       />
 
@@ -875,19 +1133,23 @@ export function PdfEditorWorkspace() {
                   ))}
                 </div>
 
-                {tool === 'text' && (
+                {(tool === 'text' || tool === 'replace') && (
                   <div className="space-y-3 rounded-xl border border-border/60 p-3">
-                    <div className="space-y-2">
-                      <Label htmlFor="pde-text" className="text-xs">Text to place (click page)</Label>
-                      <textarea
-                        id="pde-text"
-                        value={textDraft}
-                        onChange={(e) => setTextDraft(e.target.value)}
-                        rows={3}
-                        className="w-full rounded-lg border border-border bg-background px-2.5 py-2 text-sm outline-none resize-y focus:border-primary/40 text-foreground/90"
-                        placeholder="Type the text, then click where it should go…"
-                      />
-                    </div>
+                    {tool === 'text' ? (
+                      <div className="space-y-2">
+                        <Label htmlFor="pde-text" className="text-xs">Text to place (click page)</Label>
+                        <textarea
+                          id="pde-text"
+                          value={textDraft}
+                          onChange={(e) => setTextDraft(e.target.value)}
+                          rows={3}
+                          className="w-full rounded-lg border border-border bg-background px-2.5 py-2 text-sm outline-none resize-y focus:border-primary/40 text-foreground/90"
+                          placeholder="Type the text, then click where it should go…"
+                        />
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-muted-foreground">Click a highlighted line. The original wording is covered, then you can edit the replacement.</p>
+                    )}
                     <div className="flex items-center gap-2 flex-wrap">
                       {TEXT_COLORS.map((c) => (
                         <button key={c} type="button" aria-label={`Text color ${c}`} onClick={() => setTextColor(c)}
@@ -986,7 +1248,7 @@ export function PdfEditorWorkspace() {
                   </div>
                 )}
 
-                {tool === 'pen' && (
+                {(tool === 'pen' || tool === 'rect' || tool === 'ellipse' || tool === 'line' || tool === 'arrow') && (
                   <div className="rounded-xl border border-border/60 p-3 space-y-2">
                     <div className="flex gap-2">
                       {PEN_COLORS.map((c) => (
@@ -1111,9 +1373,11 @@ export function PdfEditorWorkspace() {
             )}
             <p className="text-xs text-muted-foreground text-center">
               {tool === 'text' && 'Click anywhere on the page to place the text from the side panel.'}
+              {tool === 'replace' && 'Click a highlighted line to cover the original text and edit a replacement.'}
               {tool === 'highlight' && 'Drag to draw a highlight over the passage.'}
               {tool === 'whiteout' && 'Drag to cover a line or area with whiteout.'}
               {tool === 'pen' && 'Draw freehand with the pointer or finger.'}
+              {(tool === 'rect' || tool === 'ellipse' || tool === 'line' || tool === 'arrow') && 'Drag on the page to draw the selected shape.'}
               {tool === 'select' && 'Click an edit to select it — drag to move, drag its corner to resize, Delete to remove.'}
             </p>
           </div>

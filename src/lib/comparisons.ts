@@ -1,3 +1,5 @@
+import { TOOL_COUNTS } from '@/lib/tools-data';
+
 export type ComparisonPage = {
   slug: string;
   title: string;
@@ -2354,7 +2356,7 @@ export const comparisonPages: ComparisonPage[] = [
     alternatives: ['PDF Candy'],
     bestFor: ['No 1-task-per-hour lockouts', 'Local browser privacy', 'Chaining compress + merge workflows'],
     overview:
-      'PDF Candy offers a wide catalog of PDF utilities, but its free web version strictly limits users to one task per hour after the first quick action — blocking anyone who needs to split, compress, merge, and convert multiple files in one sitting. PdfPixels provides free access across 155+ tools without hourly lockout timers and runs core PDF manipulation locally inside your browser.',
+      `PDF Candy offers a wide catalog of PDF utilities, but its free web version strictly limits users to one task per hour after the first quick action — blocking anyone who needs to split, compress, merge, and convert multiple files in one sitting. PdfPixels provides free access across ${TOOL_COUNTS.totalPlus} tools without hourly lockout timers and runs core PDF manipulation locally inside your browser.`,
     whenToChooseUs: [
       'You need to chain multiple tasks (such as split, rotate, compress, and sign) in the same session without hourly blocks',
       'You prefer confidential PDFs staying inside browser memory via WebAssembly rather than uploading to remote servers',

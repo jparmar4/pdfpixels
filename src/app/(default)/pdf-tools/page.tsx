@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     absolute: `All Free PDF Tools – Compress, Merge & Convert | ${siteConfig.name}`,
   },
   description:
-    `Free online suite of ${TOOL_COUNTS.pdf} PDF tools: compress to exact KB/MB, merge, split, convert Word & Excel, sign, and edit PDFs in your browser. No signup.`,
+    `Free online suite of ${TOOL_COUNTS.pdf} PDF tools: compress to exact KB/MB, merge, split, convert Word and Excel, sign, OCR, and edit PDFs. No signup.`,
   keywords: [
     'online pdf tools',
     'free pdf tools',
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: `All PDF Tools Online Free – Compress, Merge, Convert & Edit | ${siteConfig.name}`,
     description:
-      `Free online suite of ${TOOL_COUNTS.pdf} PDF tools. Compress, merge, split, convert to Word/Excel, sign, and edit PDFs directly in your browser with zero registration.`,
+      `Free online suite of ${TOOL_COUNTS.pdf} PDF tools. Compress, merge, split, convert to Word or Excel, sign, OCR, and edit PDFs with zero registration.`,
     url: `${SITE_URL}/pdf-tools`,
     siteName: siteConfig.name,
     type: 'website',
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: `All PDF Tools Online Free – Compress, Merge, Convert & Edit | ${siteConfig.name}`,
     description:
-      `Free online suite of ${TOOL_COUNTS.pdf} PDF tools. Compress, merge, split, convert to Word/Excel, sign, and edit PDFs directly in your browser with zero registration.`,
+      `Free online suite of ${TOOL_COUNTS.pdf} PDF tools. Compress, merge, split, convert to Word or Excel, sign, OCR, and edit PDFs with zero registration.`,
     images: [DEFAULT_OG_IMAGE_URL],
   },
 };

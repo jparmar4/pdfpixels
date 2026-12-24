@@ -7,7 +7,7 @@ export const DEFAULT_OG_IMAGE_URL = `${SITE_URL}${DEFAULT_OG_IMAGE_PATH}`;
 /** Stable sitemap lastmod for evergreen pages — do not use `new Date()` per request.
  *  Bump this only when evergreen pages (home/tools/use-cases) actually change,
  *  so lastmod stays truthful for crawlers. */
-export const SITE_CONTENT_UPDATED = new Date('2026-12-10T00:00:00.000Z');
+export const SITE_CONTENT_UPDATED = new Date('2026-12-24T00:00:00.000Z');
 
 function trimPhrase(text: string, maxLength: number): string {
   const clean = text.replace(/\s+/g, ' ').trim();
@@ -79,7 +79,17 @@ export function buildSerpTitle(rawTitle: string, maxRendered = 60, brand = 'PdfP
 export function clampMetaDescription(rawDescription: string, maxLength = 158): string {
   const clean = rawDescription.replace(/\s+/g, ' ').trim();
   if (clean.length <= maxLength) return clean;
-  const trimmed = trimPhrase(clean, maxLength - 1);
+  const firstSentence = clean.match(/^[\s\S]+?[.!?。](?=\s|$)/)?.[0]?.trim();
+  if (firstSentence && firstSentence.length >= 124 && firstSentence.length <= maxLength) {
+    return firstSentence;
+  }
+  let trimmed = trimPhrase(clean, maxLength - 1);
+  if (!/[.!?。]$/.test(trimmed)) {
+    trimmed = trimmed
+      .replace(/\s+(?:with|without|and|or|for)\s+[A-Za-z0-9-]+$/i, '')
+      .replace(/\s+(?:with|without|and|or|for|to)$/i, '')
+      .trim();
+  }
   return /[.!?。]$/.test(trimmed) ? trimmed : `${trimmed}.`;
 }
 

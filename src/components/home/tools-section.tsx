@@ -53,7 +53,10 @@ function ToolsHeader({
     { label: 'Merge PDF', href: '/tools/merge-pdf' },
     { label: 'PDF to Word', href: '/tools/pdf-to-word' },
     { label: 'PDF to Excel', href: '/tools/pdf-to-excel' },
-    { label: 'Bank Statement to Excel', href: '/tools/bank-statement-to-excel' },
+    { label: 'PDF to Markdown', href: '/tools/pdf-to-markdown' },
+    { label: 'Summarize PDF', href: '/tools/summarize-pdf' },
+    { label: 'Create PDF Form', href: '/tools/create-pdf-form' },
+    { label: 'Edit PDF', href: '/tools/edit-pdf' },
     { label: 'Sign PDF', href: '/tools/sign-pdf' },
     { label: 'Remove background', href: '/tools/remove-image-background' },
   ];

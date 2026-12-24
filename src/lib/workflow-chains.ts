@@ -210,6 +210,21 @@ export const WORKFLOW_CHAINS: Record<string, WorkflowChainTarget[]> = {
     { slug: 'sign-pdf', actionLabel: 'Sign Document' },
     { slug: 'merge-pdf', actionLabel: 'Merge with Others' },
   ],
+  'pdf-to-markdown': [
+    { slug: 'summarize-pdf', actionLabel: 'Summarize Key Points' },
+    { slug: 'markdown-to-pdf', actionLabel: 'Export Markdown PDF' },
+    { slug: 'pdf-to-text', actionLabel: 'Extract Plain Text' },
+  ],
+  'summarize-pdf': [
+    { slug: 'pdf-to-markdown', actionLabel: 'Convert to Markdown' },
+    { slug: 'pdf-to-text', actionLabel: 'Extract Full Text' },
+    { slug: 'pdf-to-word', actionLabel: 'Edit in Word' },
+  ],
+  'create-pdf-form': [
+    { slug: 'fill-pdf', actionLabel: 'Fill the New Form' },
+    { slug: 'flatten-pdf', actionLabel: 'Flatten Form Fields' },
+    { slug: 'sign-pdf', actionLabel: 'Sign the Form' },
+  ],
   'id-card-merger': [
     { slug: 'compress-pdf-to-200kb', actionLabel: 'Compress for KYC Portal' },
     { slug: 'merge-pdf', actionLabel: 'Add to Document Packet' },

@@ -69,9 +69,9 @@ export function buildLlmsTxt(): string {
 
   return `# PdfPixels
 
-> PdfPixels (${absoluteUrl('/')}) is a free, zero-signup, watermark-free online PDF and image toolkit offering ${TOOL_COUNTS.totalPlus} tools across ${TOOL_COUNTS.categories} categories, engineered with 100% client-side browser privacy for core document workflows.
+> PdfPixels (${absoluteUrl('/')}) is a free, zero-signup, watermark-free online PDF and image toolkit offering ${TOOL_COUNTS.totalPlus} tools across ${TOOL_COUNTS.categories} categories. ${TOOL_COUNTS.client} tools run in the browser; ${TOOL_COUNTS.server} server tools and ${TOOL_COUNTS.ai} AI tools delete temporary files after processing.
 
-## 100% Client-Side Privacy Architecture
+## Privacy Architecture
 
 - **Client-Side Browser Tools (${clientToolsCount} tools):** Run 100% locally in your browser via WebAssembly (\`pdf-lib\`, \`pdfjs-dist\`, \`tesseract.js\`) and HTML5 Canvas. Files stay in local browser memory with zero server upload (covers Merge PDF, Split PDF, Rotate PDF, Sign PDF, Fill & Sign IRS W-9, PDF Editor, PDF Redact, Scan to PDF, Resume Builder, CSV to PDF, and more).
 - **Ephemeral Server-Side Tools (${serverToolsCount} tools):** Heavy conversions (Office to PDF, PDF to Word/Excel, target-KB compression, server OCR) transfer over HTTPS TLS 1.3 and follow zero-retention handling: ${platformLimits.retention.serverTempFilesNote}
@@ -89,6 +89,13 @@ ${categorySection}
 ## Popular Flagship Tools
 
 ${popularSection}
+
+## Newer Document Tools
+
+- [PDF to Markdown](${absoluteUrl('/tools/pdf-to-markdown')}): Convert a text PDF into Markdown with headings, lists, and paragraph breaks. Markdown twin: ${absoluteUrl('/tools/pdf-to-markdown/markdown')}
+- [Summarize PDF](${absoluteUrl('/tools/summarize-pdf')}): Extract a short, medium, or long summary and key points from a text PDF. This is extractive, not an LLM rewrite. Markdown twin: ${absoluteUrl('/tools/summarize-pdf/markdown')}
+- [Create PDF Form](${absoluteUrl('/tools/create-pdf-form')}): Add, move, and resize fillable text fields, checkboxes, radio buttons, and dropdowns on a blank page or an existing PDF in the browser. Markdown twin: ${absoluteUrl('/tools/create-pdf-form/markdown')}
+- [HTML to PDF](${absoluteUrl('/tools/html-to-pdf')}): Convert HTML files, pasted markup, or a public webpage URL into an A4 or US Letter PDF. Local HTML stays in the browser; URL fetch retrieves the public page on the server. Markdown twin: ${absoluteUrl('/tools/html-to-pdf/markdown')}
 
 ## Featured Guides & Benchmarks
 
@@ -285,7 +292,7 @@ export function buildLlmsFullTxt(): string {
 
 - **Canonical Website:** [PdfPixels](${absoluteUrl('/')})
 - **Pricing:** [100% Free](${absoluteUrl('/pricing')}) ([pricing.md](${absoluteUrl('/pricing.md')})) — $0, no account or credit card required, no watermarks added to output files.
-- **Privacy & Security Model:** [Zero-Retention Architecture](${absoluteUrl('/privacy')}) — ~80% of tools execute 100% locally inside the user's browser via WebAssembly (\`pdf-lib\`, \`pdfjs-dist\`, \`tesseract.js\`, HTML5 Canvas) where files never leave the device. Server-assisted conversions run in isolated ephemeral memory over TLS 1.3 and are purged immediately upon completion.
+- **Privacy & Security Model:** [Zero-Retention Architecture](${absoluteUrl('/privacy')}) — ${TOOL_COUNTS.client} of ${TOOL_COUNTS.total} tools execute 100% locally inside the user's browser via WebAssembly (\`pdf-lib\`, \`pdfjs-dist\`, \`tesseract.js\`, HTML5 Canvas) where files never leave the device. ${TOOL_COUNTS.server} server-assisted conversions and ${TOOL_COUNTS.ai} AI tools run in isolated ephemeral memory over TLS 1.3 and are purged after processing.
 - **Supported Input Formats:** PDF, DOCX, XLSX, PPTX, HTML, TXT, Markdown, CSV, JSON, XML, EPUB, RTF, JPG/JPEG, PNG, WebP, AVIF, HEIC/HEIF, SVG, GIF, BMP, TIFF, ICO.
 - **Supported Output Formats:** PDF, PDF/A, DOCX, XLSX, PPTX, TXT, CSV, JSON, HTML, Markdown, JPG, PNG, WebP, AVIF, SVG, GIF, TIFF, ICO, ZIP.
 - **Summary Index:** [llms.txt](${absoluteUrl('/llms.txt')})

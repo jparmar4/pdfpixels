@@ -1112,11 +1112,11 @@ export const useCasePages: UseCasePage[] = [
   {
     slug: 'convert-word-to-pdf-free',
     title: 'Convert Word to PDF Free Online — No Microsoft 365 Needed',
-    description: 'Convert DOCX or DOC files to PDF free online without a Microsoft 365 subscription — preserves fonts, formatting, and margins.',
+    description: 'Convert DOCX or DOC files to PDF free online without a Microsoft 365 subscription, then download a standard PDF for sharing or upload.',
     targetToolSlug: 'word-to-pdf',
     intent: 'convert word to pdf free online',
     overview:
-      'Sending a Word document to an employer, university, or client is risky: if they use a different version of Word or a different operating system, fonts shift, bullet points break, and page margins collapse. Converting to PDF locks your formatting in place so every recipient sees your document exactly as you designed it. Most free methods require either a Microsoft 365 subscription or uploading to a third-party cloud service that may retain your file. PdfPixels converts DOCX to PDF directly in your browser using WebAssembly — your résumé, cover letter, or proposal never leaves your device, and there is no subscription, watermark, or page limit. Students submitting assignments, job seekers converting CVs, and freelancers sending proposals all benefit from instant, private Word-to-PDF conversion.',
+      'Sending a Word document to an employer, university, or client is risky: if they use a different version of Word or a different operating system, fonts shift, bullet points break, and page margins collapse. Converting to PDF locks your formatting in place so every recipient sees your document exactly as you designed it. Most free methods require either a Microsoft 365 subscription or uploading to a third-party cloud service that may retain your file. PdfPixels converts DOCX to PDF on the server over TLS, then deletes the temporary file after processing. There is no subscription, watermark, or Microsoft 365 requirement. When the Office engine is available, layout is preserved; otherwise text, lists, tables, and images are placed into a clean PDF. Students submitting assignments, job seekers converting CVs, and freelancers sending proposals all benefit from instant, private Word-to-PDF conversion.',
     whoItsFor: [
       'Job seekers converting résumés and cover letters to PDF for employer submission',
       'Students submitting DOCX assignments to learning management systems that require PDF',
@@ -1182,7 +1182,7 @@ export const useCasePages: UseCasePage[] = [
     targetToolSlug: 'pdf-to-jpg',
     intent: 'pdf to jpg converter free online',
     overview:
-      'Designers extracting slide thumbnails, marketers turning presentation pages into social media assets, and teachers sharing individual PDF pages as image attachments all need PDF-to-JPG conversion regularly. The challenge with most free tools is either a watermark stamped across the output, a restrictive page count limit, or low-resolution rendering that makes text in the image illegible. PdfPixels converts each PDF page to a full-resolution JPG directly in your browser — no installation, no cloud upload, and no watermark regardless of how many pages your document has. You get clean, download-ready JPEG images that work in any design tool, email client, or social media scheduler without round-tripping through desktop software.',
+      'Designers extracting slide thumbnails, marketers turning presentation pages into social media assets, and teachers sharing individual PDF pages as image attachments all need PDF-to-JPG conversion regularly. The challenge with most free tools is either a watermark stamped across the output, a restrictive page count limit, or low-resolution rendering that makes text in the image illegible. PdfPixels converts each PDF page to a high-resolution JPG on the server, then deletes the temporary file after download. There is no installation, watermark, or account requirement. You get clean, download-ready JPEG images that work in any design tool, email client, or social media scheduler without round-tripping through desktop software.',
     whoItsFor: [
       'Designers and marketers extracting PDF slide pages as images for social media or presentations',
       'Teachers and educators sharing individual PDF textbook pages as image attachments',
@@ -1343,11 +1343,11 @@ export const useCasePages: UseCasePage[] = [
   {
     slug: 'password-protect-pdf-free',
     title: 'Password Protect a PDF Free Online — Add Encryption Without Adobe Acrobat',
-    description: 'Lock any PDF with a password using AES-256 encryption — free, in your browser, no Adobe Acrobat needed.',
+    description: 'Lock any PDF with a password using AES-256 encryption — free, no Adobe Acrobat needed, and temporary server files are deleted after processing.',
     targetToolSlug: 'protect-pdf',
     intent: 'password protect pdf free online without adobe',
     overview:
-      'Freelancers sending client proposals, HR teams sharing salary information, and lawyers emailing confidential documents all face the same problem: PDFs sent over email or shared links can be opened by anyone who gets hold of the file. Adobe Acrobat Pro is the traditional way to password-protect PDFs, but it costs $19.99/month and is overkill for occasional use. PdfPixels Protect PDF applies AES-256 encryption — the same standard used by banks and governments — directly in your browser without uploading your file to any external server. Set a strong password, download the encrypted PDF, and share it knowing that only recipients with the password can open it.',
+      'Freelancers sending client proposals, HR teams sharing salary information, and lawyers emailing confidential documents all face the same problem: PDFs sent over email or shared links can be opened by anyone who gets hold of the file. Adobe Acrobat Pro is the traditional way to password-protect PDFs, but it costs $19.99/month and is overkill for occasional use. PdfPixels Protect PDF applies AES-256 encryption — the same standard used by banks and governments — on the server over TLS, then deletes the temporary file after you download the locked PDF. Set a strong password, download the encrypted PDF, and share it knowing that only recipients with the password can open it.',
     whoItsFor: [
       'Freelancers and consultants sharing confidential proposals, contracts, or financial reports with clients',
       'HR teams and managers distributing salary data, performance reviews, or employee records securely',
@@ -1355,7 +1355,7 @@ export const useCasePages: UseCasePage[] = [
     ],
     steps: [
       { title: 'Open PdfPixels Protect PDF', description: 'Go to PdfPixels Protect PDF in your browser — no Adobe Acrobat, no subscription needed.' },
-      { title: 'Upload your PDF', description: 'Drag the PDF you want to protect into the tool. The file is processed locally in your browser — it never leaves your device.' },
+      { title: 'Upload your PDF', description: 'Drag the PDF you want to protect into the tool. The file is sent over TLS for encryption, then deleted after processing.' },
       { title: 'Set a strong password', description: 'Enter a password of at least 12 characters mixing uppercase, lowercase, numbers, and symbols. Avoid dictionary words or names.' },
       { title: 'Download and share your encrypted PDF', description: 'Click "Protect PDF" and download the encrypted file. Share it by email and communicate the password via a separate channel (phone call or SMS).' },
     ],
@@ -1370,7 +1370,7 @@ export const useCasePages: UseCasePage[] = [
     ],
     faqs: [
       { question: 'What encryption does PdfPixels use to protect PDFs?', answer: 'PdfPixels uses AES-256 encryption, the same standard used by banks, government agencies, and enterprise security software. A correctly encrypted PDF with a strong password cannot be opened without the password, even with commercial PDF password recovery tools.' },
-      { question: 'Is my PDF uploaded to a server when I password-protect it?', answer: 'No. PdfPixels processes your PDF entirely within your browser using WebAssembly. Your document never leaves your device, making it safe to use with confidential financial documents, legal agreements, and sensitive personal information.' },
+      { question: 'Is my PDF uploaded to a server when I password-protect it?', answer: 'Yes. Protect PDF encrypts the file on the server over TLS. Temporary files are deleted after processing. For documents that must stay on your device, use a browser-native tool such as Sign PDF or Redact PDF.' },
     ],
   },
   {
@@ -1413,7 +1413,7 @@ export const useCasePages: UseCasePage[] = [
     targetToolSlug: 'pdf-to-word',
     intent: 'convert pdf to word free online editable',
     overview:
-      'Office workers who only have a PDF version of a document they need to edit, students retyping text from a PDF they can\'t select, and job applicants trying to customize a PDF resume all need the same thing: an editable Word document from a PDF they can\'t otherwise modify. Adobe Acrobat Pro offers PDF-to-Word conversion but costs $19.99/month. PdfPixels PDF to Word converts your PDF to a properly formatted DOCX file directly in your browser — no software to install, no account to create, and no watermarks on the output. Both standard text PDFs and scanned PDFs with OCR (optical character recognition) are supported.',
+      'Office workers who only have a PDF version of a document they need to edit, students retyping text from a PDF they can\'t select, and job applicants trying to customize a PDF resume all need the same thing: an editable Word document from a PDF they can\'t otherwise modify. Adobe Acrobat Pro offers PDF-to-Word conversion but costs $19.99/month. PdfPixels PDF to Word converts your PDF to an editable DOCX file on the server, then deletes the temporary upload after processing. No software install, account, or watermark is required. Both standard text PDFs and scanned PDFs with OCR (optical character recognition) are supported.',
     whoItsFor: [
       'Office workers and employees needing to edit or update a PDF document they only have in PDF format',
       'Students who receive PDF lecture notes or research papers and want to annotate, edit, or reformat them in Word',

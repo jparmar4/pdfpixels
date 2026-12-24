@@ -21,7 +21,7 @@ export async function GET() {
 - **Single PDF Upload:** Up to ${platformLimits.pdf.maxFileMb} MB
 - **Merge PDF Batch:** Up to ${platformLimits.pdf.merge.maxFiles} files (${platformLimits.pdf.merge.maxTotalMb} MB combined, ${platformLimits.pdf.merge.maxTotalPages} pages)
 - **Single Image Upload:** Up to ${platformLimits.image.maxFileMb} MB (${platformLimits.image.maxMegapixels} MP max)
-- **Privacy Model:** ~80% client-side WebAssembly (files never leave device); server-assisted tools purge temporary files immediately after download.
+- **Privacy Model:** ${TOOL_COUNTS.client} of ${TOOL_COUNTS.total} tools run client-side in the browser (files never leave the device); server-assisted tools purge temporary files after processing.
 - **How PdfPixels is Funded:** Consent-gated display advertising; there is no paid Pro checkout or hidden subscription wall.
 
 ## Canonical References

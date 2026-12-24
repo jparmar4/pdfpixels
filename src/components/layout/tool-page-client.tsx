@@ -99,6 +99,21 @@ const PDFToTextWorkspace = dynamic(
   { loading: () => <WorkspaceLoading /> }
 );
 
+const PdfToMarkdownWorkspace = dynamic(
+  () => import('@/components/layout/pdf-to-markdown-workspace').then(mod => ({ default: mod.PdfToMarkdownWorkspace })),
+  { loading: () => <WorkspaceLoading /> }
+);
+
+const SummarizePdfWorkspace = dynamic(
+  () => import('@/components/layout/summarize-pdf-workspace').then(mod => ({ default: mod.SummarizePdfWorkspace })),
+  { loading: () => <WorkspaceLoading /> }
+);
+
+const CreatePdfFormWorkspace = dynamic(
+  () => import('@/components/layout/create-pdf-form-workspace').then(mod => ({ default: mod.CreatePdfFormWorkspace })),
+  { loading: () => <WorkspaceLoading /> }
+);
+
 const PDFToPDFAWorkspace = dynamic(
   () => import('@/components/layout/pdf-to-pdfa-workspace').then(mod => ({ default: mod.PDFToPDFAWorkspace })),
   { loading: () => <WorkspaceLoading /> }
@@ -410,6 +425,9 @@ function getWorkspaceComponent(toolId: string) {
   if (toolId === 'pdf-fill') return <PDFFillWorkspace />;
   if (toolId === 'pdf-grayscale') return <PDFGrayscaleWorkspace />;
   if (toolId === 'pdf-to-text') return <PDFToTextWorkspace />;
+  if (toolId === 'pdf-to-markdown') return <PdfToMarkdownWorkspace />;
+  if (toolId === 'summarize-pdf') return <SummarizePdfWorkspace />;
+  if (toolId === 'create-pdf-form') return <CreatePdfFormWorkspace />;
   if (toolId === 'pdf-to-pdfa') return <PDFToPDFAWorkspace />;
   if (toolId === 'word-to-pdf') return <WordToPDFWorkspace />;
   if (toolId === 'excel-to-pdf') return <ExcelToPDFWorkspace />;

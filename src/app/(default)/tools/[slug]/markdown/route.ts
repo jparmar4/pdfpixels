@@ -37,7 +37,15 @@ export async function GET(
   lines.push(`> ${clean(tool.description)}`);
   lines.push('');
   lines.push(`Canonical URL: ${url}`);
-  lines.push(`Processing: ${tool.processing === 'client' ? 'browser (client-side canvas)' : tool.processing === 'ai' ? 'AI server' : 'server'}${tool.isAI ? ' — AI-powered' : ''}`);
+  const processingLabel =
+    tool.slug === 'html-to-pdf'
+      ? 'browser for local HTML files and pasted markup; server fetch for public webpage URLs'
+      : tool.processing === 'client'
+        ? 'browser (client-side canvas)'
+        : tool.processing === 'ai'
+          ? 'AI server'
+          : 'server';
+  lines.push(`Processing: ${processingLabel}${tool.isAI ? ' — AI-powered' : ''}`);
   if (supportedFormats) {
     lines.push(`Supported Formats: ${clean(supportedFormats)}`);
   }

@@ -14,7 +14,7 @@ import { siteConfig } from '@/lib/seo-config';
 import {
   absoluteUrl,
   buildSerpTitle,
-  clampMetaDescription,
+  ensureMetaDescription,
   websiteId,
   getGeoLanguageAlternates,
   getRobotsMetadata,
@@ -57,7 +57,7 @@ const REGION_UI_DICTIONARY: Record<RegionLangKey, RegionUiCopy> = {
     pdfSuiteTag: 'All-in-One Hub',
     pdfSuiteHeading: (regionName, count) => `Need all ${count} PDF Tools in ${regionName}?`,
     pdfSuiteDesc:
-      'Instantly access our full PDF workstation: merge, compress, split, convert to/from Office, sign documents, and OCR with client-side privacy protection.',
+      'Open the full PDF workstation: merge, compress, split, convert to or from Office, sign documents, and OCR. Browser tools stay on your device; server tools delete temporary files after processing.',
     pdfSuiteCta: (count) => `Explore All ${count} PDF Tools →`,
     localTipsHeading: (regionName) => `Local tips for ${regionName}`,
     faqHeading: (regionName) => `FAQ for ${regionName}`,
@@ -82,7 +82,7 @@ const REGION_UI_DICTIONARY: Record<RegionLangKey, RegionUiCopy> = {
     pdfSuiteTag: 'Komplett-Plattform',
     pdfSuiteHeading: (regionName, count) => `Alle ${count} PDF-Tools für ${regionName} nutzen?`,
     pdfSuiteDesc:
-      'Sofortiger Zugriff auf die komplette PDF-Workstation: zusammenführen, komprimieren, teilen, in Office konvertieren, signieren und OCR mit lokalem Datenschutz.',
+      'Die komplette PDF-Workstation: zusammenführen, komprimieren, teilen, Office konvertieren, signieren und OCR. Browser-Tools bleiben auf dem Gerät; Server-Tools löschen temporäre Dateien nach der Verarbeitung.',
     pdfSuiteCta: (count) => `Alle ${count} PDF-Tools entdecken →`,
     localTipsHeading: (regionName) => `Lokale Tipps für ${regionName}`,
     faqHeading: (regionName) => `Häufige Fragen (FAQ) für ${regionName}`,
@@ -103,7 +103,7 @@ const REGION_UI_DICTIONARY: Record<RegionLangKey, RegionUiCopy> = {
     pdfSuiteTag: 'Centro todo en uno',
     pdfSuiteHeading: (regionName, count) => `¿Necesitas las ${count} herramientas PDF en ${regionName}?`,
     pdfSuiteDesc:
-      'Accede al instante a nuestra estación PDF completa: unir, comprimir, dividir, convertir Office, firmar documentos y OCR con privacidad en el navegador.',
+      'Estación PDF completa: unir, comprimir, dividir, convertir Office, firmar documentos y OCR. Las herramientas del navegador se quedan en el dispositivo; las del servidor borran los archivos temporales.',
     pdfSuiteCta: (count) => `Explorar las ${count} herramientas PDF →`,
     localTipsHeading: (regionName) => `Consejos locales para ${regionName}`,
     faqHeading: (regionName) => `Preguntas frecuentes para ${regionName}`,
@@ -124,7 +124,7 @@ const REGION_UI_DICTIONARY: Record<RegionLangKey, RegionUiCopy> = {
     pdfSuiteTag: 'Hub tout-en-un',
     pdfSuiteHeading: (regionName, count) => `Besoin des ${count} outils PDF pour ${regionName} ?`,
     pdfSuiteDesc:
-      'Accédez instantanément à toute la suite PDF : fusionner, compresser, diviser, convertir Office, signer et OCR avec confidentialité côté client.',
+      'Toute la suite PDF : fusionner, compresser, diviser, convertir Office, signer et OCR. Les outils navigateur restent sur l’appareil ; les outils serveur suppriment les fichiers temporaires.',
     pdfSuiteCta: (count) => `Explorer les ${count} outils PDF →`,
     localTipsHeading: (regionName) => `Conseils locaux pour ${regionName}`,
     faqHeading: (regionName) => `Questions fréquentes pour ${regionName}`,
@@ -145,7 +145,7 @@ const REGION_UI_DICTIONARY: Record<RegionLangKey, RegionUiCopy> = {
     pdfSuiteTag: 'Central completa',
     pdfSuiteHeading: (regionName, count) => `Precisa das ${count} ferramentas de PDF em ${regionName}?`,
     pdfSuiteDesc:
-      'Acesse na hora nossa estação completa de PDF: juntar, comprimir, dividir, converter Office, assinar documentos e OCR com privacidade no navegador.',
+      'Estação completa de PDF: juntar, comprimir, dividir, converter Office, assinar documentos e OCR. Ferramentas do navegador ficam no dispositivo; as do servidor apagam arquivos temporários.',
     pdfSuiteCta: (count) => `Explorar as ${count} ferramentas PDF →`,
     localTipsHeading: (regionName) => `Dicas locais para ${regionName}`,
     faqHeading: (regionName) => `Perguntas frequentes para ${regionName}`,
@@ -166,7 +166,7 @@ const REGION_UI_DICTIONARY: Record<RegionLangKey, RegionUiCopy> = {
     pdfSuiteTag: 'オールインワン',
     pdfSuiteHeading: (regionName, count) => `${regionName}で全${count}種類のPDFツールを使いますか？`,
     pdfSuiteDesc:
-      '結合・圧縮・分割・Office変換・電子署名・OCRなど全PDF機能をブラウザのプライバシー保護付きで今すぐ利用できます。',
+      '結合・圧縮・分割・Office変換・電子署名・OCRなど全PDF機能を利用できます。ブラウザ処理は端末内で完結し、サーバー処理の一時ファイルは処理後に削除されます。',
     pdfSuiteCta: (count) => `全${count}種類のPDFツールを見る →`,
     localTipsHeading: (regionName) => `${regionName}向けの実務ヒント`,
     faqHeading: (regionName) => `${regionName}に関するよくある質問（FAQ）`,
@@ -187,7 +187,7 @@ const REGION_UI_DICTIONARY: Record<RegionLangKey, RegionUiCopy> = {
     pdfSuiteTag: 'Alles-in-één hub',
     pdfSuiteHeading: (regionName, count) => `Alle ${count} PDF-tools in ${regionName} nodig?`,
     pdfSuiteDesc:
-      'Direct toegang tot de volledige PDF-werkplek: samenvoegen, comprimeren, splitsen, Office-conversie, ondertekenen en OCR met lokale privacy.',
+      'De volledige PDF-werkplek: samenvoegen, comprimeren, splitsen, Office-conversie, ondertekenen en OCR. Browsertools blijven op het apparaat; servertools wissen tijdelijke bestanden na verwerking.',
     pdfSuiteCta: (count) => `Bekijk alle ${count} PDF-tools →`,
     localTipsHeading: (regionName) => `Lokale tips voor ${regionName}`,
     faqHeading: (regionName) => `Veelgestelde vragen voor ${regionName}`,
@@ -208,7 +208,7 @@ const REGION_UI_DICTIONARY: Record<RegionLangKey, RegionUiCopy> = {
     pdfSuiteTag: 'Hub tutto in uno',
     pdfSuiteHeading: (regionName, count) => `Servono tutti i ${count} strumenti PDF per ${regionName}?`,
     pdfSuiteDesc:
-      'Accesso immediato alla workstation PDF completa: unisci, comprimi, dividi, converti Office, firma documenti e OCR con protezione della privacy nel browser.',
+      'Workstation PDF completa: unisci, comprimi, dividi, converti Office, firma documenti e OCR. Gli strumenti nel browser restano sul dispositivo; quelli sul server cancellano i file temporanei.',
     pdfSuiteCta: (count) => `Esplora tutti i ${count} strumenti PDF →`,
     localTipsHeading: (regionName) => `Consigli locali per ${regionName}`,
     faqHeading: (regionName) => `Domande frequenti per ${regionName}`,
@@ -229,7 +229,7 @@ const REGION_UI_DICTIONARY: Record<RegionLangKey, RegionUiCopy> = {
     pdfSuiteTag: 'Allt-i-ett-nav',
     pdfSuiteHeading: (regionName, count) => `Behöver du alla ${count} PDF-verktyg i ${regionName}?`,
     pdfSuiteDesc:
-      'Få direkt tillgång till hela PDF-arbetsstationen: slå ihop, komprimera, dela, konvertera Office, signera och OCR med integritet i webbläsaren.',
+      'Hela PDF-arbetsstationen: slå ihop, komprimera, dela, konvertera Office, signera och OCR. Webbläsarverktyg stannar på enheten; serververktyg raderar tillfälliga filer efteråt.',
     pdfSuiteCta: (count) => `Utforska alla ${count} PDF-verktyg →`,
     localTipsHeading: (regionName) => `Lokala tips för ${regionName}`,
     faqHeading: (regionName) => `Vanliga frågor för ${regionName}`,
@@ -250,7 +250,7 @@ const REGION_UI_DICTIONARY: Record<RegionLangKey, RegionUiCopy> = {
     pdfSuiteTag: 'Alt-i-ett-hub',
     pdfSuiteHeading: (regionName, count) => `Trenger du alle ${count} PDF-verktøyene i ${regionName}?`,
     pdfSuiteDesc:
-      'Få direkte tilgang til hele PDF-arbeidsstasjonen: slå sammen, komprimer, del, konverter Office, signer og OCR med personvern i nettleseren.',
+      'Hele PDF-arbeidsstasjonen: slå sammen, komprimer, del, konverter Office, signer og OCR. Nettleserverktøy blir på enheten; serververktøy sletter midlertidige filer etterpå.',
     pdfSuiteCta: (count) => `Utforsk alle ${count} PDF-verktøyene →`,
     localTipsHeading: (regionName) => `Lokale tips for ${regionName}`,
     faqHeading: (regionName) => `Vanlige spørsmål for ${regionName}`,
@@ -271,7 +271,7 @@ const REGION_UI_DICTIONARY: Record<RegionLangKey, RegionUiCopy> = {
     pdfSuiteTag: 'Alt-i-ét-hub',
     pdfSuiteHeading: (regionName, count) => `Brug for alle ${count} PDF-værktøjer i ${regionName}?`,
     pdfSuiteDesc:
-      'Få øjeblikkelig adgang til hele PDF-arbejdsstationen: flet, komprimer, opdel, konverter Office, signer og OCR med beskyttelse af privatlivet i browseren.',
+      'Hele PDF-arbejdsstationen: flet, komprimer, opdel, konverter Office, signer og OCR. Browserværktøjer bliver på enheden; serverværktøjer sletter midlertidige filer bagefter.',
     pdfSuiteCta: (count) => `Udforsk alle ${count} PDF-værktøjer →`,
     localTipsHeading: (regionName) => `Lokale tips til ${regionName}`,
     faqHeading: (regionName) => `Ofte stillede spørgsmål til ${regionName}`,
@@ -333,6 +333,52 @@ const CORE_ENGLISH_REGIONAL_SLUGS = [
   'compress-pdf-to-100kb',
 ] as const;
 
+const REGION_META_NAMES: Record<string, string> = {
+  de: 'Deutschland',
+  fr: 'la France',
+  at: 'Österreich',
+  ch: 'die Schweiz',
+  es: 'España',
+  mx: 'México',
+  pt: 'Brasil',
+  jp: '日本',
+  nl: 'Nederland',
+  be: 'België',
+  it: 'Italia',
+  se: 'Sverige',
+  no: 'Norge',
+  dk: 'Danmark',
+};
+
+function regionMetaTitle(region: { code: string; name: string; locale: string }): string {
+  const localName = REGION_META_NAMES[region.code] ?? region.name;
+  if (region.locale.startsWith('de')) return `Kostenlose PDF-Tools für ${localName}`;
+  if (region.locale.startsWith('fr')) return `Outils PDF gratuits pour ${region.code === 'fr' ? 'la France' : localName}`;
+  if (region.locale.startsWith('es')) return `Herramientas PDF gratis para ${localName}`;
+  if (region.locale.startsWith('pt')) return `Ferramentas PDF grátis para o ${localName}`;
+  if (region.locale.startsWith('ja')) return `${localName}向け無料PDFツール`;
+  if (region.locale.startsWith('nl')) return `Gratis PDF-tools voor ${localName}`;
+  if (region.locale.startsWith('it')) return `Strumenti PDF gratis per l'${localName}`;
+  if (region.locale.startsWith('sv')) return `Gratis PDF-verktyg för ${localName}`;
+  if (region.locale.startsWith('nb')) return `Gratis PDF-verktøy for ${localName}`;
+  if (region.locale.startsWith('da')) return `Gratis PDF-værktøjer til ${localName}`;
+  return `Free PDF & Image Tools for ${region.name}`;
+}
+
+function regionMetaTail(locale: string): string {
+  if (locale.startsWith('de')) return 'Kostenlos PDFs komprimieren, zusammenführen und konvertieren — ohne Anmeldung.';
+  if (locale.startsWith('fr')) return 'Compressez, fusionnez et convertissez vos fichiers gratuitement, sans inscription.';
+  if (locale.startsWith('es')) return 'Comprime, une y convierte archivos PDF e imagen gratis, sin registro.';
+  if (locale.startsWith('pt')) return 'Comprima, junte e converta PDFs e imagens grátis, sem cadastro.';
+  if (locale.startsWith('ja')) return '履歴書PDFの結合、申請用の圧縮、HEICからJPGへの変換を無料で使えます。会員登録は不要で、スマホでも利用できます。';
+  if (locale.startsWith('nl')) return 'Comprimeer, voeg samen en converteer PDF- en beeldbestanden gratis, zonder account.';
+  if (locale.startsWith('it')) return 'Comprimi, unisci e converti PDF e immagini gratis, senza registrazione.';
+  if (locale.startsWith('sv')) return 'Komprimera, slå ihop och konvertera PDF- och bildfiler gratis, utan konto.';
+  if (locale.startsWith('nb')) return 'Komprimer, slå sammen og konverter PDF- og bildefiler gratis, uten konto.';
+  if (locale.startsWith('da')) return 'Komprimer, flet og konverter PDF- og billedfiler gratis, uden konto.';
+  return 'Compress, merge, convert, and resize files online free with no signup.';
+}
+
 export function regionMetadata(regionCode: string): Metadata {
   const region = getRegionByCode(regionCode);
   if (!region) return {};
@@ -340,14 +386,15 @@ export function regionMetadata(regionCode: string): Metadata {
   const isIndiaRegion = region.code === 'in';
   const url = `/${region.code}`;
   const canonicalUrl = absoluteUrl(url);
-  const title = region.headline;
-  const clampedIntro = clampMetaDescription(region.intro, 158);
-  const description = clampedIntro.length < 124
-    ? clampMetaDescription(
-        `${clampedIntro.replace(/[.!?。]+$/, '')}. Free online PDF & image tools on PdfPixels without signup.`,
+  const title = regionMetaTitle(region);
+  const description = region.locale.startsWith('ja')
+    ? '就活や確定申告向けの無料PDFツールです。履歴書の結合、申請用の圧縮、HEICからJPGへの変換ができます。会員登録は不要です。'
+    : ensureMetaDescription(
+        `${region.headline.replace(/[.!?。]+$/, '')}. ${regionMetaTail(region.locale)}`,
+        regionMetaTail(region.locale),
+        124,
         158,
-      )
-    : clampedIntro;
+      );
   const languages = ADSENSE_REVIEW_MODE
     ? undefined
     : isIndiaRegion
@@ -659,7 +706,7 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
                 href="/tools"
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
               >
-                {ui.pdfSuiteCta(TOOL_COUNTS.total)}
+                {ui.pdfSuiteCta(TOOL_COUNTS.pdf)}
               </Link>
             </div>
 

@@ -4403,9 +4403,10 @@ export const toolContentMap: Record<string, ToolContent> = {
         relatedTools: ['jpg-to-webp', 'webp-to-png', 'png-to-jpeg', 'compress-image'],
     },
     'edit-pdf': {
-        about: 'Edit PDF is a browser-native PDF editor that lets you add crisp vector text, whiteout stale lines, highlight clauses, stamp dates or checkmarks, place images, and draw electronic signatures directly on any PDF page without installing desktop software or paying for an Adobe Acrobat subscription. Built on client-side canvas rendering and ISO 32000-2 PDF generation, your contracts, tax forms, invoices, and academic packets are edited interactively page by page with live zoom and instant clean download — zero watermarks and zero mandatory account walls.',
-        directAnswer: 'To edit a PDF online for free without watermarks, open PdfPixels Edit PDF, upload your document (up to 50 MB), add text annotations, whiteout boxes, highlights, checkmarks, or signatures directly on any page, and download your updated PDF immediately with no signup required.',
+        about: 'Edit PDF is a browser-native PDF editor that lets you replace existing text lines, add crisp vector text, whiteout stale lines, highlight clauses, stamp dates or checkmarks, place images, and draw electronic signatures directly on any PDF page without installing desktop software or paying for an Adobe Acrobat subscription. Built on client-side canvas rendering and ISO 32000-2 PDF generation, your contracts, tax forms, invoices, and academic packets are edited interactively page by page with live zoom and instant clean download — zero watermarks and zero mandatory account walls.',
+        directAnswer: 'To edit a PDF online for free without watermarks, open PdfPixels Edit PDF, upload your document (up to 50 MB), replace existing text, add annotations, whiteout boxes, highlights, checkmarks, or signatures directly on any page, and download your updated PDF immediately with no signup required.',
         features: [
+            'Replace an existing text line by covering it and editing a matching overlay',
             'Add custom text blocks with adjustable font size, color, and exact page placement',
             'Cover outdated numbers, dates, or typos cleanly using opaque whiteout rectangles',
             'Highlight contract clauses, add freehand ink annotations, checkmarks, and stamps',
@@ -4420,14 +4421,14 @@ export const toolContentMap: Record<string, ToolContent> = {
         ],
         faqs: [
             { question: 'Can I edit a PDF online for free without Adobe Acrobat?', answer: 'Yes. PdfPixels Edit PDF runs directly in Chrome, Safari, Edge, and Firefox on Windows, Mac, iPhone, and Android with zero software installation, zero watermarks, and no subscription required.' },
-            { question: 'How do I replace or cover existing text in a PDF?', answer: 'Select the Whiteout / Rectangle tool to place a clean white mask over the old text or date, then use the Text tool to type the updated wording directly on top in a matching font size.' },
+            { question: 'How do I replace or cover existing text in a PDF?', answer: 'Choose Replace text, click the highlighted line, then edit the replacement in the side panel. The original line is covered with whiteout and the new wording is placed on top. For a manual mask, use Whiteout and then Add text.' },
             { question: 'What if I need to rewrite full paragraphs inside a multi-page PDF?', answer: 'PDF stores fixed coordinates rather than reflowing paragraphs like a word processor. For quick line edits, form entries, whiteout fixes, and signatures, use Edit PDF; for heavy paragraph rewriting, convert the file with PDF to Word (.docx), edit in Word or Google Docs, and export back via Word to PDF.' },
             { question: 'Does Whiteout permanently redact confidential SSNs or bank numbers?', answer: 'No — visual whiteout covers text for everyday corrections, while underlying text streams can remain selectable. To permanently destroy confidential PII, SSNs, or account numbers before legal or public sharing, use Redact PDF instead.' },
             { question: 'Are my documents private when using Edit PDF?', answer: 'Yes. Interactive page rendering and annotation run in your browser session over HTTPS, and PdfPixels never indexes, sells, or permanently stores your files.' },
         ],
         steps: [
             { title: 'Upload your PDF document', description: 'Drag and drop any unencrypted PDF up to 50 MB into the Edit PDF workspace.' },
-            { title: 'Add text, whiteout, highlights, or signatures', description: 'Pick a tool from the editor toolbar, click anywhere on the page preview to type, mask old text, highlight lines, or place your signature.' },
+            { title: 'Replace text, add annotations, or sign', description: 'Pick a tool from the editor toolbar, click a text line to replace it, type new text, mask old text, highlight lines, or place your signature.' },
             { title: 'Download your clean edited PDF', description: 'Review each modified page and click Download to save your updated PDF with zero watermarks.' },
         ],
         commonProblems: [
@@ -4469,10 +4470,10 @@ export const toolContentMap: Record<string, ToolContent> = {
         relatedTools: ['text-to-pdf', 'html-to-pdf', 'word-to-pdf', 'compress-pdf'],
     },
     'html-to-pdf': {
-        about: 'HTML to PDF transforms HTML files, invoice markup, and email templates into clean, print-ready A4 or US Letter PDF documents right in your browser. Preview your HTML safely inside a script-stripped sandbox, then export a lightweight vector PDF or invoke your browser’s full CSS print-to-PDF engine without installing software or creating an account.',
-        directAnswer: 'Open PdfPixels HTML to PDF, upload an .html file or paste your HTML code, inspect the live sandboxed preview, choose A4 or US Letter, and click Generate Vector PDF (or Full CSS Print) to download a clean PDF free.',
+        about: 'HTML to PDF transforms HTML files, pasted markup, invoice templates, and public webpage URLs into clean, print-ready A4 or US Letter PDF documents. Preview the page in a script-stripped sandbox, then export a vector PDF or use the browser print engine. Public URL fetch blocks private and local addresses.',
+        directAnswer: 'Open HTML to PDF, upload an .html file, paste HTML, or fetch a public webpage URL, then choose A4 or US Letter and download the PDF.',
         features: [
-            '100% local browser execution — sensitive HTML invoices and reports stay on your device',
+            'Local HTML files and pasted markup stay in your browser; public URL fetch retrieves the page on the server',
             'Sandboxed live preview automatically strips active scripts for safe inspection',
             'Extracts HTML headings, tables, paragraphs, and lists into selectable vector PDF pages',
             'Includes 1-click Full CSS Print sheet option for complex stylesheet layouts',
@@ -4483,18 +4484,18 @@ export const toolContentMap: Record<string, ToolContent> = {
             'Students and analysts saving structured HTML tables as portable PDF handouts',
         ],
         faqs: [
-            { question: 'Is my HTML uploaded to an external server?', answer: 'No. Both the sandboxed preview and vector PDF generation run locally in your browser tab.' },
+            { question: 'Is my HTML uploaded to an external server?', answer: 'Pasted HTML and uploaded files are previewed and converted in your browser. Fetching a public webpage URL sends that URL to PdfPixels so the page HTML can be retrieved; private and local addresses are blocked.' },
             { question: 'When should I use Generate Vector PDF vs Full CSS Print?', answer: 'Generate Vector PDF produces an instant downloadable .pdf for structured text, headings, and tables. Full CSS Print opens your browser’s native print engine when you need custom CSS grids and web fonts.' },
         ],
         steps: [
-            { title: 'Upload or paste HTML', description: 'Drop an .html/.htm file or paste HTML markup into the source panel.' },
+            { title: 'Upload, paste, or fetch a URL', description: 'Drop an .html/.htm file, paste HTML markup, or fetch a public webpage URL into the source panel.' },
             { title: 'Verify in sandboxed preview', description: 'Check your content structure in the live preview pane on the right.' },
             { title: 'Export to PDF', description: 'Click Generate Vector PDF for an instant download or Full CSS Print for rich stylesheet rendering.' },
         ],
         commonProblems: [
             { problem: 'External images blocked by remote server CORS', solution: 'Inline logos as Base64 data URIs (using our Image to Base64 tool) so all graphics render offline.' },
         ],
-        supportedFormats: 'Input: HTML (.html, .htm) | Output: PDF (.pdf)',
+        supportedFormats: 'Input: HTML (.html, .htm) or public webpage URL | Output: PDF (.pdf)',
         relatedTools: ['markdown-to-pdf', 'text-to-pdf', 'invoice-generator', 'compress-pdf'],
     },
     'id-card-front-back-merger': {
@@ -4682,6 +4683,101 @@ export const toolContentMap: Record<string, ToolContent> = {
         ],
         supportedFormats: 'Input/Output: PDF (up to 50 MB)',
         relatedTools: ['add-page-numbers-to-pdf', 'bates-numbering-pdf', 'add-watermark-pdf', 'compress-pdf'],
+    },
+    'pdf-to-markdown': {
+        about: 'PDF to Markdown converts a text PDF into a clean Markdown document. The converter reads the real text layer, groups lines by position, and promotes larger lines to headings. Bullet and numbered lines become Markdown lists, and page breaks are marked so long reports stay navigable. The result is ready to copy into notes, documentation, or an AI prompt. Scanned image-only PDFs need OCR first.',
+        directAnswer: 'PDF to Markdown turns a text PDF into a .md file with headings, lists, and paragraph breaks. Copy the Markdown or download it for notes, docs, and AI tools.',
+        steps: [
+            { title: 'Upload a text PDF', description: 'Choose a report, paper, or ebook that already has selectable text.' },
+            { title: 'Rebuild structure', description: 'The converter groups lines, detects headings from font size, and keeps list markers.' },
+            { title: 'Review the Markdown', description: 'Check headings, lists, and page breaks in the preview.' },
+            { title: 'Copy or download .md', description: 'Copy the Markdown or download a UTF-8 .md file.' },
+        ],
+        commonProblems: [
+            { problem: 'The PDF is a scan and no Markdown appears', solution: 'Run OCR PDF first so the file has a real text layer, then convert again.' },
+            { problem: 'A heading stayed as a normal paragraph', solution: 'Some PDFs use the same font size for titles and body text. Edit the Markdown heading markers after download.' },
+        ],
+        features: [
+            'Heading detection from relative font size',
+            'Bullet and numbered list reconstruction',
+            'Page-break markers for multi-page documents',
+            'Copy or download a clean .md file',
+        ],
+        useCases: [
+            'Turning a PDF report into notes for Notion, Obsidian, or GitHub',
+            'Preparing PDF source text for AI tools that prefer Markdown',
+            'Extracting structured study notes from lecture PDFs',
+        ],
+        faqs: [
+            { question: 'Does PDF to Markdown keep tables?', answer: 'Simple line layout is preserved as paragraphs. Complex tables are safer to extract with PDF to Excel or PDF to CSV.' },
+            { question: 'Will a scanned PDF convert?', answer: 'Only after OCR adds selectable text. Image-only scans have nothing for the Markdown converter to read.' },
+        ],
+        supportedFormats: 'Input: PDF | Output: MD',
+        relatedTools: ['pdf-to-text', 'summarize-pdf', 'ocr-pdf', 'markdown-to-pdf'],
+    },
+    'summarize-pdf': {
+        about: 'Summarize PDF reads the selectable text in a document and builds a short overview from the sentences that carry the most repeated terms. You can choose a short, medium, or long summary, then copy the key points or download them. The summary stays extractive: it uses sentences from your PDF rather than inventing new claims. Scanned files need OCR first.',
+        directAnswer: 'Summarize PDF extracts the key sentences from a text PDF and returns a short, medium, or long summary with keywords you can copy or download.',
+        steps: [
+            { title: 'Upload a text PDF', description: 'Select a report, paper, contract, or article with selectable text.' },
+            { title: 'Choose summary length', description: 'Pick short, medium, or long depending on how much detail you need.' },
+            { title: 'Review key points', description: 'Read the summary, bullet points, and extracted keywords.' },
+            { title: 'Copy or download', description: 'Copy the summary or download a text file.' },
+        ],
+        commonProblems: [
+            { problem: 'The summary is empty', solution: 'The PDF may be a scan. Run OCR PDF, then summarize the searchable file.' },
+            { problem: 'The summary feels too brief', solution: 'Switch from Short to Long to keep more of the original sentences.' },
+        ],
+        features: [
+            'Short, medium, and long summary lengths',
+            'Key-point list taken from the source sentences',
+            'Keyword chips for the main terms',
+            'Copy or download the summary',
+        ],
+        useCases: [
+            'Skimming a long research paper before a close read',
+            'Pulling the main points from a policy or contract PDF',
+            'Creating a quick brief from a multi-page report',
+        ],
+        faqs: [
+            { question: 'Does this rewrite the PDF with AI?', answer: 'No. It ranks sentences already in the document and keeps the original wording.' },
+            { question: 'Can I summarize a scanned PDF?', answer: 'Run OCR first. The summarizer needs selectable text.' },
+        ],
+        supportedFormats: 'Input: PDF | Output: TXT summary',
+        relatedTools: ['pdf-to-text', 'pdf-to-markdown', 'ocr-pdf', 'pdf-word-counter'],
+    },
+    'create-pdf-form': {
+        about: 'Create PDF Form lets you add real fillable fields to a blank page or an existing PDF. Place text boxes, checkboxes, radio buttons, and dropdown lists, then move or resize each field, mark it required, and download an AcroForm PDF. The work runs in the browser. After download, Fill PDF can complete the form, and Flatten PDF can lock the answers for filing.',
+        directAnswer: 'Create PDF Form adds fillable text fields, checkboxes, radio buttons, and dropdowns to a blank page or an existing PDF. You can move, resize, and mark fields required before downloading.',
+        steps: [
+            { title: 'Start blank or upload a PDF', description: 'Open a blank A4 form or upload the PDF that should become fillable.' },
+            { title: 'Choose a field type', description: 'Select Text, Checkbox, Radio, or Dropdown.' },
+            { title: 'Place and adjust fields', description: 'Click to place a field, then drag to move it or use the corner handle to resize. Name each field and add dropdown options if needed.' },
+            { title: 'Download the fillable PDF', description: 'Create the form and download it for filling or sharing.' },
+        ],
+        commonProblems: [
+            { problem: 'The uploaded PDF will not open', solution: 'Unlock a password-protected file first, then create the form.' },
+            { problem: 'A field name is rejected', solution: 'Use a unique name for each field. Duplicate names are made unique on export.' },
+            { problem: 'Radio buttons do not stay exclusive', solution: 'Give every radio button in the same question the same radio group name, and a unique option label.' },
+        ],
+        features: [
+            'Blank form or existing PDF as the starting page',
+            'Text fields, checkboxes, radio buttons, and dropdown lists',
+            'Move, resize, duplicate, and mark fields required',
+            'Browser-side export of a fillable AcroForm PDF',
+        ],
+        useCases: [
+            'Turning a flat application PDF into a fillable form',
+            'Building a simple intake sheet without desktop software',
+            'Adding checkboxes to a checklist before sending it out',
+        ],
+        faqs: [
+            { question: 'Can I fill the form after I create it?', answer: 'Yes. Download the fillable PDF, then open Fill PDF to type into the fields, check boxes, and choose radio or dropdown answers.' },
+            { question: 'Can I move a field after placing it?', answer: 'Yes. Select the field, drag it to a new spot, and drag the corner handle to resize it.' },
+            { question: 'Does the file upload to a server?', answer: 'No. Form creation runs in your browser.' },
+        ],
+        supportedFormats: 'Input: blank page or PDF | Output: fillable PDF',
+        relatedTools: ['fill-pdf', 'flatten-pdf', 'sign-pdf', 'edit-pdf'],
     },
     ...TIER1_TOOL_CONTENT_MAP,
 };

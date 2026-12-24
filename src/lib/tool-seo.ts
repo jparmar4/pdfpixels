@@ -34,7 +34,9 @@ function trimAtPhraseBoundary(text: string, maxLength: number): string {
   }
 
   return candidate
-    .replace(/\s+(?:for|and|or|to|with|of|in|on|at|from|by|the|a|an|&)$/i, '')
+    .replace(/\s*[+&/,-]+$/g, '')
+    .replace(/\s+(?:with|without)\s+\S+$/i, '')
+    .replace(/\s+(?:for|and|or|to|with|without|of|in|on|at|from|by|the|a|an|&)$/i, '')
     .replace(/[,:;—–\-\s]+$/, '')
     .trim();
 }
@@ -91,9 +93,10 @@ function extractFormatOutcome(supportedFormats?: string): string | null {
 function buildToolTitle(tool: Tool): string {
   if (tool.seoTitle) {
     const cleanOverride = normalizeDisplayText(tool.seoTitle);
-    // Keep rendered title (override + " | PdfPixels") <= 60 chars when feasible,
-    // or <= 60 chars absolute when handled by buildSerpTitle.
-    return cleanOverride.length <= 60 ? cleanOverride : trimAtPhraseBoundary(cleanOverride, 60);
+    // Prefer a title that still leaves room for " | PdfPixels" inside 60 characters.
+    if (cleanOverride.length <= 48) return cleanOverride;
+    const shortened = trimAtPhraseBoundary(cleanOverride, 48);
+    return shortened.length >= 24 ? shortened : cleanOverride.length <= 60 ? cleanOverride : trimAtPhraseBoundary(cleanOverride, 60);
   }
 
   const rawName = normalizeDisplayText(tool.name);
@@ -127,16 +130,25 @@ function buildToolTitle(tool: Tool): string {
   return fallback.length <= 60 ? fallback : trimAtPhraseBoundary(fallback, 60);
 }
 
+function finalizeToolDescription(raw: string): string {
+  const clean = normalizeDisplayText(raw);
+  const alreadyCovered = /\b(free|no signup|no sign-up|no watermark)\b/i.test(clean);
+  const tail = alreadyCovered
+    ? 'Works on phones and computers.'
+    : 'Free online, no signup required.';
+  return ensureMetaDescription(clean, tail, 124, 158);
+}
+
 function buildToolDescription(tool: Tool, supportedFormats?: string): string {
   if (tool.seoDescription) {
-    return normalizeDisplayText(tool.seoDescription);
+    return finalizeToolDescription(tool.seoDescription);
   }
 
   const baseAction = cleanActionSummary(tool.description) || normalizeDisplayText(tool.name);
   const outcomeHint = extractFormatOutcome(supportedFormats);
   const alreadyMentionsBrowser = /\bin your browser\b/i.test(baseAction);
 
-  const maxLen = 160;
+  const maxLen = 158;
   const fullTail =
     tool.processing === 'client'
       ? alreadyMentionsBrowser
@@ -169,31 +181,16 @@ function buildToolDescription(tool: Tool, supportedFormats?: string): string {
   ] as const) {
     const candidate = `${action}. ${tail}`;
     if (candidate.length <= maxLen) {
-      return ensureMetaDescription(
-        candidate,
-        'Works fast on desktop and mobile with clean watermark-free output.',
-        124,
-        maxLen,
-      );
+      return finalizeToolDescription(candidate);
     }
   }
 
   const availableAction = Math.max(24, maxLen - compactTail.length - 2);
   const trimmedAction = trimAtPhraseBoundary(baseAction, availableAction);
   if (shouldIncludeOutcome && outcomeHint && `${trimmedAction}. ${outcomeHint}. ${compactTail}`.length <= maxLen) {
-    return ensureMetaDescription(
-      `${trimmedAction}. ${outcomeHint}. ${compactTail}`,
-      'Works fast on desktop and mobile.',
-      124,
-      maxLen,
-    );
+    return finalizeToolDescription(`${trimmedAction}. ${outcomeHint}. ${compactTail}`);
   }
-  return ensureMetaDescription(
-    `${trimmedAction}. ${compactTail}`,
-    'Zero watermarks on any device.',
-    124,
-    maxLen,
-  );
+  return finalizeToolDescription(`${trimmedAction}. ${compactTail}`);
 }
 
 export function buildToolSeoMetadata(tool: Tool, supportedFormats?: string): {

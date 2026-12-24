@@ -18,8 +18,8 @@ export const siteConfig = {
 export const seoConfig = {
   siteName: 'PdfPixels',
   tagline: 'Fast, Free Online PDF & Image Tools - No Signup',
-  description: 'Compress, convert, merge, and edit PDF and image files instantly online for free. Fast, secure processing with no signup required.',
-  longDescription: `PdfPixels is a free online workspace for PDF and image tasks such as compression, conversion, resizing, background removal, and document cleanup. The platform is built around fast, privacy-aware workflows, practical tool pages, and clear guidance for users who need dependable results without signup friction.`,
+  description: `Compress, merge, convert, sign, and edit PDF and image files online. ${TOOL_COUNTS.total} free tools, no signup, no watermarks, on desktop and mobile.`,
+  longDescription: `PdfPixels is a free online workspace for ${TOOL_COUNTS.total} PDF and image tools, including compression, conversion, resizing, background removal, OCR, signing, and form filling. Core browser tools keep files on your device; server tools delete temporary files after processing.`,
   primaryKeywords: [
     'pdf tools',
     'image tools',
@@ -74,9 +74,14 @@ export const seoConfig = {
 
 export const faqData = [
   {
-    question: 'What can I do on PdfPixels?',
-    answer: 'PdfPixels helps with PDF and image tasks such as compressing files, resizing photos, converting formats, merging PDFs, splitting PDFs, and removing image backgrounds.',
-    keywords: ['pdf tools', 'image tools', 'online file tools'],
+    question: 'What is PdfPixels?',
+    answer: `PdfPixels is a free online platform for PDF and image workflows such as compression, resizing, conversion, background removal, and document editing. It currently offers ${toolCountLabel} tools without requiring account creation for core tasks.`,
+    keywords: ['pdfpixels', 'pdf tools platform', 'image tools platform', 'online file tools'],
+  },
+  {
+    question: 'Is PdfPixels free?',
+    answer: 'Yes. PdfPixels offers free access to its core PDF and image workflows, including compression, conversion, resizing, and several AI-assisted tools.',
+    keywords: ['free image editor', 'free pdf tools', 'free online editor', 'no cost image tools'],
   },
   {
     question: 'Do I need to create an account to use PdfPixels?',
@@ -84,14 +89,29 @@ export const faqData = [
     keywords: ['no signup', 'free pdf tools', 'no account'],
   },
   {
-    question: 'Does PdfPixels support mobile browsers?',
-    answer: 'Yes. The platform is designed to work across desktop and mobile browsers for common PDF and image tasks.',
-    keywords: ['mobile pdf tools', 'iphone photo editor', 'responsive'],
+    question: 'Is PdfPixels safe?',
+    answer: 'PdfPixels uses privacy-aware processing and clear workflow messaging. Depending on the tool, processing can happen in the browser or on the server, and the platform explains those differences on each page.',
+    keywords: ['data security', 'privacy', 'safe image editor', 'secure file processing'],
   },
   {
-    question: 'What is PdfPixels?',
-    answer: `PdfPixels is a free online platform for PDF and image workflows such as compression, resizing, conversion, background removal, and document editing. It currently offers ${toolCountLabel} tools without requiring account creation for core tasks.`,
-    keywords: ['pdfpixels', 'pdf tools platform', 'image tools platform', 'online file tools'],
+    question: 'Does PdfPixels work on mobile?',
+    answer: 'Yes. PdfPixels is designed to work on desktop and mobile browsers, including iPhone, Android, and tablet devices.',
+    keywords: ['mobile image editor', 'iphone photo editor', 'android image tools', 'responsive'],
+  },
+  {
+    question: 'How do I compress a PDF online for free?',
+    answer: 'Open Compress PDF, upload your document, choose a compression level, and download the smaller file. For a portal limit, use a target-size tool such as Compress PDF Under 1MB.',
+    keywords: ['compress pdf free', 'reduce pdf size online', 'pdf compressor', 'shrink pdf'],
+  },
+  {
+    question: 'How do I merge PDF files?',
+    answer: 'Open Merge PDF, upload the PDF files you want to combine, reorder them if needed, and download the merged document.',
+    keywords: ['merge pdf', 'combine pdf files', 'join pdfs online', 'pdf merger free'],
+  },
+  {
+    question: 'How do I convert a Word document to PDF for free?',
+    answer: 'Upload a DOC or DOCX file to Word to PDF on PdfPixels and download a standard PDF. No Microsoft 365 subscription is required. When the Office conversion engine is available, layout is preserved; otherwise text, lists, tables, and images are placed into a clean PDF.',
+    keywords: ['word to pdf free', 'convert docx to pdf online', 'doc to pdf converter', 'word to pdf no subscription'],
   },
   {
     question: 'How do I compress an image online for free?',
@@ -99,9 +119,29 @@ export const faqData = [
     keywords: ['compress image free', 'reduce image size online', 'image compression tool', 'shrink image file'],
   },
   {
-    question: 'Is PdfPixels free?',
-    answer: 'Yes. PdfPixels offers free access to its core PDF and image workflows, including compression, conversion, resizing, and several AI-assisted tools.',
-    keywords: ['free image editor', 'free pdf tools', 'free online editor', 'no cost image tools'],
+    question: 'How do I remove an image background?',
+    answer: 'Upload your image to the Remove Background tool and let the AI isolate the subject. You can then download the result as a transparent PNG.',
+    keywords: ['remove background', 'background eraser', 'transparent background', 'ai background removal'],
+  },
+  {
+    question: 'How do I convert a PDF to Markdown?',
+    answer: 'Open PDF to Markdown, upload a text PDF, and download a .md file with headings, lists, and paragraph breaks. Scanned image-only PDFs need OCR first.',
+    keywords: ['pdf to markdown', 'convert pdf to md', 'pdf markdown converter'],
+  },
+  {
+    question: 'How do I turn a public webpage URL into a PDF?',
+    answer: 'Open HTML to PDF, paste a public http or https URL, fetch the page, then generate an A4 or US Letter PDF. Local HTML files and pasted markup stay in the browser; URL fetch retrieves the public page on the server.',
+    keywords: ['url to pdf', 'webpage to pdf', 'html to pdf', 'convert website to pdf'],
+  },
+  {
+    question: 'How do I make a passport photo online?',
+    answer: 'Use Passport Photo Maker, upload your image, select the target document format or country preset, and export the resized result.',
+    keywords: ['passport photo maker', 'visa photo online', 'id photo creator', 'passport size photo'],
+  },
+  {
+    question: 'What are the upload limits?',
+    answer: 'Upload limits vary by tool. PdfPixels shows the current file limits and accepted formats inside each workflow before processing starts.',
+    keywords: ['file size limit', 'maximum upload', 'large image processing', 'file limits'],
   },
   {
     question: 'How do I resize an image to pixels, cm, or inches?',
@@ -117,41 +157,6 @@ export const faqData = [
     question: 'How do I convert PNG to JPG?',
     answer: 'Upload your PNG image to the PNG to JPEG converter, let the conversion finish, and download the JPG output instantly.',
     keywords: ['png to jpg', 'convert png', 'image format conversion', 'png converter'],
-  },
-  {
-    question: 'How do I merge PDF files?',
-    answer: 'Open Merge PDF, upload the PDF files you want to combine, reorder them if needed, and download the merged document.',
-    keywords: ['merge pdf', 'combine pdf files', 'join pdfs online', 'pdf merger free'],
-  },
-  {
-    question: 'Is PdfPixels safe?',
-    answer: 'PdfPixels uses privacy-aware processing and clear workflow messaging. Depending on the tool, processing can happen in the browser or on the server, and the platform explains those differences on each page.',
-    keywords: ['data security', 'privacy', 'safe image editor', 'secure file processing'],
-  },
-  {
-    question: 'How do I remove an image background?',
-    answer: 'Upload your image to the Remove Background tool and let the AI isolate the subject. You can then download the result as a transparent PNG.',
-    keywords: ['remove background', 'background eraser', 'transparent background', 'ai background removal'],
-  },
-  {
-    question: 'Does PdfPixels work on mobile?',
-    answer: 'Yes. PdfPixels is designed to work on desktop and mobile browsers, including iPhone, Android, and tablet devices.',
-    keywords: ['mobile image editor', 'iphone photo editor', 'android image tools', 'responsive'],
-  },
-  {
-    question: 'How do I make a passport photo online?',
-    answer: 'Use Passport Photo Maker, upload your image, select the target document format or country preset, and export the resized result.',
-    keywords: ['passport photo maker', 'visa photo online', 'id photo creator', 'passport size photo'],
-  },
-  {
-    question: 'What are the upload limits?',
-    answer: 'Upload limits vary by tool. PdfPixels shows the current file limits and accepted formats inside each workflow before processing starts.',
-    keywords: ['file size limit', 'maximum upload', 'large image processing', 'file limits'],
-  },
-  {
-    question: 'How do I convert a Word document to PDF for free?',
-    answer: 'Upload your DOC or DOCX file to the Word to PDF tool on PdfPixels. The converter preserves your formatting, fonts, and layout. Download the result as a standard PDF — no Microsoft 365 subscription or software install needed.',
-    keywords: ['word to pdf free', 'convert docx to pdf online', 'doc to pdf converter', 'word to pdf no subscription'],
   },
   {
     question: 'How do I compress a PDF to under 1MB?',
