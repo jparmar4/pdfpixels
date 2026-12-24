@@ -122,7 +122,9 @@ export async function POST(request: NextRequest) {
           try {
             imageEmbed = await pdfDoc.embedJpg(imageBytes);
           } catch {
-            const jpegBuffer = await sharp(Buffer.from(imageBytes)).jpeg({ quality: 92 }).toBuffer();
+            const jpegBuffer = await sharp(Buffer.from(imageBytes))
+              .jpeg({ quality: 95, mozjpeg: false, chromaSubsampling: '4:4:4' })
+              .toBuffer();
             imageEmbed = await pdfDoc.embedJpg(jpegBuffer);
           }
         } else {
@@ -131,7 +133,9 @@ export async function POST(request: NextRequest) {
             const pngBuffer = await sharp(Buffer.from(imageBytes)).png().toBuffer();
             imageEmbed = await pdfDoc.embedPng(pngBuffer);
           } else {
-            const jpegBuffer = await sharp(Buffer.from(imageBytes)).jpeg({ quality: 92 }).toBuffer();
+            const jpegBuffer = await sharp(Buffer.from(imageBytes))
+              .jpeg({ quality: 95, mozjpeg: false, chromaSubsampling: '4:4:4' })
+              .toBuffer();
             imageEmbed = await pdfDoc.embedJpg(jpegBuffer);
           }
         }

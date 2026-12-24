@@ -81,7 +81,7 @@ export function WordToPDFWorkspace() {
       const convertEngine = res.headers.get('x-convert-engine');
       const convertNote = res.headers.get('x-convert-note');
       if (convertEngine === 'text-layout') {
-        setEngineNote(convertNote || 'LibreOffice was unavailable. Text, lists, and tables were laid out; images and exact Word styling may differ.');
+        setEngineNote(convertNote || 'LibreOffice was unavailable. Text, lists, tables, and images were laid out; exact Word styling may differ.');
       }
 
       const blob = await res.blob();

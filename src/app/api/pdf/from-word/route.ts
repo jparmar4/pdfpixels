@@ -3,6 +3,7 @@ import { pdfBinaryResponse, sanitizeDownloadFileName, toSafeWinAnsi } from '@/li
 import { NextRequest } from 'next/server';
 import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 import JSZip from 'jszip';
+import sharp from 'sharp';
 
 export const maxDuration = 60;
 export const runtime = 'nodejs';
@@ -21,7 +22,16 @@ interface TableItem {
   rows: string[][];
 }
 
-type DocBlock = ParagraphItem | TableItem;
+interface ImageItem {
+  type: 'image';
+  bytes: Buffer;
+  widthPt: number;
+  heightPt: number;
+}
+
+type DocBlock = ParagraphItem | TableItem | ImageItem;
+
+const EMU_PER_POINT = 12700;
 
 function decodeXmlEntities(raw: string): string {
   return raw
@@ -128,8 +138,78 @@ function parseTable(tableXml: string): TableItem | null {
   return rows.length > 0 ? { type: 'table', rows } : null;
 }
 
+function imageRelationshipMap(relsXml: string): Map<string, string> {
+  const map = new Map<string, string>();
+  const relRe = /<Relationship\b[^>]*>/g;
+  let match: RegExpExecArray | null;
+  while ((match = relRe.exec(relsXml)) !== null) {
+    const tag = match[0];
+    const id = /\bId="([^"]+)"/.exec(tag)?.[1];
+    const target = /\bTarget="([^"]+)"/.exec(tag)?.[1];
+    const type = /\bType="([^"]+)"/.exec(tag)?.[1] ?? '';
+    if (id && target && /\/image$/i.test(type)) map.set(id, target.replace(/\\/g, '/'));
+  }
+  return map;
+}
+
+function drawingExtentPt(xml: string): { widthPt: number; heightPt: number } | null {
+  const cxFirst = /<wp:extent\b[^>]*\bcx="(\d+)"[^>]*\bcy="(\d+)"/.exec(xml);
+  const cyFirst = /<wp:extent\b[^>]*\bcy="(\d+)"[^>]*\bcx="(\d+)"/.exec(xml);
+  const cx = Number(cxFirst?.[1] ?? cyFirst?.[2]);
+  const cy = Number(cxFirst?.[2] ?? cyFirst?.[1]);
+  if (!Number.isFinite(cx) || !Number.isFinite(cy) || cx <= 0 || cy <= 0) return null;
+  return { widthPt: cx / EMU_PER_POINT, heightPt: cy / EMU_PER_POINT };
+}
+
+async function loadDocxImage(zip: JSZip, target: string): Promise<Buffer | null> {
+  const normalized = target.replace(/^\.\//, '').replace(/^\//, '');
+  const candidates = [
+    normalized.startsWith('word/') ? normalized : `word/${normalized}`,
+    normalized,
+  ];
+  for (const candidate of candidates) {
+    const file = zip.file(candidate);
+    if (file) return Buffer.from(await file.async('uint8array'));
+  }
+  return null;
+}
+
+async function extractParagraphImages(
+  paragraphXml: string,
+  zip: JSZip,
+  relationships: Map<string, string>,
+): Promise<ImageItem[]> {
+  const images: ImageItem[] = [];
+  const idRe = /(?:r:embed|r:id)="([^"]+)"/g;
+  const seen = new Set<string>();
+  let match: RegExpExecArray | null;
+  const extent = drawingExtentPt(paragraphXml);
+
+  while ((match = idRe.exec(paragraphXml)) !== null) {
+    const relId = match[1];
+    if (seen.has(relId)) continue;
+    seen.add(relId);
+    const target = relationships.get(relId);
+    if (!target) continue;
+    const raw = await loadDocxImage(zip, target);
+    if (!raw) continue;
+    try {
+      const normalized = await sharp(raw, { failOn: 'none' }).rotate().png().toBuffer();
+      const meta = await sharp(normalized).metadata();
+      const pixelWidth = meta.width || 1;
+      const pixelHeight = meta.height || 1;
+      const widthPt = extent?.widthPt ?? Math.min(495, pixelWidth * 0.75);
+      const heightPt = extent?.heightPt ?? (widthPt * pixelHeight) / pixelWidth;
+      images.push({ type: 'image', bytes: normalized, widthPt, heightPt });
+    } catch {
+      // EMF/WMF and damaged media are skipped; text layout still succeeds.
+    }
+  }
+  return images;
+}
+
 /**
- * Extracts structured paragraphs and tables from word/document.xml in document order.
+ * Extracts structured paragraphs, tables, and embedded images from a DOCX in document order.
  */
 async function parseDocxContent(buffer: Buffer): Promise<DocBlock[]> {
   const zip = await JSZip.loadAsync(buffer);
@@ -138,6 +218,8 @@ async function parseDocxContent(buffer: Buffer): Promise<DocBlock[]> {
     throw new Error('Invalid DOCX file: word/document.xml missing');
   }
 
+  const relsXml = (await zip.file('word/_rels/document.xml.rels')?.async('text')) ?? '';
+  const relationships = imageRelationshipMap(relsXml);
   const xmlText = await docXmlFile.async('text');
   const body = /<w:body\b[^>]*>([\s\S]*)<\/w:body>/.exec(xmlText)?.[1] ?? xmlText;
   const blocks: DocBlock[] = [];
@@ -153,8 +235,14 @@ async function parseDocxContent(buffer: Buffer): Promise<DocBlock[]> {
       const table = parseTable(chunk);
       if (table) blocks.push(table);
     } else {
+      const images = relationships.size > 0 ? await extractParagraphImages(chunk, zip, relationships) : [];
       const paragraph = parseParagraph(chunk);
+      const drawingAt = chunk.search(/<w:drawing\b|<w:pict\b|<v:imagedata\b/i);
+      const textAt = chunk.search(/<w:t[\s>]/);
+      const imageFirst = images.length > 0 && drawingAt >= 0 && (textAt < 0 || drawingAt < textAt);
+      if (imageFirst) blocks.push(...images);
       if (paragraph) blocks.push(paragraph);
+      if (!imageFirst) blocks.push(...images);
     }
     blockOpen.lastIndex = end;
   }
@@ -290,6 +378,30 @@ export async function POST(request: NextRequest) {
     };
 
     for (const block of blocks) {
+      if (block.type === 'image') {
+        const maxWidth = contentWidth;
+        const maxHeight = pageHeight - margin * 2;
+        const scale = Math.min(1, maxWidth / block.widthPt, maxHeight / block.heightPt);
+        const drawWidth = Math.max(24, block.widthPt * scale);
+        const drawHeight = Math.max(24, block.heightPt * scale);
+        if (!ensureSpace(drawHeight + 10)) {
+          return apiError('This Word document is too long (500 page max). Split it into smaller files.', 413);
+        }
+        try {
+          const embedded = await pdf.embedPng(block.bytes);
+          currentPage.drawImage(embedded, {
+            x: margin,
+            y: currentY - drawHeight,
+            width: drawWidth,
+            height: drawHeight,
+          });
+          currentY -= drawHeight + 10;
+        } catch {
+          // Skip an image pdf-lib cannot embed and keep the rest of the document.
+        }
+        continue;
+      }
+
       if (block.type === 'table') {
         const colCount = Math.max(...block.rows.map((row) => row.length), 1);
         const colWidth = contentWidth / colCount;
@@ -405,7 +517,7 @@ export async function POST(request: NextRequest) {
 
     return pdfBinaryResponse(outBytes, sanitizeDownloadFileName(fileName), {
       'x-convert-engine': 'text-layout',
-      'x-convert-note': 'LibreOffice was unavailable. Text, lists, and tables were laid out; images and exact Word styling may differ.',
+      'x-convert-note': 'LibreOffice was unavailable. Text, lists, tables, and images were laid out; exact Word styling may differ.',
     });
   } catch (error) {
     return apiInternalError(error, 'Failed to convert Word document to PDF', 'Word to PDF error');

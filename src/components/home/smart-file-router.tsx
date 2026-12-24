@@ -318,10 +318,10 @@ export function SmartFileRouter() {
                 <Upload className="h-5 w-5" />
               </div>
               <div className="min-w-0">
-                <p className="text-base font-bold leading-snug text-foreground sm:truncate">
+                <p className="text-base font-bold leading-snug text-foreground break-words">
                   Drop any PDF, Photo, or Office file to get started
                 </p>
-                <p className="mt-1 text-sm leading-snug text-muted-foreground sm:truncate">
+                <p className="mt-1 text-sm leading-snug text-muted-foreground break-words">
                   Auto-detects PDF, JPG, PNG, HEIC, WebP, Word, Excel &amp; PowerPoint — opens pre-loaded
                 </p>
               </div>

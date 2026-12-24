@@ -22,7 +22,7 @@ function ToolsHeader({
 }) {
   const trustItems = [
     { icon: Globe, label: 'No signup or software install' },
-    { icon: Lock, label: 'Private browser processing' },
+    { icon: Lock, label: 'Private processing' },
     { icon: ShieldCheck, label: 'No watermarks or daily caps' },
   ];
 
@@ -91,9 +91,9 @@ function ToolsHeader({
 
             <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] font-medium text-muted-foreground">
               {trustItems.map((item) => (
-                <span key={item.label} className="inline-flex items-center gap-2">
-                  <item.icon className="h-4 w-4 text-primary" />
-                  {item.label}
+                <span key={item.label} className="inline-flex max-w-full items-center gap-2">
+                  <item.icon className="h-4 w-4 shrink-0 text-primary" />
+                  <span>{item.label}</span>
                 </span>
               ))}
             </div>
@@ -208,11 +208,11 @@ function ToolsHeader({
 
 function PopularToolsMiniGrid() {
   const items = [
-    { title: 'Compress PDF', href: '/tools/compress-pdf', desc: 'Reduce PDF file size while keeping text sharp.', icon: Minimize2, chip: 'Runs in browser', tone: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-300' },
+    { title: 'Compress PDF', href: '/tools/compress-pdf', desc: 'Reduce PDF file size while keeping text sharp.', icon: Minimize2, chip: 'Secure processing', tone: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-300' },
     { title: 'Merge PDF', href: '/tools/merge-pdf', desc: 'Combine multiple PDFs into one clean file.', icon: Files, chip: 'Runs in browser', tone: 'bg-indigo-500/12 text-indigo-600 dark:text-indigo-300' },
-    { title: 'Compress Image', href: '/tools/compress-image', desc: 'Shrink JPG, PNG, and WebP without a muddy look.', icon: FileImage, chip: 'Runs in browser', tone: 'bg-sky-500/12 text-sky-600 dark:text-sky-300' },
+    { title: 'Compress Image', href: '/tools/compress-image', desc: 'Shrink JPG, PNG, and WebP without a muddy look.', icon: FileImage, chip: 'Secure processing', tone: 'bg-sky-500/12 text-sky-600 dark:text-sky-300' },
     { title: 'Remove Background', href: '/tools/remove-image-background', desc: 'Cut out backgrounds and export a transparent PNG.', icon: Sparkles, chip: 'Private', tone: 'bg-fuchsia-500/12 text-fuchsia-600 dark:text-fuchsia-300' },
-    { title: 'PDF to Word', href: '/tools/pdf-to-word', desc: 'Turn PDF pages into an editable Word document.', icon: FileText, chip: 'Runs in browser', tone: 'bg-violet-500/12 text-violet-600 dark:text-violet-300' },
+    { title: 'PDF to Word', href: '/tools/pdf-to-word', desc: 'Turn PDF pages into an editable Word document.', icon: FileText, chip: 'Secure processing', tone: 'bg-violet-500/12 text-violet-600 dark:text-violet-300' },
     { title: 'Sign PDF', href: '/tools/sign-pdf', desc: 'Draw, type, or place a signature on any PDF.', icon: PenLine, chip: 'Private', tone: 'bg-rose-500/12 text-rose-600 dark:text-rose-300' },
   ];
 

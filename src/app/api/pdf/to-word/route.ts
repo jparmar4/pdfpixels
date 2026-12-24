@@ -379,6 +379,8 @@ export async function POST(request: NextRequest) {
     const baseName = file?.name ? file.name.replace(/\.pdf$/i, '') : 'converted';
     const fileName = `${sanitizeDownloadFileName(baseName)}.docx`;
 
+    const visualFallback = layoutMode === 'visual' && engine !== 'libreoffice-visual';
+
     return new NextResponse(new Uint8Array(docxBuffer), {
       status: 200,
       headers: {
@@ -386,6 +388,9 @@ export async function POST(request: NextRequest) {
         'Content-Disposition': `attachment; filename="${fileName}"`,
         'Cache-Control': 'no-store, max-age=0',
         'x-convert-engine': engine,
+        ...(visualFallback
+          ? { 'x-convert-note': 'Visual layout was unavailable, so an editable text and table document was created instead.' }
+          : {}),
       },
     });
   } catch (error) {

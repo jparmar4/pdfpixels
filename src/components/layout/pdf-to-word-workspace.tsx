@@ -26,12 +26,16 @@ export function PDFToWordWorkspace() {
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [resultFileName, setResultFileName] = useState<string>('');
   const [resultSize, setResultSize] = useState<number>(0);
+  const [resultEngine, setResultEngine] = useState<string>('');
+  const [resultNote, setResultNote] = useState<string | null>(null);
 
   useEffect(() => {
     if (!uploadedFile) {
       setTotalPages(1);
       setResultUrl(null);
       setResultSize(0);
+      setResultEngine('');
+      setResultNote(null);
       return;
     }
 
@@ -64,6 +68,8 @@ export function PDFToWordWorkspace() {
     }
     reset();
     setResultUrl(null);
+    setResultEngine('');
+    setResultNote(null);
   }, [reset, resultUrl]);
 
   const handleConvert = async () => {
@@ -91,6 +97,8 @@ export function PDFToWordWorkspace() {
         throw new Error(err.error || 'Failed to convert PDF to Word');
       }
 
+      const engine = res.headers.get('x-convert-engine') || '';
+      const note = res.headers.get('x-convert-note');
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       setResultUrl((prev) => {
@@ -99,8 +107,11 @@ export function PDFToWordWorkspace() {
       });
       setResultSize(blob.size);
       setResultFileName(uploadedFile.name.replace(/\.pdf$/i, '.docx'));
+      setResultEngine(engine);
+      setResultNote(note);
       setProgress(100);
-      toast.success('PDF converted to editable Word document successfully!');
+      if (note) toast.message(note);
+      else toast.success('PDF converted to editable Word document successfully!');
     } catch (err: any) {
       const message = err?.message || 'Conversion failed';
       setConvertError(message);
@@ -214,7 +225,11 @@ export function PDFToWordWorkspace() {
                 <ServerProgressHint
                   active={isProcessing}
                   progress={progress}
-                  engineLabel={layoutMode === 'visual' ? 'LibreOffice layout engine' : 'DOCX table & text builder'}
+                  engineLabel={
+                    resultEngine === 'libreoffice-visual' || (layoutMode === 'visual' && !resultEngine)
+                      ? 'LibreOffice layout engine'
+                      : 'DOCX table & text builder'
+                  }
                   typicalRange="4–20s"
                 />
                 <Button
@@ -242,7 +257,7 @@ export function PDFToWordWorkspace() {
                   <div>
                     <h4 className="font-semibold text-base">{ui.office.conversionCompleted}</h4>
                     <p className="text-xs text-muted-foreground mt-1">
-                      {ui.office.pdfToWordReadySummary}
+                      {resultNote || ui.office.pdfToWordReadySummary}
                     </p>
                   </div>
                   <ToolResultBar

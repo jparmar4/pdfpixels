@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
     try {
       await runGhostscriptWithFallback([
         '-dSAFER', '-dBATCH', '-dNOPAUSE', '-dQUIET', '-sDEVICE=png16m',
-        '-r150', '-dTextAlphaBits=4', '-dGraphicsAlphaBits=4', '-dUseCropBox',
+        '-r200', '-dTextAlphaBits=4', '-dGraphicsAlphaBits=4', '-dUseCropBox',
         `-sOutputFile=${path.join(dir, 'page-%05d.png')}`, input,
       ], { timeoutMs: 90_000 });
     } catch (gsError) {

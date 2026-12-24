@@ -47,13 +47,19 @@ export async function POST(request: NextRequest) {
         const converted = await heicConvert({
           buffer: inputBuf,
           format: 'JPEG',
-          quality: 0.92,
+          quality: 0.95,
         });
-        jpegBuf = Buffer.from(converted);
+        jpegBuf = await sharp(Buffer.from(converted))
+          .rotate()
+          .jpeg({ quality: 95, mozjpeg: false, chromaSubsampling: '4:4:4' })
+          .toBuffer();
       } catch (convErr) {
         console.warn('heic-convert failed, trying sharp fallback:', convErr);
         try {
-          jpegBuf = await sharp(inputBuf).rotate().jpeg({ quality: 92 }).toBuffer();
+          jpegBuf = await sharp(inputBuf)
+            .rotate()
+            .jpeg({ quality: 95, mozjpeg: false, chromaSubsampling: '4:4:4' })
+            .toBuffer();
         } catch (sharpErr) {
           console.error('Sharp HEIC conversion also failed:', sharpErr);
           throw new Error(`Failed to decode HEIC image "${file.name}". Ensure the file is a valid HEIC/HEIF photo.`);

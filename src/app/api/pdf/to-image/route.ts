@@ -33,8 +33,11 @@ async function renderPdfPageWithGhostscript(
   pageNumber: number,
   dpi: number,
   format: 'jpg' | 'png' | 'webp',
+  quality: number,
 ) {
-  const device = format === 'png' ? 'png16m' : 'jpeg';
+  // JPEG is encoded once by Ghostscript. PNG/WebP rasterize losslessly first
+  // so WebP is the only lossy step.
+  const device = format === 'jpg' ? 'jpeg' : 'png16m';
   const args = [
     `-sDEVICE=${device}`,
     `-r${dpi}`,
@@ -42,6 +45,7 @@ async function renderPdfPageWithGhostscript(
     '-dGraphicsAlphaBits=4',
     '-dDOINTERPOLATE',
     '-dUseCropBox',
+    ...(format === 'jpg' ? [`-dJPEGQ=${quality}`] : []),
     `-dFirstPage=${pageNumber}`,
     `-dLastPage=${pageNumber}`,
     '-dNOPAUSE',
@@ -107,23 +111,17 @@ export async function POST(request: NextRequest) {
       for (const idx of pageIndices) {
         const outputPath = path.join(
           tempDir,
-          `${id}-page-${idx + 1}.${safeFormat === 'webp' ? 'jpg' : safeFormat}`,
+          `${id}-page-${idx + 1}.${safeFormat === 'jpg' ? 'jpg' : 'png'}`,
         );
 
         try {
-          await renderPdfPageWithGhostscript(inputPath, outputPath, idx + 1, safeDpi, safeFormat);
+          await renderPdfPageWithGhostscript(inputPath, outputPath, idx + 1, safeDpi, safeFormat, safeQuality);
 
           const rawBuffer = fs.readFileSync(outputPath);
           let finalBuffer = Buffer.from(rawBuffer);
 
           if (safeFormat === 'webp') {
             finalBuffer = Buffer.from(await sharp(finalBuffer).webp({ quality: safeQuality }).toBuffer());
-          } else if (safeFormat === 'jpg') {
-            finalBuffer = Buffer.from(
-              await sharp(finalBuffer)
-                .jpeg({ quality: safeQuality, mozjpeg: false, chromaSubsampling: '4:4:4' })
-                .toBuffer(),
-            );
           }
 
           totalImageBytes += finalBuffer.length;

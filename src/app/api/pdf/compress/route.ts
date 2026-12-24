@@ -22,6 +22,7 @@ type CompressionProfile = {
   colorDownsampleThreshold: number
   grayDownsampleThreshold: number
   minimumReduction: number
+  passThroughJpeg: boolean
 }
 
 // Tuned for readable text + photo quality. Mono stays high to keep scanned text sharp.
@@ -35,6 +36,7 @@ const compressionProfiles: Record<CompressionLevel, CompressionProfile> = {
     colorDownsampleThreshold: 1.1,
     grayDownsampleThreshold: 1.1,
     minimumReduction: 0.06,
+    passThroughJpeg: false,
   },
   recommended: {
     pdfSettings: '/ebook',
@@ -45,6 +47,7 @@ const compressionProfiles: Record<CompressionLevel, CompressionProfile> = {
     colorDownsampleThreshold: 1.2,
     grayDownsampleThreshold: 1.2,
     minimumReduction: 0.04,
+    passThroughJpeg: false,
   },
   less: {
     // High quality: prefer print-ready image fidelity
@@ -56,6 +59,7 @@ const compressionProfiles: Record<CompressionLevel, CompressionProfile> = {
     colorDownsampleThreshold: 1.5,
     grayDownsampleThreshold: 1.5,
     minimumReduction: 0.02,
+    passThroughJpeg: true,
   },
 }
 
@@ -102,8 +106,8 @@ async function compressWithGhostscript(inputPath: string, outputPath: string, pr
     '-dEncodeGrayImages=true',
     '-dEncodeMonoImages=true',
     `-dJPEGQ=${profile.jpegQuality}`,
-    // Prefer quality-preserving DCT for text-heavy docs
-    '-dPassThroughJPEGImages=false',
+    // High quality keeps original JPEG photos; stronger presets re-encode them.
+    `-dPassThroughJPEGImages=${profile.passThroughJpeg ? 'true' : 'false'}`,
     '-dFastWebView=true',
     '-dOptimize=true',
     `-sOutputFile=${outputPath}`,
@@ -437,6 +441,7 @@ export async function POST(req: NextRequest) {
           colorDownsampleThreshold: 1.0,
           grayDownsampleThreshold: 1.0,
           minimumReduction: 0.06,
+          passThroughJpeg: false,
         },
         {
           pdfSettings: '/screen',
@@ -447,6 +452,7 @@ export async function POST(req: NextRequest) {
           colorDownsampleThreshold: 1.0,
           grayDownsampleThreshold: 1.0,
           minimumReduction: 0.06,
+          passThroughJpeg: false,
         },
       ];
       for (const targetProfile of targetFallbackProfiles) {

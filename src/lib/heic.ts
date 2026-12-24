@@ -10,7 +10,7 @@ export {
 
 import { isLikelyHeic } from '@/lib/heic-detect';
 
-export async function decodeHeicToJpeg(buffer: Buffer, quality = 0.92): Promise<Buffer> {
+export async function decodeHeicToJpeg(buffer: Buffer, quality = 0.95): Promise<Buffer> {
   const convertModule = await import('heic-convert');
   const convert = (convertModule.default || convertModule) as (options: {
     buffer: Buffer;

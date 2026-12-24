@@ -581,7 +581,16 @@ await check('extract-images happy on embedded PNG PDF', async () => {
 // ---------- contact / newsletter (validation only; happy path needs DB+SMTP env) ----------
 async function callJson(api, body) {
   const { POST } = await import(`../src/app/api/${api}/route.ts`);
-  return POST(new NextRequest(`http://localhost/api/${api}`, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }));
+  return POST(new NextRequest(`http://localhost/api/${api}`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    headers: {
+      'Content-Type': 'application/json',
+      Origin: 'http://localhost',
+      Referer: 'http://localhost/',
+      host: 'localhost',
+    },
+  }));
 }
 await check('contact empty body → 400', async () => {
   assert.equal((await callJson('contact', {})).status, 400);

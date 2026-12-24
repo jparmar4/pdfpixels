@@ -48,10 +48,50 @@ function getFileType(file: File) {
   return type || file.name.split('.').pop()?.toUpperCase() || 'FILE';
 }
 
+const OFFICE_LABELS: Array<{ label: string; match: (token: string) => boolean }> = [
+  { label: 'DOCX', match: (token) => token === '.docx' || token.includes('wordprocessingml') },
+  { label: 'DOC', match: (token) => token === '.doc' || token === 'application/msword' },
+  { label: 'XLSX', match: (token) => token === '.xlsx' || token.includes('spreadsheetml') },
+  { label: 'XLS', match: (token) => token === '.xls' || token === 'application/vnd.ms-excel' },
+  { label: 'CSV', match: (token) => token === '.csv' || token === 'text/csv' },
+  { label: 'PPTX', match: (token) => token === '.pptx' || token.includes('presentationml') },
+  { label: 'PPT', match: (token) => token === '.ppt' || token === 'application/vnd.ms-powerpoint' },
+  { label: 'TXT', match: (token) => token === '.txt' || token === 'text/plain' },
+  { label: 'RTF', match: (token) => token === '.rtf' || token.includes('rtf') },
+  { label: 'ODT', match: (token) => token === '.odt' },
+];
+
+function labelsFromAccept(tokens: string[], isPDFAccept: boolean, isImageAccept: boolean): string[] {
+  const labels: string[] = [];
+  const add = (label: string) => {
+    if (!labels.includes(label)) labels.push(label);
+  };
+  if (isPDFAccept) add('PDF');
+  if (isImageAccept) {
+    add('JPG');
+    add('PNG');
+    add('WebP');
+    add('HEIC');
+  } else {
+    if (tokens.some((token) => token.includes('jpeg') || token.includes('jpg'))) add('JPG');
+    if (tokens.some((token) => token.includes('png'))) add('PNG');
+    if (tokens.some((token) => token.includes('webp'))) add('WebP');
+    if (tokens.some((token) => token.includes('heic') || token.includes('heif'))) add('HEIC');
+  }
+  for (const token of tokens) {
+    const lower = token.toLowerCase();
+    for (const office of OFFICE_LABELS) {
+      if (office.match(lower)) add(office.label);
+    }
+  }
+  return labels;
+}
+
 /** Determine a file category from MIME type / extension for icon selection */
-function getFileCategory(file: File): 'pdf' | 'image' | 'unknown' {
+function getFileCategory(file: File): 'pdf' | 'image' | 'document' | 'unknown' {
   if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) return 'pdf';
   if (file.type.startsWith('image/') || isImageFileName(file.name)) return 'image';
+  if (/\.(docx?|xlsx?|csv|pptx?|txt|rtf|odt)$/i.test(file.name)) return 'document';
   return 'unknown';
 }
 
@@ -78,9 +118,10 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
   const dragCounter = useRef(0);
 
   const acceptTokens = useMemo(() => accept.split(',').map((token) => token.trim()).filter(Boolean), [accept]);
-  const isImageAccept = acceptTokens.some((token) => token.includes('image/'));
+  const isImageAccept = acceptTokens.some((token) => token.includes('image/') || /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif|tiff?)$/i.test(token));
   const isPDFAccept = acceptTokens.some((token) => token.includes('pdf') || token === '.pdf');
   const isPDF = uploadedFile?.type === 'application/pdf' || uploadedFile?.name.toLowerCase().endsWith('.pdf');
+  const isImageFile = Boolean(uploadedFile && (uploadedFile.type.startsWith('image/') || isImageFileName(uploadedFile.name)));
   const maxBytes = resolvedMaxMb * 1024 * 1024;
 
   useEffect(() => {
@@ -138,13 +179,8 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
     [acceptTokens],
   );
 
-  const acceptedLabels = [
-    isPDFAccept ? 'PDF' : null,
-    isImageAccept ? 'JPG' : null,
-    isImageAccept ? 'PNG' : null,
-    isImageAccept ? 'WebP' : null,
-    isImageAccept ? 'HEIC' : null,
-  ].filter(Boolean) as string[];
+  const acceptedLabels = labelsFromAccept(acceptTokens, isPDFAccept, acceptTokens.some((token) => token === 'image/*' || token.includes('image/')));
+  const isDocumentAccept = !isPDFAccept && !isImageAccept && acceptedLabels.length > 0;
 
   const applySelectedFile = useCallback((file: File) => {
     if (previewUrlRef.current) {
@@ -357,15 +393,23 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
     }
   }, [setUploadedFile]);
 
-  const uploadLabel = isPDFAccept && !isImageAccept ? ui.upload.uploadPdf : ui.upload.uploadFile;
-  const uploadHeading = isPDFAccept && !isImageAccept ? ui.upload.dropPdf : ui.upload.dropFile;
+  const uploadLabel = isPDFAccept && !isImageAccept
+    ? ui.upload.uploadPdf
+    : isDocumentAccept
+      ? ui.upload.uploadDocument
+      : ui.upload.uploadFile;
+  const uploadHeading = isPDFAccept && !isImageAccept
+    ? ui.upload.dropPdf
+    : isDocumentAccept
+      ? ui.upload.dropDocument
+      : ui.upload.dropFile;
 
   /** Icon to show in the drop zone based on accepted file types */
   const dropZoneIcon = (() => {
     if (isPDFAccept && isImageAccept) {
       return <FileType2 className="h-10 w-10" />;
     }
-    if (isPDFAccept) {
+    if (isPDFAccept || isDocumentAccept) {
       return <FileText className="h-10 w-10" />;
     }
     return <ImageIcon className="h-10 w-10" />;
@@ -377,6 +421,7 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
     const cat = getFileCategory(uploadedFile);
     if (cat === 'pdf') return <FileText className="h-10 w-10" />;
     if (cat === 'image') return <FileImage className="h-10 w-10" />;
+    if (cat === 'document') return <FileText className="h-10 w-10" />;
     return <FileType2 className="h-10 w-10" />;
   })();
 
@@ -385,6 +430,7 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
     const cat = getFileCategory(uploadedFile);
     if (cat === 'pdf') return 'bg-destructive/10 text-destructive';
     if (cat === 'image') return 'bg-info/10 text-info';
+    if (cat === 'document') return 'bg-primary/10 text-primary';
     return 'bg-primary/10 text-primary';
   })();
 
@@ -577,7 +623,9 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
               <p className="mt-4 text-xs text-muted-foreground/70">
                 {isPDFAccept && !isImageAccept
                   ? ui.upload.supportedPdfHint
-                  : ui.upload.supportedImgHint}
+                  : isImageAccept && !isDocumentAccept && acceptedLabels.every((label) => ['JPG', 'PNG', 'WebP', 'HEIC'].includes(label))
+                    ? ui.upload.supportedImgHint
+                    : ui.upload.supportedFormatsHint(acceptedLabels.join(', ') || accept)}
               </p>
               {isNormalizing ? (
                 <p className="mt-2 text-xs font-medium text-primary">Converting HEIC photo…</p>
@@ -617,7 +665,7 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
                       <p className="text-sm text-muted-foreground">{ui.upload.pdfReady}</p>
                     </div>
                   </div>
-                ) : previewUrl && !previewFailed ? (
+                ) : isImageFile && previewUrl && !previewFailed ? (
                   <img
                     src={previewUrl}
                     alt={uploadedFile ? `Original upload preview — ${uploadedFile.name}` : 'Original upload preview'}
@@ -625,6 +673,16 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
                     className="max-h-[360px] max-w-full rounded-2xl object-contain shadow-sm"
                     onError={() => setPreviewFailed(true)}
                   />
+                ) : !isImageFile ? (
+                  <div className="flex flex-col items-center gap-3 text-center">
+                    <div className="flex h-20 w-20 items-center justify-center rounded-[1.4rem] bg-primary/10 text-primary">
+                      <FileText className="h-10 w-10" />
+                    </div>
+                    <div>
+                      <p className="max-w-xs truncate text-base font-semibold text-foreground">{uploadedFile.name}</p>
+                      <p className="text-sm text-muted-foreground">{ui.upload.documentReady}</p>
+                    </div>
+                  </div>
                 ) : (
                   <div className="flex flex-col items-center gap-2 text-muted-foreground">
                     <ImageIcon className="h-10 w-10" />

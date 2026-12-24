@@ -52,8 +52,10 @@ export interface UiLocaleDictionary {
   upload: {
     uploadPdf: string;
     uploadFile: string;
+    uploadDocument: string;
     dropPdf: string;
     dropFile: string;
+    dropDocument: string;
     dragDropDesc: string;
     maxLimit: (mb: number) => string;
     singleFile: string;
@@ -62,6 +64,7 @@ export interface UiLocaleDictionary {
     trustPreview: string;
     supportedPdfHint: string;
     supportedImgHint: string;
+    supportedFormatsHint: (formats: string) => string;
     selectedFile: string;
     sizeLabel: string;
     limitLabel: string;
@@ -77,6 +80,7 @@ export interface UiLocaleDictionary {
     preparingResult: string;
     previewUnavailable: string;
     pdfReady: string;
+    documentReady: string;
     unsupportedFileTitle: string;
     fileTooLargeTitle: string;
   };
@@ -181,8 +185,10 @@ const enUi: UiLocaleDictionary = {
   upload: {
     uploadPdf: 'Upload PDF',
     uploadFile: 'Upload file',
+    uploadDocument: 'Upload document',
     dropPdf: 'Drop your PDF here',
     dropFile: 'Drop your file here',
+    dropDocument: 'Drop your document here',
     dragDropDesc: 'Drag and drop from your device or click anywhere in this panel. The workflow is optimized for fast uploads, clean previews, and reliable output.',
     maxLimit: (mb) => `Max ${mb} MB`,
     singleFile: 'Single file',
@@ -191,6 +197,7 @@ const enUi: UiLocaleDictionary = {
     trustPreview: 'Preview before export',
     supportedPdfHint: 'PDF files up to the size limit',
     supportedImgHint: 'Supports JPG, PNG, WebP, HEIC, AVIF and more',
+    supportedFormatsHint: (formats) => `Supports ${formats}`,
     selectedFile: 'Selected file',
     sizeLabel: 'Size',
     limitLabel: 'Limit',
@@ -206,6 +213,7 @@ const enUi: UiLocaleDictionary = {
     preparingResult: 'Preparing a high-quality result',
     previewUnavailable: 'Preview unavailable',
     pdfReady: 'PDF ready for processing',
+    documentReady: 'Document ready for processing',
     unsupportedFileTitle: 'File type not supported',
     fileTooLargeTitle: 'File too large',
   },
@@ -334,8 +342,10 @@ const esUi: UiLocaleDictionary = {
   upload: {
     uploadPdf: 'Subir PDF',
     uploadFile: 'Seleccionar archivo',
+    uploadDocument: 'Subir documento',
     dropPdf: 'Suelta tu PDF aquí',
     dropFile: 'Suelta tu archivo aquí',
+    dropDocument: 'Suelta tu documento aquí',
     dragDropDesc: 'Arrastra y suelta desde tu dispositivo o haz clic en este recuadro. Diseñado para cargas rápidas, vista previa limpia y resultado confiable.',
     maxLimit: (mb) => `Máx. ${mb} MB`,
     singleFile: 'Un archivo',
@@ -344,6 +354,7 @@ const esUi: UiLocaleDictionary = {
     trustPreview: 'Vista previa antes de guardar',
     supportedPdfHint: 'Archivos PDF dentro del tamaño máximo',
     supportedImgHint: 'Compatible con JPG, PNG, WebP, HEIC, AVIF y más',
+    supportedFormatsHint: (formats) => `Compatible con ${formats}`,
     selectedFile: 'Archivo seleccionado',
     sizeLabel: 'Tamaño',
     limitLabel: 'Límite',
@@ -359,6 +370,7 @@ const esUi: UiLocaleDictionary = {
     preparingResult: 'Preparando un resultado de alta calidad',
     previewUnavailable: 'Vista previa no disponible',
     pdfReady: 'PDF listo para procesar',
+    documentReady: 'Documento listo para procesar',
     unsupportedFileTitle: 'Formato no compatible',
     fileTooLargeTitle: 'Archivo demasiado grande',
   },
@@ -487,8 +499,10 @@ const frUi: UiLocaleDictionary = {
   upload: {
     uploadPdf: 'Importer un PDF',
     uploadFile: 'Choisir un fichier',
+    uploadDocument: 'Importer un document',
     dropPdf: 'Déposez votre PDF ici',
     dropFile: 'Déposez votre fichier ici',
+    dropDocument: 'Déposez votre document ici',
     dragDropDesc: 'Glissez-déposez un fichier depuis votre appareil ou cliquez ici. Prévisualisation instantanée et export propre sans inscription.',
     maxLimit: (mb) => `Max ${mb} Mo`,
     singleFile: 'Un fichier',
@@ -497,6 +511,7 @@ const frUi: UiLocaleDictionary = {
     trustPreview: 'Aperçu avant export',
     supportedPdfHint: 'Fichiers PDF dans la limite autorisée',
     supportedImgHint: 'Compatible JPG, PNG, WebP, HEIC, AVIF et plus',
+    supportedFormatsHint: (formats) => `Compatible ${formats}`,
     selectedFile: 'Fichier sélectionné',
     sizeLabel: 'Taille',
     limitLabel: 'Limite',
@@ -512,6 +527,7 @@ const frUi: UiLocaleDictionary = {
     preparingResult: 'Préparation d’un fichier optimisé',
     previewUnavailable: 'Aperçu indisponible',
     pdfReady: 'PDF prêt',
+    documentReady: 'Document prêt',
     unsupportedFileTitle: 'Format non pris en charge',
     fileTooLargeTitle: 'Fichier trop volumineux',
   },
@@ -640,8 +656,10 @@ const deUi: UiLocaleDictionary = {
   upload: {
     uploadPdf: 'PDF hochladen',
     uploadFile: 'Datei wählen',
+    uploadDocument: 'Dokument hochladen',
     dropPdf: 'PDF hier ablegen',
     dropFile: 'Datei hier ablegen',
+    dropDocument: 'Dokument hier ablegen',
     dragDropDesc: 'Datei einfach hierher ziehen oder klicken. Optimiert für schnellen Upload, Vorschau und zuverlässige Ausgabe.',
     maxLimit: (mb) => `Max. ${mb} MB`,
     singleFile: 'Einzeldatei',
@@ -650,6 +668,7 @@ const deUi: UiLocaleDictionary = {
     trustPreview: 'Vorschau vor Export',
     supportedPdfHint: 'PDF-Dateien bis zum Größenlimit',
     supportedImgHint: 'Unterstützt JPG, PNG, WebP, HEIC, AVIF u. v. m.',
+    supportedFormatsHint: (formats) => `Unterstützt ${formats}`,
     selectedFile: 'Gewählte Datei',
     sizeLabel: 'Größe',
     limitLabel: 'Limit',
@@ -665,6 +684,7 @@ const deUi: UiLocaleDictionary = {
     preparingResult: 'Ergebnis wird erstellt',
     previewUnavailable: 'Keine Vorschau verfügbar',
     pdfReady: 'PDF bereit',
+    documentReady: 'Dokument bereit',
     unsupportedFileTitle: 'Dateiformat nicht unterstützt',
     fileTooLargeTitle: 'Datei zu groß',
   },
@@ -793,8 +813,10 @@ const ptUi: UiLocaleDictionary = {
   upload: {
     uploadPdf: 'Enviar PDF',
     uploadFile: 'Escolher arquivo',
+    uploadDocument: 'Enviar documento',
     dropPdf: 'Solte seu PDF aqui',
     dropFile: 'Solte seu arquivo aqui',
+    dropDocument: 'Solte seu documento aqui',
     dragDropDesc: 'Arraste e solte do seu dispositivo ou clique neste painel. Envio rápido, pré-visualização limpa e download seguro.',
     maxLimit: (mb) => `Máx. ${mb} MB`,
     singleFile: 'Arquivo único',
@@ -803,6 +825,7 @@ const ptUi: UiLocaleDictionary = {
     trustPreview: 'Prévia antes de baixar',
     supportedPdfHint: 'Arquivos PDF dentro do limite de tamanho',
     supportedImgHint: 'Compatível com JPG, PNG, WebP, HEIC, AVIF e mais',
+    supportedFormatsHint: (formats) => `Compatível com ${formats}`,
     selectedFile: 'Arquivo selecionado',
     sizeLabel: 'Tamanho',
     limitLabel: 'Limite',
@@ -818,6 +841,7 @@ const ptUi: UiLocaleDictionary = {
     preparingResult: 'Preparando arquivo final',
     previewUnavailable: 'Prévia indisponível',
     pdfReady: 'PDF pronto',
+    documentReady: 'Documento pronto',
     unsupportedFileTitle: 'Formato não compatível',
     fileTooLargeTitle: 'Arquivo muito grande',
   },
@@ -946,8 +970,10 @@ const jpUi: UiLocaleDictionary = {
   upload: {
     uploadPdf: 'PDFをアップロード',
     uploadFile: 'ファイルを選択',
+    uploadDocument: 'ドキュメントをアップロード',
     dropPdf: 'ここにPDFをドロップ',
     dropFile: 'ここにファイルをドロップ',
+    dropDocument: 'ここにドキュメントをドロップ',
     dragDropDesc: 'デバイスからファイルをドラッグ＆ドロップ、またはクリックして選択してください。登録不要で高速に変換できます。',
     maxLimit: (mb) => `最大 ${mb} MB`,
     singleFile: '1ファイルずつ',
@@ -956,6 +982,7 @@ const jpUi: UiLocaleDictionary = {
     trustPreview: '保存前にプレビュー確認',
     supportedPdfHint: '上限サイズ以内のPDFに対応',
     supportedImgHint: 'JPG・PNG・WebP・HEIC・AVIFなどに対応',
+    supportedFormatsHint: (formats) => `${formats}に対応`,
     selectedFile: '選択中のファイル',
     sizeLabel: 'サイズ',
     limitLabel: '上限',
@@ -971,6 +998,7 @@ const jpUi: UiLocaleDictionary = {
     preparingResult: '高品質なファイルを生成しています',
     previewUnavailable: 'プレビュー不可',
     pdfReady: 'PDF読み込み完了',
+    documentReady: 'ドキュメントの準備完了',
     unsupportedFileTitle: '非対応のファイル形式',
     fileTooLargeTitle: 'ファイルサイズ超過',
   },
@@ -1099,8 +1127,10 @@ const itUi: UiLocaleDictionary = {
   upload: {
     uploadPdf: 'Carica PDF',
     uploadFile: 'Carica file',
+    uploadDocument: 'Carica documento',
     dropPdf: 'Trascina qui il tuo PDF',
     dropFile: 'Trascina qui il tuo file',
+    dropDocument: 'Trascina qui il tuo documento',
     dragDropDesc: 'Trascina dal tuo dispositivo o clicca in quest’area. Flusso ottimizzato per caricamenti rapidi, anteprime nitide e risultati affidabili.',
     maxLimit: (mb) => `Max ${mb} MB`,
     singleFile: 'File singolo',
@@ -1109,6 +1139,7 @@ const itUi: UiLocaleDictionary = {
     trustPreview: 'Anteprima prima di salvare',
     supportedPdfHint: 'File PDF entro il limite di dimensione',
     supportedImgHint: 'Supporta JPG, PNG, WebP, HEIC, AVIF e altri formati',
+    supportedFormatsHint: (formats) => `Supporta ${formats}`,
     selectedFile: 'File selezionato',
     sizeLabel: 'Dimensione',
     limitLabel: 'Limite',
@@ -1124,6 +1155,7 @@ const itUi: UiLocaleDictionary = {
     preparingResult: 'Preparazione del risultato ad alta qualità',
     previewUnavailable: 'Anteprima non disponibile',
     pdfReady: 'PDF pronto per l’elaborazione',
+    documentReady: 'Documento pronto per l’elaborazione',
     unsupportedFileTitle: 'Formato file non supportato',
     fileTooLargeTitle: 'File troppo grande',
   },
@@ -1252,8 +1284,10 @@ const nlUi: UiLocaleDictionary = {
   upload: {
     uploadPdf: 'PDF uploaden',
     uploadFile: 'Bestand uploaden',
+    uploadDocument: 'Document uploaden',
     dropPdf: 'Sleep je PDF hierheen',
     dropFile: 'Sleep je bestand hierheen',
+    dropDocument: 'Sleep je document hierheen',
     dragDropDesc: 'Sleep vanaf je apparaat of klik ergens in dit vak. Geoptimaliseerd voor snel uploaden, scherpe previews en betrouwbare uitvoer.',
     maxLimit: (mb) => `Max ${mb} MB`,
     singleFile: 'Eén bestand',
@@ -1262,6 +1296,7 @@ const nlUi: UiLocaleDictionary = {
     trustPreview: 'Voorbeeld voor download',
     supportedPdfHint: 'PDF-bestanden binnen de groottelimiet',
     supportedImgHint: 'Ondersteunt JPG, PNG, WebP, HEIC, AVIF en meer',
+    supportedFormatsHint: (formats) => `Ondersteunt ${formats}`,
     selectedFile: 'Geselecteerd bestand',
     sizeLabel: 'Grootte',
     limitLabel: 'Limiet',
@@ -1277,6 +1312,7 @@ const nlUi: UiLocaleDictionary = {
     preparingResult: 'Hoogwaardig resultaat voorbereiden',
     previewUnavailable: 'Voorbeeld niet beschikbaar',
     pdfReady: 'PDF klaar voor verwerking',
+    documentReady: 'Document klaar voor verwerking',
     unsupportedFileTitle: 'Bestandstype niet ondersteund',
     fileTooLargeTitle: 'Bestand te groot',
   },
