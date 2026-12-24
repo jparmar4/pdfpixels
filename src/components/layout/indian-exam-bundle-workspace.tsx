@@ -34,6 +34,48 @@ function toWinAnsiSafe(value: string): string {
     .replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
 }
 
+function specPixels(widthMm: number, heightMm: number, dpi: number, widthPx?: number, heightPx?: number) {
+  return {
+    width: widthPx || Math.round((widthMm / 25.4) * dpi),
+    height: heightPx || Math.round((heightMm / 25.4) * dpi),
+  };
+}
+
+async function compressJpegUnderKb(canvas: HTMLCanvasElement, targetKb: number, maxKb: number): Promise<Blob | null> {
+  const maxBytes = Math.max(1024, maxKb * 1024 - 1);
+  const targetBytes = Math.min(Math.max(targetKb, 1) * 1024, maxBytes);
+  let low = 0.08;
+  let high = 0.98;
+  let bestUnder: Blob | null = null;
+  let bestClosest: Blob | null = null;
+
+  for (let i = 0; i < 10; i++) {
+    const mid = i === 0 ? 0.92 : (low + high) / 2;
+    const attempt = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', mid));
+    if (!attempt) break;
+    if (!bestClosest || Math.abs(attempt.size - targetBytes) < Math.abs(bestClosest.size - targetBytes)) {
+      bestClosest = attempt;
+    }
+    if (attempt.size <= targetBytes) {
+      bestUnder = attempt;
+      low = mid;
+      if (attempt.size >= targetBytes * 0.92) break;
+    } else {
+      high = mid;
+    }
+  }
+
+  const chosen = bestUnder ?? bestClosest;
+  if (chosen && chosen.size < maxKb * 1024) return chosen;
+
+  for (let quality = 0.7; quality >= 0.08; quality -= 0.08) {
+    const attempt = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+    if (attempt && attempt.size < maxKb * 1024) return attempt;
+  }
+
+  return chosen;
+}
+
 interface IndianExamBundleWorkspaceProps {
   exam: IndianExamPreset;
 }
@@ -124,9 +166,13 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
     });
 
     const canvas = document.createElement('canvas');
-    // Calculate canvas size based on standard 300 DPI or px spec
-    const targetW = exam.photoSpec.widthPx || Math.round((exam.photoSpec.widthMm / 25.4) * exam.photoSpec.dpi);
-    const targetH = exam.photoSpec.heightPx || Math.round((exam.photoSpec.heightMm / 25.4) * exam.photoSpec.dpi);
+    const { width: targetW, height: targetH } = specPixels(
+      exam.photoSpec.widthMm,
+      exam.photoSpec.heightMm,
+      exam.photoSpec.dpi,
+      exam.photoSpec.widthPx,
+      exam.photoSpec.heightPx,
+    );
 
     canvas.width = targetW;
     canvas.height = targetH;
@@ -185,30 +231,7 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
       ctx.fillText(`DOP: ${photoDate}`, targetW / 2, line2Y);
     }
 
-    // Binary search JPEG quality to fit near target KB without exceeding limit
-    const targetBytes = targetKb * 1024;
-    let low = 0.08;
-    let high = 0.98;
-    let bestUnder: Blob | null = null;
-    let bestClosest: Blob | null = null;
-
-    for (let i = 0; i < 9; i++) {
-      const mid = i === 0 ? 0.92 : (low + high) / 2;
-      const attempt = await new Promise<Blob | null>(res => canvas.toBlob(res, 'image/jpeg', mid));
-      if (!attempt) break;
-      if (!bestClosest || Math.abs(attempt.size - targetBytes) < Math.abs(bestClosest.size - targetBytes)) {
-        bestClosest = attempt;
-      }
-      if (attempt.size <= targetBytes) {
-        bestUnder = attempt;
-        low = mid;
-        if (attempt.size >= targetBytes * 0.92) break;
-      } else {
-        high = mid;
-      }
-    }
-
-    const blob = bestUnder ?? bestClosest;
+    const blob = await compressJpegUnderKb(canvas, targetKb, exam.photoSpec.maxKb);
 
     if (blob) {
       setProcessedPhotoBlob(blob);
@@ -262,34 +285,48 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
     await new Promise(r => { img.onload = r; });
 
     const canvas = document.createElement('canvas');
-    canvas.width = 400;
-    canvas.height = 200;
+    const signatureDpi = exam.photoSpec.dpi || 300;
+    const { width: sigW, height: sigH } = exam.signatureSpec
+      ? specPixels(
+          exam.signatureSpec.widthMm,
+          exam.signatureSpec.heightMm,
+          signatureDpi,
+          exam.signatureSpec.widthPx,
+          exam.signatureSpec.heightPx,
+        )
+      : { width: 400, height: 200 };
+    canvas.width = sigW;
+    canvas.height = sigH;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, 400, 200);
+    ctx.fillRect(0, 0, sigW, sigH);
 
     const aspect = img.width / img.height;
-    let dw = 400, dh = 400 / aspect;
-    if (dh > 200) {
-      dh = 200;
-      dw = 200 * aspect;
+    let dw = sigW;
+    let dh = sigW / aspect;
+    if (dh > sigH) {
+      dh = sigH;
+      dw = sigH * aspect;
     }
-    ctx.drawImage(img, (400 - dw) / 2, (200 - dh) / 2, dw, dh);
+    ctx.drawImage(img, (sigW - dw) / 2, (sigH - dh) / 2, dw, dh);
 
-    canvas.toBlob(blob => {
-      if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${exam.slug}-signature.jpg`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      toast.success('Downloaded signature!');
-    }, 'image/jpeg', 0.85);
+    const maxKb = exam.signatureSpec?.maxKb ?? 20;
+    const blob = await compressJpegUnderKb(canvas, Math.max(maxKb - 2, exam.signatureSpec?.minKb ?? 8), maxKb);
+    if (!blob) {
+      toast.error('Could not compress the signature');
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${exam.slug}-signature.jpg`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast.success(`Downloaded ${exam.shortName} signature (${(blob.size / 1024).toFixed(1)} KB)!`);
   };
 
   // 1-Click Exam Pack: Bundles Photo + Signature + Dossier PDF
@@ -404,13 +441,22 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
         await new Promise(r => { sigImgEl.onload = r; });
 
         const sigCanvas = document.createElement('canvas');
-        sigCanvas.width = 300;
-        sigCanvas.height = 120;
+        const { width: packSigW, height: packSigH } = exam.signatureSpec
+          ? specPixels(
+              exam.signatureSpec.widthMm,
+              exam.signatureSpec.heightMm,
+              exam.photoSpec.dpi || 300,
+              exam.signatureSpec.widthPx,
+              exam.signatureSpec.heightPx,
+            )
+          : { width: 300, height: 120 };
+        sigCanvas.width = packSigW;
+        sigCanvas.height = packSigH;
         const sCtx = sigCanvas.getContext('2d');
         if (sCtx) {
           sCtx.fillStyle = '#ffffff';
-          sCtx.fillRect(0, 0, 300, 120);
-          sCtx.drawImage(sigImgEl, 0, 0, 300, 120);
+          sCtx.fillRect(0, 0, packSigW, packSigH);
+          sCtx.drawImage(sigImgEl, 0, 0, packSigW, packSigH);
           const sigBlob = await new Promise<Blob | null>(r => sigCanvas.toBlob(r, 'image/jpeg', 0.9));
           if (sigBlob) {
             const sigBytes = await sigBlob.arrayBuffer();
@@ -489,16 +535,16 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
     <div className="container mx-auto px-4 lg:px-8 py-8 max-w-6xl">
       <ToolPageHeader
         title={exam.name}
-        description={`Official photo & signature resizer for ${exam.authority}. Auto-crops to ${exam.photoSpec.widthMm}x${exam.photoSpec.heightMm}mm, hits ${exam.photoSpec.minKb}-${exam.photoSpec.maxKb} KB target, and stamps Candidate Name & Date of Photo.`}
+        description={`Official photo & signature resizer for ${exam.authority}. Auto-crops to ${exam.photoSpec.widthMm}x${exam.photoSpec.heightMm}mm and keeps the JPG under ${exam.photoSpec.maxKb} KB${exam.photoSpec.requiresNameAndDate ? ', with candidate name and date of photo printed on it' : ''}.`}
         icon={<Camera className="h-7 w-7 text-white" />}
         onReset={handleReset}
       />
 
       <ToolLimitNotice
         limits={[
-          `Photo: ${exam.photoSpec.widthMm}x${exam.photoSpec.heightMm}mm (${exam.photoSpec.minKb} - ${exam.photoSpec.maxKb} KB) · 300 DPI`,
+          `Photo: ${exam.photoSpec.widthMm}x${exam.photoSpec.heightMm}mm (${exam.photoSpec.minKb} - ${exam.photoSpec.maxKb} KB) · ${exam.photoSpec.dpi} DPI`,
           exam.signatureSpec ? `Signature: ${exam.signatureSpec.widthMm}x${exam.signatureSpec.heightMm}mm (${exam.signatureSpec.minKb} - ${exam.signatureSpec.maxKb} KB)` : 'Single click JPEG compliance',
-          'Strict compliance with latest SSC, UPSC, NTA, and State PSC official guidelines',
+          exam.photoSpec.requiresNameAndDate ? 'Name and date of photo must be printed on the photograph' : `Follow the latest ${exam.shortName} upload guidelines`,
         ]}
       />
 
@@ -591,7 +637,7 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
                           Print Applicant Name & Date of Photo (DOP) at Bottom
                         </Label>
                         <Badge variant="secondary" className="text-[10px] bg-primary/10 text-primary font-bold">
-                          Mandatory for SSC/UPSC
+                          {exam.photoSpec.requiresNameAndDate ? `Required for ${exam.shortName}` : 'Optional'}
                         </Badge>
                       </div>
                       <p className="text-[11px] text-muted-foreground">
@@ -840,7 +886,7 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
               <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
               <div className="text-xs text-muted-foreground leading-relaxed">
                 <span className="font-semibold text-foreground block">Portal-Ready Format</span>
-                Calibrated to {exam.photoSpec.widthMm}x{exam.photoSpec.heightMm}mm at 300 DPI, {exam.photoSpec.minKb}-{exam.photoSpec.maxKb} KB. Guaranteed to pass automatic size validation.
+                Calibrated to {exam.photoSpec.widthMm}x{exam.photoSpec.heightMm}mm at {exam.photoSpec.dpi} DPI, under {exam.photoSpec.maxKb} KB. Keep the downloaded JPG below the portal limit before upload.
               </div>
             </div>
 

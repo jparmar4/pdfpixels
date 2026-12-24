@@ -28,10 +28,15 @@ export async function generateMetadata({ params }: IndianExamPageProps): Promise
   const exam = getExamBySlug(slug);
   if (!exam) return { title: 'Exam Tool Not Found | PdfPixels' };
 
-  const title = `${exam.name} — Free Online Tool`;
+  const title = `${exam.shortName} Photo & Signature Size Resizer`;
+  const photoCm = `${(exam.photoSpec.widthMm / 10).toFixed(1)}x${(exam.photoSpec.heightMm / 10).toFixed(1)} cm`;
+  const nameDateBit = exam.photoSpec.requiresNameAndDate ? ' with name and date' : '';
+  const signatureBit = exam.signatureSpec
+    ? `, signature ${(exam.signatureSpec.widthMm / 10).toFixed(1)}x${(exam.signatureSpec.heightMm / 10).toFixed(1)} cm under ${exam.signatureSpec.maxKb} KB`
+    : '';
   const description = ensureMetaDescription(
-    `Resize photo & signature for ${exam.name} (${exam.authority}): ${exam.photoSpec.widthMm}x${exam.photoSpec.heightMm}mm, ${exam.photoSpec.minKb}-${exam.photoSpec.maxKb} KB, name & date stamp. Free.`,
-    'Free browser exam photo tool on PdfPixels.',
+    `Resize ${exam.shortName} photo to ${photoCm} under ${exam.photoSpec.maxKb} KB${nameDateBit}${signatureBit}. Free JPG tool.`,
+    `${exam.authority} upload ready. No signup.`,
   );
   const canonicalUrl = absoluteUrl(`/in/${exam.slug}`);
 
@@ -89,6 +94,7 @@ export default async function IndianExamPage({ params }: IndianExamPageProps) {
 
   const relatedExams = INDIAN_EXAM_PRESETS
     .filter((e) => e.slug !== exam.slug && (e.category === exam.category || e.category === 'SSC' || e.category === 'UPSC'))
+    .sort((a, b) => Number(b.category === exam.category) - Number(a.category === exam.category))
     .slice(0, 8);
 
   const jsonLd = {
@@ -185,8 +191,16 @@ export default async function IndianExamPage({ params }: IndianExamPageProps) {
               How to Format Your Photo & Signature for {exam.shortName}
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Every year thousands of candidates face application rejection during the scrutiny stage of {exam.authority} examinations due to minor discrepancies in photograph dimensions, lack of stamped date of photo (DOP), or oversized signature files. Here is the verified official criteria:
+              {exam.authority} applications are rejected when the photograph dimensions, name and date stamp, or signature file size do not match the portal rules. Use the verified {exam.shortName} criteria below, then confirm any extra instruction in your own notification.
             </p>
+            {exam.officialPortalUrl && (
+              <p className="text-xs text-muted-foreground">
+                Official portal:{' '}
+                <a href={exam.officialPortalUrl} className="font-semibold text-primary hover:underline" rel="noopener noreferrer" target="_blank">
+                  {exam.officialPortalUrl.replace(/^https?:\/\//, '')}
+                </a>
+              </p>
+            )}
           </div>
 
           {exam.rulesSummary && exam.rulesSummary.length > 0 && (
@@ -209,11 +223,11 @@ export default async function IndianExamPage({ params }: IndianExamPageProps) {
                 Photograph Specifications
               </h3>
               <ul className="text-xs space-y-2 text-muted-foreground">
-                <li>• Dimensions: {exam.photoSpec.widthMm}mm width x {exam.photoSpec.heightMm}mm height ({exam.photoSpec.dpi} DPI).</li>
-                <li>• File Size: Must strictly be between {exam.photoSpec.minKb} KB and {exam.photoSpec.maxKb} KB.</li>
+                <li>• Dimensions: {exam.photoSpec.widthMm}mm width x {exam.photoSpec.heightMm}mm height{exam.photoSpec.widthPx && exam.photoSpec.heightPx ? ` (${exam.photoSpec.widthPx}x${exam.photoSpec.heightPx} px)` : ''} at {exam.photoSpec.dpi} DPI.</li>
+                <li>• File Size: {exam.photoSpec.description}</li>
                 <li>• Background: {exam.photoSpec.background}.</li>
-                <li>• Name & Date Stamp: {exam.photoSpec.requiresNameAndDate ? 'Mandatory candidate name and date of capture at bottom.' : 'Recommended for recent identity confirmation.'}</li>
-                <li>• Appearance: 70-80% face coverage, both ears clearly visible, no spectacles with reflection or headwear.</li>
+                <li>• Name & Date Stamp: {exam.photoSpec.requiresNameAndDate ? 'Mandatory candidate name and date of capture printed on the photo.' : 'Optional unless your notification asks for it.'}</li>
+                <li>• Appearance: Use a recent photo with a clear face and follow any extra dress or background rule in the {exam.shortName} notice.</li>
               </ul>
             </div>
 
@@ -223,10 +237,10 @@ export default async function IndianExamPage({ params }: IndianExamPageProps) {
                 Signature & Document Guidelines
               </h3>
               <ul className="text-xs space-y-2 text-muted-foreground">
-                <li>• Signature Size: {exam.signatureSpec ? `${exam.signatureSpec.minKb} KB to ${exam.signatureSpec.maxKb} KB` : '10 KB to 20 KB'}.</li>
-                <li>• Ink & Paper: Sign with a black ballpoint pen on plain unlined white paper.</li>
-                <li>• Format: Running handwriting only. Signatures in ALL CAPITAL letters are automatically invalidated.</li>
-                <li>• Dossier Bundle: Use our 1-click exam pack to generate a printable PDF with photo and specimen signature.</li>
+                <li>• Signature Size: {exam.signatureSpec ? exam.signatureSpec.description : 'Follow the KB limit shown on the upload screen.'}</li>
+                <li>• Dimensions: {exam.signatureSpec ? `${exam.signatureSpec.widthMm} mm x ${exam.signatureSpec.heightMm} mm${exam.signatureSpec.widthPx && exam.signatureSpec.heightPx ? ` (${exam.signatureSpec.widthPx}x${exam.signatureSpec.heightPx} px)` : ''}` : 'Match the portal crop'}.</li>
+                <li>• Ink & Paper: {exam.signatureSpec?.background || 'Sign on plain unlined white paper'}.</li>
+                <li>• Dossier Bundle: Use the 1-click exam pack to keep a printable PDF copy of the photo and signature.</li>
               </ul>
             </div>
           </div>
@@ -251,9 +265,11 @@ export default async function IndianExamPage({ params }: IndianExamPageProps) {
               <div className="h-8 w-8 rounded-full bg-primary/10 text-primary font-bold text-sm flex items-center justify-center">
                 2
               </div>
-              <h3 className="font-bold text-sm text-foreground">Toggle Name & Date</h3>
+              <h3 className="font-bold text-sm text-foreground">{exam.photoSpec.requiresNameAndDate ? 'Print Name & Date' : 'Optional Name & Date'}</h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Switch on "Print Applicant Name & Date of Photo" and type your details. The banner renders cleanly at the bottom without blocking facial features.
+                {exam.photoSpec.requiresNameAndDate
+                  ? 'Keep "Print Applicant Name & Date of Photo" switched on and type your details. The banner sits at the bottom without covering the face.'
+                  : 'Switch on "Print Applicant Name & Date of Photo" only if your notification asks for it. The banner sits at the bottom without covering the face.'}
               </p>
             </div>
             <div className="space-y-2.5">
