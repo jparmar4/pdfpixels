@@ -8,16 +8,130 @@ export const maxDuration = 60;
 export const runtime = 'nodejs';
 
 interface ParagraphItem {
+  type: 'paragraph';
   text: string;
   isHeading: boolean;
   headingLevel: number;
   isBold: boolean;
+  isList: boolean;
+}
+
+interface TableItem {
+  type: 'table';
+  rows: string[][];
+}
+
+type DocBlock = ParagraphItem | TableItem;
+
+function decodeXmlEntities(raw: string): string {
+  return raw
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => {
+      const code = Number.parseInt(hex, 16);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : '';
+    })
+    .replace(/&#(\d+);/g, (_, dec) => {
+      const code = Number.parseInt(dec, 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : '';
+    });
+}
+
+function extractWordText(xml: string): string {
+  let text = '';
+  const tokenRegex = /<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:tab\b[^/]*\/>|<w:br\b[^/]*\/>|<w:cr\b[^/]*\/>/g;
+  let match: RegExpExecArray | null;
+  while ((match = tokenRegex.exec(xml)) !== null) {
+    if (match[1] !== undefined) text += decodeXmlEntities(match[1]);
+    else if (match[0].startsWith('<w:tab')) text += ' ';
+    else text += ' ';
+  }
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+function findMatchingClose(xml: string, openEnd: number, tag: string): number {
+  const openRe = new RegExp(`<${tag}(?:\\s[^>]*)?>`, 'g');
+  const closeRe = new RegExp(`</${tag}>`, 'g');
+  let depth = 1;
+  let cursor = openEnd;
+  while (depth > 0 && cursor < xml.length) {
+    openRe.lastIndex = cursor;
+    closeRe.lastIndex = cursor;
+    const nextOpen = openRe.exec(xml);
+    const nextClose = closeRe.exec(xml);
+    if (!nextClose) return -1;
+    if (nextOpen && nextOpen.index < nextClose.index) {
+      depth += 1;
+      cursor = nextOpen.index + nextOpen[0].length;
+    } else {
+      depth -= 1;
+      cursor = nextClose.index + nextClose[0].length;
+      if (depth === 0) return cursor;
+    }
+  }
+  return -1;
+}
+
+function parseParagraph(pContent: string): ParagraphItem | null {
+  let isHeading = false;
+  let headingLevel = 1;
+  const styleMatch = /<w:pStyle\s+[^>]*w:val="([^"]+)"/i.exec(pContent);
+  if (styleMatch) {
+    const style = styleMatch[1].toLowerCase();
+    if (style.includes('heading1') || style.includes('title')) {
+      isHeading = true;
+      headingLevel = 1;
+    } else if (style.includes('heading2')) {
+      isHeading = true;
+      headingLevel = 2;
+    } else if (style.includes('heading3')) {
+      isHeading = true;
+      headingLevel = 3;
+    }
+  }
+
+  const text = extractWordText(pContent);
+  if (!text) return null;
+  return {
+    type: 'paragraph',
+    text,
+    isHeading,
+    headingLevel,
+    isBold: /<w:b\b/i.test(pContent),
+    isList: /<w:numPr\b/i.test(pContent),
+  };
+}
+
+function parseTable(tableXml: string): TableItem | null {
+  const rows: string[][] = [];
+  const rowOpen = /<w:tr(?:\s[^>]*)?>/g;
+  let rowMatch: RegExpExecArray | null;
+  while ((rowMatch = rowOpen.exec(tableXml)) !== null) {
+    const rowEnd = findMatchingClose(tableXml, rowMatch.index + rowMatch[0].length, 'w:tr');
+    if (rowEnd < 0) break;
+    const rowXml = tableXml.slice(rowMatch.index, rowEnd);
+    const cells: string[] = [];
+    const cellOpen = /<w:tc(?:\s[^>]*)?>/g;
+    let cellMatch: RegExpExecArray | null;
+    while ((cellMatch = cellOpen.exec(rowXml)) !== null) {
+      const cellEnd = findMatchingClose(rowXml, cellMatch.index + cellMatch[0].length, 'w:tc');
+      if (cellEnd < 0) break;
+      cells.push(extractWordText(rowXml.slice(cellMatch.index, cellEnd)));
+      cellOpen.lastIndex = cellEnd;
+    }
+    if (cells.some((cell) => cell.length > 0)) rows.push(cells);
+    rowOpen.lastIndex = rowEnd;
+  }
+  return rows.length > 0 ? { type: 'table', rows } : null;
 }
 
 /**
- * Extracts structured paragraphs from word/document.xml in a DOCX zip.
+ * Extracts structured paragraphs and tables from word/document.xml in document order.
  */
-async function parseDocxContent(buffer: Buffer): Promise<ParagraphItem[]> {
+async function parseDocxContent(buffer: Buffer): Promise<DocBlock[]> {
   const zip = await JSZip.loadAsync(buffer);
   const docXmlFile = zip.file('word/document.xml');
   if (!docXmlFile) {
@@ -25,65 +139,27 @@ async function parseDocxContent(buffer: Buffer): Promise<ParagraphItem[]> {
   }
 
   const xmlText = await docXmlFile.async('text');
-  const paragraphs: ParagraphItem[] = [];
+  const body = /<w:body\b[^>]*>([\s\S]*)<\/w:body>/.exec(xmlText)?.[1] ?? xmlText;
+  const blocks: DocBlock[] = [];
+  const blockOpen = /<w:(p|tbl)(?:\s[^>]*)?>/g;
+  let match: RegExpExecArray | null;
 
-  // Parse each <w:p> element
-  const pRegex = /<w:p(?:\s+[^>]*)?>([\s\S]*?)<\/w:p>/g;
-  let pMatch: RegExpExecArray | null;
-
-  while ((pMatch = pRegex.exec(xmlText)) !== null) {
-    const pContent = pMatch[1];
-
-    // Check heading style
-    let isHeading = false;
-    let headingLevel = 1;
-    const styleMatch = /<w:pStyle\s+[^>]*w:val="([^"]+)"/i.exec(pContent);
-    if (styleMatch) {
-      const style = styleMatch[1].toLowerCase();
-      if (style.includes('heading1') || style.includes('title')) {
-        isHeading = true;
-        headingLevel = 1;
-      } else if (style.includes('heading2')) {
-        isHeading = true;
-        headingLevel = 2;
-      } else if (style.includes('heading3')) {
-        isHeading = true;
-        headingLevel = 3;
-      }
+  while ((match = blockOpen.exec(body)) !== null) {
+    const tag = match[1] === 'tbl' ? 'w:tbl' : 'w:p';
+    const end = findMatchingClose(body, match.index + match[0].length, tag);
+    if (end < 0) break;
+    const chunk = body.slice(match.index, end);
+    if (tag === 'w:tbl') {
+      const table = parseTable(chunk);
+      if (table) blocks.push(table);
+    } else {
+      const paragraph = parseParagraph(chunk);
+      if (paragraph) blocks.push(paragraph);
     }
-
-    // Check bold run
-    const isBold = /<w:b\b/i.test(pContent);
-
-    // Extract all <w:t> text nodes within the paragraph
-    const tRegex = /<w:t(?:\s+[^>]*)?>([^<]*)<\/w:t>/g;
-    let tMatch: RegExpExecArray | null;
-    let pText = '';
-
-    while ((tMatch = tRegex.exec(pContent)) !== null) {
-      pText += tMatch[1];
-    }
-
-    // Clean XML entities
-    pText = pText
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&quot;/g, '"')
-      .replace(/&apos;/g, "'")
-      .trim();
-
-    if (pText) {
-      paragraphs.push({
-        text: pText,
-        isHeading,
-        headingLevel,
-        isBold,
-      });
-    }
+    blockOpen.lastIndex = end;
   }
 
-  return paragraphs;
+  return blocks;
 }
 
 /**
@@ -177,17 +253,17 @@ export async function POST(request: NextRequest) {
         console.error('LibreOffice Word to PDF failed, using text layout:', error);
       }
     }
-    let paragraphs: ParagraphItem[];
+    let blocks: DocBlock[];
     try {
-      paragraphs = await parseDocxContent(buffer);
+      blocks = await parseDocxContent(buffer);
     } catch {
       return apiError('This .docx file could not be read. It may be corrupt — try re-saving it from Word.', 400);
     }
-    if (paragraphs.length > 5000) {
-      return apiError('This Word document is too long (5000 paragraph max). Split it into smaller files.', 413);
+    if (blocks.length > 5000) {
+      return apiError('This Word document is too long (5000 block max). Split it into smaller files.', 413);
     }
 
-    if (paragraphs.length === 0) {
+    if (blocks.length === 0) {
       return apiError('The Word document is empty or text could not be parsed', 400);
     }
 
@@ -205,12 +281,78 @@ export async function POST(request: NextRequest) {
     let currentPage = pdf.addPage([pageWidth, pageHeight]);
     let currentY = pageHeight - margin;
 
-    for (const p of paragraphs) {
+    const ensureSpace = (needed: number) => {
+      if (currentY - needed >= margin) return true;
+      if (pdf.getPageCount() > 500) return false;
+      currentPage = pdf.addPage([pageWidth, pageHeight]);
+      currentY = pageHeight - margin;
+      return true;
+    };
+
+    for (const block of blocks) {
+      if (block.type === 'table') {
+        const colCount = Math.max(...block.rows.map((row) => row.length), 1);
+        const colWidth = contentWidth / colCount;
+        const cellPad = 4;
+        const tableFontSize = colCount > 6 ? 8 : 9;
+        const tableLine = tableFontSize + 3;
+
+        for (let r = 0; r < block.rows.length; r++) {
+          const isHeader = r === 0;
+          const font = isHeader ? boldFont : regularFont;
+          const wrappedCells = Array.from({ length: colCount }, (_, c) =>
+            wrapText(toWinAnsi(block.rows[r][c] ?? ''), colWidth - cellPad * 2, font, tableFontSize),
+          );
+          const rowHeight = Math.max(...wrappedCells.map((lines) => Math.max(lines.length, 1))) * tableLine + cellPad * 2;
+          if (!ensureSpace(rowHeight + 4)) {
+            return apiError('This Word document is too long (500 page max). Split it into smaller files.', 413);
+          }
+
+          const rowTop = currentY;
+          const rowBottom = currentY - rowHeight;
+          if (isHeader) {
+            currentPage.drawRectangle({
+              x: margin,
+              y: rowBottom,
+              width: contentWidth,
+              height: rowHeight,
+              color: rgb(0.93, 0.95, 0.98),
+            });
+          }
+          for (let c = 0; c < colCount; c++) {
+            currentPage.drawRectangle({
+              x: margin + c * colWidth,
+              y: rowBottom,
+              width: colWidth,
+              height: rowHeight,
+              borderColor: rgb(0.75, 0.78, 0.84),
+              borderWidth: 0.6,
+            });
+            let textY = rowTop - cellPad - tableFontSize;
+            for (const line of wrappedCells[c]) {
+              currentPage.drawText(encodeSafeLine(font, line), {
+                x: margin + c * colWidth + cellPad,
+                y: textY,
+                size: tableFontSize,
+                font,
+                color: rgb(0.12, 0.14, 0.18),
+              });
+              textY -= tableLine;
+            }
+          }
+          currentY = rowBottom;
+        }
+        currentY -= 12;
+        continue;
+      }
+
+      const p = block;
       let font = regularFont;
       let fontSize = 11;
       let lineSpacing = 16;
       let spaceAfter = 8;
       let color = rgb(0.15, 0.15, 0.15);
+      const indent = p.isList ? 16 : 0;
 
       if (p.isHeading) {
         font = boldFont;
@@ -233,22 +375,18 @@ export async function POST(request: NextRequest) {
         font = boldFont;
       }
 
-      const safeParagraph = toWinAnsi(p.text);
-      const lines = wrapText(safeParagraph, contentWidth, font, fontSize);
+      const prefix = p.isList ? '• ' : '';
+      const safeParagraph = toWinAnsi(`${prefix}${p.text}`);
+      const lines = wrapText(safeParagraph, contentWidth - indent, font, fontSize);
 
       for (const line of lines) {
-        // If out of space on current page, create a new page
-        if (currentY - lineSpacing < margin) {
-          if (pdf.getPageCount() > 500) {
-            return apiError('This Word document is too long (500 page max). Split it into smaller files.', 413);
-          }
-          currentPage = pdf.addPage([pageWidth, pageHeight]);
-          currentY = pageHeight - margin;
+        if (!ensureSpace(lineSpacing)) {
+          return apiError('This Word document is too long (500 page max). Split it into smaller files.', 413);
         }
 
         const safeLine = encodeSafeLine(font, line);
         currentPage.drawText(safeLine, {
-          x: margin,
+          x: margin + indent,
           y: currentY - fontSize,
           size: fontSize,
           font,
@@ -267,7 +405,7 @@ export async function POST(request: NextRequest) {
 
     return pdfBinaryResponse(outBytes, sanitizeDownloadFileName(fileName), {
       'x-convert-engine': 'text-layout',
-      'x-convert-note': 'LibreOffice was unavailable. Images, tables, and complex layouts were not preserved.',
+      'x-convert-note': 'LibreOffice was unavailable. Text, lists, and tables were laid out; images and exact Word styling may differ.',
     });
   } catch (error) {
     return apiInternalError(error, 'Failed to convert Word document to PDF', 'Word to PDF error');

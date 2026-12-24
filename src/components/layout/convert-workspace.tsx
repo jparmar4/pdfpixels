@@ -18,6 +18,7 @@ import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useActiveTool } from '@/hooks/use-active-tool';
+import { platformLimits } from '@/lib/limits';
 import { FileUpload } from './file-upload';
 import { CompareHoldPreview } from './compare-hold-preview';
 import { ResultCard } from './result-card';
@@ -154,6 +155,7 @@ export function ConvertWorkspace() {
   const [dpi, setDpi] = useState(150);
   const [pdfPageCount, setPdfPageCount] = useState(0);
   const [convertedPageCount, setConvertedPageCount] = useState(0);
+  const [pdfConvertTruncated, setPdfConvertTruncated] = useState(false);
   const availableFormats = useMemo(
     () => (isPdfToImage ? PDF_OUTPUT_FORMATS : (Object.keys(formatInfo) as OutputFormat[])),
     [isPdfToImage],
@@ -218,6 +220,7 @@ export function ConvertWorkspace() {
     setProgress(0);
     revokeBlobUrls();
     setDownloadUrl(null);
+    setPdfConvertTruncated(false);
 
     const formData = new FormData();
     formData.append(isPdfToImage ? 'file' : 'image', uploadedFile);
@@ -284,8 +287,14 @@ export function ConvertWorkspace() {
             });
             setViewMode('preview');
             const convertedPages = Number(response.headers.get('x-converted-pages') || files.length);
+            const truncated = response.headers.get('x-truncated') === 'true';
             setConvertedPageCount(convertedPages);
-            toast.success(`Converted ${convertedPages} page(s) to ${formatInfo[safeFormat].name}.`);
+            setPdfConvertTruncated(truncated);
+            if (truncated) {
+              toast.warning(`Converted the first ${convertedPages} pages. This tool exports up to ${platformLimits.pdf.pdfToImage.maxPagesPerRun} pages per run.`);
+            } else {
+              toast.success(`Converted ${convertedPages} page(s) to ${formatInfo[safeFormat].name}.`);
+            }
             requestAnimationFrame(() => {
               document.getElementById('pdf-to-image-result')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             });
@@ -389,7 +398,7 @@ export function ConvertWorkspace() {
           <ToolLimitNotice
             limits={
               isPdfToImage
-                ? ['PDF only · max 50 MB', 'Up to 10 pages per conversion', 'ZIP download for multi-page', 'JPG / PNG / WebP']
+                ? ['PDF only · max 50 MB', `Up to ${platformLimits.pdf.pdfToImage.maxPagesPerRun} pages per conversion`, 'ZIP download for multi-page', 'JPG / PNG / WebP']
                 : ['Image input only', 'Quality affects size & fidelity', 'Pick format for your use case']
             }
           />
@@ -477,6 +486,11 @@ export function ConvertWorkspace() {
                 {isPdfToImage && convertedPageCount > 1 ? (
                   <p className="border-t border-border/40 px-5 py-2.5 text-xs text-muted-foreground">
                     Preview shows page 1. Download the ZIP for all {convertedPageCount} pages.
+                  </p>
+                ) : null}
+                {isPdfToImage && pdfConvertTruncated ? (
+                  <p className="border-t border-amber-500/20 bg-amber-500/10 px-5 py-2.5 text-xs font-medium text-amber-800 dark:text-amber-200">
+                    Only the first {convertedPageCount} pages were converted. Split the PDF and convert the remaining pages in another run.
                   </p>
                 ) : null}
               </div>
@@ -622,7 +636,7 @@ export function ConvertWorkspace() {
                     ))}
                   </div>
                   <p className="text-xs leading-5 text-muted-foreground">
-                    Higher DPI = more detail and larger files. Max 10 pages per run.
+                    Higher DPI = more detail and larger files. Max {platformLimits.pdf.pdfToImage.maxPagesPerRun} pages per run.
                   </p>
                 </div>
               ) : null}

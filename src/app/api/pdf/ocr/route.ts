@@ -5,8 +5,8 @@ import { NextRequest } from 'next/server';
 export const maxDuration = 60;
 export const runtime = 'nodejs';
 
-const MAX_OCR_PAGES = 10;
-const OCR_BUDGET_MS = 40_000;
+const MAX_OCR_PAGES = 15;
+const OCR_BUDGET_MS = 50_000;
 const TEXT_LAYER_MIN_CHARS = 10;
 
 export async function POST(request: NextRequest) {

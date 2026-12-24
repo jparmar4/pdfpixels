@@ -13,13 +13,10 @@ import {
   Moon,
   Search,
   ShieldCheck,
-  Sparkles,
   Sun,
   Upload,
   Workflow,
   X,
-  Zap,
-  Image as ImageIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { WORKFLOW_RECIPES } from '@/lib/workflow-recipes';
@@ -37,6 +34,7 @@ import {
 import { useAppStore } from '@/store/app-store';
 import { normalizeDisplayText } from '@/lib/display-text';
 import { RecentFilesVaultTrigger } from '@/components/layout/recent-files-drawer';
+import { BrandMark } from '@/components/layout/brand-mark';
 
 export function Navigation() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -201,41 +199,12 @@ export function Navigation() {
 
   return (
     <>
-      <div className="relative z-40 border-b border-border/30 bg-[linear-gradient(90deg,rgba(59,130,246,0.08),rgba(16,185,129,0.06),rgba(59,130,246,0.08))]">
-        <div className="container mx-auto flex min-h-10 items-center justify-between gap-4 px-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground lg:px-8">
-          <div className="hidden items-center gap-3 md:flex">
-            <span className="inline-flex items-center gap-2">
-              <ShieldCheck className="h-3.5 w-3.5 text-success" />
-              Private workflows
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <Zap className="h-3.5 w-3.5 text-info" />
-              Built for speed
-            </span>
-          </div>
-          <div className="flex items-center gap-2 text-foreground/80">
-            <Sparkles className="h-3.5 w-3.5 text-primary" />
-            Premium PDF and image tooling
-          </div>
-          <button
-            type="button"
-            onClick={toggleDarkMode}
-            className="icon-btn-premium ml-2 flex h-8 w-8 items-center justify-center rounded-full border border-border/50 bg-card/60 text-muted-foreground hover:border-primary/30 hover:bg-card hover:text-foreground"
-            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-          >
-            <span key={isDark ? 'sun' : 'moon'} className="inline-flex animate-in fade-in zoom-in-75 duration-200">
-              {isDark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-            </span>
-          </button>
-        </div>
-      </div>
-
-      <header className={`sticky top-0 z-50 w-full pointer-events-none transition-all duration-500 ${scrolled ? 'pt-3 lg:pt-5' : 'pt-0'}`}>
-        <div className={`mx-auto w-full transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-auto ${scrolled ? 'px-3 sm:px-5 lg:px-5 max-w-[96rem]' : 'px-0 max-w-full'}`}>
-          <div className={`mx-auto flex w-full items-center justify-between gap-2 xl:gap-3 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-auto ${scrolled ? 'rounded-[2.5rem] border border-border/40 bg-card/90 backdrop-blur-md shadow-[0_8px_30px_rgb(0,0,0,0.06)] dark:shadow-[0_8px_30px_rgb(255,255,255,0.02)] px-3 py-2 sm:px-4' : 'border-b border-border/20 bg-background/70 backdrop-blur-sm px-4 py-3 sm:px-6 lg:px-6'}`}>
+      <header className={`sticky top-0 z-50 w-full pointer-events-none transition-all duration-300 ${scrolled ? 'pt-0' : 'pt-0'}`}>
+        <div className="mx-auto w-full pointer-events-auto">
+          <div className={`mx-auto flex w-full items-center justify-between gap-2 border-b border-border/70 bg-background/92 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8 ${scrolled ? 'shadow-[0_8px_24px_-18px_rgba(15,23,42,0.35)]' : ''}`}>
             <Link
               href="/"
-              className="group flex flex-shrink-0 items-center gap-3"
+              className="group flex flex-shrink-0 items-center gap-2.5"
               onClick={(event) => {
                 if (window.location.pathname === '/') {
                   event.preventDefault();
@@ -244,178 +213,83 @@ export function Navigation() {
                 }
               }}
             >
-              <div className="relative flex h-10 w-10 items-center justify-center rounded-[14px] bg-gradient-to-br from-primary to-sky-500 text-white shadow-lg shadow-primary/20 transition-transform duration-300 group-hover:scale-[1.05]">
-                <ImageIcon className="h-4 w-4" />
-                <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-white text-[8px] font-black text-primary">P</span>
-              </div>
-              <div className="hidden sm:block">
-                <div className="text-xl font-extrabold tracking-tight text-foreground leading-none">
-                  PdfPixels
-                </div>
-                <div className="text-[9px] font-bold uppercase tracking-[0.25em] text-muted-foreground mt-1">
-                  Pro Suite
-                </div>
+              <BrandMark className="h-9 w-9 transition-transform duration-300 group-hover:scale-[1.04]" />
+              <div className="text-[1.35rem] font-extrabold tracking-tight text-foreground leading-none">
+                PdfPixels
               </div>
             </Link>
 
             {/* Center Desktop Navigation */}
-            <nav aria-label="Primary navigation" className="hidden lg:flex min-w-0 flex-1 items-center justify-center gap-0.5 xl:gap-1">
-              {/* Prominent PDF Tools Mega Dropdown */}
+            <nav aria-label="Primary navigation" className="hidden lg:flex min-w-0 flex-1 items-center justify-center gap-1">
               <div
-                className="relative group shrink-0 py-1.5"
+                className="relative group shrink-0"
                 onMouseEnter={() => openMega('pdf-tools')}
                 onMouseLeave={closeMega}
                 onFocus={() => openMega('pdf-tools')}
                 onBlur={closeMega}
               >
                 <Link
-                  href="/pdf-tools"
+                  href="/tools"
                   onClick={dismissMega}
                   aria-haspopup="true"
                   aria-expanded={activeMegaCategory === 'pdf-tools'}
-                  className={`relative z-10 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 xl:px-3 py-2 text-[13px] xl:text-sm font-medium transition-all duration-200 ${
-                    activeMegaCategory === 'pdf-tools' ? 'text-primary' : 'text-foreground hover:text-primary'
+                  className={`inline-flex items-center gap-1 rounded-full px-3 py-2 text-sm font-medium transition-colors ${
+                    activeMegaCategory === 'pdf-tools' ? 'text-primary' : 'text-foreground/80 hover:text-foreground'
                   }`}
                 >
-                  <FileText className="h-4 w-4 shrink-0 text-primary" />
-                  <span>PDF Tools</span>
-                  <span className="rounded-full bg-primary/10 px-1.5 py-0.2 text-[10px] font-black text-primary">{TOOL_COUNTS.pdf}</span>
-                  <ChevronRight
-                    className={`h-3 w-3 shrink-0 opacity-60 transition-transform duration-300 ${
-                      activeMegaCategory === 'pdf-tools' ? 'rotate-90' : 'group-hover:translate-y-0.5 group-hover:rotate-90'
-                    }`}
-                  />
+                  Tools
+                  <ChevronRight className={`h-3.5 w-3.5 rotate-90 opacity-70 ${activeMegaCategory === 'pdf-tools' ? 'text-primary' : ''}`} />
                 </Link>
-                {activeMegaCategory === 'pdf-tools' && (
-                  <span className="absolute inset-0 z-0 rounded-full bg-secondary shadow-sm ring-1 ring-border/20" />
-                )}
               </div>
 
-              {toolCategories.filter(c => ['pdf-organize', 'pdf-optimize', 'pdf-convert', 'basic-editing'].includes(c.id)).map(category => {
-                const isActive = activeMegaCategory === category.id;
-                const label = category.id === 'pdf-organize'
-                  ? 'Organize'
-                  : category.id === 'pdf-optimize'
-                    ? 'Compress'
-                    : category.id === 'pdf-convert'
-                      ? 'Convert'
-                      : 'Images';
-                return (
-                  <div
-                    key={category.id}
-                    className="relative group shrink-0 py-1.5"
-                    onMouseEnter={() => openMega(category.id)}
-                    onMouseLeave={closeMega}
-                    onFocus={() => openMega(category.id)}
-                    onBlur={closeMega}
-                  >
-                    <Link
-                      href={`/tools/category/${category.id}`}
-                      onClick={dismissMega}
-                      aria-haspopup="true"
-                      aria-expanded={isActive}
-                      className={`relative z-10 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 xl:px-2.5 py-2 text-[13px] xl:text-sm font-medium transition-all duration-200 ${isActive ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-                    >
-                      <span>{label}</span>
-                      <ChevronRight className={`h-3 w-3 shrink-0 opacity-60 transition-transform duration-300 ${isActive ? 'rotate-90' : 'group-hover:translate-y-0.5 group-hover:rotate-90'}`} />
-                    </Link>
-                    {isActive && (
-                      <span className="absolute inset-0 z-0 rounded-full bg-secondary shadow-sm ring-1 ring-border/20" />
-                    )}
-                  </div>
-                );
-              })}
-
-              <div
-                className="relative group shrink-0 py-1.5"
-                onMouseEnter={() => openMega('workflows')}
-                onMouseLeave={closeMega}
-                onFocus={() => openMega('workflows')}
-                onBlur={closeMega}
-              >
-                <Link
-                  href="/workflows"
-                  onClick={dismissMega}
-                  aria-haspopup="true"
-                  aria-expanded={activeMegaCategory === 'workflows'}
-                  className={`relative z-10 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 xl:px-2.5 py-2 text-[13px] xl:text-sm font-medium transition-all duration-200 ${
-                    activeMegaCategory === 'workflows' ? 'text-primary' : 'text-foreground hover:text-primary'
-                  }`}
-                >
-                  <Workflow className="h-3.5 w-3.5 shrink-0 text-primary" />
-                  <span>Workflows</span>
-                  <span className="rounded-full bg-primary/10 px-1.5 py-0.2 text-[10px] font-black text-primary">{BUSINESS_WORKFLOWS.length + WORKFLOW_RECIPES.length}</span>
-                </Link>
-                {activeMegaCategory === 'workflows' && (
-                  <span className="absolute inset-0 z-0 rounded-full bg-secondary shadow-sm ring-1 ring-border/20" />
-                )}
-              </div>
-
-              <Link
-                href="/tools"
-                className="relative hidden min-[1440px]:inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground transition-all duration-200 hover:text-foreground"
-              >
-                All Tools
+              <Link href="/pdf-tools" className="rounded-full px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground">
+                PDF Tools
               </Link>
-              
-              <Link
-                href="/pricing"
-                className="relative hidden min-[1720px]:inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground transition-all duration-200 hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-500"
-              >
-                <Sparkles className="h-3 w-3 text-amber-500" />
-                Pricing
+              <Link href="/tools?tab=image" className="rounded-full px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground">
+                Image Tools
+              </Link>
+              <Link href="/about" className="rounded-full px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground">
+                About
+              </Link>
+              <Link href="/blog" className="rounded-full px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground">
+                Blog
               </Link>
             </nav>
 
             {/* Right Actions */}
-            <div className="flex flex-shrink-0 items-center gap-1 xl:gap-1.5">
-              <Link href="/about" className="hidden min-[1720px]:inline-flex shrink-0 whitespace-nowrap text-sm font-medium text-muted-foreground hover:text-foreground transition-colors px-2 py-2">
-                About
-              </Link>
-
-              <Link href="/blog" className="hidden min-[1360px]:inline-flex shrink-0 whitespace-nowrap text-sm font-medium text-muted-foreground hover:text-foreground transition-colors px-2 py-2">
-                Blog
-              </Link>
-
-              <div className="hidden min-[1360px]:block h-4 w-px bg-border/60 mx-0.5" />
-
+            <div className="flex flex-shrink-0 items-center gap-1.5">
               <RecentFilesVaultTrigger />
-
-              <Button
-                variant="outline"
-                size="sm"
-                aria-label="Search tools"
-                className={`hidden lg:inline-flex shrink-0 whitespace-nowrap h-9 rounded-full border-border/40 px-2.5 xl:px-3 text-xs font-bold text-muted-foreground shadow-none transition-colors hover:bg-secondary hover:text-foreground ${scrolled ? 'bg-background/50' : 'bg-background/80'}`}
-                onClick={() => {
-                  setSearchOpen(true);
-                  setSearchFocused(true);
-                  setTimeout(() => searchRef.current?.focus(), 50);
-                }}
-              >
-                <Search className="h-3.5 w-3.5 xl:mr-1.5" />
-                <span className="hidden xl:inline">Search...</span>
-                <kbd className="ml-2 hidden 2xl:inline-flex h-5 select-none items-center gap-1 rounded bg-muted/80 px-1.5 font-mono text-[10px] font-bold text-muted-foreground">
-                  ⌘K
-                </kbd>
-              </Button>
 
               <Button
                 variant="ghost"
                 size="icon"
                 aria-label="Search tools"
-                className="h-11 w-11 text-muted-foreground hover:text-foreground lg:hidden"
+                className="h-10 w-10 text-muted-foreground hover:text-foreground"
                 onClick={() => {
                   setSearchOpen(true);
                   setSearchFocused(true);
                   setTimeout(() => searchRef.current?.focus(), 50);
                 }}
               >
-                <Search className="h-5 w-5" aria-hidden="true" />
+                <Search className="h-4 w-4" aria-hidden="true" />
               </Button>
 
-              <Button asChild size="sm" className="hidden lg:inline-flex shrink-0 whitespace-nowrap h-9 rounded-full px-3.5 xl:px-4 text-xs xl:text-sm font-bold shadow-lg shadow-primary/20 transition-all hover:scale-105 btn-premium">
-                <Link href="/tools/compress-pdf">Get Started</Link>
-              </Button>
+              <button
+                type="button"
+                onClick={toggleDarkMode}
+                className="hidden h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground sm:inline-flex"
+                aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              >
+                {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </button>
+
+              <Link
+                href="/privacy"
+                className="hidden items-center gap-1.5 rounded-full border border-primary/25 bg-primary/5 px-3.5 py-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 sm:inline-flex"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                Private by Design
+              </Link>
 
               <Button
                 variant="ghost"

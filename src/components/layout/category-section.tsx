@@ -90,7 +90,7 @@ export function EnhancedToolCard({ tool }: { tool: Tool; index?: number }) {
 
       {/* Footer */}
       <div className="mt-auto flex items-center justify-between border-t border-border/70 pt-3">
-        <ProcessingLabel processing={tool.processing} />
+        <ProcessingChip processing={tool.processing} />
         <span
           aria-hidden="true"
           className="inline-flex h-6 w-6 items-center justify-center rounded-full text-xs text-muted-foreground/70 transition-all duration-200 group-hover:translate-x-0.5 group-hover:bg-primary/10 group-hover:text-primary"
@@ -141,27 +141,11 @@ function ToolBadge({ badge }: { badge: string }) {
 }
 
 /* ── Processing label — small, muted, sentence case ── */
-function ProcessingLabel({ processing }: { processing: string }) {
-  if (processing === 'ai') {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-        <span className="h-1.5 w-1.5 rounded-full bg-violet-500" aria-hidden="true" />
-        AI powered
-      </span>
-    );
-  }
-  if (processing === 'client') {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-        Runs in browser
-      </span>
-    );
-  }
+function ProcessingChip({ processing }: { processing: string }) {
+  const label = processing === 'ai' ? 'Private' : processing === 'client' ? 'Runs in browser' : 'Secure processing';
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-      <span className="h-1.5 w-1.5 rounded-full bg-sky-500" aria-hidden="true" />
-      Cloud optimized
+    <span className="inline-flex items-center rounded-full border border-primary/15 bg-primary/5 px-2.5 py-1 text-[11px] font-semibold text-primary">
+      {label}
     </span>
   );
 }

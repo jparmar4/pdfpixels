@@ -91,7 +91,7 @@ function vectorizeImageDataToSvg(
 export function ImageToSvgWorkspace() {
   const { activeTool, uploadedFile, reset } = useActiveTool();
   const [paletteMode, setPaletteMode] = useState<VectorPaletteMode>('8col');
-  const [detailSize, setDetailSize] = useState<number>(220);
+  const [detailSize, setDetailSize] = useState<number>(480);
   const [svgOutput, setSvgOutput] = useState<string>('');
   const [svgUrl, setSvgUrl] = useState<string | null>(null);
   const [isTracing, setIsTracing] = useState(false);
@@ -108,7 +108,7 @@ export function ImageToSvgWorkspace() {
         el.src = srcUrl;
       });
 
-      const maxDim = Math.max(80, Math.min(360, detailSize));
+      const maxDim = Math.max(160, Math.min(720, detailSize));
       const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
       const w = Math.max(16, Math.round(img.naturalWidth * scale));
       const h = Math.max(16, Math.round(img.naturalHeight * scale));
@@ -226,9 +226,9 @@ export function ImageToSvgWorkspace() {
                 <input
                   id="svg-detail"
                   type="range"
-                  min={100}
-                  max={320}
-                  step={20}
+                  min={240}
+                  max={720}
+                  step={40}
                   value={detailSize}
                   onChange={(e) => setDetailSize(Number(e.target.value))}
                   className="w-full accent-primary"

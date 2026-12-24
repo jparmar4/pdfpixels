@@ -359,7 +359,7 @@ paths:
       summary: OCR a scanned PDF
       description: |
         Recognize text in image-only (scanned) PDFs. Pages are rasterized at high
-        resolution and processed with OCR (up to 10 pages per run). PDFs that already
+        resolution and processed with OCR (up to 15 pages per run). PDFs that already
         contain a real text layer are extracted directly instead (usedOcr=false).
       operationId: ocrPdf
       tags:
@@ -376,7 +376,7 @@ paths:
                 file:
                   type: string
                   format: binary
-                  description: PDF file to OCR (max 50MB, first 10 pages per run).
+                  description: PDF file to OCR (max 50MB, first 15 pages per run).
       responses:
         '200':
           description: Recognized text
@@ -597,7 +597,7 @@ paths:
                 file:
                   type: string
                   format: binary
-                  description: PDF file to convert (max 50MB; up to 10 pages converted per run)
+                  description: PDF file to convert (max 50MB; up to 25 pages converted per run)
                 format:
                   type: string
                   description: Output image format

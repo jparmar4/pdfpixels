@@ -16,6 +16,7 @@ import { ToolLimitNotice } from './tool-limit-notice';
 import { PrivateModeBadge } from './private-mode-badge';
 import { ResultCard } from './result-card';
 import { recordDownloadSuccess } from '@/lib/ads-config';
+import { platformLimits } from '@/lib/limits';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Select,
@@ -185,7 +186,7 @@ export function PDFSplitWorkspace() {
             mode: resultMode,
             totalPages: splitOut.totalPages,
             pages,
-            truncated: mode === 'all' && splitOut.totalPages > 25,
+            truncated: mode === 'all' && splitOut.totalPages > platformLimits.pdf.split.clientSplitAllMaxPages,
           };
         });
         toast.success(
@@ -374,7 +375,7 @@ export function PDFSplitWorkspace() {
             limits={
               activeTool?.id === 'split-pdf-by-size'
                 ? ['PDF only · max 50 MB', 'Parts sized by real saved output, not estimates', 'Up to 100 parts per run · single oversized pages stay whole']
-                : ['PDF only', 'Max file size: 50MB', 'Split output capped at 20 pages per run']
+                : ['PDF only', 'Max file size: 50MB', `Split-all exports up to ${platformLimits.pdf.split.clientSplitAllMaxPages} pages per run`]
             }
           />
 
@@ -414,9 +415,16 @@ export function PDFSplitWorkspace() {
                 className="rounded-2xl border border-border bg-card overflow-hidden"
               >
                 <div className="p-4 border-b border-border flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-medium">
-                    {result.mode === 'by-size' ? `Size-split parts (${result.pages.length})` : `Split pages (${result.pages.length})`}
-                  </h3>
+                  <div>
+                    <h3 className="font-medium">
+                      {result.mode === 'by-size' ? `Size-split parts (${result.pages.length})` : `Split pages (${result.pages.length})`}
+                    </h3>
+                    {result.truncated ? (
+                      <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300">
+                        This PDF has {result.totalPages} pages. Split-all exported the first {result.pages.length} pages. Use Range mode for the remaining pages.
+                      </p>
+                    ) : null}
+                  </div>
                   <Button size="sm" className="btn-premium rounded-xl gap-1.5" onClick={handleDownloadAllPages}>
                     <Download className="w-3.5 h-3.5" />
                     Download all as ZIP

@@ -2,7 +2,7 @@ import { apiError, apiInternalError } from '@/lib/api-response';
 import { pdfBinaryResponse, sanitizeDownloadFileName, toSafeWinAnsi } from '@/lib/pdf-api';
 import { xlsxBufferToCsvText } from '@/lib/office-pdf-fallback';
 import { NextRequest } from 'next/server';
-import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 
 export const maxDuration = 60;
 export const runtime = 'nodejs';
@@ -57,47 +57,124 @@ function toWinAnsi(text: string): string {
 /**
  * Renders CSV rows as a simple table PDF when LibreOffice is unavailable.
  */
+function wrapCellText(
+  text: string,
+  font: { widthOfTextAtSize: (t: string, size: number) => number },
+  fontSize: number,
+  maxWidth: number,
+): string[] {
+  const safe = toWinAnsi(text).trim();
+  if (!safe) return [''];
+  const words = safe.split(/\s+/);
+  const lines: string[] = [];
+  let current = '';
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (font.widthOfTextAtSize(candidate, fontSize) <= maxWidth) {
+      current = candidate;
+      continue;
+    }
+    if (current) lines.push(current);
+    if (font.widthOfTextAtSize(word, fontSize) <= maxWidth) {
+      current = word;
+    } else {
+      let slice = word;
+      while (slice.length > 1 && font.widthOfTextAtSize(slice, fontSize) > maxWidth) {
+        slice = slice.slice(0, -1);
+      }
+      lines.push(slice);
+      current = word.slice(slice.length);
+    }
+  }
+  if (current) lines.push(current);
+  return lines.slice(0, 4);
+}
+
 async function renderCsvPdf(rows: string[][]): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const boldFont = await doc.embedFont(StandardFonts.HelveticaBold);
   const pageWidth = 842; // A4 landscape
   const pageHeight = 595;
-  const margin = 40;
-  const fontSize = 9;
-  const rowHeight = fontSize + 6;
-
-  const maxCells = Math.min(10, Math.max(...rows.map((r) => r.length), 1));
+  const margin = 36;
+  const maxCells = Math.min(14, Math.max(...rows.map((r) => r.length), 1));
+  const fontSize = maxCells > 8 ? 7 : 8;
+  const lineHeight = fontSize + 2;
+  const cellPad = 4;
   const colWidth = (pageWidth - margin * 2) / maxCells;
 
   let page = doc.addPage([pageWidth, pageHeight]);
   let y = pageHeight - margin;
 
-  for (let r = 0; r < rows.length && r < 2000; r++) {
+  const drawHeader = () => {
+    const header = rows[0] ?? [];
+    const wrapped = Array.from({ length: maxCells }, (_, c) =>
+      wrapCellText(header[c] ?? '', boldFont, fontSize, colWidth - cellPad * 2),
+    );
+    const rowHeight = Math.max(...wrapped.map((lines) => lines.length), 1) * lineHeight + cellPad * 2;
+    page.drawRectangle({
+      x: margin,
+      y: y - rowHeight,
+      width: pageWidth - margin * 2,
+      height: rowHeight,
+      color: rgb(0.93, 0.95, 0.98),
+    });
+    for (let c = 0; c < maxCells; c++) {
+      page.drawRectangle({
+        x: margin + c * colWidth,
+        y: y - rowHeight,
+        width: colWidth,
+        height: rowHeight,
+        borderColor: rgb(0.72, 0.76, 0.82),
+        borderWidth: 0.6,
+      });
+      let textY = y - cellPad - fontSize;
+      for (const line of wrapped[c]) {
+        if (!line) continue;
+        page.drawText(line, {
+          x: margin + c * colWidth + cellPad,
+          y: textY,
+          size: fontSize,
+          font: boldFont,
+        });
+        textY -= lineHeight;
+      }
+    }
+    y -= rowHeight;
+  };
+
+  drawHeader();
+
+  for (let r = 1; r < rows.length && r < 2000; r++) {
+    const wrapped = Array.from({ length: maxCells }, (_, c) =>
+      wrapCellText(rows[r][c] ?? '', font, fontSize, colWidth - cellPad * 2),
+    );
+    const rowHeight = Math.max(...wrapped.map((lines) => lines.length), 1) * lineHeight + cellPad * 2;
     if (y - rowHeight < margin) {
       page = doc.addPage([pageWidth, pageHeight]);
       y = pageHeight - margin;
+      drawHeader();
     }
-    const isHeader = r === 0;
-    const cells = rows[r].slice(0, maxCells);
     for (let c = 0; c < maxCells; c++) {
-      const value = toWinAnsi((cells[c] ?? '').trim());
-      if (!value) continue;
-      // Truncate to fit the column using pure ASCII '...' so WinAnsi never throws.
-      let text = value;
-      if (font.widthOfTextAtSize(text, fontSize) > colWidth - 8) {
-        let trimmed = text;
-        while (trimmed.length > 1 && font.widthOfTextAtSize(`${trimmed}...`, fontSize) > colWidth - 8) {
-          trimmed = trimmed.slice(0, -1);
-        }
-        text = `${trimmed}...`;
-      }
-      page.drawText(text, {
-        x: margin + c * colWidth + 4,
-        y: y - fontSize,
-        size: fontSize,
-        font: isHeader ? boldFont : font,
+      page.drawRectangle({
+        x: margin + c * colWidth,
+        y: y - rowHeight,
+        width: colWidth,
+        height: rowHeight,
+        borderColor: rgb(0.78, 0.81, 0.86),
+        borderWidth: 0.5,
       });
+      let textY = y - cellPad - fontSize;
+      for (const line of wrapped[c]) {
+        if (!line) continue;
+        page.drawText(line, {
+          x: margin + c * colWidth + cellPad,
+          y: textY,
+          size: fontSize,
+          font,
+        });
+        textY -= lineHeight;
+      }
     }
     y -= rowHeight;
   }
@@ -167,7 +244,7 @@ export async function POST(request: NextRequest) {
     const outBytes = await renderCsvPdf(parsed);
     return pdfBinaryResponse(outBytes, sanitizeDownloadFileName(`${baseName}.pdf`), {
       'x-convert-engine': isXlsx ? 'js-xlsx-fallback' : 'csv-native',
-      'x-convert-note': 'Rendered via pure-JS table fallback.',
+      'x-convert-note': 'LibreOffice was unavailable. Rendered as a wrapped table; Excel formatting, formulas, and extra sheets were not preserved.',
     });
   } catch (error) {
     return apiInternalError(error, 'Failed to convert spreadsheet to PDF', 'Excel to PDF error');

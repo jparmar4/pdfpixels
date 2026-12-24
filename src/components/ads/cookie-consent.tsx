@@ -55,7 +55,7 @@ export function CookieConsentBanner() {
       if (!dismissedForSession && !hasConsent() && !isGlobalPrivacyControlEnabled()) {
         setIsVisible(true);
       }
-    }, 2200);
+    }, 4200);
 
     const handleOpenPreferences = () => {
       const existing = getConsent();

@@ -22,8 +22,8 @@ const CACHE_HEADERS = {
   'Cache-Control': 'no-store, max-age=0',
 };
 
-const MAX_PAGES = 10;
-const MAX_TOTAL_IMAGE_BYTES = 20 * 1024 * 1024;
+const MAX_PAGES = 25;
+const MAX_TOTAL_IMAGE_BYTES = 40 * 1024 * 1024;
 
 export const runtime = 'nodejs';
 

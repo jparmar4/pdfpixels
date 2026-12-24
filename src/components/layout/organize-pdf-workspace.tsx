@@ -105,33 +105,35 @@ export function OrganizePdfWorkspace() {
           standardFontDataUrl: '/pdfjs/standard_fonts/',
         }).promise;
 
-        const maxPagesToRender = Math.min(doc.numPages, 120);
-        if (doc.numPages > 120) {
-          toast.info(`"${file.name}" has ${doc.numPages} pages — showing the first 120 thumbnails.`);
+        const previewThumbLimit = 80;
+        if (doc.numPages > previewThumbLimit) {
+          toast.info(`"${file.name}" has ${doc.numPages} pages. All pages stay in the export; the first ${previewThumbLimit} show thumbnails.`);
         }
 
         newSources.set(sourceId, { id: sourceId, name: file.name, bytes: exportCopy });
 
-        for (let p = 1; p <= maxPagesToRender; p++) {
+        for (let p = 1; p <= doc.numPages; p++) {
           let thumbUrl: string | null = null;
-          try {
-            const page = await doc.getPage(p);
-            const baseVp = page.getViewport({ scale: 1 });
-            const scale = Math.min(0.45, 190 / Math.max(1, baseVp.width));
-            const vp = page.getViewport({ scale });
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.max(1, Math.floor(vp.width));
-            canvas.height = Math.max(1, Math.floor(vp.height));
-            const ctx = canvas.getContext('2d');
-            if (ctx) {
-              ctx.fillStyle = '#ffffff';
-              ctx.fillRect(0, 0, canvas.width, canvas.height);
+          if (p <= previewThumbLimit) {
+            try {
+              const page = await doc.getPage(p);
+              const baseVp = page.getViewport({ scale: 1 });
+              const scale = Math.min(0.45, 190 / Math.max(1, baseVp.width));
+              const vp = page.getViewport({ scale });
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.max(1, Math.floor(vp.width));
+              canvas.height = Math.max(1, Math.floor(vp.height));
+              const ctx = canvas.getContext('2d');
+              if (ctx) {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+              }
+              await page.render({ canvas, viewport: vp }).promise;
+              thumbUrl = canvas.toDataURL('image/jpeg', 0.72);
+              page.cleanup();
+            } catch {
+              thumbUrl = null;
             }
-            await page.render({ canvas, viewport: vp }).promise;
-            thumbUrl = canvas.toDataURL('image/jpeg', 0.72);
-            page.cleanup();
-          } catch {
-            thumbUrl = null;
           }
 
           addedItems.push({
@@ -337,7 +339,7 @@ export function OrganizePdfWorkspace() {
 
       <ToolLimitNotice
         limits={[
-          'Multi-PDF supported (up to 50 MB each · first 120 pages previewed per PDF)',
+          'Multi-PDF supported (up to 50 MB each · every page stays in the export)',
           '100% Browser-Native · Zero daily task limit · No watermarks or signup',
           'Drag thumbnails on desktop, or tap ← / → arrow controls on mobile',
         ]}

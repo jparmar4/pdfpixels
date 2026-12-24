@@ -242,7 +242,39 @@ export function PdfToolsClient() {
           )}
         </div>
 
-        {filteredTools.length > 0 ? (
+        {filteredTools.length > 0 && activeGroupId === 'all' && !searchQuery.trim() ? (
+          <div className="space-y-8">
+            {pdfToolGroups.map((group) => (
+              <section key={group.id} id={group.id} className="scroll-mt-32 rounded-3xl border border-border bg-card p-5 shadow-soft md:p-6">
+                <div className="mb-4 flex items-end justify-between gap-3">
+                  <div>
+                    <h3 className="text-lg font-semibold tracking-tight">{group.name}</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">{group.description}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveGroupId(group.id)}
+                    className="text-sm font-semibold text-primary hover:underline"
+                  >
+                    {group.tools.length} tools
+                  </button>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {group.tools.map((tool) => (
+                    <Link
+                      key={tool.id}
+                      href={`/tools/${tool.slug}`}
+                      className="rounded-2xl border border-border bg-background p-4 transition-colors hover:border-primary/35"
+                    >
+                      <p className="font-semibold text-foreground">{normalizeDisplayText(tool.name)}</p>
+                      <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{normalizeDisplayText(tool.description)}</p>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        ) : filteredTools.length > 0 ? (
           <div
             key={`${activeGroupId}-${searchQuery}`}
             className="grid gap-4 sm:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4"

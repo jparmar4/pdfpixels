@@ -920,7 +920,7 @@ The results were sharper in some places and much pickier in others than most "99
 > **Quick answer:** To extract editable text from any image free without creating an account, open [PdfPixels Image to Text (OCR)](/tools/image-to-text), drop in your \`JPG\`, \`PNG\`, \`WebP\`, or \`HEIC\` file (up to \`10 MB\`), pick the document language, keep **High Accuracy Mode** turned on, and click **Extract Text (OCR)**. Recognition runs locally in your browser via [Tesseract.js](https://tesseract-ocr.github.io/tessdoc/), so you can edit, copy, or download a \`.txt\` file in seconds.
 
 > [!TIP]
-> **Start extracting right now:** Open [Image to Text (OCR)](/tools/image-to-text) for single photos, screenshots, and receipts—or switch to [OCR PDF](/tools/ocr-pdf) when you need to recognize text across multi-page scanned PDFs (up to \`10 pages\` / \`50 MB\` per run). Need only raw text from a digital PDF that already has a text layer? [PDF to Text](/tools/pdf-to-text) pulls it out instantly without running OCR at all.
+> **Start extracting right now:** Open [Image to Text (OCR)](/tools/image-to-text) for single photos, screenshots, and receipts—or switch to [OCR PDF](/tools/ocr-pdf) when you need to recognize text across multi-page scanned PDFs (up to \`15 pages\` / \`50 MB\` per run). Need only raw text from a digital PDF that already has a text layer? [PDF to Text](/tools/pdf-to-text) pulls it out instantly without running OCR at all.
 
 ![Overhead flat-lay workspace showing a printed invoice, smartphone camera OCR scan frame, and laptop for extracting editable text from photos and scans online](/images/blog/image-to-text-ocr-extract-text-pinterest.jpg)
 
@@ -1019,7 +1019,7 @@ Picking the wrong tool wastes time or lowers quality. Here is the clean decision
 | What You Have | What You Want Back | Best Tool to Use | Hard Limits & Processing Mode |
 | :--- | :--- | :--- | :--- |
 | **Photo, screenshot, receipt, or JPG/PNG/WebP/HEIC** | Plain editable text (\`Copy\` or \`.txt\`) | [Image to Text (OCR)](/tools/image-to-text) | Up to \`10 MB\` per image · Client-side Tesseract.js · 12 languages |
-| **Scanned PDF (image-only pages, no selectable text)** | Copyable text across up to 10 pages | [OCR PDF](/tools/ocr-pdf) | Up to \`50 MB\` PDF · \`10 pages\` / \`40s\` budget per run |
+| **Scanned PDF (image-only pages, no selectable text)** | Copyable text across up to 15 pages | [OCR PDF](/tools/ocr-pdf) | Up to \`50 MB\` PDF · \`15 pages\` / \`50s\` budget per run |
 | **Scanned PDF you need to reformat in Microsoft Word** | Editable \`.docx\` with paragraphs | [OCR PDF](/tools/ocr-pdf) → [PDF to Word](/tools/pdf-to-word) | See [Make Scanned PDF Searchable](/use-cases/make-scanned-pdf-searchable) |
 | **Digital PDF where you can already highlight text** | Clean plain text instantly (500 pages) | [PDF to Text](/tools/pdf-to-text) | Up to \`500 pages\` / \`2M chars\` · Zero OCR errors |
 | **Bank statement PDF or QBO/OFX ledger** | Balanced \`Excel\` or \`CSV\` columns | [Bank Statement to Excel](/tools/bank-statement-to-excel) | Table-aware extraction for QuickBooks & Xero |
@@ -1079,7 +1079,7 @@ You do not need paid desktop OCR suites or shady login-walled web apps just to p
             },
             {
                 question: "What is the difference between Image to Text and OCR PDF?",
-                answer: "Image to Text works on single image files (JPG, PNG, WebP, HEIC up to 10 MB) and outputs editable plain text you can copy or save as .txt. OCR PDF is built for multi-page scanned PDF documents (up to 50 MB and 10 pages per run) and automatically checks whether a PDF already has a real text layer first."
+                answer: "Image to Text works on single image files (JPG, PNG, WebP, HEIC up to 10 MB) and outputs editable plain text you can copy or save as .txt. OCR PDF is built for multi-page scanned PDF documents (up to 50 MB and 15 pages per run) and automatically checks whether a PDF already has a real text layer first."
             }
         ],
         howTo: {
@@ -1947,7 +1947,7 @@ This is the moment where most people give up and start retyping nine pages into 
 ## Quick Answer: How Do I Convert a Scanned PDF to Word?
 
 1. Open your scan in a PDF viewer and try to select text. Nothing highlights? It is an image-only scan.
-2. Upload it to [OCR PDF](/tools/ocr-pdf) — the tool embeds a searchable text layer onto each page (up to 10 pages per run).
+2. Upload it to [OCR PDF](/tools/ocr-pdf) — the tool embeds a searchable text layer onto each page (up to 15 pages per run).
 3. Download the OCR'd PDF and run it through the [PDF to Word converter](/tools/pdf-to-word).
 4. Open the .docx and proofread: OCR is very good with printed pages and imperfect with handwriting, stamps, and skewed scans.
 
@@ -2050,7 +2050,7 @@ Scans worth OCRing are often scans worth protecting: signed contracts, medical r
             },
             {
                 question: "How many pages can I OCR at once?",
-                answer: "PdfPixels OCR processes up to 10 pages per run. For a longer document, split it with the PDF splitter, OCR the parts, then merge the results back together before converting to Word."
+                answer: "PdfPixels OCR processes up to 15 pages per run. For a longer document, split it with the PDF splitter, OCR the parts, then merge the results back together before converting to Word."
             },
             {
                 question: "Is it safe to OCR confidential documents online?",
@@ -11001,7 +11001,7 @@ If your goal is the *data* rather than the document — say, transactions from a
 
 When the ten-second test fails (no selectable text), you have two honest options:
 
-1. **OCR first, then convert.** Run the scan through [OCR PDF](/tools/ocr-pdf) to recognize the text (up to 10 pages per run), then convert the OCR result. This adds a step but produces genuinely editable text.
+1. **OCR first, then convert.** Run the scan through [OCR PDF](/tools/ocr-pdf) to recognize the text (up to 15 pages per run), then convert the OCR result. This adds a step but produces genuinely editable text.
 2. **Convert and accept images.** If you only need to add a signature box or rearrange pages around the scan, the image-in-DOCX output may be sufficient — just do not expect to edit sentences.
 
 What you should not do is convert the same scan three times hoping the third attempt finds text that was never there. Pixels are pixels until OCR runs.
@@ -11095,7 +11095,7 @@ The practical rule: convert → open in whatever the *recipient* uses → fix pa
             },
             {
                 question: "Can I convert a scanned PDF to editable Word?",
-                answer: "Yes, with an OCR step in between. Recognize the text with OCR PDF (up to 10 pages per run), then convert that output to DOCX. Expect to proofread — OCR misreads the occasional character."
+                answer: "Yes, with an OCR step in between. Recognize the text with OCR PDF (up to 15 pages per run), then convert that output to DOCX. Expect to proofread — OCR misreads the occasional character."
             },
             {
                 question: "Is it safe to convert a confidential contract online?",

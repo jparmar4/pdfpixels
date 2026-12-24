@@ -1938,14 +1938,14 @@ const frTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'OCR PDF – reconnaître le texte des scans, gratuitement',
     description: 'Extraire le texte des PDF scannés grâce à la reconnaissance optique de caractères.',
     howTitle: 'Reconnaître le texte des pages scannées',
-    intro: 'Chaque page est rasterisée en haute résolution puis analysée par OCR. Si le PDF contient déjà une couche de texte réelle, elle est extraite directement. Maximum 10 pages par traitement.',
+    intro: 'Chaque page est rasterisée en haute résolution puis analysée par OCR. Si le PDF contient déjà une couche de texte réelle, elle est extraite directement. Maximum 15 pages par traitement.',
     steps: [
       'Déposez un PDF scanné (50 Mo maximum).',
       'Lancez la reconnaissance.',
       'Copiez le texte ou téléchargez-le en TXT.',
     ],
     faqs: [
-      { question: 'Combien de pages peuvent être traitées par lot en OCR ?', answer: 'Jusqu’à 10 pages par traitement. Pour un dossier plus long, découpez d’abord le document avec « Diviser un PDF » puis lancez l’OCR par tranches.' },
+      { question: 'Combien de pages peuvent être traitées par lot en OCR ?', answer: 'Jusqu’à 15 pages par traitement. Pour un dossier plus long, découpez d’abord le document avec « Diviser un PDF » puis lancez l’OCR par tranches.' },
       { question: 'Quelle est la précision de la reconnaissance de texte ?', answer: 'Sur des scans nets et droits de documents imprimés, la reconnaissance est très fiable ; les photocopies inclinées ou manuscrites demandent une relecture.' },
       { question: 'L’OCR fonctionne-t-il directement dans le navigateur ?', answer: 'Oui. L’analyse optique via Tesseract s’exécute localement par WebAssembly lorsqu’elle tourne sur votre appareil, sans stockage permanent.' },
       { question: 'Comment réutiliser le texte reconnu dans Word ?', answer: 'Copiez le texte obtenu, exportez-le au format TXT ou passez par « PDF en Word » si votre PDF dispose déjà d’une couche texte.' },
@@ -2112,7 +2112,7 @@ const frTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'Convertir un PDF en PNG – gratuit, sans inscription',
     description: 'Convertir les pages d’un PDF en images PNG haute résolution sans perte (72 à 300 DPI) avec Ghostscript.',
     howTitle: 'Enregistrer les pages PDF en PNG',
-    intro: 'Chaque page du document est rasterisée en image PNG d’une netteté parfaite sans perte de qualité. Idéal pour les diagrammes et le texte. Jusqu’à 10 pages par traitement sous forme de ZIP ou d’images individuelles.',
+    intro: 'Chaque page du document est rasterisée en image PNG d’une netteté parfaite sans perte de qualité. Idéal pour les diagrammes et le texte. Jusqu’à 25 pages par traitement sous forme de ZIP ou d’images individuelles.',
     steps: [
       'Déposez un PDF (50 Mo maximum).',
       'Choisissez la résolution DPI (72 à 300).',

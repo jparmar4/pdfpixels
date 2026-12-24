@@ -41,6 +41,7 @@ export async function POST(request: NextRequest) {
             const pdfBytes = await pptxBufferToPdf(buffer, baseName);
             return pdfBinaryResponse(new Uint8Array(pdfBytes), sanitizeDownloadFileName(`${baseName}.pdf`), {
               'x-convert-engine': 'js-pptx-fallback',
+              'x-convert-note': 'LibreOffice was unavailable. Slide text and embedded images were laid out; exact PowerPoint styling may differ.',
             });
           } catch (fallbackError) {
             console.error('PPTX fallback conversion failed:', fallbackError);

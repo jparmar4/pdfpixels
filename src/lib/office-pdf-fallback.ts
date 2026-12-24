@@ -182,10 +182,10 @@ export async function pptxBufferToPdf(
     throw new Error('No slides found in .pptx archive.');
   }
 
-  const slides: string[][] = [];
+  const slides: Array<{ paragraphs: Array<{ text: string; bullet: boolean }>; images: Uint8Array[] }> = [];
   for (const slidePath of slidePaths) {
     const xml = await zip.file(slidePath)!.async('string');
-    const paragraphs: string[] = [];
+    const paragraphs: Array<{ text: string; bullet: boolean }> = [];
     const pMatches = xml.matchAll(/<a:p\b[^>]*>([\s\S]*?)<\/a:p>/g);
     for (const pm of pMatches) {
       const tMatches = pm[1].matchAll(/<a:t[^>]*>([\s\S]*?)<\/a:t>/g);
@@ -195,10 +195,32 @@ export async function pptxBufferToPdf(
       }
       const cleaned = line.replace(/\s+/g, ' ').trim();
       if (cleaned) {
-        paragraphs.push(cleaned);
+        paragraphs.push({
+          text: cleaned,
+          bullet: /<a:buFont|<a:buChar|<a:buAutoNum/.test(pm[1]),
+        });
       }
     }
-    slides.push(paragraphs);
+
+    const images: Uint8Array[] = [];
+    const relsPath = `${slidePath.replace('ppt/slides/', 'ppt/slides/_rels/')}.rels`;
+    const relsFile = zip.file(relsPath);
+    if (relsFile) {
+      const relsXml = await relsFile.async('string');
+      for (const rel of relsXml.matchAll(/Target="([^"]+)"/g)) {
+        const target = rel[1];
+        if (!/\.(png|jpe?g)$/i.test(target)) continue;
+        const mediaPath = target.startsWith('../')
+          ? `ppt/${target.slice(3)}`
+          : target.startsWith('/')
+            ? target.slice(1)
+            : `ppt/slides/${target}`;
+        const media = zip.file(mediaPath);
+        if (media) images.push(await media.async('uint8array'));
+      }
+    }
+
+    slides.push({ paragraphs, images });
   }
 
   const pdfDoc = await PDFDocument.create();
@@ -213,8 +235,9 @@ export async function pptxBufferToPdf(
   const totalSlides = slides.length;
 
   for (let s = 0; s < totalSlides; s++) {
-    const paragraphs = slides[s];
-    const heading = paragraphs[0] ?? `Slide ${s + 1}`;
+    const slide = slides[s];
+    const paragraphs = slide.paragraphs;
+    const heading = paragraphs[0]?.text ?? `Slide ${s + 1}`;
     const bodyParagraphs = paragraphs.slice(1);
 
     let page = pdfDoc.addPage([pageWidth, pageHeight]);
@@ -262,15 +285,16 @@ export async function pptxBufferToPdf(
     });
     cursorY -= 18;
 
+    const imageReserve = slide.images.length > 0 ? 168 : 0;
     for (const para of bodyParagraphs) {
-      const wrapped = wrapTextToWidth(para, regular, 14, contentWidth - 18);
+      const wrapped = wrapTextToWidth(para.text, regular, 14, contentWidth - (para.bullet ? 18 : 0));
       for (let i = 0; i < wrapped.length; i++) {
-        if (cursorY < 54) {
+        if (cursorY < 54 + imageReserve) {
           page = pdfDoc.addPage([pageWidth, pageHeight]);
           drawChrome(page, true);
           cursorY = pageHeight - 56;
         }
-        if (i === 0) {
+        if (para.bullet && i === 0) {
           page.drawText('*', {
             x: marginX + 2,
             y: cursorY,
@@ -280,7 +304,7 @@ export async function pptxBufferToPdf(
           });
         }
         page.drawText(wrapped[i], {
-          x: marginX + 18,
+          x: marginX + (para.bullet ? 18 : 0),
           y: cursorY,
           size: 14,
           font: regular,
@@ -289,6 +313,31 @@ export async function pptxBufferToPdf(
         cursorY -= 21;
       }
       cursorY -= 6;
+    }
+
+    if (slide.images[0]) {
+      try {
+        const bytes = slide.images[0];
+        const embedded = bytes[0] === 0x89 ? await pdfDoc.embedPng(bytes) : await pdfDoc.embedJpg(bytes);
+        const maxW = contentWidth;
+        const maxH = 150;
+        const scale = Math.min(maxW / embedded.width, maxH / embedded.height, 1);
+        const drawW = embedded.width * scale;
+        const drawH = embedded.height * scale;
+        if (cursorY - drawH < 48) {
+          page = pdfDoc.addPage([pageWidth, pageHeight]);
+          drawChrome(page, true);
+          cursorY = pageHeight - 56;
+        }
+        page.drawImage(embedded, {
+          x: marginX,
+          y: Math.max(48, cursorY - drawH),
+          width: drawW,
+          height: drawH,
+        });
+      } catch {
+        // Skip unsupported or corrupt slide media and keep the text layout.
+      }
     }
   }
 

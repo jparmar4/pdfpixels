@@ -89,6 +89,10 @@ export function PowerPointToPDFWorkspace() {
       }
 
       const convertEngine = res.headers.get('x-convert-engine');
+      const convertNote = res.headers.get('x-convert-note');
+      if (convertEngine === 'js-pptx-fallback') {
+        setEngineNote(convertNote || 'LibreOffice was unavailable. Slide text and embedded images were laid out; exact PowerPoint styling may differ.');
+      }
 
       const blob = await res.blob();
       const outName = uploadedFile.name.replace(/\.pptx?$/i, '') + '.pdf';

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Check, Keyboard, MonitorSmartphone, Server, Share2, ShieldCheck, Star, Wand2, Wifi, WifiOff, Zap } from 'lucide-react';
+import { ArrowRight, Check, MonitorSmartphone, Server, Share2, ShieldCheck, Star, Wand2, Wifi, WifiOff } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
@@ -103,7 +103,7 @@ export function ToolPageHeader({
           ? 'PowerPoint (.pptx)'
           : toolIdLower === 'pdf-to-csv'
             ? 'CSV file'
-            : toolIdLower === 'pdf-to-jpg' || toolIdLower === 'pdf-to-png'
+            : toolIdLower === 'pdf-to-jpg' || toolIdLower === 'pdf-to-png' || toolIdLower === 'pdf-to-image'
               ? ui.header.optimizedImage
               : lowerText.includes('pdf')
                 ? ui.header.exportReadyPdf
@@ -116,14 +116,11 @@ export function ToolPageHeader({
   const ProcessingIcon = processingMeta.icon;
 
   return (
-    <div className="relative mb-3.5 md:mb-4 overflow-hidden rounded-2xl border border-border/55 bg-card/90 px-4 py-3.5 sm:px-5 sm:py-4 shadow-soft backdrop-blur-sm">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(79,70,229,0.10),transparent_35%),radial-gradient(circle_at_bottom_right,rgba(14,165,233,0.07),transparent_38%)] pointer-events-none" />
-      <div className="absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-primary/45 to-transparent" />
-
+    <div className="relative mb-4 overflow-hidden rounded-2xl border border-border bg-card px-4 py-4 shadow-soft sm:px-5">
       <div className="relative z-10 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         {/* Left: Icon + Title + concise description + single-line metadata strip */}
         <div className="flex min-w-0 items-start gap-3 sm:gap-3.5">
-          <div className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl border border-primary/20 bg-gradient-to-br from-primary to-violet-600 shadow-md shadow-primary/25 transition-transform duration-300 hover:scale-105">
+          <div className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-white shadow-[0_10px_24px_-14px_rgba(37,99,235,0.9)]">
             {emoji ? (
               <span className="text-lg sm:text-xl">{emoji}</span>
             ) : React.isValidElement(icon) ? (
@@ -172,10 +169,6 @@ export function ToolPageHeader({
                 <ShieldCheck className="h-3 w-3 text-success" />
                 {ui.header.privateProcessing}
               </span>
-              <span className="hidden md:inline-flex items-center gap-1 rounded-full border border-border/55 bg-background/80 px-2.5 py-0.5">
-                <Zap className="h-3 w-3 text-info" />
-                {ui.header.fastWorkflow}
-              </span>
               {tool?.processing === 'client' && (
                 <span
                   data-testid="header-offline-proof"
@@ -189,11 +182,6 @@ export function ToolPageHeader({
                   {isOnline ? ui.header.offlineProofOnline : ui.header.offlineProofActive}
                 </span>
               )}
-              <span className="hidden xl:inline-flex items-center gap-1 px-1 text-[10px] text-muted-foreground/80">
-                <Keyboard className="h-3 w-3 text-primary/70" />
-                <kbd className="rounded border border-border/60 bg-muted/60 px-1 py-0.2 font-mono text-[9px]">Ctrl+O</kbd>
-                <kbd className="rounded border border-border/60 bg-muted/60 px-1 py-0.2 font-mono text-[9px]">Ctrl+S</kbd>
-              </span>
             </div>
           </div>
         </div>

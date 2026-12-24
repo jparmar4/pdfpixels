@@ -91,8 +91,8 @@ export function ExcelToPDFWorkspace() {
 
       const convertEngine = res.headers.get('x-convert-engine');
       const convertNote = res.headers.get('x-convert-note');
-      if (convertEngine === 'csv-native') {
-        setEngineNote(convertNote || 'LibreOffice was unavailable. Rendered as a plain table without Excel formatting.');
+      if (convertEngine === 'csv-native' || convertEngine === 'js-xlsx-fallback') {
+        setEngineNote(convertNote || 'LibreOffice was unavailable. Rendered as a wrapped table; Excel formatting, formulas, and extra sheets were not preserved.');
       }
 
       const blob = await res.blob();

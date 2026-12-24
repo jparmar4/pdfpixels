@@ -413,24 +413,24 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
             role="button"
             tabIndex={0}
             aria-label={uploadHeading}
-            onClick={() => !isNormalizing && inputRef.current?.click()}
+            onClick={() => !busy && inputRef.current?.click()}
             onKeyDown={(event) => {
               // Let interactive children (e.g. the notice dismiss button)
               // handle their own keys instead of hijacking them.
               if ((event.target as HTMLElement | null)?.closest?.('button')) return;
               if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
-                if (!isNormalizing) inputRef.current?.click();
+                if (!busy) inputRef.current?.click();
               }
             }}
             onDragEnter={handleDragEnter}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
-            className={`relative cursor-pointer overflow-hidden rounded-[2rem] border-2 transition-all duration-300 ${
+            className={`relative cursor-pointer overflow-hidden rounded-[1.5rem] border-2 border-dashed transition-all duration-300 ${
               dragOver
-                ? 'border-primary bg-primary/6 shadow-[0_18px_60px_-30px_rgba(59,130,246,0.45)]'
-                : 'border-border/60 bg-card/65 shadow-premium backdrop-blur-sm hover:border-primary/35 hover:bg-card/80'
+                ? 'border-primary bg-primary/5 shadow-[0_18px_60px_-30px_rgba(37,99,235,0.45)]'
+                : 'border-primary/25 bg-card shadow-soft hover:border-primary/50 hover:bg-primary/[0.03]'
             }`}
             style={
               dragOver
@@ -472,15 +472,13 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
                   reduceMotion
                     ? { y: 0, scale: 1 }
                     : dragOver
-                      ? { y: -6, scale: [1, 1.12, 1] }
-                      : { y: [0, -3, 0], scale: 1 }
+                      ? { y: -6, scale: 1.08 }
+                      : { y: 0, scale: 1 }
                 }
                 transition={
                   reduceMotion
                     ? { duration: 0 }
-                    : dragOver
-                      ? { type: 'spring', stiffness: 260, damping: 18, repeat: Infinity, repeatType: 'reverse' }
-                      : { type: 'spring', stiffness: 260, damping: 18, repeat: Infinity, repeatType: 'reverse', duration: 3 }
+                    : { type: 'spring', stiffness: 260, damping: 18 }
                 }
                 className={`mb-3 flex h-14 w-14 md:h-16 md:w-16 items-center justify-center rounded-2xl border shadow-md transition-colors duration-300 ${
                   dragOver

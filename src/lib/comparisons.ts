@@ -1310,7 +1310,7 @@ export const comparisonPages: ComparisonPage[] = [
     alternatives: ['Adobe Acrobat'],
     bestFor: ['Searchable scan text', 'No-subscription OCR', 'Quick 10-page jobs'],
     overview:
-      'Adobe Acrobat sets the bar for OCR quality, but its best recognition sits inside a paid subscription that casual users open twice a year. PdfPixels OCR PDF covers the common case — a scanned form, an old report, a phone-captured document — by detecting existing text layers instantly and rasterizing plus recognizing the rest, up to 10 pages per run, with no account and no install.',
+      'Adobe Acrobat sets the bar for OCR quality, but its best recognition sits inside a paid subscription that casual users open twice a year. PdfPixels OCR PDF covers the common case — a scanned form, an old report, a phone-captured document — by detecting existing text layers instantly and rasterizing plus recognizing the rest, up to 15 pages per run, with no account and no install.',
     whenToChooseUs: [
       'You need selectable, copyable text from a short scanned document right now',
       'You convert scans occasionally and a yearly subscription makes no sense',
@@ -1329,7 +1329,7 @@ export const comparisonPages: ComparisonPage[] = [
       },
       {
         topic: 'Access model',
-        pdfpixels: 'Free browser OCR up to 10 pages per run, no signup',
+        pdfpixels: 'Free browser OCR up to 15 pages per run, no signup',
         alternative: 'Best OCR reserved for subscribers; trial and web flows push toward paid plans',
       },
       {

@@ -1,5 +1,7 @@
 'use client';
 
+import { platformLimits } from '@/lib/limits';
+
 function sanitizeWinAnsiText(value: string): string {
   return value
     .replace(/[\u2018\u2019]/g, "'")
@@ -184,8 +186,8 @@ export async function splitPdfClient(
     return { totalPages, partFiles, partsCount: partFiles.length };
   }
 
-  // mode === 'all'
-  const limit = Math.min(totalPages, 25);
+  // mode === 'all' — browser split can handle more pages than the server ZIP path
+  const limit = Math.min(totalPages, platformLimits.pdf.split.clientSplitAllMaxPages);
   const partFiles: Array<{ fileName: string; blob: Blob; pageNumber: number }> = [];
   for (let i = 0; i < limit; i += 1) {
     const singleDoc = await PDFDocument.create();
@@ -248,9 +250,34 @@ export async function watermarkPdfClient(
   const safeText = sanitizeWinAnsiText(options.text);
   const pages = pdf.getPages();
 
+  const opacity = Math.min(1, Math.max(0.05, options.opacity));
+  const drawAt = (page: (typeof pages)[number], x: number, y: number) => {
+    page.drawText(safeText, {
+      x,
+      y,
+      size: options.fontSize,
+      font,
+      color: rgb(r, g, b),
+      opacity,
+      rotate: degrees(options.rotation),
+    });
+  };
+
   for (const page of pages) {
     const { width, height } = page.getSize();
     const textWidth = font.widthOfTextAtSize(safeText, options.fontSize);
+
+    if (options.position === 'diagonal') {
+      const stepX = Math.max(textWidth + 40, width / 3);
+      const stepY = Math.max(options.fontSize + 60, height / 4);
+      for (let y = -height * 0.2; y < height * 1.2; y += stepY) {
+        for (let x = -width * 0.2; x < width * 1.2; x += stepX) {
+          drawAt(page, x, y);
+        }
+      }
+      continue;
+    }
+
     let x = Math.max(24, (width - textWidth) / 2);
     let y = height / 2;
 
@@ -268,15 +295,7 @@ export async function watermarkPdfClient(
       y = 36;
     }
 
-    page.drawText(safeText, {
-      x,
-      y,
-      size: options.fontSize,
-      font,
-      color: rgb(r, g, b),
-      opacity: Math.min(1, Math.max(0.05, options.opacity)),
-      rotate: degrees(options.rotation),
-    });
+    drawAt(page, x, y);
   }
 
   const out = await pdf.save();

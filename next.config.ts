@@ -169,15 +169,19 @@ const nextConfig: NextConfig = {
       // stale HTML shell referencing a pruned chunk is the #1 cause of
       // "Loading chunk N failed" taking down all /tools/[slug] pages at once,
       // so these must never be served stale or 404 due to a catch-all rule.
-      {
-        source: '/_next/static/:path*',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
-          },
-        ],
-      },
+      ...(process.env.NODE_ENV === 'production'
+        ? [
+            {
+              source: '/_next/static/:path*',
+              headers: [
+                {
+                  key: 'Cache-Control',
+                  value: 'public, max-age=31536000, immutable',
+                },
+              ],
+            },
+          ]
+        : []),
       // Static images - long cache
       {
         source: '/:path*.:ext(svg|jpg|jpeg|png|gif|ico|webp|avif)',

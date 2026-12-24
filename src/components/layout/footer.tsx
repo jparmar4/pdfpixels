@@ -3,6 +3,7 @@ import { TOOL_COUNTS, allTools, toolCategories } from '@/lib/tools-data';
 import { geoRegions } from '@/lib/geo-data';
 import { ADSENSE_REVIEW_MODE } from '@/lib/seo';
 import { FooterContactInfo, FooterNewsletterForm } from './footer-client';
+import { BrandMark } from './brand-mark';
 
 const toolLinkIds = [
   'pdf-compress',
@@ -127,12 +128,10 @@ export function Footer() {
             {/* Brand Column */}
             <div className="space-y-4 sm:col-span-2 lg:col-span-1">
               <Link href="/" className="inline-flex items-center gap-2.5">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-violet-600 text-sm font-bold text-white shadow-sm">
-                  PP
-                </span>
+                <BrandMark className="h-10 w-10" />
                 <div>
                   <p className="text-lg font-extrabold tracking-tight text-foreground">PdfPixels</p>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Professional suite</p>
+                  <p className="text-[11px] font-medium text-muted-foreground">Private PDF &amp; image tools</p>
                 </div>
               </Link>
 

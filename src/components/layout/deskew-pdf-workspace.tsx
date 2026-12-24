@@ -153,7 +153,7 @@ export function DeskewPdfWorkspace() {
   const [angle, setAngle] = useState(0);
   const [cleanMode, setCleanMode] = useState<CleanMode>('whiten');
   const [contrast, setContrast] = useState(1.25);
-  const [quality, setQuality] = useState(0.84);
+  const [quality, setQuality] = useState(0.92);
   const [isExporting, setIsExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
@@ -271,7 +271,7 @@ export function DeskewPdfWorkspace() {
       for (let p = 1; p <= total; p++) {
         const page = await doc.getPage(p);
         const vp1 = page.getViewport({ scale: 1 });
-        const scale = Math.min(2.0, 1400 / Math.max(1, vp1.width));
+        const scale = Math.min(2.6, 1800 / Math.max(1, vp1.width));
         const vp = page.getViewport({ scale });
         srcCanvas.width = Math.max(1, Math.floor(vp.width));
         srcCanvas.height = Math.max(1, Math.floor(vp.height));

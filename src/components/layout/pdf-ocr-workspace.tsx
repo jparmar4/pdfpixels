@@ -12,6 +12,7 @@ import { ToolLimitNotice } from './tool-limit-notice';
 import { PostDownloadPanel } from '@/components/layout/post-download-panel';
 import { ServerProgressHint } from './server-progress-hint';
 import { recordDownloadSuccess } from '@/lib/ads-config';
+import { platformLimits } from '@/lib/limits';
 import { useState, useCallback, useEffect } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
@@ -104,7 +105,7 @@ export function PDFOcrWorkspace() {
           if (data.usedOcr) {
             toast.success(`Recognized text on ${data.pagesProcessed} page${data.pagesProcessed === 1 ? '' : 's'} (${data.wordCount} words)`);
             if (data.truncated) {
-              toast.info('Run capped at 10 pages — split the PDF to process the rest.');
+              toast.info(`Run capped at ${platformLimits.pdf.ocr.maxPagesPerRun} pages — split the PDF to process the rest.`);
             }
           } else {
             toast.success('This PDF already has selectable text — extracted it directly.');
@@ -165,7 +166,7 @@ export function PDFOcrWorkspace() {
       />
       <ToolLimitNotice
         limits={[
-          'PDF only · max 50 MB · 13 OCR languages supported (capped at 10 pages/run)',
+          `PDF only · max 50 MB · 13 OCR languages supported (capped at ${platformLimits.pdf.ocr.maxPagesPerRun} pages/run)`,
           'PDFs with a real text layer are extracted instantly unless Force OCR is toggled',
           'Best accuracy on clean 300 DPI prints — proofread handwriting',
         ]}

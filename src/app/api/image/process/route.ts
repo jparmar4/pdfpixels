@@ -57,9 +57,14 @@ export async function POST(request: NextRequest) {
     const sharpModule = await import('sharp');
     const sharp = sharpModule.default;
     const params = parseParams(formData);
+    const svgDensity = await resolveSvgDensity(sharp, buffer, file);
 
     // Get metadata ONCE before any transformation, accounting for EXIF orientation
-    const rawMetadata = await sharp(buffer, { failOn: 'none', limitInputPixels: 500_000_000 }).metadata();
+    const rawMetadata = await sharp(buffer, {
+      failOn: 'none',
+      density: svgDensity,
+      limitInputPixels: 500_000_000,
+    }).metadata();
     const swapsAxes = rawMetadata.orientation !== undefined && rawMetadata.orientation >= 5 && rawMetadata.orientation <= 8;
     const metadata = {
       ...rawMetadata,
@@ -85,6 +90,15 @@ export async function POST(request: NextRequest) {
       return apiError('Image has too many pixels (50MP max). Resize it to a smaller resolution first.', 413);
     }
 
+    if (svgDensity && !params.width && !params.height) {
+      const longSide = Math.max(metadata.width || 0, metadata.height || 0);
+      if (longSide > 0 && longSide < 1600) {
+        params.width = Math.round(((metadata.width || longSide) / longSide) * 1600);
+        params.height = Math.round(((metadata.height || longSide) / longSide) * 1600);
+        params.withoutEnlargement = false;
+      }
+    }
+
     // Cap requested output dimensions to prevent OOM DoS via extreme upscaling
     if (
       (params.width && params.width > MAX_OUTPUT_DIMENSION) ||
@@ -104,7 +118,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const image = prepareSharpPipeline(sharp, buffer, params, metadata, params.format);
+    const image = prepareSharpPipeline(sharp, buffer, params, metadata, params.format, 1, svgDensity);
 
     // Process output
     const { outputBuffer, mimeType } = await processOutput(image, params, metadata);
@@ -256,6 +270,22 @@ type SharpInstance = any;
 type Metadata = any;
 type Params = ReturnType<typeof parseParams>;
 
+async function resolveSvgDensity(sharp: any, buffer: Buffer, file: File): Promise<number | undefined> {
+  const looksLikeSvg =
+    file.type === 'image/svg+xml' ||
+    /\.svg$/i.test(file.name) ||
+    buffer.subarray(0, 256).toString('utf8').toLowerCase().includes('<svg');
+  if (!looksLikeSvg) return undefined;
+
+  try {
+    const probe = await sharp(buffer, { density: 72, failOn: 'none', limitInputPixels: 500_000_000 }).metadata();
+    const longSide = Math.max(probe.width || 0, probe.height || 0, 1);
+    return Math.min(300, Math.max(72, Math.round((2048 / longSide) * 72)));
+  } catch {
+    return 144;
+  }
+}
+
 function prepareSharpPipeline(
   sharp: any,
   inputBuffer: Buffer,
@@ -263,9 +293,14 @@ function prepareSharpPipeline(
   metadata: Metadata,
   targetFormat: string,
   downscaleFactor = 1,
+  density?: number,
 ): SharpInstance {
   // Bake EXIF orientation first so subsequent crops/rotates match displayed pixels
-  let image = sharp(inputBuffer, { failOn: 'none', limitInputPixels: 500_000_000 }).rotate();
+  let image = sharp(inputBuffer, {
+    failOn: 'none',
+    density,
+    limitInputPixels: 500_000_000,
+  }).rotate();
 
   if (metadata.space && !['srgb', 'rgb'].includes(metadata.space)) {
     image = image.toColorspace('srgb');

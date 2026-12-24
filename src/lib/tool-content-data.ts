@@ -1731,12 +1731,12 @@ export const toolContentMap: Record<string, ToolContent> = {
             { problem: 'Transparent backgrounds turned black.', solution: 'JPG doesn\'t support transparency. If your PDF has transparent elements, try converting to PNG instead.' },
             { problem: 'The images are too large to upload.', solution: 'Lower the DPI (150 is plenty for screens) or run the downloaded images through Compress Image to hit a specific KB target.' }
         ],
-        features: ['Convert each PDF page to JPG or PNG', 'Adjustable output resolution and quality', 'Download converted pages as a ZIP', 'Up to 10 pages per run', 'Encrypted PDFs need Unlock first'],
+        features: ['Convert each PDF page to JPG or PNG', 'Adjustable output resolution and quality', 'Download converted pages as a ZIP', 'Up to 25 pages per run', 'Encrypted PDFs need Unlock first'],
         useCases: ['Extracting pages as images for presentations', 'Converting PDF reports to images for social media sharing', 'Creating image previews of PDF documents', 'Converting PDF certificates and diplomas to image format'],
         faqs: [
             { question: 'What resolution are the output images?', answer: 'You can set the output resolution. Higher DPI produces larger, sharper images. 150 DPI is good for screen viewing, 300 DPI for printing.' },
             { question: 'Should I choose JPG or PNG output?', answer: 'JPG for photo-like pages and everyday sharing — smaller files. PNG for pages that are mostly text, line art, or logos, and anywhere transparency matters — sharper edges but larger files.' },
-            { question: 'How many pages can I convert at once?', answer: 'Up to 10 pages per run. For longer documents, split the PDF into chunks first, convert each chunk, and combine the downloads.' },
+            { question: 'How many pages can I convert at once?', answer: 'Up to 25 pages per run. For longer documents, split the PDF into chunks first, convert each chunk, and combine the downloads.' },
             { question: 'Is a page image searchable like the PDF?', answer: 'No — an image is a picture of the page, so text inside it is not selectable or searchable. If you need the text rather than a picture of it, use an OCR (image to text) tool instead.' }
         ],
         supportedFormats: 'Input: PDF — Output: JPG, PNG',
@@ -4317,7 +4317,7 @@ export const toolContentMap: Record<string, ToolContent> = {
         faqs: [
             { question: 'Why should I convert PDF to PNG instead of JPG?', answer: 'PNG uses lossless compression, meaning text and vector linework remain sharp with zero compression noise or blur. JPG uses lossy compression that can cause artifacts around letters.' },
             { question: 'Can I extract specific pages from a PDF to PNG?', answer: 'Yes. You can choose to convert all pages or enter a specific page selection like 1, 3-5 to convert only the pages you need.' },
-            { question: 'What is the maximum PDF file size supported?', answer: 'You can upload PDFs up to 50 MB in size. Up to 10 pages are rasterized per batch run to maintain rapid processing speeds.' },
+            { question: 'What is the maximum PDF file size supported?', answer: 'You can upload PDFs up to 50 MB in size. Up to 25 pages are rasterized per batch run to maintain rapid processing speeds.' },
             { question: 'Is PDF to PNG free to use?', answer: 'Yes, completely free with no account creation, credit cards, or hidden paywalls.' },
         ],
         steps: [

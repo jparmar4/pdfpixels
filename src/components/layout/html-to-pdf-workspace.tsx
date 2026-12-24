@@ -46,6 +46,114 @@ function sanitizeWinAnsi(str: string): string {
     .trim();
 }
 
+function stripUnsafeHtml(html: string): string {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<iframe[\s\S]*?<\/iframe>/gi, '')
+    .replace(/<object[\s\S]*?<\/object>/gi, '')
+    .replace(/<embed[\s\S]*?>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+}
+
+function wrapHtmlDocument(html: string): string {
+  const safe = stripUnsafeHtml(html);
+  const printCss = '<style>html,body{background:#fff;color:#111;margin:0;padding:28px;box-sizing:border-box;}img,svg,table{max-width:100%;}table{border-collapse:collapse;}td,th{border:1px solid #d0d7e2;padding:6px 8px;}</style>';
+  if (/<html[\s>]/i.test(safe)) {
+    if (/<head[\s>]/i.test(safe)) return safe.replace(/<head([^>]*)>/i, `<head$1>${printCss}`);
+    return safe.replace(/<html([^>]*)>/i, `<html$1><head>${printCss}</head>`);
+  }
+  return `<!DOCTYPE html><html><head>${printCss}</head><body>${safe}</body></html>`;
+}
+
+async function rasterizeHtmlPreview(html: string, width: number): Promise<HTMLCanvasElement> {
+  const iframe = document.createElement('iframe');
+  iframe.setAttribute('sandbox', 'allow-same-origin');
+  iframe.style.cssText = `position:fixed;left:-14000px;top:0;width:${width}px;height:240px;border:0;background:#fff;`;
+  document.body.appendChild(iframe);
+
+  try {
+    iframe.srcdoc = wrapHtmlDocument(html);
+    await new Promise<void>((resolve) => {
+      iframe.onload = () => resolve();
+      window.setTimeout(resolve, 900);
+    });
+
+    const doc = iframe.contentDocument;
+    if (!doc) throw new Error('Could not render HTML preview');
+
+    await Promise.all(
+      Array.from(doc.images).map((img) =>
+        img.complete
+          ? Promise.resolve()
+          : new Promise<void>((resolve) => {
+              img.onload = () => resolve();
+              img.onerror = () => resolve();
+            }),
+      ),
+    );
+
+    const height = Math.max(doc.body?.scrollHeight || 0, doc.documentElement.scrollHeight, 240);
+    iframe.style.height = `${height}px`;
+    await new Promise((resolve) => window.setTimeout(resolve, 40));
+
+    const html2canvas = (await import('html2canvas')).default;
+    const canvas = await html2canvas(doc.body, {
+      backgroundColor: '#ffffff',
+      scale: 2,
+      useCORS: true,
+      logging: false,
+      windowWidth: width,
+      width,
+      height,
+    });
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas unavailable');
+    const sample = ctx.getImageData(0, 0, canvas.width, Math.min(canvas.height, 240)).data;
+    let ink = 0;
+    for (let i = 0; i < sample.length; i += 16) {
+      if (sample[i] < 245 || sample[i + 1] < 245 || sample[i + 2] < 245) ink += 1;
+    }
+    const textLength = (doc.body?.innerText || '').trim().length;
+    if (textLength > 24 && ink < 8) throw new Error('HTML rasterize produced a blank page');
+    return canvas;
+  } finally {
+    iframe.remove();
+  }
+}
+
+async function canvasToPagedPdf(canvas: HTMLCanvasElement, pageSize: 'a4' | 'letter'): Promise<Uint8Array> {
+  const { PDFDocument } = await import('pdf-lib');
+  const pdf = await PDFDocument.create();
+  const [pageW, pageH] = pageSize === 'letter' ? [612, 792] : [595.28, 841.89];
+  const margin = 28;
+  const usableW = pageW - margin * 2;
+  const usableH = pageH - margin * 2;
+  const scale = usableW / canvas.width;
+  const pageSlicePx = Math.max(1, Math.floor(usableH / scale));
+
+  for (let offset = 0; offset < canvas.height; offset += pageSlicePx) {
+    const sliceH = Math.min(pageSlicePx, canvas.height - offset);
+    const slice = document.createElement('canvas');
+    slice.width = canvas.width;
+    slice.height = sliceH;
+    const sCtx = slice.getContext('2d');
+    if (!sCtx) throw new Error('Canvas unavailable');
+    sCtx.fillStyle = '#ffffff';
+    sCtx.fillRect(0, 0, slice.width, slice.height);
+    sCtx.drawImage(canvas, 0, offset, canvas.width, sliceH, 0, 0, canvas.width, sliceH);
+    const png = await new Promise<Blob>((resolve, reject) => {
+      slice.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('encode failed'))), 'image/png');
+    });
+    const img = await pdf.embedPng(await png.arrayBuffer());
+    const page = pdf.addPage([pageW, pageH]);
+    const drawH = sliceH * scale;
+    page.drawImage(img, { x: margin, y: pageH - margin - drawH, width: usableW, height: drawH });
+  }
+
+  return pdf.save();
+}
+
 export function HtmlToPdfWorkspace() {
   const { activeTool, reset } = useActiveTool();
   const [html, setHtml] = useState<string>(SAMPLE_HTML);
@@ -74,6 +182,23 @@ export function HtmlToPdfWorkspace() {
     }
     setIsGenerating(true);
     try {
+      try {
+        const previewWidth = pageSize === 'letter' ? 816 : 794;
+        const canvas = await rasterizeHtmlPreview(html, previewWidth);
+        const bytes = await canvasToPagedPdf(canvas, pageSize);
+        const blob = new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        setResultUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return url;
+        });
+        setResultBytes(blob.size);
+        toast.success('HTML converted to a print-ready PDF that matches the preview.');
+        return;
+      } catch {
+        // Fall through to the selectable-text layout engine.
+      }
+
       const parser = new DOMParser();
       const doc = parser.parseFromString(html, 'text/html');
       doc.querySelectorAll('script, style, noscript').forEach((el) => el.remove());
@@ -144,16 +269,21 @@ export function HtmlToPdfWorkspace() {
               if (isHeader) {
                 page.drawRectangle({ x: margin, y: y - 15, width: contentW, height: 20, color: rgb(0.93, 0.94, 0.99) });
               }
-              cells.forEach((txt, cIdx) => {
-                page.drawText(txt.slice(0, 30), {
-                  x: margin + cIdx * colW + 6,
-                  y: y - 10,
-                  size: 9.5,
-                  font: isHeader ? bold : regular,
-                  color: rgb(0.14, 0.17, 0.25),
+              const wrappedCells = cells.map((txt) => wrap(txt, isHeader ? bold : regular, 9, colW - 12));
+              const rowLines = Math.max(1, ...wrappedCells.map((lines) => lines.length));
+              ensureSpace(rowLines * 13 + 8);
+              wrappedCells.forEach((lines, cIdx) => {
+                lines.forEach((line, lineIdx) => {
+                  page.drawText(line, {
+                    x: margin + cIdx * colW + 6,
+                    y: y - 10 - lineIdx * 12,
+                    size: 9,
+                    font: isHeader ? bold : regular,
+                    color: rgb(0.14, 0.17, 0.25),
+                  });
                 });
               });
-              y -= 20;
+              y -= rowLines * 13 + 6;
             }
             y -= 8;
           } else if (tag === 'ul' || tag === 'ol') {
@@ -260,7 +390,7 @@ export function HtmlToPdfWorkspace() {
         limits={[
           '100% Private Browser Engine — HTML files and invoices stay on your device',
           'Sandboxed live HTML preview strips scripts automatically for security',
-          'Export instant vector PDF or invoke full CSS Print-to-PDF sheet',
+          'Export a print-ready PDF that matches the live preview, or use Full CSS Print',
         ]}
       />
 
@@ -321,7 +451,7 @@ export function HtmlToPdfWorkspace() {
               className="btn-premium h-10 flex-1 rounded-xl font-bold gap-2"
             >
               <FileText className="h-4 w-4" />
-              {isGenerating ? 'Converting…' : 'Generate Vector PDF'}
+              {isGenerating ? 'Converting…' : 'Generate PDF'}
             </Button>
 
             <Button type="button" variant="outline" onClick={handleNativeCssPrint} className="h-10 rounded-xl gap-1.5 text-xs">

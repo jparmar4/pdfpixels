@@ -20,6 +20,7 @@ interface PDFFile {
   name: string;
   size: number;
   pageCount?: number;
+  encrypted?: boolean;
 }
 
 const PDF_MIME_OK = new Set([
@@ -73,7 +74,7 @@ export function PDFMergeWorkspace() {
             ]);
             if (pdf.isEncrypted) {
               toast.warning(`"${item.name}" is password-protected — unlock it before merging.`);
-              return item;
+              return { ...item, encrypted: true };
             }
             let pageCount = 0;
             try {
@@ -122,20 +123,29 @@ export function PDFMergeWorkspace() {
     if (ok.length === 0) return;
 
     const base: PDFFile[] = ok.map((f) => ({ file: f, name: f.name, size: f.size }));
-    const enriched = await enrichPdfMeta(base);
+    const enriched = (await enrichPdfMeta(base)).filter((item) => !item.encrypted);
+    if (enriched.length === 0) return;
     let dropped = 0;
     setFiles((prev) => {
-      const next = [...prev, ...enriched].slice(0, 20);
-      dropped = prev.length + enriched.length - next.length;
-      const totalSize = next.reduce((sum, f) => sum + f.size, 0);
-      if (totalSize > 100 * 1024 * 1024) {
-        toast.error('Total size exceeds 100 MB — remove some files before merging.');
+      const accepted: PDFFile[] = [];
+      let runningSize = prev.reduce((sum, f) => sum + f.size, 0);
+      for (const item of enriched) {
+        if (prev.length + accepted.length >= 20) {
+          dropped += 1;
+          continue;
+        }
+        if (runningSize + item.size > 100 * 1024 * 1024) {
+          dropped += 1;
+          continue;
+        }
+        accepted.push(item);
+        runningSize += item.size;
       }
-      return next;
+      return [...prev, ...accepted];
     });
     setResult(null);
     if (dropped > 0) {
-      toast.warning(`${dropped} file(s) skipped: maximum 20 PDFs per merge.`);
+      toast.warning(`${dropped} file(s) skipped to stay within 20 PDFs and 100 MB.`);
     }
     const pages = enriched.reduce((sum, f) => sum + (f.pageCount || 0), 0);
     toast.success(
@@ -188,6 +198,15 @@ export function PDFMergeWorkspace() {
     const totalSize = files.reduce((sum, f) => sum + f.size, 0);
     if (totalSize > 100 * 1024 * 1024) {
       toast.error('Total size exceeds 100 MB. Remove some files before merging.');
+      return;
+    }
+    const totalPages = files.reduce((sum, item) => sum + (item.pageCount || 0), 0);
+    if (totalPages > 1000) {
+      toast.error('This merge exceeds 1,000 pages. Remove some files or split large PDFs first.');
+      return;
+    }
+    if (files.some((item) => item.encrypted)) {
+      toast.error('Remove password-protected PDFs before merging.');
       return;
     }
 

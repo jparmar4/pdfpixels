@@ -319,6 +319,76 @@ export const categoryContentData: Record<string, CategoryContent> = {
     ],
   },
 
+  'pdf-finance': {
+    headline: 'Convert Bank Statements and Accounting Files into Clean Spreadsheets',
+    longDescription:
+      'Finance work usually starts with a PDF statement or a bank download file. These tools extract transactions into Excel, QuickBooks, Xero, and Wave-ready CSV so bookkeeping does not depend on retyping rows. Use the general Bank Statement to Excel converter for mixed banks, or open a bank-specific tool when you already know the statement layout.',
+    benefits: [
+      {
+        title: 'Bank-aware layouts',
+        description: 'Dedicated converters follow common HDFC, Chase, Barclays, and other statement structures instead of guessing every column.',
+      },
+      {
+        title: 'Accounting-ready exports',
+        description: 'Download Excel workbooks or QuickBooks, Xero, and Wave CSV files after reviewing the extracted table.',
+      },
+      {
+        title: 'QBO, OFX, and QFX support',
+        description: 'Open Web Connect and Open Financial Exchange downloads without installing desktop accounting software.',
+      },
+      {
+        title: 'Review before export',
+        description: 'Check dates, descriptions, debit, credit, and balance columns before you send the file to your books.',
+      },
+    ],
+    technicalGuide: {
+      title: 'How statement conversion extracts transactions',
+      description:
+        'PDF statements store text by position. The converter groups those fragments into rows, detects debit and credit columns, and writes a spreadsheet you can filter and reconcile.',
+      points: [
+        'Native PDF statements convert more accurately than phone photos of printed pages.',
+        'Bank-specific tools apply known header and narration patterns for that institution.',
+        'QBO, OFX, and QFX files already contain structured transactions and convert locally in the browser.',
+      ],
+    },
+    useCases: [
+      {
+        title: 'Month-end bookkeeping',
+        description: 'Turn a stack of PDF statements into Excel so expenses can be categorized and reconciled.',
+      },
+      {
+        title: 'Loan and visa packets',
+        description: 'Extract a clean transaction table when a lender asks for spreadsheet copies of statements.',
+      },
+      {
+        title: 'Accounting imports',
+        description: 'Export QuickBooks or Xero CSV after checking that balances match the original PDF.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Should I use the general converter or a bank-specific tool?',
+        answer:
+          'Start with Bank Statement to Excel if you have mixed banks. Use a bank-specific tool when the statement layout is known and you want the most reliable column mapping.',
+      },
+      {
+        question: 'Can I convert QBO or OFX downloads?',
+        answer:
+          'Yes. The QBO / QFX / OFX converter reads those files locally and exports Excel or accounting CSV.',
+      },
+      {
+        question: 'Will scanned statement photos work?',
+        answer:
+          'Native PDF statements work best. Photos and scans may need OCR first, and you should always review the extracted table before export.',
+      },
+    ],
+    proTips: [
+      'Download the original PDF from online banking instead of printing and scanning it.',
+      'Check opening and closing balances against the spreadsheet before importing into accounting software.',
+      'Use the general converter first if a bank-specific page is not listed.',
+    ],
+  },
+
   'pdf-edit': {
     headline: 'Edit & Sign PDFs: Fill Forms, Sign, Redact, Watermark & Compare',
     longDescription:

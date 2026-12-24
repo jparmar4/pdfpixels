@@ -175,8 +175,8 @@ export async function ocrPdfPages(
   pdf: Buffer,
   options: { maxPages?: number; budgetMs?: number; lang?: string | null } = {},
 ): Promise<OcrPdfPageResult> {
-  const maxPages = Math.max(1, Math.min(options.maxPages ?? 10, 25));
-  const budgetMs = options.budgetMs ?? 40_000;
+  const maxPages = Math.max(1, Math.min(options.maxPages ?? 15, 25));
+  const budgetMs = options.budgetMs ?? 50_000;
   const lang = normalizeOcrLanguage(options.lang);
   const startedAt = Date.now();
 
@@ -201,7 +201,7 @@ export async function ocrPdfPages(
           `-sOutputFile=${path.join(dir, 'page-%03d.png')}`,
           input,
         ],
-        { timeoutMs: 40_000, timeoutMessage: 'OCR rasterization timed out.' },
+        { timeoutMs: 45_000, timeoutMessage: 'OCR rasterization timed out.' },
       );
     } catch (error) {
       console.error('OCR rasterization failed:', error);
