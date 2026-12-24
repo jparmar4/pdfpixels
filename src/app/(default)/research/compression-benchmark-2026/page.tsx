@@ -5,13 +5,14 @@ import { AdUnit } from '@/components/ads/ad-unit';
 import { SitePageShell } from '@/components/layout/site-page-shell';
 import { CiteResearchBox } from '@/components/research/cite-research-box';
 import { CompressionCurveChart } from '@/components/research/research-charts';
-import { absoluteUrl, getRobotsMetadata, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, organizationId } from '@/lib/seo';
+import { absoluteUrl, ensureMetaDescription, getRobotsMetadata, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, organizationId } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 
 export const metadata: Metadata = {
   title: 'JPEG & WebP Quality Benchmark 2026 (40 Images)',
-  description:
+  description: ensureMetaDescription(
     'Original 2026 dataset: 40 real web images compressed across JPEG 95–50 and WebP 85–65 with mozjpeg — exact file sizes, visual deltas, and sweet spots.',
+  ),
   alternates: { canonical: '/research/compression-benchmark-2026' },
   robots: getRobotsMetadata(),
   openGraph: {

@@ -686,8 +686,8 @@ assert.equal(platformStats.freeToolsLabel, `${allTools.length}+`);
 assert.equal(platformStats.fileFormatsLabel, '30+');
 assert.equal(platformStats.freeWorkflowsLabel, '100%');
 assert.equal(platformStats.accountWallsLabel, '0');
-assert.equal('telephone' in organizationData, false, 'global organizationData omits Indian phone number');
-assert.equal('telephone' in organizationData.contactPoint, false, 'global contactPoint omits Indian phone number');
+assert.equal(organizationData.telephone, '+91-79-2658-0100', 'global organizationData includes the published support telephone');
+assert.equal(organizationData.contactPoint.telephone, '+91-79-2658-0100', 'global contactPoint includes the published support telephone');
 assert.ok(allTools.length >= 155, `allTools count (${allTools.length}) matches >= 155`);
 assert.ok(allPdfTools.length >= 95, `allPdfTools count (${allPdfTools.length}) matches >= 95`);
 for (const slug of [
@@ -792,7 +792,7 @@ assert.equal(adSnapshot.enabled, AD_PROVIDER !== 'none', 'adSnapshot.enabled tra
 assert.ok(adSnapshot.scriptHost.startsWith('https://') && !adSnapshot.scriptHost.endsWith('/'), 'adSnapshot.scriptHost is normalized HTTPS URL');
 assert.ok(adSnapshot.fallbackScriptHost.startsWith('https://') && !adSnapshot.fallbackScriptHost.endsWith('/'), 'adSnapshot.fallbackScriptHost is normalized HTTPS URL');
 assert.ok(adSnapshot.placements.includes('sidebar'), 'adSnapshot.placements supports sidebar');
-for (const requiredPlacement of ['below-tool', 'post-download', 'in-article', 'sidebar', 'native', 'skyscraper', 'footer']) {
+for (const requiredPlacement of ['below-tool', 'post-download', 'in-article', 'sidebar', 'native', 'skyscraper', 'footer', 'anchor']) {
   assert.ok(adSnapshot.placements.includes(requiredPlacement), `adSnapshot.placements includes ${requiredPlacement}`);
 }
 
@@ -869,7 +869,7 @@ assert.ok(!/\bfont-src\b[^;]*\bhttps:/i.test(embedCsp), 'Embed CSP font-src rema
 const { createElement } = await import('react');
 const { renderToStaticMarkup } = await import('react-dom/server');
 const { AdUnit, FooterAdStrip, ToolSkyscraperRail } = await import('../src/components/ads/ad-unit.tsx');
-const allPlacements = ['below-tool', 'tool-rectangle', 'post-download', 'in-article', 'sidebar', 'native', 'skyscraper', 'footer'];
+const allPlacements = ['below-tool', 'tool-rectangle', 'post-download', 'in-article', 'sidebar', 'native', 'skyscraper', 'footer', 'anchor'];
 for (const suppressedPath of ['/embed/compress-pdf', '/privacy-policy', '/terms']) {
   globalThis.__ppMockPathname = suppressedPath;
   for (const placement of allPlacements) {
@@ -884,14 +884,21 @@ if (AD_PROVIDER !== 'none') {
   assert.match(belowToolMarkup, /Advertisement/, 'below-tool AdUnit renders visible Advertisement caption');
   assert.match(belowToolMarkup, /aria-label="Sponsored content"/, 'below-tool AdUnit renders Sponsored content aria-label');
   assert.ok(
-    belowToolMarkup.includes('min-h-[86px]') && belowToolMarkup.includes('md:min-h-[126px]'),
+    belowToolMarkup.includes('min-h-[286px]') &&
+      belowToolMarkup.includes('min-[468px]:min-h-[96px]') &&
+      belowToolMarkup.includes('min-[728px]:min-h-[126px]'),
     'below-tool AdUnit enforces exact zero-CLS min-heights including frame chrome',
   );
   const sidebarMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'sidebar' }));
   assert.match(sidebarMarkup, /Advertisement/, 'sidebar AdUnit renders visible Advertisement caption');
   assert.ok(sidebarMarkup.includes('lg:min-h-[636px]') && sidebarMarkup.includes('max-w-[324px]'), 'sidebar AdUnit reserves exact desktop 160x600 and mobile 300x250 container');
   const nativeMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'native' }));
-  assert.ok(nativeMarkup.includes('min-h-[86px]') && nativeMarkup.includes('md:min-h-[126px]'), 'native AdUnit reserves responsive 728x90/320x50 container');
+  assert.ok(
+    nativeMarkup.includes('min-h-[286px]') &&
+      nativeMarkup.includes('min-[468px]:min-h-[96px]') &&
+      nativeMarkup.includes('min-[728px]:min-h-[126px]'),
+    'native AdUnit reserves responsive 728x90/468x60/300x250 container',
+  );
   const toolRectMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'tool-rectangle' }));
   assert.match(toolRectMarkup, /Advertisement/, 'tool-rectangle AdUnit renders visible Advertisement caption');
   assert.ok(
@@ -913,16 +920,39 @@ if (AD_PROVIDER !== 'none') {
   const fileUploadSource = readFileSync(new URL('../src/components/layout/file-upload.tsx', import.meta.url), 'utf8');
   assert.match(fileUploadSource, /<AdUnit placement="tool-rectangle"/, 'FileUpload mounts middle 300x250 AdUnit directly below Upload/Paste/Sample controls');
   const widePostMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'post-download', wide: true }));
-  assert.ok(widePostMarkup.includes('min-h-[86px]') && widePostMarkup.includes('md:min-h-[126px]'), 'wide post-download AdUnit reserves horizontal 728x90/320x50 container');
+  assert.ok(
+    widePostMarkup.includes('min-h-[286px]') &&
+      widePostMarkup.includes('min-[468px]:min-h-[96px]') &&
+      widePostMarkup.includes('min-[728px]:min-h-[126px]'),
+    'wide post-download AdUnit reserves horizontal 728x90/468x60/300x250 container',
+  );
   const skyscraperMarkup = renderToStaticMarkup(createElement(ToolSkyscraperRail));
-  assert.ok(skyscraperMarkup.includes('min-[1536px]:flex') && skyscraperMarkup.includes('min-[620px]:min-h-[618px]'), 'ToolSkyscraperRail reserves wide-desktop 160x600 rail without laptop overlap');
+  assert.ok(skyscraperMarkup.includes('min-[1536px]:flex'), 'ToolSkyscraperRail reserves wide-desktop 160x600 rail without laptop overlap');
+  assert.match(
+    readFileSync(new URL('../src/components/ads/ad-unit.tsx', import.meta.url), 'utf8'),
+    /min-\[620px\]:min-h-\[618px\]/,
+    'skyscraper AdUnit reserves 160x600 container height',
+  );
   const footerStripMarkup = renderToStaticMarkup(createElement(FooterAdStrip));
   assert.match(footerStripMarkup, /Advertisement/, 'FooterAdStrip renders leaderboard slot above footer');
+  const { BottomAnchorAd } = await import('../src/components/ads/bottom-anchor-ad.tsx');
+  assert.equal(renderToStaticMarkup(createElement(BottomAnchorAd)), '', 'BottomAnchorAd stays unmounted until client engagement');
+  const anchorMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'anchor' }));
+  assert.ok(
+    anchorMarkup.includes('min-h-[50px]') &&
+      anchorMarkup.includes('min-[468px]:min-h-[60px]') &&
+      anchorMarkup.includes('min-[728px]:min-h-[90px]'),
+    'anchor AdUnit reserves compact 320x50/468x60/728x90 sticky container',
+  );
+  const bottomAnchorSource = readFileSync(new URL('../src/components/ads/bottom-anchor-ad.tsx', import.meta.url), 'utf8');
+  assert.match(bottomAnchorSource, /Close advertisement/, 'BottomAnchorAd exposes an accessible dismiss control');
+  assert.match(bottomAnchorSource, /data-footer-ad-strip|footerAdVisible/, 'BottomAnchorAd hides while the footer leaderboard is on screen');
   // Ensure post-download AdUnit is lazy by default (never eager-loads inside hidden blog wrappers)
   const postDownloadMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'post-download' }));
   assert.ok(!postDownloadMarkup.includes('<iframe'), 'post-download AdUnit does not mount iframe eagerly without eager prop');
   const adUnitSource = readFileSync(new URL('../src/components/ads/ad-unit.tsx', import.meta.url), 'utf8');
-  assert.match(adUnitSource, /6500\);/, 'Smartlink fallback waits 6500ms so slow creatives are not wiped prematurely');
+  assert.match(adUnitSource, /12000\);/, 'Smartlink fallback waits 12000ms so slow creatives are not wiped prematurely');
+  assert.match(adUnitSource, /containerWidth > 8/, 'AdUnit skips hidden zero-width slots so display:none sidebars never request ads');
   assert.match(adUnitSource, /if \(document\.querySelector\('iframe'\)\) return;/, 'Smartlink fallback does not wipe active iframes');
   assert.match(adUnitSource, /ResizeObserver/, 'AdUnit measures actual container width to avoid 728x90 overflow in narrow columns');
   assert.match(adUnitSource, /rootMargin: '400px 0px'/, 'AdUnit preloads creatives 400px before viewport entry for higher viewability');

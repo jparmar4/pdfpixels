@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { TOOL_COUNTS, allPdfTools } from '@/lib/tools-data';
-import { SITE_URL, absoluteUrl, websiteId, DEFAULT_OG_IMAGE_URL } from '@/lib/seo';
+import { SITE_URL, absoluteUrl, websiteId, DEFAULT_OG_IMAGE_URL, ensureMetaDescription } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { PdfToolsClient } from './pdf-tools-client';
 
@@ -8,8 +8,9 @@ export const metadata: Metadata = {
   title: {
     absolute: `All Free PDF Tools – Compress, Merge & Convert | ${siteConfig.name}`,
   },
-  description:
+  description: ensureMetaDescription(
     `Free online suite of ${TOOL_COUNTS.pdf} PDF tools: compress to exact KB/MB, merge, split, convert Word and Excel, sign, OCR, and edit PDFs. No signup.`,
+  ),
   keywords: [
     'online pdf tools',
     'free pdf tools',

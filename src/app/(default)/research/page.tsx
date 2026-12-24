@@ -6,6 +6,7 @@ import { SitePageShell } from '@/components/layout/site-page-shell';
 import {
   absoluteUrl,
   DEFAULT_OG_IMAGE_URL,
+  ensureMetaDescription,
   getRobotsMetadata,
   organizationId,
   SITE_CONTENT_UPDATED,
@@ -16,8 +17,9 @@ const RESEARCH_HUB_URL = absoluteUrl('/research');
 
 export const metadata: Metadata = {
   title: 'Original Research, Benchmarks & Open Datasets',
-  description:
+  description: ensureMetaDescription(
     'Free CC BY 4.0 datasets and reproducible benchmarks on PDF speed, client-side privacy, JPEG/WebP compression curves, and 2026 portal file size limits.',
+  ),
   alternates: { canonical: RESEARCH_HUB_URL },
   robots: getRobotsMetadata(true),
   openGraph: {

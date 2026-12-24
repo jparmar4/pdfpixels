@@ -11,6 +11,7 @@ import {
   hasAdvertisingConsent,
 } from '@/lib/ads-config';
 import { isAdSuppressedPath } from '@/components/ads/ad-unit';
+import { ANCHOR_AD_VISIBILITY_EVENT } from '@/components/ads/bottom-anchor-ad';
 
 const POPUNDER_LAST_TS_KEY = 'pp-popunder-last-ts';
 const POPUNDER_COOLDOWN_MS = 6 * 60 * 60 * 1000;
@@ -30,6 +31,7 @@ export function DeferredAdOverlays() {
   const [consentAllowed, setConsentAllowed] = useState(false);
   const [engaged, setEngaged] = useState(false);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const [anchorVisible, setAnchorVisible] = useState(false);
 
   const socialBarLoadedRef = useRef(false);
   const popunderLoadedRef = useRef(false);
@@ -52,6 +54,15 @@ export function DeferredAdOverlays() {
     syncViewport();
     window.addEventListener('resize', syncViewport, { passive: true });
     return () => window.removeEventListener('resize', syncViewport);
+  }, []);
+
+  useEffect(() => {
+    const onAnchorVisibility = (event: Event) => {
+      const detail = (event as CustomEvent<{ visible?: boolean }>).detail;
+      setAnchorVisible(Boolean(detail?.visible));
+    };
+    window.addEventListener(ANCHOR_AD_VISIBILITY_EVENT, onAnchorVisibility);
+    return () => window.removeEventListener(ANCHOR_AD_VISIBILITY_EVENT, onAnchorVisibility);
   }, []);
 
   useEffect(() => {
@@ -85,6 +96,7 @@ export function DeferredAdOverlays() {
       !consentAllowed ||
       isProcessing ||
       !engaged ||
+      anchorVisible ||
       (isMobileViewport && Boolean(uploadedFile || hasMobileCtaBar) && downloadCount === 0)
     ) {
       return;
@@ -103,6 +115,7 @@ export function DeferredAdOverlays() {
     script.setAttribute('data-cfasync', 'false');
     document.body.appendChild(script);
   }, [
+    anchorVisible,
     consentAllowed,
     downloadCount,
     engaged,

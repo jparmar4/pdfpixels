@@ -3,14 +3,15 @@ import Link from 'next/link';
 import { Bot, ChevronRight, Code2, Cpu, FileJson, ShieldCheck } from 'lucide-react';
 import { McpInteractiveHub } from '@/components/mcp/mcp-interactive-hub';
 import { Badge } from '@/components/ui/badge';
-import { DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, absoluteUrl, getRobotsMetadata } from '@/lib/seo';
+import { DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, absoluteUrl, ensureMetaDescription, getRobotsMetadata } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { TOOL_COUNTS } from '@/lib/tools-data';
 
 export const metadata: Metadata = {
   title: 'MCP Server, A2UI v1.0 & OpenAPI Hub',
-  description:
+  description: ensureMetaDescription(
     'Connect Claude Desktop, Cursor, Windsurf, and A2UI v1.0 agents to PdfPixels via zero-auth MCP (/api/mcp), A2UI (/api/a2ui), and OpenAPI 3.1.',
+  ),
   alternates: {
     canonical: '/mcp',
   },

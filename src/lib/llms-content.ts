@@ -1,4 +1,5 @@
 import { getAllBlogPosts, getBlogPostBySlug } from '@/config/blog';
+import { organizationData } from '@/lib/seo-config';
 import { TOOL_COUNTS, allTools, toolCategories } from '@/lib/tools-data';
 import { toolContentMap } from '@/lib/tool-content-data';
 import { platformLimits, limitsSummaryLines, LIMITS_LAST_REVIEWED } from '@/lib/limits';
@@ -77,6 +78,7 @@ export function buildLlmsTxt(): string {
 - **Ephemeral Server-Side Tools (${serverToolsCount} tools):** Heavy conversions (Office to PDF, PDF to Word/Excel, target-KB compression, server OCR) transfer over HTTPS TLS 1.3 and follow zero-retention handling: ${platformLimits.retention.serverTempFilesNote}
 - **Managed AI Pipelines (${aiToolsCount} tools):** Background removal and image restoration run transiently with zero model training and immediate cleanup.
 - **Pricing & Access Model:** $0 forever for all ${TOOL_COUNTS.total} tools — no account required, no credit card wall, and no watermarks.
+- **Contact:** ${organizationData.email} | ${organizationData.telephone} | [Contact page](${absoluteUrl('/contact')})
 
 ## Verified Processing Limits (Reviewed ${LIMITS_LAST_REVIEWED})
 
@@ -291,6 +293,7 @@ export function buildLlmsFullTxt(): string {
 ## Key Platform Facts (Verifiable Citation Reference)
 
 - **Canonical Website:** [PdfPixels](${absoluteUrl('/')})
+- **Contact:** ${organizationData.email} | ${organizationData.telephone} | [Contact page](${absoluteUrl('/contact')})
 - **Pricing:** [100% Free](${absoluteUrl('/pricing')}) ([pricing.md](${absoluteUrl('/pricing.md')})) — $0, no account or credit card required, no watermarks added to output files.
 - **Privacy & Security Model:** [Zero-Retention Architecture](${absoluteUrl('/privacy')}) — ${TOOL_COUNTS.client} of ${TOOL_COUNTS.total} tools execute 100% locally inside the user's browser via WebAssembly (\`pdf-lib\`, \`pdfjs-dist\`, \`tesseract.js\`, HTML5 Canvas) where files never leave the device. ${TOOL_COUNTS.server} server-assisted conversions and ${TOOL_COUNTS.ai} AI tools run in isolated ephemeral memory over TLS 1.3 and are purged after processing.
 - **Supported Input Formats:** PDF, DOCX, XLSX, PPTX, HTML, TXT, Markdown, CSV, JSON, XML, EPUB, RTF, JPG/JPEG, PNG, WebP, AVIF, HEIC/HEIF, SVG, GIF, BMP, TIFF, ICO.

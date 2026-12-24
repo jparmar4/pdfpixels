@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
-import { DEFAULT_OG_IMAGE_URL, getRobotsMetadata } from '@/lib/seo';
+import { DEFAULT_OG_IMAGE_URL, ensureMetaDescription, getRobotsMetadata } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: 'Contact Us - Support, Feedback & Partnerships',
-  description:
+  description: ensureMetaDescription(
     'Contact PdfPixels for product support, feature requests, or business questions. We typically reply within one business day.',
+  ),
   alternates: {
     canonical: '/contact',
   },

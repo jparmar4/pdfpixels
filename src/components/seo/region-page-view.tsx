@@ -379,6 +379,19 @@ function regionMetaTail(locale: string): string {
   return 'Compress, merge, convert, and resize files online free with no signup.';
 }
 
+function regionMetaClosers(locale: string): string[] {
+  const tail = regionMetaTail(locale);
+  if (locale.startsWith('de')) return [tail, 'Kostenlos, ohne Anmeldung.', 'Ohne Anmeldung.'];
+  if (locale.startsWith('fr')) return [tail, 'Gratuit, sans inscription.', 'Sans inscription.'];
+  if (locale.startsWith('es')) return [tail, 'Gratis, sin registro.', 'Sin registro.'];
+  if (locale.startsWith('pt')) return [tail, 'Grátis, sem cadastro.', 'Sem cadastro.'];
+  if (locale.startsWith('ja')) return [tail, '会員登録は不要です。スマホでも使えます。', 'パソコンでもすぐに使えます。', '会員登録は不要です。'];
+  if (locale.startsWith('nl')) return [tail, 'Gratis, zonder account.', 'Zonder account.'];
+  if (locale.startsWith('it')) return [tail, 'Gratis, senza registrazione.', 'Senza registrazione.'];
+  if (locale.startsWith('sv') || locale.startsWith('nb') || locale.startsWith('da')) return [tail, 'Gratis, utan konto.', 'Utan konto.'];
+  return [tail, 'Free online, no signup required.', 'No signup required.'];
+}
+
 export function regionMetadata(regionCode: string): Metadata {
   const region = getRegionByCode(regionCode);
   if (!region) return {};
@@ -388,12 +401,17 @@ export function regionMetadata(regionCode: string): Metadata {
   const canonicalUrl = absoluteUrl(url);
   const title = regionMetaTitle(region);
   const description = region.locale.startsWith('ja')
-    ? '就活や確定申告向けの無料PDFツールです。履歴書の結合、申請用の圧縮、HEICからJPGへの変換ができます。会員登録は不要です。'
+    ? ensureMetaDescription(
+        '就活や確定申告、申請書類の提出向け無料PDF・画像ツールです。履歴書PDFの結合、アップロード用の圧縮、HEICからJPGへの変換、証明写真と署名のリサイズが会員登録なしで使えます。スマートフォンとパソコンの最新ブラウザで動作し、透かしも付きません。ソフトのインストールも不要で、すぐに無料で使えます。',
+        regionMetaClosers(region.locale),
+        150,
+        160,
+      )
     : ensureMetaDescription(
         `${region.headline.replace(/[.!?。]+$/, '')}. ${regionMetaTail(region.locale)}`,
-        regionMetaTail(region.locale),
-        124,
-        158,
+        regionMetaClosers(region.locale),
+        150,
+        160,
       );
   const languages = ADSENSE_REVIEW_MODE
     ? undefined

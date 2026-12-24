@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ArrowRight, ChevronRight, Layers3, ShieldCheck, Sparkles, Workflow } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { AdUnit } from '@/components/ads/ad-unit';
-import { DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, absoluteUrl, getRobotsMetadata } from '@/lib/seo';
+import { DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, absoluteUrl, ensureMetaDescription, getRobotsMetadata } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { WORKFLOW_RECIPES } from '@/lib/workflow-recipes';
 import { BUSINESS_WORKFLOWS } from '@/lib/workflows';
@@ -12,8 +12,9 @@ const TOTAL_WORKFLOWS = BUSINESS_WORKFLOWS.length + WORKFLOW_RECIPES.length;
 
 export const metadata: Metadata = {
   title: 'Business PDF Workflows – Tax, Legal & Labels',
-  description:
+  description: ensureMetaDescription(
     'Automated Tier-1 PDF workflows for IRS W-9/1099 tax prep, 4x6 Amazon/Shopify shipping labels, USCIS PDF/A packets, QuickBooks CSVs, and GDPR redaction.',
+  ),
   alternates: {
     canonical: absoluteUrl('/workflows'),
   },

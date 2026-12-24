@@ -13,6 +13,7 @@ import { EMBED_TOOLS } from '@/lib/embed-tools';
 import {
   absoluteUrl,
   DEFAULT_OG_IMAGE_URL,
+  ensureMetaDescription,
   getRobotsMetadata,
   SITE_CONTENT_UPDATED,
 } from '@/lib/seo';
@@ -22,8 +23,9 @@ const EMBED_PAGE_URL = absoluteUrl('/embed');
 
 export const metadata: Metadata = {
   title: 'Embed Free PDF & Image Tools on Your Website | PdfPixels',
-  description:
+  description: ensureMetaDescription(
     `Add ${EMBED_TOOLS.length} ad-free PDF & image widgets (Compress PDF, Organize PDF, Deskew PDF, ID Card Merger, QR Code Generator & more) to your blog or portal with one HTML snippet.`,
+  ),
   keywords: [
     'embed pdf tools on website',
     'free pdf widget iframe',

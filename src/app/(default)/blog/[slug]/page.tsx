@@ -564,7 +564,7 @@ export default async function BlogPostPage({
 
                         {/* Sticky Desktop Right Sidebar: High-Viewability 300x250 + Direct Tool Funnel */}
                         <aside className="hidden lg:block lg:sticky lg:top-24 space-y-5" aria-label="Recommended tools">
-                            <AdUnit placement="sidebar" />
+                            <AdUnit placement="sidebar" minViewportWidth={1024} />
 
                             <div className="rounded-2xl border border-primary/25 bg-card/90 p-5 shadow-soft backdrop-blur-md space-y-3">
                                 <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-primary">
@@ -588,7 +588,7 @@ export default async function BlogPostPage({
 
                     <div className="max-w-6xl mx-auto">
                         <div className="mt-10 lg:hidden">
-                            <AdUnit placement="sidebar" />
+                            <AdUnit placement="sidebar" maxViewportWidth={1023} />
                         </div>
                         {/* Related Articles */}
                         <div className="mt-16">

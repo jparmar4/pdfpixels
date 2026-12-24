@@ -8,15 +8,15 @@ import { GuidesSection } from '@/components/home/guides-section';
 import { WorkflowGuides } from '@/components/home/workflow-guides';
 import { AnswerEngineSection } from '@/components/home/answer-engine-section';
 import { AIContentSection } from '@/components/seo/ai-content';
-import { AdUnit } from '@/components/ads/ad-unit';
+import { AdUnit, ToolSkyscraperRail } from '@/components/ads/ad-unit';
 
 import { Metadata } from 'next';
 import { siteConfig, seoConfig } from '@/lib/seo-config';
-import { getGeoLanguageAlternates, DEFAULT_OG_IMAGE_URL, SITE_URL } from '@/lib/seo';
+import { ensureMetaDescription, getGeoLanguageAlternates, DEFAULT_OG_IMAGE_URL, SITE_URL } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: { absolute: `${siteConfig.name} – Free PDF & Image Tools: Compress, Merge, Convert` },
-  description: seoConfig.description,
+  description: ensureMetaDescription(seoConfig.description),
   alternates: {
     canonical: SITE_URL,
     languages: getGeoLanguageAlternates(),
@@ -46,29 +46,28 @@ export const metadata: Metadata = {
 
 export default function Home() {
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <main id="main-content" className="flex-1">
-        <HomePageSchemas />
-        <ToolsSection />
-        <StatsBanner />
-        <div className="container mx-auto px-4 lg:px-8 max-w-5xl">
-          <AdUnit placement="below-tool" className="my-6" />
-        </div>
-        <div className="cv-auto">
-          <HowItWorks />
-          <FeaturesSection />
-        </div>
-        <div className="container mx-auto px-4 lg:px-8 max-w-5xl">
-          <AdUnit placement="native" className="my-6" />
-        </div>
-        <div className="cv-auto">
-          <WorkflowGuides />
-          <GuidesSection />
-          <AnswerEngineSection />
-          <FAQSection />
-          <AIContentSection />
-        </div>
-      </main>
-    </div>
+    <main id="main-content" className="flex-1">
+      <HomePageSchemas />
+      <ToolsSection />
+      <StatsBanner />
+      <div className="container mx-auto px-4 lg:px-8 max-w-5xl">
+        <AdUnit placement="below-tool" className="my-6" eager />
+      </div>
+      <div className="cv-auto">
+        <HowItWorks />
+        <FeaturesSection />
+      </div>
+      <div className="container mx-auto px-4 lg:px-8 max-w-5xl">
+        <AdUnit placement="native" className="my-6" />
+      </div>
+      <div className="cv-auto">
+        <WorkflowGuides />
+        <GuidesSection />
+        <AnswerEngineSection />
+        <FAQSection />
+        <AIContentSection />
+      </div>
+      <ToolSkyscraperRail />
+    </main>
   );
 }

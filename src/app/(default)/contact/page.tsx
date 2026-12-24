@@ -9,6 +9,7 @@ import {
   Globe,
   Mail,
   MessageCircle,
+  Phone,
   Send,
   Sparkles,
   ChevronRight,
@@ -78,6 +79,14 @@ export default function ContactPage() {
       value: 'support@pdfpixels.com',
       href: 'mailto:support@pdfpixels.com',
       gradient: 'from-violet-500 to-indigo-600',
+    },
+    {
+      icon: Phone,
+      title: 'Support Phone',
+      description: 'Call during business hours for account, billing, or partnership questions.',
+      value: '+91-79-2658-0100',
+      href: 'tel:+917926580100',
+      gradient: 'from-sky-500 to-blue-600',
     },
     {
       icon: Clock,
@@ -176,7 +185,7 @@ export default function ContactPage() {
 
         {/* ─── Contact Method Cards ─── */}
         <section className="container mx-auto px-4 pb-12 lg:px-8">
-          <div className="mx-auto grid max-w-5xl gap-4 sm:grid-cols-3">
+          <div className="mx-auto grid max-w-5xl gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {contactMethods.map((method, index) => (
               <motion.a
                 key={method.title}

@@ -28,6 +28,34 @@ export interface AdUnitProps {
   wide?: boolean;
   /** Distinguishes dual sidebar slots on the same page so each can use its own Adsterra zone key */
   slotVariant?: 'workspace' | 'editorial';
+  /** Skip mounting when the viewport is narrower than this CSS breakpoint */
+  minViewportWidth?: number;
+  /** Skip mounting when the viewport is wider than this CSS breakpoint */
+  maxViewportWidth?: number;
+}
+
+function useViewportMountAllowed(minViewportWidth?: number, maxViewportWidth?: number): boolean {
+  const gated = minViewportWidth != null || maxViewportWidth != null;
+  const [allowed, setAllowed] = useState(!gated);
+
+  useEffect(() => {
+    if (!gated) {
+      setAllowed(true);
+      return;
+    }
+    const sync = () => {
+      const width = window.innerWidth || 0;
+      setAllowed(
+        (minViewportWidth == null || width >= minViewportWidth) &&
+          (maxViewportWidth == null || width <= maxViewportWidth),
+      );
+    };
+    sync();
+    window.addEventListener('resize', sync, { passive: true });
+    return () => window.removeEventListener('resize', sync);
+  }, [gated, minViewportWidth, maxViewportWidth]);
+
+  return allowed;
 }
 
 type AdDimensionSpec = {
@@ -103,7 +131,8 @@ function getPlacementContainerClass(placement: AdPlacement, wide = false): strin
     placement === 'native' ||
     (placement === 'post-download' && wide)
   ) {
-    return 'min-h-[86px] md:min-h-[126px]';
+    // Phones get 300x250 ($0.377 CPM). Tablets get 468x60. Desktop keeps 728x90.
+    return 'min-h-[286px] min-[468px]:min-h-[96px] min-[728px]:min-h-[126px]';
   }
   if (placement === 'tool-rectangle') {
     return 'min-h-[286px] max-w-[324px] mx-auto';
@@ -114,7 +143,23 @@ function getPlacementContainerClass(placement: AdPlacement, wide = false): strin
   if (placement === 'skyscraper') {
     return 'min-h-[318px] min-[620px]:min-h-[618px] w-[160px] mx-auto';
   }
+  if (placement === 'anchor') {
+    // Compact AdSense-style sticky sizes: 320x50 phones, 468x60 tablets, 728x90 desktop.
+    return 'min-h-[50px] min-[468px]:min-h-[60px] min-[728px]:min-h-[90px]';
+  }
   return 'min-h-[286px]';
+}
+
+function resolveAnchorSpec(availableWidth: number): AdDimensionSpec {
+  if (availableWidth >= 728 && adsterraConfig.slots.banner728x90.key) {
+    return adsterraConfig.slots.banner728x90;
+  }
+  if (availableWidth >= 468 && adsterraConfig.slots.banner468x60.key) {
+    return adsterraConfig.slots.banner468x60;
+  }
+  return adsterraConfig.slots.banner320x50.key
+    ? adsterraConfig.slots.banner320x50
+    : adsterraConfig.slots.banner300x250;
 }
 
 function escapeHtmlAttr(value: string): string {
@@ -130,7 +175,7 @@ function resolveLeaderboardSpec(
   placement: AdPlacement,
 ): AdDimensionSpec {
   const pk = adsterraConfig.placementKeys;
-  // Desktop containers >=728px: 728x90 ($0.804 CPM over 14d). Measure container width to prevent clipping.
+  // Desktop containers >=728px: 728x90 ($0.668 CPM, 20-24 Dec). Measure container width to prevent clipping.
   if (availableWidth >= 728 && adsterraConfig.slots.banner728x90.key) {
     const override =
       placement === 'below-tool'
@@ -144,7 +189,14 @@ function resolveLeaderboardSpec(
       ? { ...adsterraConfig.slots.banner728x90, key: override }
       : adsterraConfig.slots.banner728x90;
   }
-  // Mobile & narrower columns (<728px): 320x50 ($0.226 CPM) beats 300x250 ($0.088 CPM) by 2.5x.
+  // Tablet / mid columns: unused 468x60 fills the gap between phone and desktop.
+  if (availableWidth >= 468 && adsterraConfig.slots.banner468x60.key) {
+    return adsterraConfig.slots.banner468x60;
+  }
+  // Phones: 300x250 ($0.377 CPM) currently beats 320x50 ($0.066 CPM) by ~5.7x.
+  if (availableWidth >= 300 && adsterraConfig.slots.banner300x250.key) {
+    return adsterraConfig.slots.banner300x250;
+  }
   if (adsterraConfig.slots.banner320x50.key) {
     const override =
       placement === 'below-tool'
@@ -285,7 +337,7 @@ function buildPassiveSmartlinkFallbackScript(
           document.body.innerHTML = '';
           document.body.appendChild(wrap);
         } catch (e) {}
-      }, 6500);
+      }, 12000);
     </script>`;
 }
 
@@ -340,9 +392,15 @@ function buildAdsterraBannerSrcDoc(key: string, width: number, height: number): 
           var s = document.createElement('script');
           s.type = 'text/javascript';
           s.src = ${JSON.stringify(fallbackSrc).replace(/</g, '\\u003c')};
+          s.setAttribute('data-cfasync', 'false');
           document.body.appendChild(s);
         } catch (e) {}
       }
+      setTimeout(function () {
+        if (!document.querySelector('iframe, img, object, canvas, video')) {
+          __ppLoadFallback();
+        }
+      }, 3500);
     </script>
     <script type="text/javascript" data-cfasync="false" src="${escapeHtmlAttr(primarySrc)}" onerror="__ppLoadFallback()"></script>
     ${smartlinkFallback}
@@ -388,7 +446,7 @@ function useLazyAdGate(
   const [viewport, setViewport] = useState<{ width: number; height: number; containerWidth: number }>({
     width: 1024,
     height: 768,
-    containerWidth: 1024,
+    containerWidth: 0,
   });
   const prevRefreshKeyRef = useRef<string | undefined>(refreshKey);
 
@@ -397,14 +455,18 @@ function useLazyAdGate(
 
     const updateViewport = () => {
       const vw = window.innerWidth || 1024;
-      const measured = containerRef.current?.clientWidth || 0;
+      const node = containerRef.current;
+      const visible = Boolean(node && node.getClientRects().length > 0);
+      const measured = visible ? node?.clientWidth || 0 : 0;
       setViewport({
         width: vw,
         height: window.innerHeight || 768,
-        containerWidth: measured > 0 ? Math.min(measured, vw) : vw,
+        // Keep 0 for hidden/unmeasured slots so display:none sidebars never request ads.
+        containerWidth: measured > 0 ? Math.min(measured, vw) : 0,
       });
     };
     updateViewport();
+    const rafId = window.requestAnimationFrame(updateViewport);
     window.addEventListener('resize', updateViewport, { passive: true });
 
     let resizeObserver: ResizeObserver | undefined;
@@ -414,6 +476,7 @@ function useLazyAdGate(
     }
 
     return () => {
+      window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', updateViewport);
       resizeObserver?.disconnect();
     };
@@ -461,7 +524,7 @@ function useLazyAdGate(
       prevRefreshKeyRef.current = refreshKey;
       setLatchedReady(false);
     }
-    if (!enabled) {
+    if (!enabled || viewport.containerWidth <= 8) {
       setLatchedReady(false);
       return;
     }
@@ -470,10 +533,10 @@ function useLazyAdGate(
     if (inView && pageIdle && !isProcessing) {
       setLatchedReady(true);
     }
-  }, [enabled, inView, pageIdle, isProcessing, refreshKey]);
+  }, [enabled, inView, pageIdle, isProcessing, refreshKey, viewport.containerWidth]);
 
   return {
-    ready: latchedReady && enabled,
+    ready: latchedReady && enabled && viewport.containerWidth > 8,
     viewportWidth: viewport.width,
     viewportHeight: viewport.height,
     containerWidth: viewport.containerWidth,
@@ -506,7 +569,9 @@ function AdSensePlacementUnit({
               ? adsenseConfig.slots.skyscraper
               : placement === 'native'
                 ? adsenseConfig.slots.native
-                : adsenseConfig.slots.inArticle;
+                : placement === 'anchor'
+                  ? adsenseConfig.slots.footer || adsenseConfig.slots.belowTool
+                  : adsenseConfig.slots.inArticle;
 
   const isEnabled = Boolean(
     adsenseConfig.enabled && adsenseConfig.clientId && consentChecked && consentAllowed,
@@ -516,7 +581,10 @@ function AdSensePlacementUnit({
   const effectiveReady = ready && skyscraperAllowed;
   const instanceKey = `${pathname}-${placement}-${refreshKey ?? 'default'}`;
   const isHorizontalBanner =
-    placement === 'below-tool' || placement === 'footer' || (placement === 'post-download' && wide);
+    placement === 'below-tool' ||
+    placement === 'footer' ||
+    placement === 'anchor' ||
+    (placement === 'post-download' && wide);
 
   useEffect(() => {
     if (!effectiveReady || !slotId || !insRef.current) return;
@@ -629,6 +697,30 @@ function AdsterraPlacementUnit({
       );
     }
 
+    if (placement === 'anchor') {
+      const spec = resolveAnchorSpec(containerWidth || viewportWidth);
+      if (!spec.key) return null;
+      const frameSource = buildAdsterraIframeSource(spec.key, spec.width, spec.height);
+      return (
+        <iframe
+          key={`${pathname}-anchor-${spec.key}-${spec.width}x${spec.height}-${refreshKey ?? 'default'}`}
+          title="Sticky display banner"
+          referrerPolicy="origin-when-cross-origin"
+          width={spec.width}
+          height={spec.height}
+          loading="eager"
+          style={{
+            border: 'none',
+            overflow: 'hidden',
+            maxWidth: '100%',
+            height: spec.height,
+            display: 'block',
+          }}
+          {...frameSource}
+        />
+      );
+    }
+
     if (
       placement === 'below-tool' ||
       placement === 'footer' ||
@@ -636,8 +728,8 @@ function AdsterraPlacementUnit({
       placement === 'native' ||
       (placement === 'post-download' && wide)
     ) {
-      // Serve proven high-CPM 728x90 ($0.804) when slot fits >=728px and 320x50 ($0.226) otherwise
-      // instead of 300x250 ($0.088) or sandboxed NativeBanner ($0.002 CPM).
+      // Serve 728x90 on desktop, 468x60 on tablets, and 300x250 on phones.
+      // Current Adsterra CPMs: 728x90 $0.668, 300x250 $0.377, 320x50 $0.066.
       const spec = resolveLeaderboardSpec(containerWidth, placement);
       if (!spec.key) return null;
       const frameSource = buildAdsterraIframeSource(spec.key, spec.width, spec.height);
@@ -742,6 +834,22 @@ function AdsterraPlacementUnit({
     placement === 'below-tool' ||
     placement === 'sidebar';
 
+  if (placement === 'anchor') {
+    return (
+      <div
+        ref={containerRef}
+        aria-label="Sponsored content"
+        className={cn(
+          'relative flex w-full items-center justify-center overflow-hidden',
+          getPlacementContainerClass(placement, wide),
+          className,
+        )}
+      >
+        {renderInnerFrame()}
+      </div>
+    );
+  }
+
   return (
     <div
       ref={containerRef}
@@ -770,9 +878,19 @@ function AdsterraPlacementUnit({
  * Reusable, zero-CLS ad slot supporting Adsterra ("adsterra"), Google AdSense ("adsense"),
  * and disabled ("none") via `NEXT_PUBLIC_AD_PROVIDER`.
  */
-export function AdUnit({ placement, className, refreshKey, eager, wide, slotVariant }: AdUnitProps) {
+export function AdUnit({
+  placement,
+  className,
+  refreshKey,
+  eager,
+  wide,
+  slotVariant,
+  minViewportWidth,
+  maxViewportWidth,
+}: AdUnitProps) {
   const pathname = usePathname();
-  if (AD_PROVIDER === 'none' || isAdSuppressedPath(pathname)) {
+  const viewportAllowed = useViewportMountAllowed(minViewportWidth, maxViewportWidth);
+  if (AD_PROVIDER === 'none' || isAdSuppressedPath(pathname) || !viewportAllowed) {
     return null;
   }
 
@@ -819,7 +937,7 @@ export function ToolSkyscraperRail({ className }: { className?: string }) {
         className,
       )}
     >
-      <AdUnit placement="skyscraper" />
+      <AdUnit placement="skyscraper" minViewportWidth={1536} />
     </aside>
   );
 }
@@ -841,7 +959,10 @@ export function FooterAdStrip({ className }: { className?: string }) {
   }
 
   return (
-    <div className={cn('border-t border-border/40 bg-muted/15 py-5', className)}>
+    <div
+      data-footer-ad-strip=""
+      className={cn('border-t border-border/40 bg-muted/15 py-5', className)}
+    >
       <div className="container mx-auto px-4 max-w-6xl">
         <AdUnit placement="footer" />
       </div>

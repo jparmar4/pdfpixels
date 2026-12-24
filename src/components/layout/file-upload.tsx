@@ -827,7 +827,7 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
 
       {/* Middle 300x250 Adsterra slot directly beneath Upload / Paste / Sample controls */}
       <div className="pt-1">
-        <AdUnit placement="tool-rectangle" />
+        <AdUnit placement="tool-rectangle" eager />
       </div>
     </div>
   );

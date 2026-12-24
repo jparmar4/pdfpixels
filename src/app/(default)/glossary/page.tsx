@@ -3,14 +3,15 @@ import Link from 'next/link';
 import { BookMarked, ArrowRight } from 'lucide-react';
 import { SitePageShell } from '@/components/layout/site-page-shell';
 import { AdUnit } from '@/components/ads/ad-unit';
-import { absoluteUrl, getRobotsMetadata, DEFAULT_OG_IMAGE_URL } from '@/lib/seo';
+import { absoluteUrl, ensureMetaDescription, getRobotsMetadata, DEFAULT_OG_IMAGE_URL } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { glossaryTerms, getGlossaryCategories } from '@/lib/glossary';
 
 export const metadata: Metadata = {
   title: 'PDF & Image Glossary - Every Term Explained Simply',
-  description:
+  description: ensureMetaDescription(
     'Plain-English definitions for PDF and image terminology: PDF/A, OCR, AcroForm, flattening, Bates numbering, eIDAS, CMYK, redaction, and more — with links to the free tools that use them.',
+  ),
   keywords: ['pdf glossary', 'what is pdf a', 'what is ocr', 'pdf terminology', 'pdf terms explained'],
   alternates: { canonical: '/glossary' },
   robots: getRobotsMetadata(),

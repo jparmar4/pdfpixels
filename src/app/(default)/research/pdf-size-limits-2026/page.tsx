@@ -4,14 +4,15 @@ import { AdUnit } from '@/components/ads/ad-unit';
 import { SitePageShell } from '@/components/layout/site-page-shell';
 import { CiteResearchBox } from '@/components/research/cite-research-box';
 import { PortalSizeLimitsChart } from '@/components/research/research-charts';
-import { absoluteUrl, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, getRobotsMetadata, organizationId } from '@/lib/seo';
+import { absoluteUrl, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, ensureMetaDescription, getRobotsMetadata, organizationId } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { platformLimits } from '@/lib/limits';
 
 export const metadata: Metadata = {
   title: 'Email & Portal PDF Size Limits 2026 Reference',
-  description:
+  description: ensureMetaDescription(
     'Citable 2026 reference: Gmail 25MB and Outlook 20MB limits, government & exam portal caps from 10MB down to 100KB, and how to shrink PDFs to fit.',
+  ),
   alternates: {
     canonical: '/research/pdf-size-limits-2026',
   },

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { DEFAULT_OG_IMAGE_URL } from '@/lib/seo';
+import { DEFAULT_OG_IMAGE_URL, ensureMetaDescription } from '@/lib/seo';
 import { seoConfig, siteConfig } from '@/lib/seo-config';
 import { TOOL_COUNTS } from '@/lib/tools-data';
 
@@ -9,8 +9,9 @@ export const metadata: Metadata = {
     default: `Free Online PDF & Image Tools - ${TOOL_COUNTS.totalPlus} Tools`,
     template: `%s | ${siteConfig.name}`,
   },
-  description:
+  description: ensureMetaDescription(
     `Browse ${TOOL_COUNTS.totalPlus} free online PDF and image tools: compress, merge, split, convert, resize, remove backgrounds, and OCR with zero signup.`,
+  ),
   keywords: [
     ...seoConfig.primaryKeywords,
     ...seoConfig.secondaryKeywords,

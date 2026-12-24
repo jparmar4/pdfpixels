@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { Download, ArrowRight, FileDown, CheckCircle2 } from 'lucide-react';
 import { AdUnit } from '@/components/ads/ad-unit';
 import { SitePageShell } from '@/components/layout/site-page-shell';
-import { absoluteUrl, buildSerpTitle, clampMetaDescription, getRobotsMetadata, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, organizationId } from '@/lib/seo';
+import { absoluteUrl, buildSerpTitle, ensureMetaDescription, getRobotsMetadata, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, organizationId } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { templates, getTemplateBySlug } from '@/lib/templates';
 import { getToolBySlug } from '@/lib/tools-data';
@@ -23,7 +23,10 @@ export async function generateMetadata({ params }: TemplatePageProps): Promise<M
   if (!template) return {};
   return {
     title: buildSerpTitle(template.seoTitle),
-    description: clampMetaDescription(template.metaDescription),
+    description: ensureMetaDescription(
+      template.metaDescription,
+      'Download free on PdfPixels with no signup.',
+    ),
     keywords: template.keywords,
     alternates: { canonical: `/templates/${template.slug}` },
     robots: getRobotsMetadata(),
@@ -204,7 +207,7 @@ export default async function TemplateDetailPage({ params }: TemplatePageProps) 
               </div>
             )}
 
-            <AdUnit placement="sidebar" className="hidden lg:flex" />
+            <AdUnit placement="sidebar" className="hidden lg:flex" minViewportWidth={1024} />
           </div>
         </div>
         <div className="container mx-auto px-4 lg:px-8 max-w-6xl">

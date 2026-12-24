@@ -126,7 +126,7 @@ export function PrivacyPolicyContent() {
       <section>
         <h2>4. Advertising, Consent &amp; Third-Party Vendors</h2>
         <p>
-          To keep PdfPixels free to use, we display limited, static-height display and native advertisements via third-party advertising networks, including Adsterra and Google AdSense. Advertising partners never access your uploaded PDF or image file contents, and we do not use popunders, forced redirects, or misleading download-button ads.
+          To keep PdfPixels free to use, we display limited, static-height display and native advertisements via third-party advertising networks, including Adsterra and Google AdSense. This can include a dismissible sticky banner at the bottom of the screen. Advertising partners never access your uploaded PDF or image file contents, and we do not use popunders, forced redirects, or misleading download-button ads.
         </p>
         <p>
           Depending on your consent selection, third-party vendors may use cookies, web beacons, or non-personally identifiable browser signals (such as viewport size, referrer URL, and approximate IP region) to deliver and measure advertisements.
@@ -241,6 +241,7 @@ export function PrivacyPolicyContent() {
         <h2>11. Contact</h2>
         <div className="legal-callout">
           <p><strong>Email:</strong> <a href="mailto:support@pdfpixels.com">support@pdfpixels.com</a></p>
+          <p><strong>Phone:</strong> <a href="tel:+917926580100">+91-79-2658-0100</a></p>
           <p><strong>Contact page:</strong> <a href="https://www.pdfpixels.com/contact">https://www.pdfpixels.com/contact</a></p>
         </div>
       </section>

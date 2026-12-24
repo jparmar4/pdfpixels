@@ -5,12 +5,14 @@ import { AdUnit } from '@/components/ads/ad-unit';
 import { comparisonPages } from '@/lib/comparisons';
 import { CompareClient } from './CompareClient';
 import { collectionItemListJsonLd } from '@/app/jsonld-helpers';
-import { ADSENSE_REVIEW_MODE, SITE_URL, absoluteUrl, DEFAULT_OG_IMAGE_URL, getRobotsMetadata } from '@/lib/seo';
+import { ADSENSE_REVIEW_MODE, SITE_URL, absoluteUrl, DEFAULT_OG_IMAGE_URL, ensureMetaDescription, getRobotsMetadata } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 
 export const metadata: Metadata = {
     title: 'Tool Comparisons & Guides',
-    description: 'Side-by-side comparisons of PdfPixels vs Adobe Acrobat, Smallpdf, iLovePDF, DocuSign, PDF24, and paid desktop PDF tools across limits, speed, and privacy.',
+    description: ensureMetaDescription(
+        'Side-by-side comparisons of PdfPixels vs Adobe Acrobat, Smallpdf, iLovePDF, DocuSign, PDF24, and paid desktop PDF tools across limits, speed, and privacy.',
+    ),
     alternates: { canonical: '/compare' },
     openGraph: {
         title: 'Tool Comparisons & Guides',

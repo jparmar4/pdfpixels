@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { seoConfig, siteConfig } from '@/lib/seo-config';
-import { DEFAULT_OG_IMAGE_URL } from '@/lib/seo';
+import { DEFAULT_OG_IMAGE_URL, ensureMetaDescription } from '@/lib/seo';
 
 export const rootMetadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
@@ -9,7 +9,7 @@ export const rootMetadata: Metadata = {
     default: `${siteConfig.name} - Free Online PDF & Image Tools`,
     template: `%s | ${siteConfig.name}`,
   },
-  description: seoConfig.longDescription,
+  description: ensureMetaDescription(seoConfig.description),
   authors: [{ name: siteConfig.creator, url: siteConfig.url }],
   creator: siteConfig.creator,
   publisher: siteConfig.publisher,

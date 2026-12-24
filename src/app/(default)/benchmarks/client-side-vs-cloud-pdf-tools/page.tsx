@@ -9,6 +9,7 @@ import { TOOL_COUNTS } from '@/lib/tools-data';
 import {
   absoluteUrl,
   DEFAULT_OG_IMAGE_URL,
+  ensureMetaDescription,
   getRobotsMetadata,
   organizationId,
   SITE_CONTENT_UPDATED,
@@ -20,8 +21,9 @@ const BENCHMARK_URL = absoluteUrl(BENCHMARK_PATH);
 
 export const metadata: Metadata = {
   title: 'Client-Side vs. Cloud PDF Benchmark (2026)',
-  description:
+  description: ensureMetaDescription(
     'Reproducible 2026 benchmark comparing local WebAssembly PDF processing (4.8ms–59.1ms, zero bytes uploaded) vs. cloud PDF SaaS latency, privacy, and limits.',
+  ),
   keywords: [
     'client-side vs cloud pdf tools benchmark',
     'browser pdf processing speed',

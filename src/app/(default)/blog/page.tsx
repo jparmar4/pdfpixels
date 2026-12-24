@@ -3,6 +3,7 @@ import Link from "next/link";
 import NextImage from "next/image";
 import { getBlogPostsForListing, getAllBlogCategories } from "@/config/blog";
 import { siteConfig } from "@/lib/seo-config";
+import { ensureMetaDescription } from "@/lib/seo";
 import { TOOL_COUNTS } from "@/lib/tools-data";
 import { Clock, ArrowRight, BookOpen, Sparkles, CalendarDays } from "lucide-react";
 import { AnimatedMeshBg } from "@/components/ui/animated-mesh-bg";
@@ -11,8 +12,9 @@ import { AdUnit } from "@/components/ads/ad-unit";
 
 export const metadata: Metadata = {
     title: "PDF & Image Guides, Benchmarks & Tutorials",
-    description:
+    description: ensureMetaDescription(
         "Step-by-step guides on PDF compression, portal size limits, OCR, image optimization, and privacy-first browser workflows — updated for 2026.",
+    ),
     keywords: [
         "image editing tips",
         "pdf tools guide",

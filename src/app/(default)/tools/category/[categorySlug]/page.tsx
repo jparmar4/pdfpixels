@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { toolCategories } from '@/lib/tools-data';
 import { normalizeDisplayText } from '@/lib/display-text';
-import { absoluteUrl, DEFAULT_OG_IMAGE_URL, getRobotsMetadata } from '@/lib/seo';
+import { absoluteUrl, DEFAULT_OG_IMAGE_URL, ensureMetaDescription, getRobotsMetadata } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { AdUnit } from '@/components/ads/ad-unit';
 import { CategoryGridClient } from './category-grid-client';
@@ -39,7 +39,9 @@ export async function generateMetadata({ params }: { params: Promise<{ categoryS
   const cleanName = normalizeDisplayText(category.name);
   const cleanDescription = normalizeDisplayText(category.description);
   const title = `${cleanName} - Free Online Tools`;
-  const description = `${cleanDescription}. Browse our complete collection of ${cleanName.toLowerCase()} on PdfPixels. No signup or installation required.`;
+  const description = ensureMetaDescription(
+    `${cleanDescription}. Browse our complete collection of ${cleanName.toLowerCase()} on PdfPixels. No signup or installation required.`,
+  );
   const canonicalUrl = absoluteUrl(`/tools/category/${category.id}`);
 
   return {

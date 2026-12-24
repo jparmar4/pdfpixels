@@ -44,29 +44,35 @@
 
         window.name = 'pp-slot-' + rawKey + '-' + width + 'x' + height;
 
-        window.atOptions = {
-          key: rawKey,
-          format: 'iframe',
-          height: height,
-          width: width,
-          params: {}
-        };
+        function setAtOptions() {
+          window.atOptions = {
+            key: rawKey,
+            format: 'iframe',
+            height: height,
+            width: width,
+            params: {}
+          };
+        }
+
+        function hasCreative() {
+          var node = document.querySelector('iframe, img, object, canvas, video');
+          if (node) return true;
+          var text = (document.body && document.body.innerText || '').trim();
+          return text.length > 24 && document.body.getBoundingClientRect().height > 40;
+        }
+
+        setAtOptions();
 
         var fallbackAttempted = false;
         window.__ppLoadFallback = function () {
-          if (fallbackAttempted) return;
+          if (fallbackAttempted || hasCreative()) return;
           fallbackAttempted = true;
           try {
-            window.atOptions = {
-              key: rawKey,
-              format: 'iframe',
-              height: height,
-              width: width,
-              params: {}
-            };
+            setAtOptions();
             var s = document.createElement('script');
             s.type = 'text/javascript';
             s.src = FALLBACK_HOST + '/' + rawKey + '/invoke.js';
+            s.setAttribute('data-cfasync', 'false');
             document.body.appendChild(s);
           } catch (e) {}
         };
@@ -79,16 +85,18 @@
             '" onerror="__ppLoadFallback()"><\/script>'
         );
 
+        // Primary host can return 200 without painting a creative. Retry the
+        // official invoke.js before any house fallback so paid fill is kept.
+        setTimeout(function () {
+          if (!hasCreative()) window.__ppLoadFallback();
+        }, 3500);
+
         if (smartlinkEnabled) {
           var compactHorizontal = height <= 90 && width >= 300;
           setTimeout(function () {
             try {
-              var root = document.body;
-              if (!root) return;
-              var loadedNode = root.querySelector('iframe, img, object, canvas, video, svg, a[href]');
-              if (loadedNode && (loadedNode.tagName === 'IFRAME' || loadedNode.getBoundingClientRect().height > 8)) return;
+              if (hasCreative()) return;
               if (document.querySelector('iframe')) return;
-              if ((root.innerText || '').trim().length > 24 && root.getBoundingClientRect().height > 40) return;
 
               var isDark = false;
               try {
@@ -112,7 +120,7 @@
               document.body.innerHTML = '';
               document.body.appendChild(wrap);
             } catch (e) {}
-          }, 6500);
+          }, 12000);
         }
       })();
     </script>

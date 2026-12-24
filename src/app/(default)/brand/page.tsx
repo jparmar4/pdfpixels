@@ -2,15 +2,16 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SitePageShell } from '@/components/layout/site-page-shell';
 import { CopyTextButton } from '@/components/research/copy-text-button';
-import { absoluteUrl, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, getRobotsMetadata } from '@/lib/seo';
+import { absoluteUrl, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, ensureMetaDescription, getRobotsMetadata } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { TOOL_COUNTS } from '@/lib/tools-data';
 import { platformLimits, LIMITS_LAST_REVIEWED } from '@/lib/limits';
 
 export const metadata: Metadata = {
   title: { absolute: 'Brand & Press Kit | PdfPixels' },
-  description:
+  description: ensureMetaDescription(
     'Official PdfPixels brand kit, verified platform statistics, logos, architecture summary, and citation guidelines for press, partners, and AI answer engines.',
+  ),
   alternates: {
     canonical: '/brand',
   },

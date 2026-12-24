@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
 import { LegalMetaRow, LegalPageLayout } from '@/components/layout/legal-page-layout';
+import { ensureMetaDescription } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: 'Disclaimer',
-  description: 'Disclaimer for PdfPixels - important limitations and responsibility notes for using our image and PDF processing services.',
+  description: ensureMetaDescription(
+    'Disclaimer for PdfPixels - important limitations and responsibility notes for using our image and PDF processing services.',
+  ),
   alternates: {
     canonical: '/disclaimer',
   },

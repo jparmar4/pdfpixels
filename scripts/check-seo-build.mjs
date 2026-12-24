@@ -86,6 +86,7 @@ function readSignals(file, route) {
     noindex: metas.some((meta) => /^(robots|googlebot)$/i.test(meta.name ?? '') && /\bnoindex\b/i.test(meta.content ?? '')),
     maxImagePreviewLarge: metas.some((meta) => (meta.name ?? '').toLowerCase() === 'robots' && /max-image-preview:large/i.test(meta.content ?? '')),
     ogImage: metas.find((meta) => (meta.property ?? '').toLowerCase() === 'og:image')?.content,
+    description: metas.find((meta) => (meta.name ?? '').toLowerCase() === 'description')?.content ?? '',
     languages: links.filter((link) => link.rel === 'alternate' && link.hreflang),
     jsonLd,
     hasAdMarkup: html.includes('aria-label="Sponsored content"') || html.includes('adsbygoogle') || html.includes('bauval.org'),
@@ -118,6 +119,12 @@ for (const url of urls) {
   assert.ok(page.title.length > 0, `Sitemap URL missing <title>: ${url}`);
   assert.ok(!seenTitles.has(page.title), `Duplicate <title> "${page.title}" on ${url} and ${seenTitles.get(page.title)}`);
   seenTitles.set(page.title, url);
+  const description = page.description
+    .replace(/&amp;/g, '&')
+    .replace(/&#x27;/g, "'")
+    .replace(/&#39;/g, "'")
+    .replace(/&quot;/g, '"');
+  assert.ok(description.length >= 150 && description.length <= 160, `Sitemap URL meta description must be 150-160 chars (found ${description.length}): ${url}`);
 }
 
 // Verify SSR <html lang="..."> on non-English Tier-1/2 regional hubs
@@ -147,6 +154,10 @@ const robotsBodyPath = path.join(app, 'robots.txt.body');
 assert.ok(existsSync(robotsBodyPath), 'robots.txt.body missing from build');
 const robotsTxt = readFileSync(robotsBodyPath, 'utf8');
 assert.ok(!robotsTxt.includes('Disallow: /_next/'), 'robots.txt must not block /_next/');
+assert.ok(!/^Content-Signal:/m.test(robotsTxt), 'robots.txt must not include Content-Signal directives that Bing flags as errors');
+assert.ok(!/^Host:/m.test(robotsTxt), 'robots.txt must not include Host, which Bing flags as an error');
+assert.ok(/User-Agent: GPTBot\nAllow: \//.test(robotsTxt), 'robots.txt must allow GPTBot');
+assert.ok(!/User-Agent: GPTBot\nDisallow: \//.test(robotsTxt), 'robots.txt must not block GPTBot');
 
 const openApiBodyPath = path.join(app, 'openapi.json.body');
 assert.ok(existsSync(openApiBodyPath), 'openapi.json.body missing from build');

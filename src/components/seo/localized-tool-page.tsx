@@ -16,29 +16,68 @@ import {
 import { getToolBySlug } from '@/lib/tools-data';
 import { getToolRatingSummary, MIN_RATINGS_FOR_SCHEMA } from '@/lib/tool-ratings';
 import { siteConfig } from '@/lib/seo-config';
-import { ADSENSE_REVIEW_MODE, absoluteUrl, buildSerpTitle, clampMetaDescription, getRobotsMetadata, organizationId, websiteId } from '@/lib/seo';
+import { ADSENSE_REVIEW_MODE, absoluteUrl, buildSerpTitle, ensureMetaDescription, getRobotsMetadata, organizationId, websiteId } from '@/lib/seo';
 
-const LOCALIZED_DESC_TAILS: Record<LocaleCode, string> = {
-  de: '100 % kostenlos im Browser, ohne Anmeldung und ohne Wasserzeichen — mit automatischer Löschung.',
-  fr: '100 % gratuit dans le navigateur, sans inscription ni filigrane et suppression automatique.',
-  es: '100 % gratis en tu navegador, sin registro ni marcas de agua y borrado automático seguro.',
-  pt: '100 % grátis no navegador, sem cadastro nem marca d’água e exclusão automática segura.',
-  it: '100% gratis nel browser, senza registrazione né filigrane e rimozione automatica.',
-  nl: '100% gratis in je browser, zonder account of watermerk en automatisch gewist.',
-  jp: '登録やソフトのインストール不要・透かしなしで完全無料。PCやスマホの最新ブラウザ上で安全・高速に処理でき、サーバー上の一時ファイルも完了後すぐ自動削除されるため、ビジネスや申請書類の作成にも安心してご利用いただけます。',
+const LOCALIZED_DESC_TAILS: Record<LocaleCode, string[]> = {
+  de: [
+    'Kostenlos im Browser, ohne Anmeldung und ohne Wasserzeichen. Funktioniert auf Smartphone und Computer.',
+    'Kostenlos im Browser, ohne Anmeldung und ohne Wasserzeichen.',
+    'Kostenlos im Browser, ohne Anmeldung.',
+    'Ohne Anmeldung nutzbar.',
+    'Kostenlos.',
+    'Gratis.',
+  ],
+  fr: [
+    'Gratuit dans le navigateur, sans inscription ni filigrane. Fonctionne sur mobile et ordinateur.',
+    'Gratuit dans le navigateur, sans inscription ni filigrane.',
+    'Gratuit dans le navigateur, sans inscription.',
+    'Sans inscription.',
+    'Gratuit.',
+    'En ligne.',
+  ],
+  es: [
+    'Gratis en tu navegador, sin registro ni marcas de agua. Funciona en el móvil y el ordenador.',
+    'Gratis en tu navegador, sin registro ni marcas de agua.',
+    'Gratis en tu navegador, sin registro.',
+    'Sin registro.',
+    'Gratis.',
+    'Online.',
+  ],
+  pt: [
+    'Grátis no navegador, sem cadastro nem marca d’água. Funciona no telemóvel e no computador.',
+    'Grátis no navegador, sem cadastro nem marca d’água.',
+    'Grátis no navegador, sem cadastro.',
+    'Sem cadastro.',
+    'Grátis.',
+    'Online.',
+  ],
+  it: [
+    'Gratis nel browser, senza registrazione né filigrane. Funziona su smartphone e computer.',
+    'Gratis nel browser, senza registrazione né filigrane.',
+    'Gratis nel browser, senza registrazione.',
+    'Senza registrazione.',
+    'Gratis.',
+    'Online.',
+  ],
+  nl: [
+    'Gratis in je browser, zonder account of watermerk. Werkt op telefoon en computer.',
+    'Gratis in je browser, zonder account of watermerk.',
+    'Gratis in je browser, zonder account.',
+    'Zonder account.',
+    'Gratis.',
+    'Online.',
+  ],
+  jp: [
+    '登録やソフトのインストール不要・透かしなしで完全無料。PCやスマホの最新ブラウザ上で安全に処理でき、一時ファイルも完了後すぐ自動削除されます。申請書類にも使えます。',
+    '登録不要・透かしなしで無料。スマホとパソコンのブラウザで使え、申請書類の作成にも便利です。',
+    '登録不要・透かしなしで無料。スマホとパソコンのブラウザで使えます。',
+    '登録不要で無料。ブラウザですぐ使えます。',
+    '無料です。',
+  ],
 };
 
 function buildLocalizedDescription(locale: LocaleCode, rawDesc: string): string {
-  const clean = rawDesc.replace(/\s+/g, ' ').trim();
-  const minThreshold = 124;
-  const maxLength = 158;
-  if (clean.length >= minThreshold) {
-    return clampMetaDescription(clean, maxLength);
-  }
-  const tail = LOCALIZED_DESC_TAILS[locale];
-  const sep = locale === 'jp' ? '' : ' ';
-  const joined = `${clean}${/[.!?。]$/.test(clean) ? '' : locale === 'jp' ? '。' : '.'}${sep}${tail}`;
-  return clampMetaDescription(joined, maxLength);
+  return ensureMetaDescription(rawDesc, LOCALIZED_DESC_TAILS[locale], 150, 160);
 }
 
 export function localizedMetadata(locale: LocaleCode, slug: string): Metadata {
@@ -286,7 +325,7 @@ export async function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; 
                       ))}
                     </nav>
                   </div>
-                  {showDockRect && <AdUnit placement="tool-rectangle" />}
+                  {showDockRect && <AdUnit placement="tool-rectangle" eager />}
                 </div>
               );
             })()}
@@ -296,7 +335,7 @@ export async function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; 
           aria-label={pack.relatedHeading}
           className="hidden xl:block xl:sticky xl:top-20 xl:pt-2"
         >
-          <AdUnit placement="sidebar" slotVariant="workspace" />
+          <AdUnit placement="sidebar" slotVariant="workspace" eager minViewportWidth={1280} />
         </aside>
       </div>
 
@@ -402,7 +441,7 @@ export async function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; 
             className="hidden lg:block lg:sticky lg:top-24 space-y-5"
             aria-label={pack.relatedHeading}
           >
-            <AdUnit placement="sidebar" slotVariant="editorial" />
+            <AdUnit placement="sidebar" slotVariant="editorial" minViewportWidth={1024} />
             <div className="rounded-2xl border border-border/60 bg-card/85 p-5 shadow-soft backdrop-blur-sm space-y-3">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">
                 {pack.hubLabel}

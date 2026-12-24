@@ -136,7 +136,8 @@ function forceInstantScrollTop() {
 
   return (
     <div
-      className="fixed bottom-3 right-3 z-40 flex flex-col gap-1.5 animate-in fade-in slide-in-from-bottom-2 duration-200 sm:bottom-3.5 sm:right-3.5"
+      className="fixed right-3 z-40 flex flex-col gap-1.5 animate-in fade-in slide-in-from-bottom-2 duration-200 sm:right-3.5"
+      style={{ bottom: 'calc(0.75rem + var(--pp-anchor-ad-offset, 0px))' }}
       role="navigation"
       aria-label="Page scroll jump controls"
     >

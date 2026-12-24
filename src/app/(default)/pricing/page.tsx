@@ -3,15 +3,16 @@ import Link from 'next/link';
 import { Check, ShieldCheck, Sparkles, Heart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { siteConfig } from '@/lib/seo-config';
-import { DEFAULT_OG_IMAGE_URL, getRobotsMetadata } from '@/lib/seo';
+import { DEFAULT_OG_IMAGE_URL, ensureMetaDescription, getRobotsMetadata } from '@/lib/seo';
 import { TOOL_COUNTS } from '@/lib/tools-data';
 import { AdUnit } from '@/components/ads/ad-unit';
 
 export const metadata: Metadata = {
   // Root layout appends `| PdfPixels` via the title template.
   title: 'Pricing — Free Online PDF & Image Tools',
-  description:
+  description: ensureMetaDescription(
     'PdfPixels tools are free for everyday PDF and image tasks. No paid Pro tier required for core compress, convert, merge, and resize workflows.',
+  ),
   alternates: { canonical: '/pricing' },
   openGraph: {
     title: `Pricing — Free Online PDF & Image Tools | ${siteConfig.name}`,

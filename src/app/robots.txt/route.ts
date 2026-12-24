@@ -41,6 +41,7 @@ const SEARCH_AND_AI_RETRIEVAL_BOTS = [
   // AI Search & Live Retrieval Crawlers (AEO / GEO discovery — explicitly allowed)
   'OAI-SearchBot',
   'ChatGPT-User',
+  'GPTBot',
   'ClaudeBot',
   'Claude-SearchBot',
   'Claude-User',
@@ -49,6 +50,7 @@ const SEARCH_AND_AI_RETRIEVAL_BOTS = [
   'Perplexity-User',
   'meta-webindexer',
   'Meta-ExternalFetcher',
+  'Meta-ExternalAgent',
   'FacebookBot',
   'YouBot',
   'MistralAI-User',
@@ -56,17 +58,8 @@ const SEARCH_AND_AI_RETRIEVAL_BOTS = [
   'xAI-Bot',
   'DeepSeekBot',
   'PhindBot',
-];
-
-// Dedicated bulk-scraping / third-party training crawlers (explicitly separated from AI search bots above)
-const AI_TRAINING_BOTS = [
-  'GPTBot',
-  'anthropic-ai',
-  'Meta-ExternalAgent',
   'CCBot',
   'Bytespider',
-  'cohere-ai',
-  'Diffbot',
 ];
 
 export const dynamic = 'force-static';
@@ -74,7 +67,8 @@ export const dynamic = 'force-static';
 export async function GET() {
   const lines: string[] = [
     '# PdfPixels robots.txt — Search, Answer Engine (AEO), Generative Engine (GEO) & Agent Discovery',
-    '# Explicitly allows Googlebot, Bingbot, OAI-SearchBot, PerplexityBot, and ClaudeBot for search & AI citations.',
+    '# Explicitly allows Googlebot, Bingbot, GPTBot, OAI-SearchBot, PerplexityBot, and ClaudeBot for search, AI citations, and agent retrieval.',
+    '# AI usage preferences are published as the Content-Signal HTTP response header.',
     '',
     'User-Agent: Mediapartners-Google',
     'Allow: /',
@@ -83,7 +77,6 @@ export async function GET() {
     'Allow: /',
     '',
     'User-Agent: *',
-    'Content-Signal: search=yes, ai-input=yes, ai-train=no',
     'Allow: /',
     'Allow: /_next/static/',
     'Allow: /_next/image',
@@ -112,7 +105,6 @@ export async function GET() {
   for (const bot of SEARCH_AND_AI_RETRIEVAL_BOTS) {
     lines.push(
       `User-Agent: ${bot}`,
-      'Content-Signal: search=yes, ai-input=yes, ai-train=no',
       'Allow: /',
       'Allow: /_next/static/',
       'Allow: /_next/image',
@@ -134,19 +126,9 @@ export async function GET() {
     );
   }
 
-  for (const bot of AI_TRAINING_BOTS) {
-    lines.push(
-      `User-Agent: ${bot}`,
-      'Content-Signal: search=no, ai-input=no, ai-train=no',
-      'Disallow: /',
-      ''
-    );
-  }
-
   lines.push(
     `Sitemap: ${BASE_URL}/sitemap.xml`,
     `Sitemap: ${BASE_URL}/image-sitemap.xml`,
-    `Host: www.pdfpixels.com`,
     ''
   );
 

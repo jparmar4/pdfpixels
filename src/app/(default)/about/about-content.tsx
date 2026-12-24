@@ -360,6 +360,7 @@ export function AboutPageContent() {
               <p><strong className="text-foreground">Publisher & Operator:</strong> Yuvi Parmar / PdfPixels Team</p>
               <p><strong className="text-foreground">Headquarters / Operations:</strong> Gujarat, India (Serving users globally)</p>
               <p><strong className="text-foreground">Official Support:</strong> <a href="mailto:support@pdfpixels.com" className="text-primary hover:underline">support@pdfpixels.com</a></p>
+              <p><strong className="text-foreground">Support Phone:</strong> <a href="tel:+917926580100" className="text-primary hover:underline">+91-79-2658-0100</a></p>
             </div>
             <div>
               <p><strong className="text-foreground">Inquiries & Support:</strong> 24-48 hour response SLA</p>

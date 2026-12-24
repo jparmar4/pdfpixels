@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LegalMetaRow, LegalPageLayout } from '@/components/layout/legal-page-layout';
+import { ensureMetaDescription } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: 'Terms of Service',
-  description: 'Terms of Service for PdfPixels covering acceptable use, free browser/server tool limits, intellectual property, and privacy-first temporary file processing.',
+  description: ensureMetaDescription(
+    'Terms of Service for PdfPixels covering acceptable use, free browser/server tool limits, intellectual property, and privacy-first temporary file processing.',
+  ),
   alternates: {
     canonical: '/terms',
   },

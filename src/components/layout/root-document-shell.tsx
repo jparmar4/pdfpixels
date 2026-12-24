@@ -8,6 +8,7 @@ import { CookieConsentBanner } from '@/components/ads/cookie-consent';
 import { Analytics } from '@/components/ads/analytics';
 import { AdSenseLoader, FooterAdStrip } from '@/components/ads/ad-unit';
 import { DeferredAdOverlays } from '@/components/ads/ad-overlays';
+import { BottomAnchorAd } from '@/components/ads/bottom-anchor-ad';
 import { AD_PROVIDER, adsenseConfig, adsterraConfig } from '@/lib/ads-config';
 import { Navigation } from '@/components/layout/navigation';
 import { Footer } from '@/components/layout/footer';
@@ -106,6 +107,7 @@ export function RootDocumentShell({
           <Analytics />
           <AdSenseLoader />
           <DeferredAdOverlays />
+          <BottomAnchorAd />
           <CookieConsentBanner />
         </ThemeProvider>
       </body>

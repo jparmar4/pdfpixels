@@ -5,7 +5,7 @@ import { CheckCircle2, ChevronRight, HelpCircle, ArrowRight } from 'lucide-react
 import { INDIAN_EXAM_PRESETS, getExamBySlug } from '@/lib/indian-exams-data';
 import { IndianExamBundleWorkspace } from '@/components/layout/indian-exam-bundle-workspace';
 import { siteConfig } from '@/lib/seo-config';
-import { absoluteUrl, ADSENSE_REVIEW_MODE, buildSerpTitle, clampMetaDescription, DEFAULT_OG_IMAGE_URL, getRobotsMetadata } from '@/lib/seo';
+import { absoluteUrl, ADSENSE_REVIEW_MODE, buildSerpTitle, ensureMetaDescription, DEFAULT_OG_IMAGE_URL, getRobotsMetadata } from '@/lib/seo';
 import { AdUnit, ToolSkyscraperRail } from '@/components/ads/ad-unit';
 
 interface IndianExamPageProps {
@@ -29,8 +29,9 @@ export async function generateMetadata({ params }: IndianExamPageProps): Promise
   if (!exam) return { title: 'Exam Tool Not Found | PdfPixels' };
 
   const title = `${exam.name} — Free Online Tool`;
-  const description = clampMetaDescription(
+  const description = ensureMetaDescription(
     `Resize photo & signature for ${exam.name} (${exam.authority}): ${exam.photoSpec.widthMm}x${exam.photoSpec.heightMm}mm, ${exam.photoSpec.minKb}-${exam.photoSpec.maxKb} KB, name & date stamp. Free.`,
+    'Free browser exam photo tool on PdfPixels.',
   );
   const canonicalUrl = absoluteUrl(`/in/${exam.slug}`);
 

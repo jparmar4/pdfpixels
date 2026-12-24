@@ -136,7 +136,7 @@ function finalizeToolDescription(raw: string): string {
   const tail = alreadyCovered
     ? 'Works on phones and computers.'
     : 'Free online, no signup required.';
-  return ensureMetaDescription(clean, tail, 124, 158);
+  return ensureMetaDescription(clean, tail, 150, 160);
 }
 
 function buildToolDescription(tool: Tool, supportedFormats?: string): string {
@@ -148,7 +148,7 @@ function buildToolDescription(tool: Tool, supportedFormats?: string): string {
   const outcomeHint = extractFormatOutcome(supportedFormats);
   const alreadyMentionsBrowser = /\bin your browser\b/i.test(baseAction);
 
-  const maxLen = 158;
+  const maxLen = 160;
   const fullTail =
     tool.processing === 'client'
       ? alreadyMentionsBrowser

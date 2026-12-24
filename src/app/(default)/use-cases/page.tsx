@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { collectionItemListJsonLd } from '@/app/jsonld-helpers';
-import { SITE_URL, absoluteUrl, DEFAULT_OG_IMAGE_URL, getRobotsMetadata } from '@/lib/seo';
+import { SITE_URL, absoluteUrl, DEFAULT_OG_IMAGE_URL, ensureMetaDescription, getRobotsMetadata } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { useCasePages } from '@/lib/use-cases';
 import { UseCasesClient } from './use-cases-client';
@@ -8,7 +8,9 @@ import { AdUnit } from '@/components/ads/ad-unit';
 
 export const metadata: Metadata = {
   title: 'PDF & Image Use Cases & Step-by-Step Guides',
-  description: 'Find intent-driven guides and workflows for common PDF and image tasks: compress to target KB, passport photo maker, background removal, and format conversion.',
+  description: ensureMetaDescription(
+    'Find intent-driven guides and workflows for common PDF and image tasks: compress to target KB, passport photo maker, background removal, and format conversion.',
+  ),
   alternates: {
     canonical: '/use-cases',
   },

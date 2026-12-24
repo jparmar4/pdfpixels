@@ -54,7 +54,7 @@ function buildHomepageMarkdown(): { markdown: string; canonical: string } {
 
 - **Canonical URL:** [${canonical}](${canonical})
 - **Pricing:** Free ($0, no account required, no watermarks)
-- **Organization:** ${organizationData.name} (${organizationData.email})
+- **Organization:** ${organizationData.name} (${organizationData.email} | ${organizationData.telephone})
 - **LLM Documentation:** [llms.txt](${absoluteUrl('/llms.txt')}) | [llms-full.txt](${absoluteUrl('/llms-full.txt')})
 - **MCP Server Card:** [/.well-known/mcp/server-card.json](${absoluteUrl('/.well-known/mcp/server-card.json')})
 - **MCP Endpoint:** [/api/mcp](${absoluteUrl('/api/mcp')})
@@ -356,7 +356,7 @@ function buildPathMarkdown(rawPath: string): { markdown: string; canonical: stri
     const canonical = absoluteUrl('/about');
     return {
       canonical,
-      markdown: `# About PdfPixels\n\n> PdfPixels is a free, privacy-first online PDF and image processing platform offering ${TOOL_COUNTS.totalPlus} specialized tools built for speed, accuracy, and zero-retention security.\n\n- **Canonical URL:** [${canonical}](${canonical})\n- **Founder:** Yuvi Parmar\n- **Contact:** ${organizationData.email}\n- **Architecture:** ${TOOL_COUNTS.client} of ${TOOL_COUNTS.total} tools execute locally inside the user's browser via WebAssembly (\`pdf-lib\`, \`pdfjs-dist\`, \`tesseract.js\`, HTML5 Canvas); ${TOOL_COUNTS.server} server-assisted conversions and ${TOOL_COUNTS.ai} AI tools run in ephemeral memory over TLS 1.3 and are deleted after processing.\n`,
+      markdown: `# About PdfPixels\n\n> PdfPixels is a free, privacy-first online PDF and image processing platform offering ${TOOL_COUNTS.totalPlus} specialized tools built for speed, accuracy, and zero-retention security.\n\n- **Canonical URL:** [${canonical}](${canonical})\n- **Founder:** Yuvi Parmar\n- **Contact:** ${organizationData.email} | ${organizationData.telephone}\n- **Architecture:** ${TOOL_COUNTS.client} of ${TOOL_COUNTS.total} tools execute locally inside the user's browser via WebAssembly (\`pdf-lib\`, \`pdfjs-dist\`, \`tesseract.js\`, HTML5 Canvas); ${TOOL_COUNTS.server} server-assisted conversions and ${TOOL_COUNTS.ai} AI tools run in ephemeral memory over TLS 1.3 and are deleted after processing.\n`,
     };
   }
 
@@ -380,7 +380,7 @@ function buildPathMarkdown(rawPath: string): { markdown: string; canonical: stri
     const canonical = absoluteUrl('/contact');
     return {
       canonical,
-      markdown: `# Contact PdfPixels Support\n\n> Reach the PdfPixels team for bug reports, feature requests, privacy inquiries, or partnerships.\n\n- **Canonical URL:** [${canonical}](${canonical})\n- **Support Email:** ${organizationData.email}\n`,
+      markdown: `# Contact PdfPixels Support\n\n> Reach the PdfPixels team for bug reports, feature requests, privacy inquiries, or partnerships.\n\n- **Canonical URL:** [${canonical}](${canonical})\n- **Support Email:** ${organizationData.email}\n- **Support Phone:** ${organizationData.telephone}\n`,
     };
   }
 

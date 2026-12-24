@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { TOOL_COUNTS, allTools, toolCategories } from '@/lib/tools-data';
 import { geoRegions } from '@/lib/geo-data';
 import { ADSENSE_REVIEW_MODE } from '@/lib/seo';
-import { FooterContactInfo, FooterNewsletterForm } from './footer-client';
+import { organizationData } from '@/lib/seo-config';
+import { FooterNewsletterForm } from './footer-client';
 import { BrandMark } from './brand-mark';
 
 const toolLinkIds = [
@@ -204,6 +205,20 @@ export function Footer() {
         </div>
       </div>
     </footer>
+  );
+}
+
+function FooterContactInfo() {
+  return (
+    <p className="text-xs text-muted-foreground">
+      <a href={`mailto:${organizationData.email}`} className="hover:text-primary">
+        {organizationData.email}
+      </a>
+      {' · '}
+      <a href={organizationData.telephoneHref} className="hover:text-primary">
+        {organizationData.telephone}
+      </a>
+    </p>
   );
 }
 

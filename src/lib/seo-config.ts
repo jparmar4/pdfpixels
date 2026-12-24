@@ -18,7 +18,7 @@ export const siteConfig = {
 export const seoConfig = {
   siteName: 'PdfPixels',
   tagline: 'Fast, Free Online PDF & Image Tools - No Signup',
-  description: `Compress, merge, convert, sign, and edit PDF and image files online. ${TOOL_COUNTS.total} free tools, no signup, no watermarks, on desktop and mobile.`,
+  description: `Compress, merge, convert, sign, and edit PDF and image files online. ${TOOL_COUNTS.total} free tools, no signup, no watermarks, on desktop and mobile browsers.`,
   longDescription: `PdfPixels is a free online workspace for ${TOOL_COUNTS.total} PDF and image tools, including compression, conversion, resizing, background removal, OCR, signing, and form filling. Core browser tools keep files on your device; server tools delete temporary files after processing.`,
   primaryKeywords: [
     'pdf tools',
@@ -253,12 +253,15 @@ export const organizationData = {
   description: 'Free online PDF and image processing platform with browser and server workflows.',
   foundingDate: '2025',
   email: 'support@pdfpixels.com',
+  telephone: '+91-79-2658-0100',
+  telephoneHref: 'tel:+917926580100',
   sameAs: resolveOrgSameAs(),
   contactPoint: {
     type: 'CustomerService',
     availableLanguage: ['English', 'German', 'French', 'Spanish', 'Portuguese', 'Italian', 'Dutch', 'Japanese'],
     contactType: 'customer support',
     email: 'support@pdfpixels.com',
+    telephone: '+91-79-2658-0100',
     areaServed: 'Worldwide',
     url: absoluteUrl('/contact'),
   },

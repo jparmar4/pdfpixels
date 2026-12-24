@@ -72,45 +72,152 @@ export function buildSerpTitle(rawTitle: string, maxRendered = 60, brand = 'PdfP
   return { absolute: shortened };
 }
 
+/** Bing recommends 150–160 character meta descriptions for full SERP snippets. */
+export const META_DESCRIPTION_MIN = 150;
+export const META_DESCRIPTION_MAX = 160;
+
+const DANGLING_META_WORDS =
+  /\s+(?:with|without|and|or|for|to|of|in|on|at|from|by|the|a|an|&|ohne|und|oder|mit|für|im|sans|et|ou|avec|de|du|des|sin|y|o|con|sem|e|com|senza|né|ni|zonder|en|of|met)$/i;
+
+function joinMetaDescription(base: string, extra: string): string {
+  const cleanBase = base.replace(/\s+/g, ' ').trim();
+  const cleanExtra = extra.replace(/\s+/g, ' ').trim();
+  if (!cleanExtra) return cleanBase;
+  if (!cleanBase) return cleanExtra;
+  const hasEndPunct = /[.!?。]$/.test(cleanBase);
+  const prefix = hasEndPunct ? cleanBase : `${cleanBase}.`;
+  const sep = /。$/.test(prefix) ? '' : ' ';
+  return `${prefix}${sep}${cleanExtra}`.replace(/\s+/g, ' ').trim();
+}
+
+function isMostlyAscii(text: string): boolean {
+  return !/[^\u0000-\u007f]/.test(text);
+}
+
+function defaultMetaClosers(sample: string, tail: string | string[]): string[] {
+  const tails = (Array.isArray(tail) ? tail : [tail]).map((item) => item.trim()).filter(Boolean);
+  if (Array.isArray(tail) || !isMostlyAscii(tails.join(' '))) {
+    return tails;
+  }
+  return [
+    ...tails,
+    'Works on phones and computers with no account required.',
+    'Free to use on phones and computers.',
+    'No signup or watermark required.',
+    'Free online, no signup.',
+    'No signup needed.',
+    'Free to use.',
+  ].filter(Boolean);
+}
+
+function fitMetaDescription(base: string, closers: string[], minLength: number, maxLength: number): string | null {
+  const clean = base.replace(/\s+/g, ' ').trim();
+  if (clean.length >= minLength && clean.length <= maxLength) return clean;
+
+  for (const closer of closers) {
+    const joined = joinMetaDescription(clean, closer);
+    if (joined.length >= minLength && joined.length <= maxLength) {
+      return joined;
+    }
+  }
+
+  for (let i = 0; i < closers.length; i++) {
+    for (let j = i + 1; j < closers.length; j++) {
+      const joined = joinMetaDescription(joinMetaDescription(clean, closers[i]), closers[j]);
+      if (joined.length >= minLength && joined.length <= maxLength) {
+        return joined;
+      }
+    }
+  }
+
+  for (let i = 0; i < closers.length; i++) {
+    for (let j = i + 1; j < closers.length; j++) {
+      for (let k = j + 1; k < closers.length; k++) {
+        const joined = joinMetaDescription(
+          joinMetaDescription(joinMetaDescription(clean, closers[i]), closers[j]),
+          closers[k],
+        );
+        if (joined.length >= minLength && joined.length <= maxLength) {
+          return joined;
+        }
+      }
+    }
+  }
+
+  let filled = clean;
+  for (let step = 0; step < 6 && filled.length < minLength; step++) {
+    const next = closers
+      .filter((closer) => !filled.includes(closer.replace(/[.!?。]+$/, '')))
+      .map((closer) => joinMetaDescription(filled, closer))
+      .filter((joined) => joined.length > filled.length && joined.length <= maxLength)
+      .sort((a, b) => b.length - a.length)[0];
+    if (!next) break;
+    filled = next;
+  }
+  if (filled.length >= minLength && filled.length <= maxLength) return filled;
+  if (filled.length > clean.length && filled.length <= maxLength) return filled;
+  return null;
+}
+
 /**
- * Clamps meta descriptions cleanly at sentence or phrase boundaries (<= 158 chars)
+ * Clamps meta descriptions cleanly at sentence or phrase boundaries (<= 160 chars)
  * so SERP snippets are never truncated mid-word.
  */
-export function clampMetaDescription(rawDescription: string, maxLength = 158): string {
+export function clampMetaDescription(rawDescription: string, maxLength = META_DESCRIPTION_MAX): string {
   const clean = rawDescription.replace(/\s+/g, ' ').trim();
   if (clean.length <= maxLength) return clean;
   const firstSentence = clean.match(/^[\s\S]+?[.!?。](?=\s|$)/)?.[0]?.trim();
-  if (firstSentence && firstSentence.length >= 124 && firstSentence.length <= maxLength) {
+  if (firstSentence && firstSentence.length >= META_DESCRIPTION_MIN && firstSentence.length <= maxLength) {
     return firstSentence;
   }
   let trimmed = trimPhrase(clean, maxLength - 1);
   if (!/[.!?。]$/.test(trimmed)) {
     trimmed = trimmed
       .replace(/\s+(?:with|without|and|or|for)\s+[A-Za-z0-9-]+$/i, '')
-      .replace(/\s+(?:with|without|and|or|for|to)$/i, '')
+      .replace(DANGLING_META_WORDS, '')
       .trim();
   }
-  return /[.!?。]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+  const clamped = /[.!?。]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+  if (clamped.length < META_DESCRIPTION_MIN) {
+    const fallback = clean.slice(0, maxLength).replace(/\s+\S*$/, '').replace(/[,:;—–\-\s]+$/, '').trim();
+    if (fallback.length >= META_DESCRIPTION_MIN) {
+      return /[.!?。]$/.test(fallback) ? fallback : `${fallback}.`.slice(0, maxLength);
+    }
+  }
+  return clamped;
 }
 
 /**
- * Ensures SERP descriptions satisfy Bing/Google minimum snippet thresholds (>= 124 chars)
- * without exceeding the 158-char SERP display limit.
+ * Ensures SERP descriptions satisfy Bing's 150–160 character snippet window.
  */
 export function ensureMetaDescription(
   rawDescription: string,
-  tail = 'Free online workflow on PdfPixels with zero signup or watermarks.',
-  minLength = 124,
-  maxLength = 158,
+  tail: string | string[] = 'Free online workflow on PdfPixels with zero signup or watermarks.',
+  minLength = META_DESCRIPTION_MIN,
+  maxLength = META_DESCRIPTION_MAX,
 ): string {
   const clean = rawDescription.replace(/\s+/g, ' ').trim();
-  if (clean.length >= minLength || !tail) {
-    return clampMetaDescription(clean, maxLength);
+  const closers = defaultMetaClosers(clean, tail);
+  const fitted = fitMetaDescription(clean, closers, minLength, maxLength);
+  if (fitted && fitted.length >= minLength) return fitted;
+  if (fitted && fitted.length > clean.length) {
+    const topped = fitMetaDescription(fitted, closers, minLength, maxLength);
+    if (topped && topped.length >= minLength) return topped;
   }
-  const hasEndPunct = /[.!?。]$/.test(clean);
-  const sep = /。$/.test(clean) ? '' : ' ';
-  const base = hasEndPunct ? clean : `${clean}.`;
-  return clampMetaDescription(`${base}${sep}${tail}`, maxLength);
+
+  if (clean.length > maxLength) {
+    const clamped = clampMetaDescription(clean, maxLength);
+    const refitted = fitMetaDescription(clamped, closers, minLength, maxLength);
+    if (refitted) return refitted;
+    if (clamped.length >= minLength) return clamped;
+  }
+
+  // Last resort: keep a complete closer even if the combined line is slightly under/over,
+  // then clamp only when the result still exceeds the SERP window.
+  const fallbackCloser = closers[closers.length - 1] || (Array.isArray(tail) ? tail[tail.length - 1] : tail) || '';
+  const fallback = joinMetaDescription(clean.length > maxLength ? clampMetaDescription(clean, maxLength) : clean, fallbackCloser);
+  if (fallback.length <= maxLength) return fallback;
+  return clampMetaDescription(fallback, maxLength);
 }
 
 export function getRobotsMetadata(index = true) {

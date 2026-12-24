@@ -4,6 +4,7 @@ import NextImage from "next/image";
 import { notFound } from "next/navigation";
 import { getAllBlogCategories, getBlogPostsByCategory } from "@/config/blog";
 import { siteConfig } from "@/lib/seo-config";
+import { ensureMetaDescription } from "@/lib/seo";
 import { allTools } from "@/lib/tools-data";
 import { Clock, ArrowRight, BookOpen, CalendarDays, FolderOpen } from "lucide-react";
 import { AnimatedMeshBg } from "@/components/ui/animated-mesh-bg";
@@ -25,7 +26,9 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
     if (!category) return {};
 
     const title = `${category.name} Guides & Tutorials`;
-    const description = `Expert ${category.name.toLowerCase()} guides from the PdfPixels team — ${category.postCount} in-depth ${category.postCount === 1 ? "tutorial" : "tutorials"} with tested workflows, step-by-step instructions, and free tools to get the job done.`;
+    const description = ensureMetaDescription(
+        `Expert ${category.name.toLowerCase()} guides from the PdfPixels team — ${category.postCount} in-depth ${category.postCount === 1 ? "tutorial" : "tutorials"} with tested workflows, step-by-step instructions, and free tools to get the job done.`,
+    );
 
     return {
         title,

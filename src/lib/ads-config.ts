@@ -19,7 +19,8 @@ export type AdPlacement =
   | 'sidebar'
   | 'native'
   | 'skyscraper'
-  | 'footer';
+  | 'footer'
+  | 'anchor';
 
 function isValidHttpsUrl(value: string): boolean {
   if (!/^https:\/\/[^\s'"<>]+$/i.test(value)) {
@@ -217,6 +218,10 @@ export const adsterraConfig = {
         resolveOptionalHttpsUrl(process.env.NEXT_PUBLIC_ADSTERRA_POPUNDER_SCRIPT) ||
         'https://abscloud.org/1/893e27ddba5b4b20f76e839a457f8ca0',
     },
+    anchor: {
+      // AdSense-style sticky bottom banner built from existing display units.
+      enabled: process.env.NEXT_PUBLIC_ADSTERRA_ANCHOR_ENABLED !== 'false',
+    },
   },
   /**
    * Optional per-placement Adsterra zone keys so each ad slot can be tracked
@@ -276,6 +281,7 @@ export function getAdConfigSnapshot(): {
   socialBarEnabled: boolean;
   popunderEnabled: boolean;
   smartlinkEnabled: boolean;
+  anchorEnabled: boolean;
 } {
   return {
     provider: AD_PROVIDER,
@@ -292,9 +298,13 @@ export function getAdConfigSnapshot(): {
       'native',
       'skyscraper',
       'footer',
+      'anchor',
     ] as const,
     socialBarEnabled: adsterraConfig.enabled && adsterraConfig.slots.socialBar.enabled,
     popunderEnabled: adsterraConfig.enabled && adsterraConfig.slots.popunder.enabled,
+    anchorEnabled:
+      AD_PROVIDER !== 'none' &&
+      (AD_PROVIDER !== 'adsterra' || adsterraConfig.slots.anchor.enabled),
     smartlinkEnabled:
       adsterraConfig.enabled &&
       adsterraConfig.slots.smartlink.enabled &&

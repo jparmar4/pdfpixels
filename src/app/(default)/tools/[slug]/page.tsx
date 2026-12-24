@@ -583,7 +583,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
                         </div>
                       )}
                     </div>
-                    {showDockRect && <AdUnit placement="tool-rectangle" />}
+                    {showDockRect && <AdUnit placement="tool-rectangle" eager />}
                   </div>
                 );
               })()}
@@ -607,7 +607,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
             aria-label="Workspace side advertisement"
             className="hidden xl:block xl:sticky xl:top-20 xl:pt-2"
           >
-            <AdUnit placement="sidebar" slotVariant="workspace" />
+            <AdUnit placement="sidebar" slotVariant="workspace" eager minViewportWidth={1280} />
           </aside>
         </div>
 
@@ -636,7 +636,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
               className="hidden lg:block lg:sticky lg:top-24 py-10 space-y-5"
               aria-label="Related workflows and sponsorship"
             >
-              <AdUnit placement="sidebar" slotVariant="editorial" />
+              <AdUnit placement="sidebar" slotVariant="editorial" minViewportWidth={1024} />
               {relatedTools.length > 0 && (
                 <div className="rounded-2xl border border-border/60 bg-card/85 p-5 shadow-soft backdrop-blur-sm space-y-3">
                   <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">

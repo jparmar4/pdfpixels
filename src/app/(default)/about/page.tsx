@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import { AboutPageContent } from './about-content';
-import { absoluteUrl, DEFAULT_OG_IMAGE_URL, getRobotsMetadata } from '@/lib/seo';
+import { absoluteUrl, DEFAULT_OG_IMAGE_URL, ensureMetaDescription, getRobotsMetadata } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: 'About Us | Free Online Image & PDF Tools',
-  description: 'Learn about PdfPixels, our browser-native WebAssembly architecture, zero-retention privacy standards, and free PDF and image tools built with no signup walls.',
+  description: ensureMetaDescription(
+    'Learn about PdfPixels, our browser-native WebAssembly architecture, zero-retention privacy standards, and free PDF and image tools built with no signup walls.',
+  ),
   alternates: {
     canonical: '/about',
   },
