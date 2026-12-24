@@ -24,14 +24,12 @@ const steps = [
 
 export function HowItWorks() {
   return (
-    <section className="py-16 md:py-20 bg-muted/20 border-t border-border/50 relative overflow-hidden">
-      <div className="absolute inset-0 dot-pattern opacity-40" />
-
+    <section className="py-16 md:py-20 border-t border-border/50 relative overflow-hidden">
       <div className="container mx-auto px-4 lg:px-8 max-w-5xl relative z-10">
-        <div className="text-center mb-16">
-          <span className="inline-flex items-center gap-2 text-xs font-bold text-primary uppercase tracking-[0.2em] px-4 py-1.5 rounded-full bg-primary/8 border border-primary/15 mb-4">Simple Process</span>
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-extrabold mt-3 mb-4">
-            How It <span className="text-foreground">Works</span>
+        <div className="text-center mb-14">
+          <span className="inline-flex items-center gap-2 text-xs font-bold text-primary uppercase tracking-[0.2em] px-4 py-1.5 rounded-full bg-card border border-primary/15 mb-4 shadow-soft">Simple Process</span>
+          <h2 className="text-3xl md:text-4xl font-extrabold mt-3 mb-4">
+            How it works
           </h2>
           <p className="text-muted-foreground max-w-lg mx-auto">
             Three simple steps. No accounts, no installations, no hassle.
@@ -48,7 +46,7 @@ export function HowItWorks() {
               key={step.title}
               className="relative text-center group"
             >
-              <div className={`relative w-24 h-24 rounded-3xl bg-gradient-to-br ${step.color} flex items-center justify-center mx-auto mb-6 shadow-lg group-hover:scale-110 group-hover:-rotate-3 group-hover:shadow-[0_18px_38px_-14px_rgba(79,70,229,0.55)] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]`}>
+              <div className={`relative w-20 h-20 rounded-[1.4rem] bg-gradient-to-br ${step.color} flex items-center justify-center mx-auto mb-6 shadow-lg group-hover:scale-105 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]`}>
                 <step.icon className="w-9 h-9 text-white" />
                 <div className="absolute -top-2 -right-2 w-8 h-8 rounded-full bg-background border-2 border-border flex items-center justify-center text-xs font-extrabold gradient-text shadow-sm transition-transform duration-300 group-hover:scale-110">
                   {idx + 1}

@@ -55,7 +55,7 @@ const valueCards = [
 
 export function FeaturesSection() {
   return (
-    <section className="relative overflow-hidden border-t border-border/60 bg-muted/30 py-16 md:py-20">
+    <section className="relative overflow-hidden border-t border-border/60 py-16 md:py-20">
       <div className="container mx-auto max-w-6xl px-4 lg:px-8 relative z-10">
         <div className="mb-10 text-center md:mb-12">
           <span className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/8 px-4 py-1.5 text-xs font-semibold text-primary">

@@ -427,10 +427,10 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
-            className={`relative cursor-pointer overflow-hidden rounded-[1.5rem] border-2 border-dashed transition-all duration-300 ${
+            className={`relative cursor-pointer overflow-hidden rounded-[1.75rem] border-2 border-dashed transition-all duration-300 ${
               dragOver
-                ? 'border-primary bg-primary/5 shadow-[0_18px_60px_-30px_rgba(37,99,235,0.45)]'
-                : 'border-primary/25 bg-card shadow-soft hover:border-primary/50 hover:bg-primary/[0.03]'
+                ? 'border-primary bg-primary/5 shadow-[0_22px_70px_-32px_rgba(37,99,235,0.5)]'
+                : 'premium-dropzone hover:border-primary/55'
             }`}
             style={
               dragOver
@@ -465,7 +465,7 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(14,76,181,0.1),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(14,165,170,0.08),transparent_28%),radial-gradient(circle_at_top_right,rgba(184,134,39,0.08),transparent_24%)] pointer-events-none" />
             <div className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
 
-            <div className="relative z-10 flex flex-col items-center px-5 py-6 text-center md:px-8 md:py-7">
+            <div className="relative z-10 flex flex-col items-center px-5 py-10 text-center md:px-8 md:py-12">
               {/* Animated icon area */}
               <motion.div
                 animate={

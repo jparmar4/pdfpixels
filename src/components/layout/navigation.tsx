@@ -45,8 +45,13 @@ export function Navigation() {
   const [scrolled, setScrolled] = useState(false);
   const [activeMegaCategory, setActiveMegaCategory] = useState<string | null>(null);
   const { setTheme, resolvedTheme } = useTheme();
+  const [themeReady, setThemeReady] = useState(false);
 
-  const isDark = resolvedTheme === 'dark';
+  useEffect(() => {
+    setThemeReady(true);
+  }, []);
+
+  const isDark = themeReady && resolvedTheme === 'dark';
   const [searchFocused, setSearchFocused] = useState(false);
   const megaTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -201,7 +206,7 @@ export function Navigation() {
     <>
       <header className={`sticky top-0 z-50 w-full pointer-events-none transition-all duration-300 ${scrolled ? 'pt-0' : 'pt-0'}`}>
         <div className="mx-auto w-full pointer-events-auto">
-          <div className={`mx-auto flex w-full items-center justify-between gap-2 border-b border-border/70 bg-background/92 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8 ${scrolled ? 'shadow-[0_8px_24px_-18px_rgba(15,23,42,0.35)]' : ''}`}>
+          <div className={`site-header-bar mx-auto flex w-full items-center justify-between gap-2 px-4 py-3.5 sm:px-6 lg:px-8 ${scrolled ? 'shadow-[0_10px_30px_-20px_rgba(15,23,42,0.4)]' : ''}`}>
             <Link
               href="/"
               className="group flex flex-shrink-0 items-center gap-2.5"
@@ -260,11 +265,25 @@ export function Navigation() {
             <div className="flex flex-shrink-0 items-center gap-1.5">
               <RecentFilesVaultTrigger />
 
+              <button
+                type="button"
+                aria-label="Search tools"
+                className="hidden h-10 items-center gap-2 rounded-full border border-border bg-card px-3.5 text-sm font-medium text-muted-foreground shadow-soft transition-colors hover:border-primary/30 hover:text-foreground md:inline-flex"
+                onClick={() => {
+                  setSearchOpen(true);
+                  setSearchFocused(true);
+                  setTimeout(() => searchRef.current?.focus(), 50);
+                }}
+              >
+                <Search className="h-4 w-4" aria-hidden="true" />
+                Search
+                <kbd className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">Ctrl K</kbd>
+              </button>
               <Button
                 variant="ghost"
                 size="icon"
                 aria-label="Search tools"
-                className="h-10 w-10 text-muted-foreground hover:text-foreground"
+                className="h-10 w-10 text-muted-foreground hover:text-foreground md:hidden"
                 onClick={() => {
                   setSearchOpen(true);
                   setSearchFocused(true);

@@ -293,7 +293,7 @@ export function SmartFileRouter() {
         </div>
       )}
 
-      <div className="mt-5 max-w-2xl mx-auto text-left">
+      <div className="mt-0 max-w-3xl text-left">
         <input
           ref={inputRef}
           type="file"
@@ -311,22 +311,22 @@ export function SmartFileRouter() {
             type="button"
             data-testid="smart-hero-dropzone"
             onClick={() => inputRef.current?.click()}
-            className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-dashed border-primary/35 bg-card/80 px-4 py-3 text-left shadow-soft backdrop-blur-sm transition-all hover:border-primary hover:bg-primary/[0.04] hover:shadow-premium"
+            className="premium-dropzone group flex w-full items-center justify-between gap-3 rounded-[1.5rem] px-5 py-5 text-left transition-all hover:-translate-y-0.5 hover:border-primary"
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary transition-transform group-hover:scale-105">
+            <div className="flex items-center gap-4 min-w-0">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-white shadow-[0_12px_24px_-14px_rgba(29,78,216,0.9)] transition-transform group-hover:scale-105">
                 <Upload className="h-5 w-5" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-bold leading-snug text-foreground sm:truncate">
+                <p className="text-base font-bold leading-snug text-foreground sm:truncate">
                   Drop any PDF, Photo, or Office file to get started
                 </p>
-                <p className="mt-0.5 text-xs leading-snug text-muted-foreground sm:truncate">
+                <p className="mt-1 text-sm leading-snug text-muted-foreground sm:truncate">
                   Auto-detects PDF, JPG, PNG, HEIC, WebP, Word, Excel &amp; PowerPoint — opens pre-loaded
                 </p>
               </div>
             </div>
-            <span className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded-xl bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+            <span className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-primary-foreground shadow-soft transition-colors group-hover:brightness-110">
               Pick file
               <ArrowRight className="h-3.5 w-3.5" />
             </span>

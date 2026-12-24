@@ -54,20 +54,20 @@
    ============================================================ */
 
 :root {
-  --radius: 0.9rem;
-  --background: #ffffff;
-  --foreground: #0b1220;
+  --radius: 1rem;
+  --background: #f4f6fb;
+  --foreground: #0a1020;
   --card: #ffffff;
-  --card-foreground: #0b1220;
+  --card-foreground: #0a1020;
   --popover: #ffffff;
-  --popover-foreground: #0b1220;
-  --primary: #2563eb;
+  --popover-foreground: #0a1020;
+  --primary: #1d4ed8;
   --primary-foreground: #ffffff;
-  --secondary: #f4f7fb;
-  --secondary-foreground: #1a2337;
-  --muted: #f5f7fb;
-  --muted-foreground: #5b6578;
-  --accent: #eff4ff;
+  --secondary: #eef2f8;
+  --secondary-foreground: #162033;
+  --muted: #eef2f8;
+  --muted-foreground: #556074;
+  --accent: #e8eefc;
   --accent-foreground: #1e3a8a;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
@@ -79,17 +79,17 @@
   --warning-foreground: #ffffff;
   --info: #0284c7;
   --info-foreground: #ffffff;
-  --border: #e6ebf2;
-  --input: #e2e8f0;
-  --ring: #3b82f6;
+  --border: #dde3ee;
+  --input: #d5dce8;
+  --ring: #2563eb;
   /* Motion */
   --ease-premium: cubic-bezier(0.16, 1, 0.3, 1);
   --duration-fast: 0.18s;
   --duration-base: 0.3s;
   /* Brand gradients — two stops, no rainbow */
-  --gradient-primary: linear-gradient(135deg, #2563eb, #1d4ed8);
-  --gradient-hero: linear-gradient(180deg, #f7faff 0%, rgba(255, 255, 255, 0) 100%);
-  --gradient-text: linear-gradient(100deg, #1d4ed8, #2563eb);
+  --gradient-primary: linear-gradient(135deg, #2563eb, #1e3a8a);
+  --gradient-hero: linear-gradient(180deg, #eef3ff 0%, rgba(244, 246, 251, 0) 100%);
+  --gradient-text: linear-gradient(100deg, #1e3a8a, #2563eb);
   --gradient-glow: rgba(37, 99, 235, 0.12);
   --gradient-glow-secondary: rgba(14, 165, 233, 0.08);
   /* Depth — reusable elevation shadows */
@@ -100,18 +100,18 @@
 }
 
 .dark {
-  --background: #090c15;
-  --foreground: #e9edf6;
-  --card: #0f1421;
-  --card-foreground: #e9edf6;
+  --background: #07090f;
+  --foreground: #eef2fb;
+  --card: #101522;
+  --card-foreground: #eef2fb;
   --popover: #0d1220;
-  --popover-foreground: #e9edf6;
-  --primary: #3b82f6;
-  --primary-foreground: #ffffff;
+  --popover-foreground: #eef2fb;
+  --primary: #60a5fa;
+  --primary-foreground: #07111f;
   --secondary: #161c2c;
-  --secondary-foreground: #e9edf6;
+  --secondary-foreground: #eef2fb;
   --muted: #131826;
-  --muted-foreground: #97a1b5;
+  --muted-foreground: #9aa6bb;
   --accent: #171d31;
   --accent-foreground: #dfe3ff;
   --destructive: #ef4444;
@@ -143,6 +143,8 @@
 
   body {
     @apply bg-background text-foreground antialiased;
+    background-image:
+      radial-gradient(1200px 480px at 50% -120px, rgba(37, 99, 235, 0.08), transparent 70%);
     font-family: var(--font-inter), system-ui, sans-serif;
     font-weight: 400;
     font-feature-settings: "cv11", "ss01";
@@ -1845,16 +1847,45 @@ h6 {
 
 .hero-spot {
   background:
-    radial-gradient(ellipse 45% 55% at 18% 10%, rgba(79, 70, 229, 0.13), transparent 65%),
-    radial-gradient(ellipse 40% 50% at 85% 0%, rgba(124, 58, 237, 0.1), transparent 60%),
-    radial-gradient(ellipse 50% 40% at 55% 100%, rgba(59, 130, 246, 0.07), transparent 65%);
+    radial-gradient(ellipse 50% 60% at 12% 8%, rgba(37, 99, 235, 0.16), transparent 62%),
+    radial-gradient(ellipse 42% 52% at 88% 4%, rgba(14, 165, 233, 0.12), transparent 58%),
+    radial-gradient(ellipse 48% 40% at 52% 100%, rgba(99, 102, 241, 0.08), transparent 64%);
+}
+
+.site-header-bar {
+  background: color-mix(in srgb, var(--card) 82%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  backdrop-filter: blur(18px) saturate(1.2);
+}
+
+.premium-panel {
+  background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--border) 88%, transparent);
+  box-shadow: var(--elev-sm);
+}
+
+.premium-dropzone {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--card) 92%, #dbeafe) 0%, var(--card) 100%);
+  border: 1.5px dashed color-mix(in srgb, var(--primary) 38%, var(--border));
+  box-shadow: var(--elev-md);
 }
 
 .dark .hero-spot {
   background:
-    radial-gradient(ellipse 45% 55% at 18% 10%, rgba(99, 102, 241, 0.2), transparent 65%),
-    radial-gradient(ellipse 40% 50% at 85% 0%, rgba(139, 92, 246, 0.16), transparent 60%),
-    radial-gradient(ellipse 50% 40% at 55% 100%, rgba(56, 189, 248, 0.1), transparent 65%);
+    radial-gradient(ellipse 50% 60% at 12% 8%, rgba(59, 130, 246, 0.22), transparent 62%),
+    radial-gradient(ellipse 42% 52% at 88% 4%, rgba(56, 189, 248, 0.14), transparent 58%),
+    radial-gradient(ellipse 48% 40% at 52% 100%, rgba(99, 102, 241, 0.12), transparent 64%);
+}
+
+.dark body {
+  background-image:
+    radial-gradient(1200px 480px at 50% -120px, rgba(59, 130, 246, 0.14), transparent 70%);
+}
+
+.dark .premium-dropzone {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--card) 88%, #1e3a8a) 0%, var(--card) 100%);
 }
 
 /* Animated gradient border for hero chips / featured cards */

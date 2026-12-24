@@ -116,11 +116,11 @@ export function ToolPageHeader({
   const ProcessingIcon = processingMeta.icon;
 
   return (
-    <div className="relative mb-4 overflow-hidden rounded-2xl border border-border bg-card px-4 py-4 shadow-soft sm:px-5">
+    <div className="relative mb-5 overflow-hidden rounded-[1.5rem] border border-border bg-card px-4 py-5 shadow-soft sm:px-6">
       <div className="relative z-10 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         {/* Left: Icon + Title + concise description + single-line metadata strip */}
         <div className="flex min-w-0 items-start gap-3 sm:gap-3.5">
-          <div className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-white shadow-[0_10px_24px_-14px_rgba(37,99,235,0.9)]">
+          <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(145deg,#3b82f6,#1d4ed8)] text-white shadow-[0_12px_28px_-14px_rgba(29,78,216,0.95)]">
             {emoji ? (
               <span className="text-lg sm:text-xl">{emoji}</span>
             ) : React.isValidElement(icon) ? (
@@ -135,7 +135,7 @@ export function ToolPageHeader({
 
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <h1 className="tool-hero-title text-xl sm:text-2xl font-extrabold tracking-tight text-foreground leading-tight">
+              <h1 className="tool-hero-title text-2xl sm:text-[1.85rem] font-extrabold tracking-tight text-foreground leading-tight">
                 {safeTitle}
               </h1>
               {isAI ? (

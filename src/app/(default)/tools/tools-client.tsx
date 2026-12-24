@@ -6,6 +6,7 @@ import { FileImage, FileText, LayoutGrid, Search, Sparkles, Star, X } from 'luci
 import { TOOL_COUNTS, toolCategories, allTools, searchTools, type Tool, type ToolCategory } from '@/lib/tools-data';
 import { EnhancedToolCard } from '@/components/layout/category-section';
 import { normalizeDisplayText } from '@/lib/display-text';
+import { getCategoryTheme } from '@/lib/category-theme';
 
 type DirectoryTab = 'all' | 'pdf' | 'image' | 'popular' | 'ai';
 
@@ -76,8 +77,8 @@ export function ToolsClient() {
         <div className="absolute inset-0 hero-spot" aria-hidden="true" />
         <div className="relative z-10 container mx-auto px-4 py-10 lg:px-8 md:py-14">
           <div className="max-w-3xl">
-            <p className="text-sm font-semibold text-primary">Tool directory</p>
-            <h1 className="mt-2 text-balance text-4xl font-bold tracking-tight text-foreground md:text-5xl">
+            <p className="inline-flex items-center rounded-full border border-primary/15 bg-card px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary shadow-soft">Tool directory</p>
+            <h1 className="mt-4 text-balance text-4xl font-bold tracking-tight text-foreground md:text-5xl">
               Find the right PDF or image tool
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">
@@ -182,12 +183,12 @@ export function ToolsClient() {
 
         {visibleCategories.length > 0 ? (
           visibleCategories.map((category) => (
-            <section key={category.id} id={category.id} className="scroll-mt-36 rounded-3xl border border-border bg-card p-5 shadow-soft md:p-7">
+            <section key={category.id} id={category.id} className="scroll-mt-36 rounded-[1.75rem] border border-border bg-card p-5 shadow-soft md:p-7">
               <div className="mb-5 flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-xl font-semibold tracking-tight md:text-2xl">{normalizeDisplayText(category.name)}</h2>
-                    <span className="rounded-full border border-primary/15 bg-primary/5 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${getCategoryTheme(category.id).chip}`}>
                       {category.tools.length}
                     </span>
                   </div>

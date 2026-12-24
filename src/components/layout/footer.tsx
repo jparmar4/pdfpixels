@@ -88,10 +88,10 @@ export function Footer() {
   ];
 
   return (
-    <footer className="relative mt-auto border-t border-border/40 bg-muted/15">
+    <footer className="relative mt-auto border-t border-border/50 bg-card/70">
       {/* ── CTA Banner with Newsletter ── */}
       <div className="container mx-auto px-4 py-10 lg:px-8">
-        <div className="relative overflow-hidden rounded-3xl border border-border/50 bg-card p-6 shadow-soft md:p-8">
+        <div className="relative overflow-hidden rounded-[1.75rem] border border-border bg-[linear-gradient(135deg,#eff4ff, #ffffff_42%,#f8fafc)] p-6 shadow-soft dark:bg-card md:p-8">
           <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-2xl space-y-3">
               <p className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/8 px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-primary">

@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import type { Tool, ToolCategory } from '@/lib/tools-data';
 import { normalizeDisplayText } from '@/lib/display-text';
+import { getCategoryTheme } from '@/lib/category-theme';
 
 type CategorySectionProps = {
   category: ToolCategory;
@@ -13,6 +14,7 @@ type CategorySectionProps = {
 export function CategorySection({ category, maxItems = 3 }: CategorySectionProps) {
   const CategoryIcon = category.icon;
   const visibleTools = category.tools.slice(0, maxItems);
+  const theme = getCategoryTheme(category.id);
 
   return (
     <section
@@ -23,7 +25,7 @@ export function CategorySection({ category, maxItems = 3 }: CategorySectionProps
       {/* ── Category header ── */}
       <div className="relative z-10 mb-6 flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl icon-violet">
+          <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${theme.iconWrap}`}>
             <CategoryIcon className="h-5 w-5" />
           </div>
 
@@ -32,7 +34,7 @@ export function CategorySection({ category, maxItems = 3 }: CategorySectionProps
               <h2 id={`${category.id}-heading`} className="text-xl font-semibold tracking-tight text-foreground md:text-2xl">
                 {normalizeDisplayText(category.name)}
               </h2>
-              <span className="rounded-full border border-primary/15 bg-primary/[0.06] px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+              <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${theme.chip}`}>
                 {category.tools.length} tools
               </span>
             </div>
@@ -105,17 +107,10 @@ export function EnhancedToolCard({ tool }: { tool: Tool; index?: number }) {
 /* ── Icon chip with a soft semantic tint ── */
 function EnhancedToolIcon({ tool }: { tool: Tool }) {
   const Icon = tool.icon;
-
-  const chipClass = tool.isAI
-    ? 'icon-violet'
-    : tool.processing === 'client'
-      ? 'icon-emerald'
-      : tool.category.startsWith('pdf')
-        ? 'icon-violet'
-        : 'icon-blue';
+  const theme = getCategoryTheme(tool.category);
 
   return (
-    <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105 ${chipClass}`}>
+    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition-transform duration-200 group-hover:scale-105 ${theme.iconWrap}`}>
       <Icon className="h-5 w-5" />
     </div>
   );
@@ -144,7 +139,7 @@ function ToolBadge({ badge }: { badge: string }) {
 function ProcessingChip({ processing }: { processing: string }) {
   const label = processing === 'ai' ? 'Private' : processing === 'client' ? 'Runs in browser' : 'Secure processing';
   return (
-    <span className="inline-flex items-center rounded-full border border-primary/15 bg-primary/5 px-2.5 py-1 text-[11px] font-semibold text-primary">
+    <span className="inline-flex items-center rounded-full border border-border bg-muted/70 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
       {label}
     </span>
   );
