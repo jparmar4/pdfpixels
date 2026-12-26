@@ -84,6 +84,12 @@ export function RootDocumentShell({
         <link rel="api-catalog" type="application/linkset+json" href="/.well-known/api-catalog" />
       </head>
       <body className="bg-background text-foreground antialiased min-h-screen flex flex-col">
+        <div className="site-uhd-stage" aria-hidden="true">
+          <div className="site-uhd-orb site-uhd-orb-a" />
+          <div className="site-uhd-orb site-uhd-orb-b" />
+          <div className="site-uhd-orb site-uhd-orb-c" />
+          <div className="site-uhd-floor" />
+        </div>
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-foreground focus:rounded-lg focus:text-sm focus:font-semibold focus:outline-none focus:ring-2 focus:ring-primary/50"

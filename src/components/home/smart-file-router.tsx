@@ -314,7 +314,7 @@ export function SmartFileRouter() {
             className="premium-dropzone group flex w-full items-center justify-between gap-3 rounded-[1.5rem] px-5 py-5 text-left transition-all hover:-translate-y-0.5 hover:border-primary"
           >
             <div className="flex items-center gap-4 min-w-0">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-white shadow-[0_12px_24px_-14px_rgba(29,78,216,0.9)] transition-transform group-hover:scale-105">
+              <div className="icon-tile-3d flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(145deg,#60a5fa,#1d4ed8)] text-white transition-transform group-hover:scale-105">
                 <Upload className="h-5 w-5" />
               </div>
               <div className="min-w-0">
@@ -326,7 +326,7 @@ export function SmartFileRouter() {
                 </p>
               </div>
             </div>
-            <span className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-primary-foreground shadow-soft transition-colors group-hover:brightness-110">
+            <span className="icon-tile-3d hidden sm:inline-flex shrink-0 items-center gap-1 rounded-xl bg-[linear-gradient(180deg,#3b82f6,#1d4ed8)] px-3.5 py-2 text-xs font-bold text-primary-foreground shadow-soft transition-colors group-hover:brightness-110">
               Pick file
               <ArrowRight className="h-3.5 w-3.5" />
             </span>

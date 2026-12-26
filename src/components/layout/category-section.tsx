@@ -20,7 +20,7 @@ export function CategorySection({ category, maxItems = 3 }: CategorySectionProps
     <section
       id={category.id}
       aria-labelledby={`${category.id}-heading`}
-      className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-soft transition-shadow duration-300 hover:shadow-elevated md:p-7"
+      className="uhd-surface relative overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-soft transition-shadow duration-300 hover:shadow-elevated md:p-7"
     >
       {/* ── Category header ── */}
       <div className="relative z-10 mb-6 flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
@@ -68,7 +68,7 @@ export function EnhancedToolCard({ tool }: { tool: Tool; index?: number }) {
   return (
     <Link
       href={`/tools/${tool.slug}`}
-      className="tool-card group relative flex h-full flex-col gap-3 rounded-2xl border border-border bg-card p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-elevated"
+      className="tool-card uhd-surface group relative flex h-full flex-col gap-3 rounded-2xl border border-border bg-card p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-elevated"
     >
       {/* Top row: icon + badge */}
       <div className="flex items-start justify-between gap-3">
@@ -110,7 +110,7 @@ function EnhancedToolIcon({ tool }: { tool: Tool }) {
   const theme = getCategoryTheme(tool.category);
 
   return (
-    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition-transform duration-200 group-hover:scale-105 ${theme.iconWrap}`}>
+    <div className={`icon-tile-3d flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition-transform duration-200 group-hover:scale-105 ${theme.iconWrap}`}>
       <Icon className="h-5 w-5" />
     </div>
   );

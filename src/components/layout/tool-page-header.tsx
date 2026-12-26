@@ -116,11 +116,11 @@ export function ToolPageHeader({
   const ProcessingIcon = processingMeta.icon;
 
   return (
-    <div className="relative mb-5 overflow-hidden rounded-[1.5rem] border border-border bg-card px-4 py-5 shadow-soft sm:px-6">
+    <div className="uhd-surface relative mb-5 overflow-hidden rounded-[1.5rem] border border-border bg-card px-4 py-5 shadow-soft sm:px-6">
       <div className="relative z-10 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         {/* Left: Icon + Title + concise description + single-line metadata strip */}
         <div className="flex min-w-0 items-start gap-3 sm:gap-3.5">
-          <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(145deg,#3b82f6,#1d4ed8)] text-white shadow-[0_12px_28px_-14px_rgba(29,78,216,0.95)]">
+          <div className="icon-tile-3d flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(145deg,#60a5fa,#1d4ed8_58%,#1e3a8a)] text-white">
             {emoji ? (
               <span className="text-lg sm:text-xl">{emoji}</span>
             ) : React.isValidElement(icon) ? (

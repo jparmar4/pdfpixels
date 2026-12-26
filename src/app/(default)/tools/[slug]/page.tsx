@@ -537,7 +537,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
                 const showDockRect = !hasInlineFileUploadAd(tool.id);
                 return (
                   <div
-                    className={`grid gap-5 rounded-3xl border border-border/55 bg-card/80 p-4 sm:p-5 shadow-soft backdrop-blur-sm ${
+                    className={`uhd-surface grid gap-5 rounded-3xl border border-border/55 bg-card/80 p-4 sm:p-5 shadow-soft backdrop-blur-sm ${
                       showDockRect ? 'md:grid-cols-[minmax(0,1fr)_324px] md:items-center' : ''
                     }`}
                   >

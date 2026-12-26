@@ -526,7 +526,7 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
                     ? { duration: 0 }
                     : { type: 'spring', stiffness: 260, damping: 18 }
                 }
-                className={`mb-3 flex h-14 w-14 md:h-16 md:w-16 items-center justify-center rounded-2xl border shadow-md transition-colors duration-300 ${
+                className={`icon-tile-3d mb-3 flex h-14 w-14 md:h-16 md:w-16 items-center justify-center rounded-2xl border shadow-md transition-colors duration-300 ${
                   dragOver
                     ? 'border-primary/30 bg-gradient-to-br from-primary to-sky-500 text-white shadow-primary/30'
                     : 'border-border/60 bg-background/90 text-primary'

@@ -129,7 +129,7 @@ export function SitePageShell({
               {stats.length > 0 ? (
                 <div className={cn('mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4', centered && 'mx-auto max-w-4xl')}>
                   {stats.map((stat) => (
-                    <div key={stat.label} className="section-panel rounded-[1.5rem] p-4">
+                    <div key={stat.label} className="section-panel uhd-surface rounded-[1.5rem] p-4">
                       <div className="mb-3 h-1 w-16 rounded-full bg-[linear-gradient(90deg,rgba(79,70,229,0.9),rgba(124,58,237,0.7),rgba(59,130,246,0.6))]" />
                       <p className="text-2xl font-extrabold tracking-tight text-foreground">{stat.value}</p>
                       <p className="mt-1 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">{stat.label}</p>
@@ -142,7 +142,7 @@ export function SitePageShell({
         </section>
 
         <div className="container mx-auto px-4 py-6 lg:px-8">
-          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 rounded-[1.5rem] border border-border/50 bg-card/75 px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground shadow-soft backdrop-blur-sm">
+          <div className="uhd-surface flex flex-wrap items-center justify-center gap-x-5 gap-y-2 rounded-[1.5rem] border border-border/50 bg-card/75 px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground shadow-soft backdrop-blur-sm">
             {technicalSpecs.map((spec, index) => (
               <span key={spec.label} className="inline-flex items-center gap-2">
                 {index > 0 && <span aria-hidden="true" className="hidden h-4 w-px bg-border/80 sm:mr-3 sm:inline-block" />}

@@ -71,7 +71,7 @@ export function FeaturesSection() {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)] lg:items-stretch">
-          <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-7 shadow-soft md:p-9">
+          <div className="uhd-surface relative overflow-hidden rounded-3xl border border-border bg-card p-7 shadow-soft md:p-9">
             <div className="relative z-10 flex h-full flex-col">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-semibold text-muted-foreground">
@@ -123,7 +123,7 @@ export function FeaturesSection() {
             {valueCards.map((card) => (
               <div
                 key={card.label}
-                className="group card-shine relative overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-primary/25 hover:shadow-elevated"
+                className="uhd-surface group card-shine relative overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-primary/25 hover:shadow-elevated"
               >
                 <div className="relative z-10 flex h-full flex-col">
                   <div className="flex items-start justify-between gap-3">

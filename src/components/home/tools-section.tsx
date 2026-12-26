@@ -10,6 +10,7 @@ import { clearRecentTools, getPinnedTools, getRecentTools, SAVED_TOOLS_EVENT, ty
 import { SmartFileRouter } from './smart-file-router';
 import { HeroIllustration } from './hero-illustration';
 import { GeoRegion } from '@/lib/geo-data';
+import { TiltCard } from '@/components/ui/tilt-card';
 
 function ToolsHeader({
   search,
@@ -69,7 +70,7 @@ function ToolsHeader({
       <div className="relative z-10 container mx-auto px-4 py-12 md:py-16 lg:px-8">
         <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,0.85fr)]">
           <div className="hero-rise max-w-2xl">
-            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-card/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary shadow-soft">
+            <p className="uhd-surface mb-4 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-card/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary shadow-soft">
               Private PDF &amp; image studio
             </p>
             {region ? (
@@ -130,7 +131,7 @@ function ToolsHeader({
               aria-controls="tools-directory"
               autoComplete="off"
               spellCheck={false}
-              className="block w-full rounded-2xl border border-border bg-card py-3.5 pl-14 pr-12 text-base font-medium leading-5 shadow-soft placeholder:text-muted-foreground/70 transition-all duration-300 hover:border-primary/25 focus:border-primary/40 focus:outline-none focus:ring-2 focus:ring-primary/30"
+              className="uhd-surface block w-full rounded-2xl border border-border bg-card py-3.5 pl-14 pr-12 text-base font-medium leading-5 shadow-soft placeholder:text-muted-foreground/70 transition-all duration-300 hover:border-primary/25 focus:border-primary/40 focus:outline-none focus:ring-2 focus:ring-primary/30"
             />
             {search && (
               <button
@@ -222,24 +223,25 @@ function PopularToolsMiniGrid() {
   return (
     <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {items.map((item) => (
-        <Link
-          key={item.href}
-          href={item.href}
-          className="group flex items-start gap-4 rounded-[1.35rem] border border-border bg-card p-5 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-primary/25 hover:shadow-lift-md"
-        >
-          <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-105 ${item.tone}`}>
-            <item.icon className="h-6 w-6" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[17px] font-semibold tracking-tight text-foreground transition-colors group-hover:text-primary">
-              {item.title}
-            </p>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">{item.desc}</p>
-            <span className="mt-3 inline-flex items-center rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
-              {item.chip}
-            </span>
-          </div>
-        </Link>
+        <TiltCard key={item.href} max={8} scale={1.02}>
+          <Link
+            href={item.href}
+            className="uhd-surface group flex h-full items-start gap-4 rounded-[1.35rem] border border-border bg-card p-5 shadow-soft transition-all duration-300 hover:border-primary/25"
+          >
+            <div className={`icon-tile-3d flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-105 ${item.tone}`}>
+              <item.icon className="h-6 w-6" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[17px] font-semibold tracking-tight text-foreground transition-colors group-hover:text-primary">
+                {item.title}
+              </p>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">{item.desc}</p>
+              <span className="mt-3 inline-flex items-center rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+                {item.chip}
+              </span>
+            </div>
+          </Link>
+        </TiltCard>
       ))}
     </div>
   );
@@ -414,9 +416,9 @@ function ToolsSectionInner({
                 <Link
                   key={category.id}
                   href={`/tools/category/${category.id}`}
-                  className="group flex items-center gap-3 rounded-[1.25rem] border border-border bg-card px-3.5 py-3.5 shadow-soft transition-all hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-lift-md"
+                  className="uhd-surface group flex items-center gap-3 rounded-[1.25rem] border border-border bg-card px-3.5 py-3.5 shadow-soft transition-all hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-lift-md"
                 >
-                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${theme.iconWrap}`}>
+                  <span className={`icon-tile-3d flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${theme.iconWrap}`}>
                     <Icon className="h-4 w-4" />
                   </span>
                   <span className="min-w-0">
