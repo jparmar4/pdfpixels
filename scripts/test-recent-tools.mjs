@@ -780,6 +780,7 @@ assert.ok(adsterraConfig.slots.smartlink.url.startsWith('https://'), 'Adsterra s
 assert.ok(adsterraConfig.slots.socialBar.scriptSrc.startsWith('https://'), 'Adsterra socialBar script configured');
 assert.ok(adsterraConfig.slots.popunder.scriptSrc.startsWith('https://'), 'Adsterra popunder script configured');
 assert.equal(adsterraConfig.slots.popunder.enabled, process.env.NEXT_PUBLIC_ADSTERRA_POPUNDER_ENABLED === 'true', 'Popunder remains opt-in OFF by default');
+assert.equal(adsterraConfig.slots.socialBar.enabled, process.env.NEXT_PUBLIC_ADSTERRA_SOCIAL_BAR_ENABLED === 'true', 'SocialBar remains opt-in OFF by default after header-overlap/title-hijack audit');
 if (AD_PROVIDER !== 'none') {
   assert.ok(hasConfiguredAdSlot(), 'At least one active ad slot configured when ads are enabled');
 }
@@ -885,9 +886,8 @@ if (AD_PROVIDER !== 'none') {
   assert.match(belowToolMarkup, /aria-label="Sponsored content"/, 'below-tool AdUnit renders Sponsored content aria-label');
   assert.ok(
     belowToolMarkup.includes('min-h-[286px]') &&
-      belowToolMarkup.includes('min-[468px]:min-h-[96px]') &&
       belowToolMarkup.includes('min-[728px]:min-h-[126px]'),
-    'below-tool AdUnit enforces exact zero-CLS min-heights including frame chrome',
+    'below-tool AdUnit enforces exact zero-CLS min-heights including frame chrome (skips $0.00 468x60)',
   );
   const sidebarMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'sidebar' }));
   assert.match(sidebarMarkup, /Advertisement/, 'sidebar AdUnit renders visible Advertisement caption');
@@ -895,9 +895,8 @@ if (AD_PROVIDER !== 'none') {
   const nativeMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'native' }));
   assert.ok(
     nativeMarkup.includes('min-h-[286px]') &&
-      nativeMarkup.includes('min-[468px]:min-h-[96px]') &&
       nativeMarkup.includes('min-[728px]:min-h-[126px]'),
-    'native AdUnit reserves responsive 728x90/468x60/300x250 container',
+    'native AdUnit reserves responsive 728x90/300x250 container (skips $0.00 468x60)',
   );
   const toolRectMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'tool-rectangle' }));
   assert.match(toolRectMarkup, /Advertisement/, 'tool-rectangle AdUnit renders visible Advertisement caption');
@@ -922,15 +921,14 @@ if (AD_PROVIDER !== 'none') {
   const widePostMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'post-download', wide: true }));
   assert.ok(
     widePostMarkup.includes('min-h-[286px]') &&
-      widePostMarkup.includes('min-[468px]:min-h-[96px]') &&
       widePostMarkup.includes('min-[728px]:min-h-[126px]'),
-    'wide post-download AdUnit reserves horizontal 728x90/468x60/300x250 container',
+    'wide post-download AdUnit reserves horizontal 728x90/300x250 container (skips $0.00 468x60)',
   );
   const skyscraperMarkup = renderToStaticMarkup(createElement(ToolSkyscraperRail));
   assert.ok(skyscraperMarkup.includes('min-[1536px]:flex'), 'ToolSkyscraperRail reserves wide-desktop 160x600 rail without laptop overlap');
   assert.match(
     readFileSync(new URL('../src/components/ads/ad-unit.tsx', import.meta.url), 'utf8'),
-    /min-\[620px\]:min-h-\[618px\]/,
+    /min-\[500px\]:min-h-\[618px\]/,
     'skyscraper AdUnit reserves 160x600 container height',
   );
   const footerStripMarkup = renderToStaticMarkup(createElement(FooterAdStrip));
@@ -940,9 +938,8 @@ if (AD_PROVIDER !== 'none') {
   const anchorMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'anchor' }));
   assert.ok(
     anchorMarkup.includes('min-h-[50px]') &&
-      anchorMarkup.includes('min-[468px]:min-h-[60px]') &&
       anchorMarkup.includes('min-[728px]:min-h-[90px]'),
-    'anchor AdUnit reserves compact 320x50/468x60/728x90 sticky container',
+    'anchor AdUnit reserves compact 320x50/728x90 sticky container (skips $0.00 468x60)',
   );
   const bottomAnchorSource = readFileSync(new URL('../src/components/ads/bottom-anchor-ad.tsx', import.meta.url), 'utf8');
   assert.match(bottomAnchorSource, /Close advertisement/, 'BottomAnchorAd exposes an accessible dismiss control');
@@ -951,11 +948,16 @@ if (AD_PROVIDER !== 'none') {
   const postDownloadMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'post-download' }));
   assert.ok(!postDownloadMarkup.includes('<iframe'), 'post-download AdUnit does not mount iframe eagerly without eager prop');
   const adUnitSource = readFileSync(new URL('../src/components/ads/ad-unit.tsx', import.meta.url), 'utf8');
-  assert.match(adUnitSource, /12000\);/, 'Smartlink fallback waits 12000ms so slow creatives are not wiped prematurely');
+  assert.match(adUnitSource, /7000\);/, 'Smartlink fallback waits 7000ms for faster recovery without wiping active creatives');
   assert.match(adUnitSource, /containerWidth > 8/, 'AdUnit skips hidden zero-width slots so display:none sidebars never request ads');
   assert.match(adUnitSource, /if \(document\.querySelector\('iframe'\)\) return;/, 'Smartlink fallback does not wipe active iframes');
   assert.match(adUnitSource, /ResizeObserver/, 'AdUnit measures actual container width to avoid 728x90 overflow in narrow columns');
-  assert.match(adUnitSource, /rootMargin: '400px 0px'/, 'AdUnit preloads creatives 400px before viewport entry for higher viewability');
+  assert.match(adUnitSource, /rootMargin: '700px 0px'/, 'AdUnit preloads creatives 700px before viewport entry for higher fill and viewability');
+  assert.match(adUnitSource, /document\.visibilityState !== 'visible'/, 'Adsterra viewable refresh pauses on hidden tabs');
+  assert.match(adUnitSource, /liveInViewRef\.current/, 'Adsterra viewable refresh requires live in-viewport state');
+  assert.match(adUnitSource, /lastUserActivityTs/, 'Adsterra viewable refresh requires recent user activity');
+  assert.match(adUnitSource, /MAX_VIEWABLE_REFRESHES = 3/, 'Adsterra viewable refresh caps total refreshes per slot');
+  assert.ok(adsterraConfig.refreshSeconds === 0 || adsterraConfig.refreshSeconds >= 45, 'Adsterra refresh interval stays >= 45s or disabled');
   assert.ok(!adUnitSource.includes("Object.defineProperty(document, 'referrer'"), 'AdUnit must never spoof document.referrer');
   assert.match(adUnitSource, /\/ad-frame\.html\?k=/, 'AdUnit serves default Adsterra banners from real same-origin /ad-frame.html instead of about:srcdoc');
   const adFrameHtml = readFileSync(new URL('../public/ad-frame.html', import.meta.url), 'utf8');

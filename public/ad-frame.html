@@ -86,10 +86,10 @@
         );
 
         // Primary host can return 200 without painting a creative. Retry the
-        // official invoke.js before any house fallback so paid fill is kept.
+        // official invoke.js quickly before short tool sessions bounce.
         setTimeout(function () {
           if (!hasCreative()) window.__ppLoadFallback();
-        }, 3500);
+        }, 1800);
 
         if (smartlinkEnabled) {
           var compactHorizontal = height <= 90 && width >= 300;
@@ -120,7 +120,7 @@
               document.body.innerHTML = '';
               document.body.appendChild(wrap);
             } catch (e) {}
-          }, 12000);
+          }, 7000);
         }
       })();
     </script>

@@ -13,7 +13,7 @@ import { AdUnit } from "@/components/ads/ad-unit";
 export const metadata: Metadata = {
     title: "PDF & Image Guides, Benchmarks & Tutorials",
     description: ensureMetaDescription(
-        "Step-by-step guides on PDF compression, portal size limits, OCR, image optimization, and privacy-first browser workflows — updated for 2026.",
+        "Step-by-step guides on PDF compression, portal size limits, OCR, image optimization, and privacy-first browser workflows — updated for 2027.",
     ),
     keywords: [
         "image editing tips",
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
     openGraph: {
         title: "PdfPixels Blog - Image & PDF Tips, Guides & Tutorials",
         description:
-            "Expert guides on image editing, PDF tools, AI photo enhancement, and more. Free tutorials for 2026.",
+            "Expert guides on image editing, PDF tools, AI photo enhancement, and more. Free tutorials for 2027.",
         type: "website",
         url: `${siteConfig.url}/blog`,
         images: [

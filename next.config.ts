@@ -320,6 +320,35 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // Edge-cache the static Adsterra iframe shell so impressions don't wait on origin
+      {
+        source: '/ad-frame.html',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
+          },
+        ],
+      },
+      // Keep non-HTML auxiliary endpoints (markdown twins, raw CSV/JSON datasets, template PDFs)
+      // accessible to agents & users without cluttering GSC "Crawled - currently not indexed"
+      // or competing against the canonical HTML template pages.
+      {
+        source: '/markdown',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, follow' }],
+      },
+      {
+        source: '/:path*/markdown',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, follow' }],
+      },
+      {
+        source: '/data/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, follow' }],
+      },
+      {
+        source: '/templates/:path*.pdf',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, follow' }],
+      },
       // HTML pages - keep CDN cache short so content updates and new posts
       // are visible to crawlers and users quickly (default for prerendered
       // pages is s-maxage=31536000, which pins stale HTML for a year)

@@ -83,8 +83,8 @@ export function Footer() {
     { name: 'Use-case guides', href: '/use-cases' },
     { name: 'Research & Open Datasets', href: '/research' },
     { name: 'Client-Side vs. Cloud PDF Benchmark', href: '/benchmarks/client-side-vs-cloud-pdf-tools' },
-    { name: 'PDF size limits research (2026)', href: '/research/pdf-size-limits-2026' },
-    { name: 'JPEG quality benchmark (2026)', href: '/research/compression-benchmark-2026' },
+    { name: 'PDF size limits research (2026–2027)', href: '/research/pdf-size-limits-2026' },
+    { name: 'JPEG quality benchmark (2026–2027)', href: '/research/compression-benchmark-2026' },
     { name: 'Blog & tutorials', href: '/blog' },
   ];
 

@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { getToolBySlug, allTools, toolCategories } from '@/lib/tools-data';
 import { useCasePages, type UseCasePage } from '@/lib/use-cases';
-import { AdUnit } from '@/components/ads/ad-unit';
+import { AdUnit, ToolSkyscraperRail } from '@/components/ads/ad-unit';
 
 interface UseCaseDetailContentProps {
   entry: UseCasePage;
@@ -333,6 +333,7 @@ export function UseCaseDetailContent({
             </div>
           </section>
         </div>
+      <ToolSkyscraperRail />
       </main>
 
     </div>

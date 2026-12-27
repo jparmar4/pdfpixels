@@ -27,7 +27,7 @@ export const FLAGSHIP_COMPARISON_SLUGS = new Set([
 export const comparisonPages: ComparisonPage[] = [
   {
     slug: 'pdfpixels-vs-ilovepdf',
-    title: 'PdfPixels vs iLovePDF (2026) — Privacy, Limits & Pricing Comparison',
+    title: 'PdfPixels vs iLovePDF (2027) — Privacy, Limits & Pricing Comparison',
     description:
       'Side-by-side comparison of PdfPixels vs iLovePDF covering client-side browser privacy, daily task limits, signup rules, file caps, and pricing.',
     primaryToolSlug: 'merge-pdf',
@@ -96,7 +96,7 @@ export const comparisonPages: ComparisonPage[] = [
   },
   {
     slug: 'pdfpixels-vs-smallpdf',
-    title: 'PdfPixels vs Smallpdf (2026) — Privacy, Daily Limits & Pricing',
+    title: 'PdfPixels vs Smallpdf (2027) — Privacy, Daily Limits & Pricing',
     description:
       'Compare PdfPixels vs Smallpdf on zero-upload client privacy, daily free task caps, signup walls, file limits, and total cost.',
     primaryToolSlug: 'compress-pdf',
@@ -164,7 +164,7 @@ export const comparisonPages: ComparisonPage[] = [
   },
   {
     slug: 'pdfpixels-vs-adobe-acrobat-online',
-    title: 'PdfPixels vs Adobe Acrobat Online (2026) — Privacy, Cost & Friction',
+    title: 'PdfPixels vs Adobe Acrobat Online (2027) — Privacy, Cost & Friction',
     description:
       'Factual comparison of PdfPixels vs Adobe Acrobat Online: account prompts, subscription pricing, HIPAA/GDPR local redaction, and speed.',
     primaryToolSlug: 'sign-pdf',
@@ -232,7 +232,7 @@ export const comparisonPages: ComparisonPage[] = [
   },
   {
     slug: 'pdfpixels-vs-pdf24',
-    title: 'PdfPixels vs PDF24 Tools (2026) — Browser Privacy, UX & Features',
+    title: 'PdfPixels vs PDF24 Tools (2027) — Browser Privacy, UX & Features',
     description:
       'Compare PdfPixels vs PDF24 Tools: browser-native cross-platform client processing vs Windows desktop app, compliance workflows, and speed.',
     primaryToolSlug: 'compress-pdf',

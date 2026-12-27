@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowRight, CheckCircle2, ChevronRight, Globe2, HelpCircle, Layers3, Lock, ShieldCheck, Sparkles, Workflow } from 'lucide-react';
-import { AdUnit } from '@/components/ads/ad-unit';
+import { AdUnit, ToolSkyscraperRail } from '@/components/ads/ad-unit';
 import { Badge } from '@/components/ui/badge';
 import { WorkflowPipelineRunner } from '@/components/workflows/workflow-pipeline-runner';
 import { ADSENSE_REVIEW_MODE, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, absoluteUrl, buildSerpTitle, ensureMetaDescription, getRobotsMetadata, organizationId } from '@/lib/seo';
@@ -316,7 +316,7 @@ function BusinessWorkflowView({ workflow }: { workflow: BusinessWorkflow }) {
         </section>
 
         <div className="container mx-auto px-4 lg:px-8 max-w-5xl">
-          <AdUnit placement="below-tool" className="my-6" />
+          <AdUnit placement="below-tool" className="my-6" eager />
         </div>
 
         {/* Direct Q&A FAQs + Related Workflows */}
@@ -488,7 +488,7 @@ export default async function WorkflowDetailPage({
         </section>
 
         <div className="container mx-auto px-4 lg:px-8 max-w-5xl">
-          <AdUnit placement="below-tool" className="my-6" />
+          <AdUnit placement="below-tool" className="my-6" eager />
         </div>
 
         {/* Step-by-Step Architecture & Individual Tool Links */}
@@ -576,6 +576,7 @@ export default async function WorkflowDetailPage({
           )}
         </section>
 
+        <ToolSkyscraperRail />
       </main>
     </>
   );

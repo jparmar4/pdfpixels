@@ -5,7 +5,7 @@ import { GitCompareArrows, ArrowRight, Check, Trophy, Sparkles, Zap, Shield } fr
 import { AnimatedMeshBg } from '@/components/ui/animated-mesh-bg';
 
 
-import { AdUnit } from '@/components/ads/ad-unit';
+import { AdUnit, ToolSkyscraperRail } from '@/components/ads/ad-unit';
 import { Button } from '@/components/ui/button';
 import { comparisonPages } from '@/lib/comparisons';
 import { getToolBySlug, type Tool } from '@/lib/tools-data';
@@ -350,6 +350,7 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
           </div>
         </div>
 
+        <ToolSkyscraperRail />
       </main>
     </>
   );

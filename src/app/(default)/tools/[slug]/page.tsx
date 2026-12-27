@@ -589,6 +589,10 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
               })()}
             </div>
 
+            <div className="container mx-auto px-4 lg:px-8 max-w-5xl my-3">
+              <AdUnit placement="below-tool" eager className="my-2" />
+            </div>
+
             {(() => {
               const embedSpec = resolveEmbedToolSpec(tool.slug);
               if (!embedSpec) return null;
@@ -616,10 +620,6 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
           <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_324px] lg:gap-8 lg:items-start">
             <div className="min-w-0 lg:[&>section]:px-0">
               <ToolGeoSection tool={tool} content={content} />
-
-              <div className="px-4 lg:px-0 py-4">
-                <AdUnit placement="below-tool" className="my-2" />
-              </div>
 
               {/* Editorial content (indexable) */}
               <ToolContentSection

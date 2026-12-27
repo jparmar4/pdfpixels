@@ -99,7 +99,7 @@ export const templates: TemplateItem[] = [
     ],
     faqs: [
       { question: 'Can I add my logo to this invoice template?', answer: 'Yes — open the downloaded PDF in the PDF Editor and place your logo image anywhere on the page, or rebuild it with your logo in the Invoice Generator workflow.' },
-      { question: 'How do I number invoices consistently?', answer: 'Use a sequential scheme like INV-2026-001 and never reuse numbers — accountants and tax authorities expect unbroken sequences per year.' },
+      { question: 'How do I number invoices consistently?', answer: 'Use a sequential scheme like INV-2027-001 and never reuse numbers — accountants and tax authorities expect unbroken sequences per year.' },
       { question: 'Is this suitable for VAT-registered businesses?', answer: 'The tax line supports a VAT display, but registered businesses may need their VAT number shown — add it in the From block or notes.' },
     ],
   },

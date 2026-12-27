@@ -38,7 +38,7 @@ export function GuidesSection() {
               href="/benchmarks/client-side-vs-cloud-pdf-tools"
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground hover:text-primary underline-offset-4 hover:underline"
             >
-              2026 PDF Benchmark Data <span aria-hidden="true">→</span>
+              2026–2027 PDF Benchmark Data <span aria-hidden="true">→</span>
             </Link>
             <Link
               href="/blog"

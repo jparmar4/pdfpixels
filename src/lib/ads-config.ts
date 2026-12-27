@@ -124,10 +124,24 @@ export const adsenseConfig = {
   },
 } as const;
 
+function resolveAdsterraRefreshSeconds(): number {
+  const raw = process.env.NEXT_PUBLIC_ADSTERRA_REFRESH_SECONDS?.trim();
+  if (!raw) return 60;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed <= 0) return 0;
+  return Math.max(45, Math.min(300, Math.round(parsed)));
+}
+
 export const adsterraConfig = {
   enabled: AD_PROVIDER === 'adsterra',
   scriptHost: ADSTERRA_SCRIPT_HOST,
   fallbackScriptHost: ADSTERRA_FALLBACK_HOST,
+  /**
+   * Safe, viewable-only, user-active refresh interval (seconds) for long-session
+   * Adsterra units (sidebar 160x600, tool-rectangle 300x250, anchor 728x90/320x50).
+   * Set NEXT_PUBLIC_ADSTERRA_REFRESH_SECONDS=0 to disable. Never applies to AdSense.
+   */
+  refreshSeconds: resolveAdsterraRefreshSeconds(),
   slots: {
     banner728x90: {
       unitId: '31811016',
@@ -205,7 +219,10 @@ export const adsterraConfig = {
     },
     socialBar: {
       unitId: '31836252',
-      enabled: process.env.NEXT_PUBLIC_ADSTERRA_SOCIAL_BAR_ENABLED !== 'false',
+      // Default OFF after Dec 2026 live audit: earned only $0.24 over 20 days ($0.012/day),
+      // produced 99.7% of clicks (40.78% CTR), overlapped top header/nav on desktop & mobile,
+      // and hijacked document.title to "(1) New Message!". Opt in via env if ever needed.
+      enabled: process.env.NEXT_PUBLIC_ADSTERRA_SOCIAL_BAR_ENABLED === 'true',
       scriptSrc:
         resolveOptionalHttpsUrl(process.env.NEXT_PUBLIC_ADSTERRA_SOCIAL_BAR_SCRIPT) ||
         `${ADSTERRA_SCRIPT_HOST}/14/4cb2c6ce7427559857aecec157fd016f`,
@@ -366,30 +383,6 @@ export const cookieConfig = {
       description: 'Supports free tools via non-intrusive display advertisements.',
       required: false,
     },
-  },
-  /**
-   * Optional per-placement Adsterra zone keys so each ad slot can be tracked
-   * and bid independently in the Adsterra dashboard. Falls back to the shared
-   * dimension zone key when a dedicated env var is not configured.
-   */
-  placementKeys: {
-    belowTool728x90: process.env.NEXT_PUBLIC_ADSTERRA_BELOW_TOOL_728X90_KEY?.trim() || '',
-    belowTool320x50: process.env.NEXT_PUBLIC_ADSTERRA_BELOW_TOOL_320X50_KEY?.trim() || '',
-    footer728x90: process.env.NEXT_PUBLIC_ADSTERRA_FOOTER_728X90_KEY?.trim() || '',
-    footer320x50: process.env.NEXT_PUBLIC_ADSTERRA_FOOTER_320X50_KEY?.trim() || '',
-    inArticle728x90: process.env.NEXT_PUBLIC_ADSTERRA_IN_ARTICLE_728X90_KEY?.trim() || '',
-    inArticle320x50: process.env.NEXT_PUBLIC_ADSTERRA_IN_ARTICLE_320X50_KEY?.trim() || '',
-    postDownload728x90: process.env.NEXT_PUBLIC_ADSTERRA_POST_DOWNLOAD_728X90_KEY?.trim() || '',
-    postDownload320x50: process.env.NEXT_PUBLIC_ADSTERRA_POST_DOWNLOAD_320X50_KEY?.trim() || '',
-    postDownload300x250: process.env.NEXT_PUBLIC_ADSTERRA_POST_DOWNLOAD_300X250_KEY?.trim() || '',
-    toolRectangle300x250: process.env.NEXT_PUBLIC_ADSTERRA_TOOL_RECT_300X250_KEY?.trim() || '',
-    sidebarWorkspace160x600: process.env.NEXT_PUBLIC_ADSTERRA_WORKSPACE_160X600_KEY?.trim() || '',
-    sidebarWorkspace160x300: process.env.NEXT_PUBLIC_ADSTERRA_WORKSPACE_160X300_KEY?.trim() || '',
-    sidebarEditorial160x600: process.env.NEXT_PUBLIC_ADSTERRA_SIDEBAR_160X600_KEY?.trim() || '',
-    sidebarEditorial160x300: process.env.NEXT_PUBLIC_ADSTERRA_SIDEBAR_160X300_KEY?.trim() || '',
-    sidebar300x250: process.env.NEXT_PUBLIC_ADSTERRA_SIDEBAR_300X250_KEY?.trim() || '',
-    rail160x600: process.env.NEXT_PUBLIC_ADSTERRA_RAIL_160X600_KEY?.trim() || '',
-    rail160x300: process.env.NEXT_PUBLIC_ADSTERRA_RAIL_160X300_KEY?.trim() || '',
   },
 } as const;
 

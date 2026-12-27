@@ -174,7 +174,7 @@ export default async function IndianExamPage({ params }: IndianExamPageProps) {
       <IndianExamBundleWorkspace exam={exam} />
 
       <div className="container mx-auto px-4 lg:px-8 max-w-5xl">
-        <AdUnit placement="below-tool" className="my-6" />
+        <AdUnit placement="below-tool" className="my-6" eager />
       </div>
 
       <ToolSkyscraperRail />

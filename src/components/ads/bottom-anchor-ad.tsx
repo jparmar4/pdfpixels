@@ -189,15 +189,15 @@ export function BottomAnchorAd() {
       role="complementary"
       aria-label="Sticky advertisement"
     >
-      <div className="relative mx-auto flex w-full max-w-6xl items-center justify-center px-8 py-1.5">
-        <span className="pointer-events-none absolute left-2 top-1.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/70">
+      <div className="relative mx-auto flex w-full max-w-6xl items-center justify-center px-1 py-1 min-[420px]:px-10 min-[420px]:py-1.5">
+        <span className="pointer-events-none hidden min-[420px]:block absolute left-2 top-1.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/70">
           Ad
         </span>
         <AdUnit placement="anchor" eager />
         <button
           type="button"
           onClick={handleDismiss}
-          className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-border/60 bg-card text-muted-foreground shadow-sm transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          className="absolute -top-3.5 right-2 min-[420px]:top-1/2 min-[420px]:right-1.5 min-[420px]:-translate-y-1/2 flex h-6 w-6 min-[420px]:h-7 min-[420px]:w-7 items-center justify-center rounded-full border border-border/70 bg-card text-muted-foreground shadow-sm transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           aria-label="Close advertisement"
         >
           <X className="h-3.5 w-3.5" />

@@ -460,7 +460,7 @@ export default async function BlogPostPage({
                 {/* Leaderboard Ad below article header */}
                 <div className="container mx-auto px-4 sm:px-6 lg:px-10 pt-6">
                     <div className="max-w-5xl mx-auto">
-                        <AdUnit placement="below-tool" />
+                        <AdUnit placement="below-tool" eager />
                     </div>
                 </div>
 

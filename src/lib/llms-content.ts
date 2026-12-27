@@ -104,8 +104,8 @@ ${popularSection}
 - [Editorial Guides & Tutorials Hub](${absoluteUrl('/blog')}): Step-by-step PDF, OCR, accounting, and compliance walkthroughs backed by real benchmarks.
 - [RSS / Atom Freshness Feed](${absoluteUrl('/feed')}): Live syndication feed of updated tutorials and portal rule guides.
 - [Industry & Role Use-Case Hubs](${absoluteUrl('/use-cases')}): Curated workflows for legal, USCIS/immigration, accounting, real estate, and education.
-- [2026 PDF Upload Size Limits Research](${absoluteUrl('/research/pdf-size-limits-2026')}): Empirical portal limits for USCIS, PACER, IRCC, UKVI, Gmail, and Outlook.
-- [JPEG & WebP Compression Benchmark 2026](${absoluteUrl('/research/compression-benchmark-2026')}): Measured quality vs. file-size curves across 40 test images.
+- [2026–2027 PDF Upload Size Limits Research](${absoluteUrl('/research/pdf-size-limits-2026')}): Empirical portal limits for USCIS, PACER, IRCC, UKVI, Gmail, and Outlook.
+- [JPEG & WebP Compression Benchmark (2026–2027)](${absoluteUrl('/research/compression-benchmark-2026')}): Measured quality vs. file-size curves across 40 test images.
 - [Client-Side vs. Cloud PDF Tools Benchmark](${absoluteUrl('/benchmarks/client-side-vs-cloud-pdf-tools')}): Browser WebAssembly vs. cloud upload latency and privacy telemetry.
 
 ### Top Tier-1 Guides
@@ -122,7 +122,7 @@ ${featuredGuidesSection}
 - [Free PDF Templates](${absoluteUrl('/templates')}): Ready-to-download invoice and resume PDFs.
 - [PDF & Image Glossary](${absoluteUrl('/glossary')}): Technical definitions for PDF/A, OCR, Bates numbering, DPI, CMYK, and EXIF.
 - [Software Comparisons](${absoluteUrl('/compare')}): Side-by-side benchmarks vs. Adobe Acrobat, Smallpdf, iLovePDF, and DocuSign.
-- [Original Research & Benchmarks](${absoluteUrl('/benchmarks/client-side-vs-cloud-pdf-tools')}): Client-Side vs. Cloud PDF Tools 2026 latency/privacy dataset, [Email & Portal File Size Limits](${absoluteUrl('/research/pdf-size-limits-2026')}), & [JPEG Quality Benchmark 2026](${absoluteUrl('/research/compression-benchmark-2026')}).
+- [Original Research & Benchmarks](${absoluteUrl('/benchmarks/client-side-vs-cloud-pdf-tools')}): Client-Side vs. Cloud PDF Tools 2026–2027 latency/privacy dataset, [Email & Portal File Size Limits](${absoluteUrl('/research/pdf-size-limits-2026')}), & [JPEG Quality Benchmark (2026–2027)](${absoluteUrl('/research/compression-benchmark-2026')}).
 - [Pricing Specification](${absoluteUrl('/pricing')}) ([Markdown](${absoluteUrl('/pricing.md')})): Zero-cost transparent limits sheet.
 - [Privacy & Security Policy](${absoluteUrl('/privacy')}): Zero-retention architecture & consent policy.
 - [About PdfPixels](${absoluteUrl('/about')}): Architecture, engineering standards, and mission.
@@ -310,8 +310,8 @@ export function buildLlmsFullTxt(): string {
 
 ## Original Research & Benchmarks
 
-- [2026 PDF Upload Size Limits Study](${absoluteUrl('/research/pdf-size-limits-2026')}): Empirical catalog of upload limits across 50+ government, court, immigration, university, and email portals.
-- [JPEG Quality Benchmark 2026](${absoluteUrl('/research/compression-benchmark-2026')}): Empirical file size and pixel-delta measurements across 40 real images (JPEG 95-50 and WebP 85-65).
+- [2026–2027 PDF Upload Size Limits Study](${absoluteUrl('/research/pdf-size-limits-2026')}): Empirical catalog of upload limits across 50+ government, court, immigration, university, and email portals.
+- [JPEG Quality Benchmark (2026–2027)](${absoluteUrl('/research/compression-benchmark-2026')}): Empirical file size and pixel-delta measurements across 40 real images (JPEG 95-50 and WebP 85-65).
 
 ---
 
