@@ -1,7 +1,7 @@
 'use client';
 
 import { useDeferredValue, useEffect, useState, useMemo } from 'react';
-import { Clock, FileImage, FileText, Files, Globe, Lock, Minimize2, PenLine, Search, ShieldCheck, Sparkles, Star, X } from 'lucide-react';
+import { ArrowRight, Clock, FileImage, FileText, Files, Globe, Lock, Minimize2, PenLine, Search, ShieldCheck, Sparkles, Star, X } from 'lucide-react';
 import Link from 'next/link';
 import { EnhancedToolCard } from '@/components/layout/category-section';
 import { TOOL_COUNTS, toolCategories, ToolCategory, searchTools, searchPdfTools } from '@/lib/tools-data';
@@ -55,6 +55,8 @@ function ToolsHeader({
     { label: 'PDF to Word', href: '/tools/pdf-to-word' },
     { label: 'PDF to Excel', href: '/tools/pdf-to-excel' },
     { label: 'PDF to Markdown', href: '/tools/pdf-to-markdown' },
+    { label: 'PDF to HTML', href: '/tools/pdf-to-html' },
+    { label: 'Upscale PDF', href: '/tools/upscale-pdf' },
     { label: 'Summarize PDF', href: '/tools/summarize-pdf' },
     { label: 'Create PDF Form', href: '/tools/create-pdf-form' },
     { label: 'Edit PDF', href: '/tools/edit-pdf' },
@@ -63,20 +65,21 @@ function ToolsHeader({
   ];
 
   return (
-    <section className="relative overflow-hidden border-b border-border/60">
+    <section className="home-hero relative overflow-hidden">
       <div className="absolute inset-0 hero-grid" aria-hidden="true" />
       <div className="absolute inset-0 hero-spot" aria-hidden="true" />
 
-      <div className="relative z-10 container mx-auto px-4 py-12 md:py-16 lg:px-8">
-        <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,0.85fr)]">
-          <div className="hero-rise max-w-2xl">
-            <p className="uhd-surface mb-4 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-card/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary shadow-soft">
+      <div className="relative z-10 container mx-auto px-4 pb-10 pt-8 md:pb-12 md:pt-12 lg:px-8">
+        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_500px] xl:gap-10">
+          <div className="min-w-0 max-w-2xl xl:max-w-[42rem]">
+          <div className="hero-rise">
+            <p className="eyebrow-pill mb-5">
               Private PDF &amp; image studio
             </p>
             {region ? (
               <>
-                <h2 id="home-hero-title" className="text-4xl font-bold tracking-tight leading-[1.05] md:text-5xl">
-                  Tools people in <span className="text-primary">{region.name}</span> use most
+                <h2 id="home-hero-title" className="home-hero-title text-balance text-4xl font-bold leading-[1.08] md:text-5xl">
+                  Tools people in <span className="home-hero-accent">{region.name}</span> use most
                 </h2>
                 <p id="home-hero-summary" className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
                   Compress, convert, and edit files in seconds. Fast, free, and {region.localCopy}.
@@ -84,29 +87,28 @@ function ToolsHeader({
               </>
             ) : (
               <>
-                <h1 id="home-hero-title" className="text-balance text-[2.35rem] font-bold tracking-tight leading-[1.04] text-foreground sm:text-5xl lg:text-[3.55rem]">
-                  Free online PDF &amp; image tools that just <span className="text-primary">work</span>
+                <h1 id="home-hero-title" className="home-hero-title text-balance text-[2.25rem] font-bold leading-[1.08] text-foreground sm:text-5xl xl:text-[3.6rem]">
+                  Free online PDF &amp; image tools that just <span className="home-hero-accent">work</span>
                 </h1>
-                <p id="home-hero-summary" className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
+                <p id="home-hero-summary" className="mt-4 max-w-xl text-base leading-7 text-muted-foreground md:mt-5 md:text-lg md:leading-8">
                   {TOOL_COUNTS.totalPlus} free tools to compress, convert, edit, and secure your PDFs and images. Drop a file, pick a tool, and download a clean result.
                 </p>
               </>
             )}
 
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] font-medium text-muted-foreground">
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-[13px] font-medium text-foreground/80">
               {trustItems.map((item) => (
                 <span key={item.label} className="inline-flex max-w-full items-center gap-2">
-                  <item.icon className="h-4 w-4 shrink-0 text-primary" />
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-primary/10 ring-1 ring-inset ring-primary/15">
+                    <item.icon className="h-3.5 w-3.5 text-primary" />
+                  </span>
                   <span>{item.label}</span>
                 </span>
               ))}
             </div>
           </div>
 
-          <HeroIllustration />
-        </div>
-
-        <div className="hero-rise mt-10 max-w-3xl" style={{ animationDelay: '0.08s' }}>
+        <div className="hero-rise mt-7 md:mt-8" style={{ animationDelay: '0.08s' }}>
           <SmartFileRouter />
 
           <form
@@ -116,28 +118,28 @@ function ToolsHeader({
             toolname="search_pdfpixels_tools"
             tooldescription="Search free online PDF and image tools on PdfPixels by keyword, file format, or workflow task"
             onSubmit={(e) => e.preventDefault()}
-            className="relative group z-20 mt-4"
+            className="relative group z-20 mt-3"
           >
-            <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
-              <Search className="h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
+            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+              <Search className="h-[18px] w-[18px] text-muted-foreground group-focus-within:text-primary transition-colors" />
             </div>
             <input
               type="search"
               name="q"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={`Search ${TOOL_COUNTS.totalPlus} tools — try “compress pdf”`}
+              placeholder="Search tools — compress pdf"
               aria-label="Search tools"
               aria-controls="tools-directory"
               autoComplete="off"
               spellCheck={false}
-              className="uhd-surface block w-full rounded-2xl border border-border bg-card py-3.5 pl-14 pr-12 text-base font-medium leading-5 shadow-soft placeholder:text-muted-foreground/70 transition-all duration-300 hover:border-primary/25 focus:border-primary/40 focus:outline-none focus:ring-2 focus:ring-primary/30"
+              className="search-field block h-12 w-full rounded-xl pl-12 pr-12 text-base font-medium md:text-[15px]"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
-                className="absolute inset-y-0 right-0 pr-5 flex items-center text-muted-foreground hover:text-foreground"
+                className="absolute inset-y-0 right-1.5 my-auto flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
                 aria-label="Clear search"
               >
                 <X className="h-5 w-5" />
@@ -145,13 +147,13 @@ function ToolsHeader({
             )}
           </form>
 
-          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
-            <span className="font-medium text-muted-foreground">Popular:</span>
+          <div className="chip-row mt-4 flex flex-wrap items-center gap-1.5 text-[13px]">
+            <span className="mr-1 font-semibold text-foreground/80">Popular:</span>
             {quickLinks.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-primary hover:underline"
+                className="chip-link"
               >
                 {item.label}
               </Link>
@@ -205,6 +207,10 @@ function ToolsHeader({
             </div>
           )}
         </div>
+          </div>
+
+          <HeroIllustration />
+        </div>
       </div>
     </section>
   );
@@ -212,32 +218,35 @@ function ToolsHeader({
 
 function PopularToolsMiniGrid() {
   const items = [
-    { title: 'Compress PDF', href: '/tools/compress-pdf', desc: 'Reduce PDF file size while keeping text sharp.', icon: Minimize2, chip: 'Secure processing', tone: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-300' },
-    { title: 'Merge PDF', href: '/tools/merge-pdf', desc: 'Combine multiple PDFs into one clean file.', icon: Files, chip: 'Runs in browser', tone: 'bg-indigo-500/12 text-indigo-600 dark:text-indigo-300' },
-    { title: 'Compress Image', href: '/tools/compress-image', desc: 'Shrink JPG, PNG, and WebP without a muddy look.', icon: FileImage, chip: 'Secure processing', tone: 'bg-sky-500/12 text-sky-600 dark:text-sky-300' },
-    { title: 'Remove Background', href: '/tools/remove-image-background', desc: 'Cut out backgrounds and export a transparent PNG.', icon: Sparkles, chip: 'Private', tone: 'bg-fuchsia-500/12 text-fuchsia-600 dark:text-fuchsia-300' },
-    { title: 'PDF to Word', href: '/tools/pdf-to-word', desc: 'Turn PDF pages into an editable Word document.', icon: FileText, chip: 'Secure processing', tone: 'bg-violet-500/12 text-violet-600 dark:text-violet-300' },
-    { title: 'Sign PDF', href: '/tools/sign-pdf', desc: 'Draw, type, or place a signature on any PDF.', icon: PenLine, chip: 'Private', tone: 'bg-rose-500/12 text-rose-600 dark:text-rose-300' },
+    { title: 'Compress PDF', href: '/tools/compress-pdf', desc: 'Reduce PDF file size while keeping text sharp.', icon: Minimize2, chip: 'Secure processing', tone: 'tile-emerald' },
+    { title: 'Merge PDF', href: '/tools/merge-pdf', desc: 'Combine multiple PDFs into one clean file.', icon: Files, chip: 'Runs in browser', tone: 'tile-indigo' },
+    { title: 'Compress Image', href: '/tools/compress-image', desc: 'Shrink JPG, PNG, and WebP without a muddy look.', icon: FileImage, chip: 'Secure processing', tone: 'tile-sky' },
+    { title: 'Remove Background', href: '/tools/remove-image-background', desc: 'Cut out backgrounds and export a transparent PNG.', icon: Sparkles, chip: 'Private', tone: 'tile-violet' },
+    { title: 'PDF to Word', href: '/tools/pdf-to-word', desc: 'Turn PDF pages into an editable Word document.', icon: FileText, chip: 'Secure processing', tone: 'tile-blue' },
+    { title: 'Sign PDF', href: '/tools/sign-pdf', desc: 'Draw, type, or place a signature on any PDF.', icon: PenLine, chip: 'Private', tone: 'tile-rose' },
   ];
 
   return (
-    <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="mt-6 grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3 xl:gap-5">
       {items.map((item) => (
-        <TiltCard key={item.href} max={8} scale={1.02}>
+        <TiltCard key={item.href} max={3}>
           <Link
             href={item.href}
-            className="uhd-surface group flex h-full items-start gap-4 rounded-[1.35rem] border border-border bg-card p-5 shadow-soft transition-all duration-300 hover:border-primary/25"
+            className={`uhd-surface feature-tool-card group flex h-full items-start gap-4 rounded-2xl border border-border bg-card p-4 hover:-translate-y-0.5 sm:p-5 ${item.tone}`}
           >
-            <div className={`icon-tile-3d flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-105 ${item.tone}`}>
-              <item.icon className="h-6 w-6" />
+            <div className="icon-tile-solid flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] sm:h-[52px] sm:w-[52px]">
+              <item.icon className="h-6 w-6" strokeWidth={2} />
             </div>
-            <div className="min-w-0">
-              <p className="text-[17px] font-semibold tracking-tight text-foreground transition-colors group-hover:text-primary">
+            <div className="flex min-w-0 flex-1 flex-col self-stretch">
+              <p className="font-display text-base font-semibold leading-6 tracking-[-0.02em] text-foreground transition-colors group-hover:text-primary">
                 {item.title}
               </p>
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">{item.desc}</p>
-              <span className="mt-3 inline-flex items-center rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
-                {item.chip}
+              <p className="mt-1 text-sm leading-[1.4rem] text-muted-foreground">{item.desc}</p>
+              <span className="mt-auto flex items-center justify-between gap-2 pt-3.5">
+                <span className="meta-chip">{item.chip}</span>
+                <span className="card-arrow" aria-hidden="true">
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </span>
               </span>
             </div>
           </Link>
@@ -342,7 +351,7 @@ function ToolsSectionInner({
   const searchResults = filteredCategories.flatMap((category) => category.tools);
 
   return (
-    <section className="bg-background">
+    <section className="relative">
       <ToolsHeader
         search={search}
         setSearch={setSearch}
@@ -352,13 +361,14 @@ function ToolsSectionInner({
       <div className="container mx-auto px-4 lg:px-8 pt-2 md:pt-4">
         {!search && (
           <>
-            <div className="flex items-center justify-between gap-3 mt-8">
+            <div className="mt-6 flex flex-wrap items-end justify-between gap-3 md:mt-8">
               <div>
-                <h2 className="text-2xl font-semibold tracking-tight md:text-[1.85rem]">Popular tools</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Start with the workflows people open most.</p>
+                <h2 className="text-2xl font-bold md:text-[1.9rem]">Popular tools</h2>
+                <p className="mt-1.5 text-[15px] text-muted-foreground">Start with the workflows people open most.</p>
               </div>
-              <Link href="/tools" className="text-sm font-medium text-primary hover:underline underline-offset-4">
+              <Link href="/tools" className="btn-surface group inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-sm font-semibold hover:text-primary">
                 View all tools
+                <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
             </div>
             <PopularToolsMiniGrid />
@@ -366,19 +376,15 @@ function ToolsSectionInner({
         )}
       </div>
 
-      <div id="tools-directory" className="container mx-auto px-4 lg:px-8 pt-8">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-          <div className="scroll-carousel flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+      <div id="tools-directory" className="container mx-auto px-4 lg:px-8 scroll-mt-20 pt-10">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+          <div className="scroll-carousel flex max-w-[calc(100%+8px)] items-center gap-2 overflow-x-auto no-scrollbar">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 aria-pressed={activeTab === tab.id}
-                className={`flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold transition-all duration-200 ${
-                  activeTab === tab.id
-                    ? 'btn-premium text-white'
-                    : 'border border-border bg-card text-muted-foreground hover:border-primary/30 hover:text-foreground'
-                }`}
+                className="filter-pill flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold"
               >
                 {tab.icon ? <tab.icon className="h-3.5 w-3.5" /> : null}
                 {tab.label}
@@ -401,10 +407,10 @@ function ToolsSectionInner({
         <div className="container mx-auto px-4 pt-8 lg:px-8">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <h2 className="text-2xl font-semibold tracking-tight">Browse by job</h2>
+              <h2 className="text-2xl font-bold">Browse by job</h2>
               <p className="mt-1 text-sm text-muted-foreground">Jump straight to the category you need.</p>
             </div>
-            <Link href="/tools" className="text-sm font-semibold text-primary hover:underline">
+            <Link href="/tools" className="shrink-0 text-sm font-semibold text-primary underline-offset-4 hover:underline">
               Full directory
             </Link>
           </div>
@@ -416,16 +422,16 @@ function ToolsSectionInner({
                 <Link
                   key={category.id}
                   href={`/tools/category/${category.id}`}
-                  className="uhd-surface group flex items-center gap-3 rounded-[1.25rem] border border-border bg-card px-3.5 py-3.5 shadow-soft transition-all hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-lift-md"
+                  className="uhd-surface group flex min-w-0 flex-col items-start gap-2.5 rounded-xl border border-border bg-card p-3.5 hover:-translate-y-0.5 sm:flex-row sm:items-center sm:gap-3"
                 >
-                  <span className={`icon-tile-3d flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${theme.iconWrap}`}>
-                    <Icon className="h-4 w-4" />
+                  <span className={`icon-tile-3d flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${theme.iconWrap}`}>
+                    <Icon className="h-5 w-5" />
                   </span>
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold text-foreground group-hover:text-primary">
+                    <span className="block text-sm font-semibold leading-5 text-foreground transition-colors group-hover:text-primary">
                       {category.name}
                     </span>
-                    <span className="block text-xs text-muted-foreground">{category.tools.length} tools</span>
+                    <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">{category.tools.length} tools</span>
                   </span>
                 </Link>
               );
@@ -449,11 +455,11 @@ function ToolsSectionInner({
               ))}
             </div>
           ) : (
-            <div className="text-center py-20">
+            <div className="rounded-2xl border border-dashed border-input bg-card/60 px-4 py-16 text-center">
               <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-4">
                 <Search className="w-7 h-7 text-muted-foreground" />
               </div>
-              <p className="text-lg font-semibold text-muted-foreground">No tools found for &quot;{search}&quot;</p>
+              <p className="break-words text-lg font-semibold text-foreground">No tools found for &quot;{search}&quot;</p>
               <p className="text-sm text-muted-foreground mt-1">Try a different keyword or reset filters.</p>
               <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
                 <button
@@ -472,20 +478,20 @@ function ToolsSectionInner({
             </div>
           )
         ) : (
-          <div className="rounded-[1.75rem] border border-border bg-card p-5 shadow-soft md:p-7">
+          <div className="uhd-surface rounded-3xl border border-border bg-card p-5 md:p-8">
             <div className="mb-5 flex items-end justify-between gap-3">
               <div>
-                <h2 className="text-xl font-semibold tracking-tight md:text-2xl">Complete tool index</h2>
+                <h2 className="text-xl font-bold md:text-2xl">Complete tool index</h2>
                 <p className="mt-1 text-sm text-muted-foreground">Every tool, grouped so you can scan quickly.</p>
               </div>
-              <Link href="/tools" className="text-sm font-semibold text-primary hover:underline">
+              <Link href="/tools" className="shrink-0 text-sm font-semibold text-primary underline-offset-4 hover:underline">
                 Open directory
               </Link>
             </div>
-            <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-x-8 gap-y-6 md:grid-cols-2 xl:grid-cols-3">
               {filteredCategories.map((category) => (
-                <div key={category.id}>
-                  <Link href={`/tools/category/${category.id}`} className="text-sm font-semibold text-foreground hover:text-primary">
+                <div key={category.id} className="border-t border-border pt-4">
+                  <Link href={`/tools/category/${category.id}`} className="font-display text-sm font-semibold tracking-[-0.01em] text-foreground transition-colors hover:text-primary">
                     {category.name}
                   </Link>
                   <ul className="mt-2 space-y-1.5">

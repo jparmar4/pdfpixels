@@ -14,6 +14,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useActiveTool } from '@/hooks/use-active-tool';
+import { effectScale, gaussianBlur, motionBlur, pixelate } from '@/lib/canvas-effects';
+import { CensorWorkspace } from './censor-workspace';
+import { MonoWorkspace } from './mono-workspace';
 import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
@@ -166,6 +169,13 @@ function pixelSizeFromIntensity(intensity: number, toolId: string) {
 }
 
 export function EffectWorkspace() {
+  const id = useActiveTool().activeTool?.id;
+  if (id === 'censor-photo') return <CensorWorkspace />;
+  if (id === 'black-white') return <MonoWorkspace />;
+  return <EffectTool />;
+}
+
+function EffectTool() {
   const {
     activeTool,
     uploadedFile,
@@ -391,62 +401,25 @@ export function EffectWorkspace() {
         }
         ctx.putImageData(imageData, 0, 0);
       } else if (id === 'blur-image') {
-        const sigma = Math.max(0.5, int / 8);
-        const pad = Math.ceil(sigma * 2);
-        const padded = document.createElement('canvas');
-        padded.width = canvas.width + pad * 2;
-        padded.height = canvas.height + pad * 2;
-        const pctx = padded.getContext('2d');
-        if (pctx) {
-          // Draw center + clamp-stretched edges so Gaussian blur doesn't darken/fade outer borders
-          pctx.drawImage(img, 0, 0, canvas.width, 1, pad, 0, canvas.width, pad);
-          pctx.drawImage(img, 0, Math.max(0, canvas.height - 1), canvas.width, 1, pad, pad + canvas.height, canvas.width, pad);
-          pctx.drawImage(img, 0, 0, 1, canvas.height, 0, pad, pad, canvas.height);
-          pctx.drawImage(img, Math.max(0, canvas.width - 1), 0, 1, canvas.height, pad + canvas.width, pad, pad, canvas.height);
-          pctx.drawImage(img, pad, pad, canvas.width, canvas.height);
-
-          const blurred = document.createElement('canvas');
-          blurred.width = padded.width;
-          blurred.height = padded.height;
-          const bctx = blurred.getContext('2d');
-          if (bctx) {
-            bctx.filter = `blur(${sigma}px)`;
-            bctx.drawImage(padded, 0, 0);
-            ctx.drawImage(blurred, pad, pad, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
-          }
-        } else {
-          ctx.filter = `blur(${sigma}px)`;
-          ctx.drawImage(img, 0, 0);
-          ctx.filter = 'none';
-        }
+        gaussianBlur(ctx, img, canvas.width, canvas.height, Math.max(0.5, (int / 8) * effectScale(canvas.width, canvas.height)));
       } else if (id === 'pixelate' || id === 'pixel-art') {
-        const pixelSize = pixelSizeFromIntensity(int, id);
-        const tempCanvas = document.createElement('canvas');
-        const tempCtx = tempCanvas.getContext('2d');
-        if (tempCtx) {
-          tempCanvas.width = Math.max(1, Math.ceil(canvas.width / pixelSize));
-          tempCanvas.height = Math.max(1, Math.ceil(canvas.height / pixelSize));
-          tempCtx.imageSmoothingEnabled = false;
-          tempCtx.drawImage(img, 0, 0, tempCanvas.width, tempCanvas.height);
-          ctx.imageSmoothingEnabled = false;
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(tempCanvas, 0, 0, canvas.width, canvas.height);
-          if (id === 'pixel-art') {
-            ctx.strokeStyle = 'rgba(0,0,0,0.08)';
-            ctx.lineWidth = 0.5;
-            for (let x = 0; x < canvas.width; x += pixelSize) {
-              ctx.beginPath();
-              ctx.moveTo(x, 0);
-              ctx.lineTo(x, canvas.height);
-              ctx.stroke();
-            }
-            for (let y = 0; y < canvas.height; y += pixelSize) {
-              ctx.beginPath();
-              ctx.moveTo(0, y);
-              ctx.lineTo(canvas.width, y);
-              ctx.stroke();
-            }
+        const pixelSize = Math.max(2, pixelSizeFromIntensity(int, id) * effectScale(canvas.width, canvas.height));
+        const { cols, rows } = pixelate(ctx, img, 0, 0, canvas.width, canvas.height, pixelSize);
+        if (id === 'pixel-art') {
+          ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+          ctx.lineWidth = Math.max(0.5, pixelSize * 0.06);
+          ctx.beginPath();
+          for (let c = 1; c < cols; c++) {
+            const x = (c * canvas.width) / cols;
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, canvas.height);
           }
+          for (let r = 1; r < rows; r++) {
+            const y = (r * canvas.height) / rows;
+            ctx.moveTo(0, y);
+            ctx.lineTo(canvas.width, y);
+          }
+          ctx.stroke();
         }
       } else if (id === 'censor-photo') {
         const r = reg || {
@@ -457,41 +430,13 @@ export function EffectWorkspace() {
         };
         const rx = Math.max(0, Math.min(canvas.width - 1, Math.round(r.x)));
         const ry = Math.max(0, Math.min(canvas.height - 1, Math.round(r.y)));
-        const rw = Math.max(4, Math.min(canvas.width - rx, Math.round(r.w)));
-        const rh = Math.max(4, Math.min(canvas.height - ry, Math.round(r.h)));
-        const pixelSize = Math.max(4, Math.floor(int / 2.5));
-
-        const slice = document.createElement('canvas');
-        slice.width = rw;
-        slice.height = rh;
-        const sctx = slice.getContext('2d');
-        if (sctx) {
-          sctx.drawImage(img, rx, ry, rw, rh, 0, 0, rw, rh);
-          const tiny = document.createElement('canvas');
-          tiny.width = Math.max(1, Math.ceil(rw / pixelSize));
-          tiny.height = Math.max(1, Math.ceil(rh / pixelSize));
-          const tctx = tiny.getContext('2d');
-          if (tctx) {
-            tctx.imageSmoothingEnabled = false;
-            tctx.drawImage(slice, 0, 0, tiny.width, tiny.height);
-            sctx.imageSmoothingEnabled = false;
-            sctx.clearRect(0, 0, rw, rh);
-            sctx.drawImage(tiny, 0, 0, rw, rh);
-            ctx.drawImage(slice, rx, ry);
-          }
-        }
+        const rw = Math.max(1, Math.min(canvas.width - rx, Math.round(r.w)));
+        const rh = Math.max(1, Math.min(canvas.height - ry, Math.round(r.h)));
+        // Block size follows the selection so large areas stay hidden.
+        const blocks = 24 - (int / 100) * 18;
+        pixelate(ctx, img, rx, ry, rw, rh, Math.max(4, Math.max(rw, rh) / blocks));
       } else if (id === 'motion-blur') {
-        const amount = int / 8;
-        const rad = (ang * Math.PI) / 180;
-        const steps = Math.max(4, Math.round(amount * 1.5));
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.globalAlpha = 1 / steps;
-        for (let i = 0; i < steps; i += 1) {
-          const dx = Math.cos(rad) * (i - steps / 2) * (amount / steps) * 3;
-          const dy = Math.sin(rad) * (i - steps / 2) * (amount / steps) * 3;
-          ctx.drawImage(img, dx, dy);
-        }
-        ctx.globalAlpha = 1;
+        motionBlur(ctx, img, canvas.width, canvas.height, (int / 8) * 3 * effectScale(canvas.width, canvas.height), ang);
       }
     },
     [],
@@ -791,7 +736,7 @@ export function EffectWorkspace() {
   };
 
   const displayPreview = livePreviewUrl || previewUrl;
-  const pixelLabel = isPixelate ? `${pixelSizeFromIntensity(intensity, toolId)}px` : null;
+  const pixelLabel = isPixelate ? `${Math.max(2, Math.round(pixelSizeFromIntensity(intensity, toolId) * (naturalSize.w ? effectScale(naturalSize.w, naturalSize.h) : 1)))}px` : null;
 
   const intensityDisplay = useMemo(() => {
     if (isPixelate) return pixelLabel;

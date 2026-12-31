@@ -118,9 +118,13 @@ export function ToolGeoSection({ tool, content }: ToolGeoSectionProps) {
                 <tr>
                   <th scope="row" className="px-6 py-3 font-semibold text-foreground">File Privacy</th>
                   <td className="px-6 py-3 font-medium text-foreground">
-                    {tool.processing === 'client'
-                      ? '100% browser memory (0 bytes uploaded)'
-                      : 'TLS 1.3 · Ephemeral 60-min auto-delete'}
+                    {tool.slug === 'image-to-text'
+                      ? 'Browser OCR; HEIC and High Accuracy upload for that step'
+                      : tool.slug === 'html-to-pdf'
+                        ? 'Local HTML stays in browser; URL fetch uses our server'
+                        : tool.processing === 'client'
+                          ? '100% browser memory (0 bytes uploaded)'
+                          : 'TLS 1.3 · Deleted immediately after the response'}
                   </td>
                   <td className="px-6 py-3 text-muted-foreground">Cloud upload by default on web apps</td>
                 </tr>

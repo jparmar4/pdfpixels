@@ -6,6 +6,8 @@ import {
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { useActiveTool } from '@/hooks/use-active-tool';
+import { getOcrDictionary } from '@/lib/locale-ocr-ui';
+import { resolveDictionaryLocale } from '@/lib/locale-ui';
 import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
@@ -57,10 +59,16 @@ type OcrResult = {
   truncated: boolean;
   wordCount: number;
   charCount: number;
+  pdfUrl: string;
+  pdfFile: File;
+  fileName: string;
 };
 
 export function PDFOcrWorkspace() {
   const { activeTool, uploadedFile, isProcessing, progress, setIsProcessing, setProgress, reset } = useActiveTool();
+  const locale = resolveDictionaryLocale(activeTool?.locale);
+  const copy = getOcrDictionary(locale);
+  const toolHref = (slug: string) => (locale === 'en' ? `/tools/${slug}` : `/${locale}/tools/${slug}`);
 
   const [result, setResult] = useState<OcrResult | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
@@ -70,7 +78,10 @@ export function PDFOcrWorkspace() {
 
   useEffect(() => {
     if (!uploadedFile) {
-      setResult(null);
+      setResult((previous) => {
+        if (previous?.pdfUrl.startsWith('blob:')) URL.revokeObjectURL(previous.pdfUrl);
+        return null;
+      });
       setCopied(false);
       return;
     }
@@ -84,6 +95,7 @@ export function PDFOcrWorkspace() {
         const formData = new FormData();
         formData.append('file', uploadedFile);
         formData.append('lang', lang);
+        formData.append('output', 'pdf');
         if (forceOcr) {
           formData.append('forceOcr', 'true');
         }
@@ -94,26 +106,61 @@ export function PDFOcrWorkspace() {
         setProgress(90);
 
         if (!res.ok) {
-          const err = await res.json().catch(() => ({ error: 'OCR failed' }));
-          throw new Error(err.error || 'Failed to recognize text in PDF');
+          const err = await res.json().catch(() => ({ error: copy.ocrFailed }));
+          throw new Error(err.error || copy.recognizeFailed);
         }
 
-        const data: OcrResult = await res.json();
+        const pdfBytes = await res.arrayBuffer();
+        const pdfCopy = new Uint8Array(pdfBytes.byteLength);
+        pdfCopy.set(new Uint8Array(pdfBytes));
+        const pdfUrl = URL.createObjectURL(new Blob([pdfCopy], { type: 'application/pdf' }));
+        let extracted: { text: string; pageCount: number };
+        try {
+          const { extractPdfTextClient } = await import('@/lib/client-pdf-text');
+          extracted = await extractPdfTextClient(pdfBytes);
+        } catch (extractError) {
+          URL.revokeObjectURL(pdfUrl);
+          throw extractError;
+        }
+        const text = extracted.text;
+        const usedOcr = res.headers.get('x-ocr-used') === 'true';
+        const pagesProcessed = Number(res.headers.get('x-pages-processed') || 0);
+        const totalPages = Number(res.headers.get('x-total-pages') || extracted.pageCount);
+        const truncated = res.headers.get('x-truncated') === 'true';
+        const wordCount = Number(res.headers.get('x-word-count') || text.split(/\s+/).filter(Boolean).length);
+        const fileName = uploadedFile.name.replace(/\.pdf$/i, '-searchable.pdf');
+
         if (active) {
-          setResult(data);
+          setResult((previous) => {
+            if (previous?.pdfUrl.startsWith('blob:')) URL.revokeObjectURL(previous.pdfUrl);
+            return {
+              text,
+              usedOcr,
+              pagesProcessed,
+              totalPages,
+              truncated,
+              wordCount,
+              charCount: text.length,
+              pdfUrl,
+              pdfFile: new File([pdfCopy], fileName, { type: 'application/pdf' }),
+              fileName,
+            };
+          });
           setProgress(100);
-          if (data.usedOcr) {
-            toast.success(`Recognized text on ${data.pagesProcessed} page${data.pagesProcessed === 1 ? '' : 's'} (${data.wordCount} words)`);
-            if (data.truncated) {
-              toast.info(`Run capped at ${platformLimits.pdf.ocr.maxPagesPerRun} pages — split the PDF to process the rest.`);
+          if (usedOcr) {
+            toast.success(copy.searchableReady(pagesProcessed, wordCount));
+            if (truncated) {
+              toast.info(copy.truncatedInfo(platformLimits.pdf.ocr.maxPagesPerRun));
             }
           } else {
-            toast.success('This PDF already has selectable text — extracted it directly.');
+            toast.success(truncated ? copy.keptText : copy.alreadyText);
           }
+        } else {
+          URL.revokeObjectURL(pdfUrl);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (active) {
-          toast.error(err.message || 'OCR failed');
+          toast.error(err instanceof Error ? err.message : copy.ocrFailed);
         }
       } finally {
         if (active) {
@@ -125,11 +172,14 @@ export function PDFOcrWorkspace() {
     return () => {
       active = false;
     };
-  }, [uploadedFile, lang, forceOcr, runTrigger, setIsProcessing, setProgress]);
+  }, [copy, uploadedFile, lang, forceOcr, runTrigger, setIsProcessing, setProgress]);
 
   const handleReset = useCallback(() => {
+    setResult((previous) => {
+      if (previous?.pdfUrl.startsWith('blob:')) URL.revokeObjectURL(previous.pdfUrl);
+      return null;
+    });
     reset();
-    setResult(null);
     setCopied(false);
   }, [reset]);
 
@@ -137,8 +187,20 @@ export function PDFOcrWorkspace() {
     if (!result?.text) return;
     navigator.clipboard.writeText(result.text);
     setCopied(true);
-    toast.success('Text copied to clipboard!');
+    toast.success(copy.copiedToast);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleDownloadPdf = () => {
+    if (!result?.pdfUrl) return;
+    const a = document.createElement('a');
+    a.href = result.pdfUrl;
+    a.download = result.fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast.success(copy.downloadedPdf);
+    recordDownloadSuccess();
   };
 
   const handleDownloadTxt = () => {
@@ -152,23 +214,23 @@ export function PDFOcrWorkspace() {
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    toast.success('Downloaded .txt file');
+    toast.success(copy.downloadedTxt);
     recordDownloadSuccess();
   };
 
   return (
     <div className="container mx-auto px-4 lg:px-8 py-8 max-w-5xl">
       <ToolPageHeader
-        title={activeTool?.name || 'OCR PDF — Scanned Pages to Text'}
-        description={activeTool?.description || 'Recognize text in scanned, image-only PDFs. Each page is rendered at high resolution and read by our OCR engine, then returned as clean, copyable text.'}
+        title={activeTool?.name || copy.fallbackTitle}
+        description={activeTool?.description || copy.fallbackDesc}
         icon={<ScanText className="h-7 w-7 text-white" />}
         onReset={handleReset}
       />
       <ToolLimitNotice
         limits={[
-          `PDF only · max 50 MB · 13 OCR languages supported (capped at ${platformLimits.pdf.ocr.maxPagesPerRun} pages/run)`,
-          'PDFs with a real text layer are extracted instantly unless Force OCR is toggled',
-          'Best accuracy on clean 300 DPI prints — proofread handwriting',
+          copy.limitPdf(platformLimits.pdf.ocr.maxPagesPerRun),
+          copy.limitText,
+          copy.limitAccuracy,
         ]}
       />
 
@@ -177,12 +239,12 @@ export function PDFOcrWorkspace() {
           <div className="flex items-center gap-2">
             <Languages className="h-4 w-4 text-primary" />
             <Label htmlFor="pdf-ocr-lang-select" className="text-xs font-semibold text-foreground">
-              Document Language
+              {copy.documentLanguage}
             </Label>
           </div>
           <Select value={lang} onValueChange={setLang} disabled={isProcessing}>
-            <SelectTrigger id="pdf-ocr-lang-select" aria-label="Document Language" className="h-9 w-[195px] text-xs">
-              <SelectValue placeholder="Select language" />
+            <SelectTrigger id="pdf-ocr-lang-select" aria-label={copy.documentLanguage} className="h-9 w-[195px] text-xs">
+              <SelectValue placeholder={copy.selectLanguage} />
             </SelectTrigger>
             <SelectContent>
               {PDF_OCR_LANGUAGES.map((item) => (
@@ -203,7 +265,7 @@ export function PDFOcrWorkspace() {
               disabled={isProcessing}
             />
             <Label htmlFor="pdf-force-ocr" className="text-xs font-medium text-muted-foreground cursor-pointer">
-              Force optical scan (ignore embedded text)
+              {copy.forceOcr}
             </Label>
           </div>
           {uploadedFile && (
@@ -216,7 +278,7 @@ export function PDFOcrWorkspace() {
               className="h-8 gap-1.5 text-xs"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isProcessing ? 'animate-spin' : ''}`} />
-              Re-run
+              {copy.rerun}
             </Button>
           )}
         </div>
@@ -236,22 +298,25 @@ export function PDFOcrWorkspace() {
               {result && (
                 <>
                   <Badge variant="outline" className="font-mono text-xs">
-                    {result.usedOcr ? `OCR · ${result.pagesProcessed}/${result.totalPages} pages` : 'Text layer found'}
+                    {result.usedOcr ? copy.ocrBadge(result.pagesProcessed, result.totalPages) : copy.textLayer}
                   </Badge>
                   <Badge variant="secondary" className="font-mono text-xs">
-                    {result.wordCount} Words
+                    {copy.words(result.wordCount)}
                   </Badge>
                 </>
               )}
             </div>
 
-            <div className="flex items-center gap-2">
-              <Button size="sm" variant="outline" onClick={handleCopy} className="gap-1.5 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="outline" onClick={handleCopy} disabled={!result?.text} className="gap-1.5 text-xs">
                 {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                {copied ? 'Copied' : 'Copy Text'}
+                {copied ? copy.copied : copy.copyText}
               </Button>
-              <Button size="sm" onClick={handleDownloadTxt} className="gap-1.5 text-xs">
-                <Download className="w-3.5 h-3.5" /> Download .TXT
+              <Button size="sm" onClick={handleDownloadPdf} disabled={!result} className="gap-1.5 text-xs">
+                <Download className="w-3.5 h-3.5" /> {copy.downloadPdf}
+              </Button>
+              <Button size="sm" variant="outline" onClick={handleDownloadTxt} disabled={!result} className="gap-1.5 text-xs">
+                <Download className="w-3.5 h-3.5" /> TXT
               </Button>
               <Button
                 size="sm"
@@ -259,7 +324,7 @@ export function PDFOcrWorkspace() {
                 onClick={handleReset}
                 className="text-xs text-muted-foreground"
               >
-                <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> Start Over
+                <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> {copy.startOver}
               </Button>
             </div>
           </div>
@@ -276,22 +341,22 @@ export function PDFOcrWorkspace() {
               readOnly
               value={result?.text || ''}
               rows={18}
-              className="w-full bg-transparent font-mono text-xs md:text-sm leading-relaxed outline-none resize-y text-foreground/90 select-text"
-              placeholder={isProcessing ? 'Running OCR — this takes a few seconds per page…' : 'No text recognized'}
-              aria-label="Recognized text"
+              className="w-full rounded-lg bg-transparent font-mono text-xs md:text-sm leading-relaxed outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-4 focus-visible:outline-ring resize-y text-foreground/90 select-text"
+              placeholder={isProcessing ? copy.placeholderRunning : copy.placeholderEmpty}
+              aria-label={copy.recognizedAria}
             />
           </div>
 
           {result && (
             <div className="flex flex-col items-center gap-3 pt-2">
-              <PostDownloadPanel refreshKey={result.charCount} />
+              <PostDownloadPanel refreshKey={result.charCount} chainFile={result.pdfFile} />
             </div>
           )}
 
           {result?.truncated && (
             <p className="text-xs text-muted-foreground">
-              Processed the first {result.pagesProcessed} of {result.totalPages} pages per run limits. Use{' '}
-              <Link href="/tools/split-pdf" className="text-primary underline underline-offset-2">Split PDF</Link> to process longer documents in ranges.
+              {copy.truncatedNote(result.pagesProcessed, result.totalPages)}{' '}
+              <Link href={toolHref('split-pdf')} className="text-primary underline underline-offset-2">{copy.splitPdf}</Link> {copy.truncatedTail}
             </p>
           )}
         </div>

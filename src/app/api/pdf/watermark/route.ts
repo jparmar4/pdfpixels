@@ -1,5 +1,8 @@
 import { apiInternalError } from '@/lib/api-response';
-import { openEditablePdf, pdfBinaryResponse, sanitizeDownloadFileName, toSafeWinAnsi } from '@/lib/pdf-api';
+import { openEditablePdf, pdfBinaryResponse, sanitizeDownloadFileName } from '@/lib/pdf-api';
+import { getVisualPageSize, visualPointToPdf } from '@/lib/pdf-page-rotation';
+import { normalizePdfText } from '@/lib/pdf-unicode-text';
+import { createServerPdfTextWriter } from '@/lib/pdf-unicode-text-server';
 import { NextRequest } from 'next/server';
 import { rgb, StandardFonts, degrees } from 'pdf-lib';
 
@@ -13,9 +16,8 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } {
         : { r: 0.5, g: 0.5, b: 0.5 };
 }
 
-/** Keep WinAnsi-safe text for StandardFonts; transliterate quotes/dashes. */
 function sanitizeWatermarkText(text: string): string {
-    return toSafeWinAnsi(text).trim() || 'CONFIDENTIAL';
+    return normalizePdfText(String(text)).trim().slice(0, 300) || 'CONFIDENTIAL';
 }
 
 export async function POST(request: NextRequest) {
@@ -48,23 +50,24 @@ export async function POST(request: NextRequest) {
         const { pdf } = opened;
 
         const font = await pdf.embedFont(StandardFonts.HelveticaBold);
+        const prepared = await createServerPdfTextWriter(pdf).prepare(text, font, true);
         const color = hexToRgb(colorHex);
         const totalPages = pdf.getPageCount();
 
         for (let i = 0; i < totalPages; i++) {
             const page = pdf.getPage(i);
-            const { width, height } = page.getSize();
-            const textWidth = font.widthOfTextAtSize(text, fontSize);
+            const { width, height } = getVisualPageSize(page);
+            const textWidth = prepared.width(fontSize);
             const textHeight = font.heightAtSize(fontSize);
 
             const drawAt = (x: number, y: number) => {
-                page.drawText(text, {
-                    x,
-                    y,
+                const anchor = visualPointToPdf(page, x, height - y);
+                prepared.draw(page, {
+                    x: anchor.x,
+                    y: anchor.y,
                     size: fontSize,
-                    font,
                     color: rgb(color.r, color.g, color.b),
-                    rotate: degrees(rotation),
+                    rotate: degrees((anchor.baseAngle + rotation) % 360),
                     opacity,
                 });
             };

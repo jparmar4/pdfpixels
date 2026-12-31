@@ -2,7 +2,6 @@
 
 import { useState, useCallback } from 'react';
 import { Twitter, Linkedin, Link2, Check } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
 
 interface ShareButtonsProps {
     url: string;
@@ -51,54 +50,30 @@ export function ShareButtons({ url, title }: ShareButtonsProps) {
     return (
         <div className="flex items-center gap-2">
             {shares.map(({ label, icon: Icon, href, color }) => (
-                <motion.a
+                <a
                     key={label}
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    className={`inline-flex items-center justify-center w-9 h-9 rounded-lg border border-border/60 bg-background/80 text-muted-foreground transition-all duration-200 ${color}`}
+                    className={`inline-flex items-center justify-center w-9 h-9 rounded-lg border border-border/60 bg-background/80 text-muted-foreground transition-all duration-200 hover:scale-105 active:scale-95 ${color}`}
                     aria-label={`Share on ${label}`}
                 >
                     <Icon className="w-4 h-4" />
-                </motion.a>
+                </a>
             ))}
-            <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
+            <button
                 onClick={handleCopy}
-                className={`inline-flex items-center justify-center w-9 h-9 rounded-lg border transition-all duration-200 ${
+                className={`inline-flex items-center justify-center w-9 h-9 rounded-lg border transition-all duration-200 hover:scale-105 active:scale-95 ${
                     copied
                         ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500'
                         : 'border-border/60 bg-background/80 text-muted-foreground hover:bg-primary/10 hover:text-primary hover:border-primary/30'
                 }`}
                 aria-label="Copy link"
             >
-                <AnimatePresence mode="wait">
-                    {copied ? (
-                        <motion.span
-                            key="check"
-                            initial={{ scale: 0, rotate: -90 }}
-                            animate={{ scale: 1, rotate: 0 }}
-                            exit={{ scale: 0, rotate: 90 }}
-                            transition={{ duration: 0.2 }}
-                        >
-                            <Check className="w-4 h-4" />
-                        </motion.span>
-                    ) : (
-                        <motion.span
-                            key="link"
-                            initial={{ scale: 0 }}
-                            animate={{ scale: 1 }}
-                            exit={{ scale: 0 }}
-                            transition={{ duration: 0.2 }}
-                        >
-                            <Link2 className="w-4 h-4" />
-                        </motion.span>
-                    )}
-                </AnimatePresence>
-            </motion.button>
+                <span key={copied ? 'check' : 'link'} className="animate-in zoom-in-50 duration-200">
+                    {copied ? <Check className="w-4 h-4" /> : <Link2 className="w-4 h-4" />}
+                </span>
+            </button>
         </div>
     );
 }

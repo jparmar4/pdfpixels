@@ -1,7 +1,9 @@
 import { apiError, apiInternalError } from '@/lib/api-response';
 import { openEditablePdf, pdfBinaryResponse, sanitizeDownloadFileName } from '@/lib/pdf-api';
 import { NextRequest } from 'next/server';
-import { rgb, StandardFonts } from 'pdf-lib';
+import { degrees, rgb, StandardFonts } from 'pdf-lib';
+import { getVisualPageSize, visualPointToPdf } from '@/lib/pdf-page-rotation';
+import { createServerPdfTextWriter } from '@/lib/pdf-unicode-text-server';
 
 export const maxDuration = 60;
 export const runtime = 'nodejs';
@@ -36,18 +38,19 @@ export async function POST(request: NextRequest) {
         const { pdf } = opened;
 
         const font = await pdf.embedFont(StandardFonts.Helvetica);
+        const writer = createServerPdfTextWriter(pdf);
         const totalPages = pdf.getPageCount();
 
         for (let i = 0; i < totalPages; i++) {
             const page = pdf.getPage(i);
-            const { width, height } = page.getSize();
-            
+            const { width, height } = getVisualPageSize(page);
+
             // Format text, e.g. replacing {n} with page number and {total} with total pages
             const text = format
                 .replace(/\{n\}/g, (i + 1).toString())
-                .replace(/\{total\}/g, totalPages.toString())
-                .replace(/[^\x20-\xFF]/g, '?');
-            const textWidth = font.widthOfTextAtSize(text, fontSize);
+                .replace(/\{total\}/g, totalPages.toString());
+            const prepared = await writer.prepare(text, font);
+            const textWidth = prepared.width(fontSize);
             const textHeight = font.heightAtSize(fontSize);
 
             let x = (width - textWidth) / 2;
@@ -70,11 +73,12 @@ export async function POST(request: NextRequest) {
                 y = height - margin - textHeight;
             }
 
-            page.drawText(text, {
-                x,
-                y,
+            const anchor = visualPointToPdf(page, x, height - y);
+            prepared.draw(page, {
+                x: anchor.x,
+                y: anchor.y,
+                rotate: degrees(anchor.baseAngle),
                 size: fontSize,
-                font,
                 color: rgb(0, 0, 0),
             });
         }

@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import ts from 'typescript';
 import assert from 'node:assert/strict';
-import { PDFDocument, PDFName, PDFString, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFString, StandardFonts, degrees, rgb } from 'pdf-lib';
 import { NextRequest } from 'next/server.js';
 import JSZip from 'jszip';
 import sharp from 'sharp';
@@ -32,6 +32,7 @@ registerHooks({
     if (target && existsSync(target + '.ts')) return { url: pathToFileURL(target + '.ts').href + query, shortCircuit: true };
     if (target && existsSync(target + '.tsx')) return { url: pathToFileURL(target + '.tsx').href + query, shortCircuit: true };
     if (rawSpec === 'next/server') return next('next/server.js', context);
+    if (rawSpec === 'pdfjs-dist') return next('pdfjs-dist/legacy/build/pdf.mjs', context);
     return next(specifier, context);
   },
   load(url, context, next) {
@@ -114,6 +115,13 @@ const source = await fixture(['Café résumé (encoded text)', '01/02/2026 Payme
 assert.match((await extractPdfLines(Buffer.from(source))).join('\n'), /Café résumé/);
 const text = await call('to-text', source);
 assert.equal(text.status, 200); assert.match((await text.json()).text, /Café résumé/);
+const htmlConv = await call('to-html', source);
+assert.equal(htmlConv.status, 200);
+const htmlJson = await htmlConv.json();
+assert.match(htmlJson.html, /Café résumé/);
+assert.match(htmlJson.html, /<!DOCTYPE html>/i);
+assert.ok(htmlJson.pageCount >= 1);
+assert.ok(htmlJson.wordCount >= 2);
 const bank = await call('bank-statement-to-excel', source, { format: 'json' });
 assert.equal(bank.status, 200);
 const bankJson = await bank.json();
@@ -244,7 +252,7 @@ for (const tool of ['to-word', 'to-excel', 'bank-statement-to-excel']) {
   assert.match(xml, tool === 'bank-statement-to-excel' ? /1234.56/ : /Café résumé/);
 }
 const blank = await fixture([]);
-for (const tool of ['to-text', 'to-word', 'to-excel', 'bank-statement-to-excel']) {
+for (const tool of ['to-text', 'to-html', 'to-markdown', 'to-word', 'to-excel', 'bank-statement-to-excel']) {
   const blankRes = await call(tool, blank);
   assert.equal(blankRes.status, 422, tool);
   if (tool === 'bank-statement-to-excel') {
@@ -349,7 +357,7 @@ assert.match((await extractPdfLines(Buffer.from(textPdfBytes))).join(' '), /Hell
 assert.equal((await callAny('pdf/from-text', null, null, null, { text: '' })).status, 400);
 
 // PDF OCR: text-layer PDFs return extraction instead of OCR (fast path, no tesseract needed).
-// Fixture carries >200 chars so the route's text-layer detector engages deterministically.
+// Each page needs 10+ characters so the per-page text-layer detector engages.
 const ocrSource = await fixture([
   'Café résumé (encoded text) — this scanned-style contract begins with a long preamble paragraph.',
   '01/02/2026 Payment -1,234.56 9,876.54',
@@ -361,6 +369,212 @@ if (ocrResponse.status !== 200) throw new Error('ocr: ' + ocrResponse.status + '
 const ocrJson = await ocrResponse.json();
 assert.equal(ocrJson.usedOcr, false);
 assert.match(ocrJson.text, /Café résumé/);
+const ocrPdfResponse = await callAny('pdf/ocr', ocrSource, 'sample.pdf', 'application/pdf', { output: 'pdf' });
+if (ocrPdfResponse.status !== 200) throw new Error('ocr pdf: ' + ocrPdfResponse.status + ' ' + await ocrPdfResponse.text());
+assert.match(ocrPdfResponse.headers.get('content-type') || '', /application\/pdf/);
+assert.equal(ocrPdfResponse.headers.get('x-ocr-used'), 'false');
+assert.match((await extractPdfLines(Buffer.from(await ocrPdfResponse.arrayBuffer()))).join(' '), /Café résumé/);
+
+const { buildSearchablePdf } = await import('../src/lib/pdf-searchable.ts');
+const overlayPng = await sharp({
+  create: { width: 600, height: 200, channels: 3, background: { r: 255, g: 255, b: 255 } },
+}).png().toBuffer();
+const overlayDoc = await PDFDocument.create();
+const overlayImage = await overlayDoc.embedPng(overlayPng);
+const overlayPage = overlayDoc.addPage([600, 200]);
+overlayPage.drawImage(overlayImage, { x: 0, y: 0, width: 600, height: 200 });
+const overlaySource = Buffer.from(await overlayDoc.save());
+assert.equal((await extractPdfLines(overlaySource)).join(' ').trim(), '');
+const overlayPdf = await buildSearchablePdf(overlaySource, [{
+  pageNumber: 1,
+  text: 'SEARCHABLE OVERLAY',
+  words: [
+    { text: 'SEARCHABLE', left: 40, top: 70, width: 220, height: 48 },
+    { text: 'OVERLAY', left: 280, top: 70, width: 180, height: 48 },
+  ],
+  imageWidth: 600,
+  imageHeight: 200,
+}]);
+assert.match((await extractPdfLines(Buffer.from(overlayPdf))).join(' '), /SEARCHABLE/);
+assert.match((await extractPdfLines(Buffer.from(overlayPdf))).join(' '), /OVERLAY/);
+
+const scanPng = await sharp({
+  create: { width: 1400, height: 360, channels: 3, background: { r: 255, g: 255, b: 255 } },
+}).composite([{
+  input: Buffer.from('<svg width="1400" height="360"><text x="48" y="220" font-size="84" font-family="Arial, sans-serif" fill="#111">SEARCHABLE OCR TEST</text></svg>'),
+  top: 0,
+  left: 0,
+}]).png().toBuffer();
+const scanDoc = await PDFDocument.create();
+const scanImage = await scanDoc.embedPng(scanPng);
+const scanPage = scanDoc.addPage([700, 180]);
+scanPage.drawImage(scanImage, { x: 0, y: 0, width: 700, height: 180 });
+const scanPdf = Buffer.from(await scanDoc.save());
+const scanOcrResponse = await callAny('pdf/ocr', scanPdf, 'scan.pdf', 'application/pdf', { output: 'pdf' });
+if (scanOcrResponse.status !== 200) throw new Error('ocr scan pdf: ' + scanOcrResponse.status + ' ' + await scanOcrResponse.text());
+assert.match(scanOcrResponse.headers.get('content-type') || '', /application\/pdf/);
+assert.equal(scanOcrResponse.headers.get('x-ocr-used'), 'true');
+assert.match((await extractPdfLines(Buffer.from(await scanOcrResponse.arrayBuffer()))).join(' '), /SEARCHABLE/);
+
+const mixedDoc = await PDFDocument.create();
+const mixedFont = await mixedDoc.embedFont(StandardFonts.Helvetica);
+const mixedCover = mixedDoc.addPage([700, 180]);
+mixedCover.drawText('COVER PAGE TITLE', { x: 40, y: 90, size: 18, font: mixedFont, color: rgb(0.1, 0.1, 0.1) });
+const mixedScan = mixedDoc.addPage([700, 180]);
+mixedScan.drawImage(await mixedDoc.embedPng(scanPng), { x: 0, y: 0, width: 700, height: 180 });
+const mixedPdf = Buffer.from(await mixedDoc.save());
+const mixedOcrResponse = await callAny('pdf/ocr', mixedPdf, 'mixed.pdf', 'application/pdf', { output: 'pdf' });
+if (mixedOcrResponse.status !== 200) throw new Error('ocr mixed pdf: ' + mixedOcrResponse.status + ' ' + await mixedOcrResponse.text());
+assert.equal(mixedOcrResponse.headers.get('x-ocr-used'), 'true');
+assert.equal(mixedOcrResponse.headers.get('x-pages-processed'), '1');
+const mixedText = (await extractPdfLines(Buffer.from(await mixedOcrResponse.arrayBuffer()))).join(' ');
+assert.match(mixedText, /COVER PAGE TITLE/);
+assert.match(mixedText, /SEARCHABLE/);
+
+// Multilingual searchable PDF overlay: CJK, Cyrillic, Arabic, and Devanagari survive without null/control corruption
+const multiDoc = await PDFDocument.create();
+multiDoc.addPage([800, 300]);
+const multiSource = Buffer.from(await multiDoc.save());
+const multiPdf = await buildSearchablePdf(multiSource, [{
+  pageNumber: 1,
+  text: 'Hello Привет 日本語 中文 한국어 مرحبا नमस्ते',
+  words: [
+    { text: 'Hello', left: 30, top: 40, width: 80, height: 24 },
+    { text: 'Привет', left: 130, top: 40, width: 100, height: 24 },
+    { text: '日本語', left: 250, top: 40, width: 90, height: 24 },
+    { text: '中文', left: 360, top: 40, width: 70, height: 24 },
+    { text: '한국어', left: 450, top: 40, width: 90, height: 24 },
+    { text: 'مرحبا', left: 30, top: 120, width: 100, height: 24 },
+    { text: 'नमस्ते', left: 160, top: 120, width: 110, height: 24 },
+  ],
+  imageWidth: 800,
+  imageHeight: 300,
+}]);
+const multiExtracted = (await extractPdfLines(Buffer.from(multiPdf))).join(' ');
+assert.ok(!/[\u0000\u0005]/.test(multiExtracted), `unexpected control char in multilingual OCR overlay: ${JSON.stringify(multiExtracted)}`);
+for (const token of ['Hello', 'Привет', '日本語', '中文', '한국어', 'مرحبا', 'नमस्ते']) {
+  assert.ok(multiExtracted.includes(token), `missing multilingual token ${token} in ${JSON.stringify(multiExtracted)}`);
+}
+
+// Rotated pages (/Rotate 0, 90, 180, 270): overlay coordinates align in viewer space
+const rotDoc = await PDFDocument.create();
+const rotAngles = [0, 90, 180, 270];
+for (const angle of rotAngles) {
+  const p = rotDoc.addPage([400, 600]);
+  p.setRotation(degrees(angle));
+}
+const rotSource = Buffer.from(await rotDoc.save());
+const rotLayouts = rotAngles.map((angle, idx) => {
+  const swapped = angle === 90 || angle === 270;
+  return {
+    pageNumber: idx + 1,
+    text: `ROT${angle}`,
+    words: [{ text: `ROT${angle}`, left: 60, top: 90, width: 120, height: 28 }],
+    imageWidth: swapped ? 600 : 400,
+    imageHeight: swapped ? 400 : 600,
+  };
+});
+const rotOverlayPdf = await buildSearchablePdf(rotSource, rotLayouts);
+const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+const rotLoaded = await pdfjs.getDocument({ data: new Uint8Array(rotOverlayPdf), useSystemFonts: true }).promise;
+for (let i = 0; i < rotAngles.length; i++) {
+  const angle = rotAngles[i];
+  const pdfPage = await rotLoaded.getPage(i + 1);
+  const vp = pdfPage.getViewport({ scale: 1 });
+  const content = await pdfPage.getTextContent();
+  const item = content.items.find((it) => 'str' in it && it.str.includes(`ROT${angle}`));
+  assert.ok(item && 'transform' in item, `missing ROT${angle} on rotated page ${i + 1}`);
+  const tx = pdfjs.Util.transform(vp.transform, item.transform);
+  // Expected visual baseline near (left=60, top+height=118) in top-left viewport coordinates
+  assert.ok(Math.abs(tx[4] - 60) < 25, `ROT${angle} viewport x mismatch: got ${tx[4]} expected ~60`);
+  assert.ok(Math.abs(tx[5] - 118) < 25, `ROT${angle} viewport y mismatch: got ${tx[5]} expected ~118`);
+}
+await rotLoaded.destroy();
+
+// Live /api/pdf/ocr on a 90-degree rotated scanned page (visual text reads upright once rotated 90 deg CW)
+const rotScanPng = await sharp(scanPng).rotate(270).png().toBuffer();
+const rotScanDoc = await PDFDocument.create();
+const rotScanPage = rotScanDoc.addPage([180, 700]);
+rotScanPage.setRotation(degrees(90));
+rotScanPage.drawImage(await rotScanDoc.embedPng(rotScanPng), { x: 0, y: 0, width: 180, height: 700 });
+const rotScanPdf = Buffer.from(await rotScanDoc.save());
+const rotScanResp = await callAny('pdf/ocr', rotScanPdf, 'rot90-scan.pdf', 'application/pdf', { output: 'pdf' });
+if (rotScanResp.status !== 200) throw new Error('ocr rot90 scan pdf: ' + rotScanResp.status + ' ' + await rotScanResp.text());
+assert.equal(rotScanResp.headers.get('x-ocr-used'), 'true');
+const rotScanBytes = Buffer.from(await rotScanResp.arrayBuffer());
+assert.match((await extractPdfLines(rotScanBytes)).join(' '), /SEARCHABLE/);
+
+// Client watermark, sign, and split-by-size regressions (/Rotate 0/90/180/270 + size-split caps)
+const { watermarkPdfClient, signPdfClient, splitPdfClient } = await import('../src/lib/client-pdf-ops.ts');
+const rotWatermarkFile = new File([rotSource], 'rotated.pdf', { type: 'application/pdf' });
+const marked = await watermarkPdfClient(rotWatermarkFile, {
+  text: 'TOPLEFTWM',
+  opacity: 0.8,
+  color: '#112233',
+  fontSize: 18,
+  position: 'top-left',
+  rotation: 0,
+});
+const markedLoaded = await pdfjs.getDocument({ data: new Uint8Array(marked.bytes), useSystemFonts: true }).promise;
+for (let i = 0; i < rotAngles.length; i++) {
+  const p = await markedLoaded.getPage(i + 1);
+  const vp = p.getViewport({ scale: 1 });
+  const content = await p.getTextContent();
+  const wm = content.items.find((it) => 'str' in it && it.str.includes('TOPLEFTWM'));
+  assert.ok(wm && 'transform' in wm, `missing top-left watermark on /Rotate ${rotAngles[i]}`);
+  const tx = pdfjs.Util.transform(vp.transform, wm.transform);
+  assert.ok(Math.abs(tx[4] - 36) < 20, `watermark /Rotate ${rotAngles[i]} x mismatch: ${tx[4]}`);
+  assert.ok(Math.abs(tx[5] - 54) < 20, `watermark /Rotate ${rotAngles[i]} y mismatch: ${tx[5]}`);
+}
+await markedLoaded.destroy();
+
+const tinySigPng = await sharp({
+  create: { width: 80, height: 30, channels: 4, background: { r: 10, g: 30, b: 90, alpha: 1 } },
+}).png().toBuffer();
+const tinySigDataUrl = `data:image/png;base64,${tinySigPng.toString('base64')}`;
+for (const [pageIdx, angle] of [[2, 90], [4, 270]]) {
+  const signedRot = await signPdfClient(rotWatermarkFile, {
+    signatureDataUrl: tinySigDataUrl,
+    pageNumber: pageIdx,
+    x: 60,
+    y: 80,
+    width: 120,
+    height: 40,
+    dateText: `DATE_${angle}`,
+  });
+  const signedLoaded = await pdfjs.getDocument({ data: new Uint8Array(signedRot.bytes), useSystemFonts: true }).promise;
+  const sp = await signedLoaded.getPage(pageIdx);
+  const svp = sp.getViewport({ scale: 1 });
+  const sContent = await sp.getTextContent();
+  const dtItem = sContent.items.find((it) => 'str' in it && it.str.includes(`DATE_${angle}`));
+  assert.ok(dtItem && 'transform' in dtItem, `missing date stamp on signed /Rotate ${angle}`);
+  const stx = pdfjs.Util.transform(svp.transform, dtItem.transform);
+  assert.ok(Math.abs(stx[4] - 60) < 20, `signed date /Rotate ${angle} x mismatch: ${stx[4]}`);
+  assert.ok(Math.abs(stx[5] - 134) < 20, `signed date /Rotate ${angle} y mismatch: ${stx[5]}`);
+  await signedLoaded.destroy();
+}
+
+// Client split-by-size enforces published 25 MB and 300-page caps
+await assert.rejects(
+  () => splitPdfClient(rotWatermarkFile, { mode: 'size', maxSizeMb: '99' }),
+  /between 0\.1 MB and 25 MB/,
+);
+const hugeDoc = await PDFDocument.create();
+for (let i = 0; i < 301; i++) hugeDoc.addPage([200, 200]);
+const hugeFile = new File([await hugeDoc.save()], 'huge.pdf', { type: 'application/pdf' });
+await assert.rejects(
+  () => splitPdfClient(hugeFile, { mode: 'size', maxSizeMb: '5' }),
+  /capped at 300 pages/,
+);
+
+// Rotated PDF to image preserves explicit /Rotate 90 orientation (180x700 -> landscape image)
+const rotImgResp = await callAny('pdf/to-image', rotScanPdf, 'rot90-scan.pdf', 'application/pdf', { format: 'png', dpi: '72' });
+if (rotImgResp.status !== 200) throw new Error('to-image rot90: ' + rotImgResp.status + ' ' + await rotImgResp.text());
+const rotImgZip = await JSZip.loadAsync(await rotImgResp.arrayBuffer());
+const rotPngEntry = Object.keys(rotImgZip.files).find((n) => n.endsWith('.png'));
+assert.ok(rotPngEntry, 'expected a png inside pdf/to-image zip');
+const rotImgMeta = await sharp(await rotImgZip.file(rotPngEntry).async('nodebuffer')).metadata();
+assert.ok((rotImgMeta.width || 0) > (rotImgMeta.height || 0), `expected landscape png for /Rotate 90, got ${rotImgMeta.width}x${rotImgMeta.height}`);
 
 // Extract images: JPEG embedded via DCTDecode must come back verbatim in a ZIP
 const jpeg1x1 = Uint8Array.from(await sharp({ create: { width: 8, height: 8, channels: 3, background: { r: 200, g: 30, b: 40 } } }).jpeg().toBuffer());
@@ -680,10 +894,17 @@ assert.ok(bRaw[(45 * bInfo.width + 60) * 4 + 3] > 200, `balanced mode face must 
 }
 
 // Verify tool aliases, redirects, metrics, and intelligent search ranking
-const { allTools, allPdfTools, pdfToolGroups, platformStats, getToolBySlug, getToolById, searchTools } = await import('../src/lib/tools-data.ts');
+const { allTools, allPdfTools, pdfToolGroups, platformStats, getToolBySlug, getToolById, searchTools, SUPPORTED_FILE_FORMATS } = await import('../src/lib/tools-data.ts');
 const { organizationData } = await import('../src/lib/seo-config.ts');
 assert.equal(platformStats.freeToolsLabel, `${allTools.length}+`);
-assert.equal(platformStats.fileFormatsLabel, '30+');
+assert.equal(platformStats.fileFormatsLabel, `${Math.floor(SUPPORTED_FILE_FORMATS.length / 10) * 10}+`);
+assert.ok(!SUPPORTED_FILE_FORMATS.includes('EPUB') && !SUPPORTED_FILE_FORMATS.includes('ODT') && !SUPPORTED_FILE_FORMATS.includes('RTF'), 'format list omits converters we do not ship');
+assert.ok(getToolBySlug('pdf-to-html'), 'PDF to HTML is in the live catalog');
+assert.ok(getToolBySlug('upscale-pdf'), 'Upscale PDF is in the live catalog');
+assert.equal(getToolBySlug('upscale-pdf')?.processing, 'client', 'Upscale PDF runs client-side');
+  const toolPageClientSource = readFileSync(new URL('../src/components/layout/tool-page-client.tsx', import.meta.url), 'utf8');
+  assert.match(toolPageClientSource, /toolId === 'upscale-pdf'/, 'Upscale PDF maps to the dedicated client workspace');
+  assert.match(toolPageClientSource, /upscale-pdf-workspace/, 'Upscale PDF workspace is dynamically imported');
 assert.equal(platformStats.freeWorkflowsLabel, '100%');
 assert.equal(platformStats.accountWallsLabel, '0');
 assert.equal(organizationData.telephone, '+91-79-2658-0100', 'global organizationData includes the published support telephone');
@@ -757,6 +978,7 @@ for (const uc of useCasePages) {
 assert.ok(useCasePages.some(u => u.slug === 'compress-pdf-for-uscis-upload'), 'uscis upload use case exists');
 assert.ok(useCasePages.some(u => u.slug === 'bates-numbering-pdf-legal-filing'), 'bates numbering legal filing use case exists');
 assert.ok(useCasePages.some(u => u.slug === 'combine-bank-statements-for-mortgage'), 'combine bank statements for mortgage use case exists');
+assert.ok(!useCasePages.some(u => u.slug === 'upscale-pdf-quality-online-free'), 'upscale use case is consolidated into /tools/upscale-pdf');
 
 // Verify SEO-Safe Ad Provider Configuration
 const {
@@ -883,7 +1105,7 @@ globalThis.__ppMockPathname = '/tools/compress-pdf';
 if (AD_PROVIDER !== 'none') {
   const belowToolMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'below-tool' }));
   assert.match(belowToolMarkup, /Advertisement/, 'below-tool AdUnit renders visible Advertisement caption');
-  assert.match(belowToolMarkup, /aria-label="Sponsored content"/, 'below-tool AdUnit renders Sponsored content aria-label');
+  assert.match(belowToolMarkup, /aria-label="Advertisement"/, 'below-tool AdUnit renders Advertisement aria-label');
   assert.ok(
     belowToolMarkup.includes('min-h-[286px]') &&
       belowToolMarkup.includes('min-[728px]:min-h-[126px]'),
@@ -942,13 +1164,15 @@ if (AD_PROVIDER !== 'none') {
     'anchor AdUnit reserves compact 320x50/728x90 sticky container (skips $0.00 468x60)',
   );
   const bottomAnchorSource = readFileSync(new URL('../src/components/ads/bottom-anchor-ad.tsx', import.meta.url), 'utf8');
-  assert.match(bottomAnchorSource, /Close advertisement/, 'BottomAnchorAd exposes an accessible dismiss control');
+  assert.match(bottomAnchorSource, /closeAdvertisement/, 'BottomAnchorAd exposes an accessible dismiss control');
   assert.match(bottomAnchorSource, /data-footer-ad-strip|footerAdVisible/, 'BottomAnchorAd hides while the footer leaderboard is on screen');
   // Ensure post-download AdUnit is lazy by default (never eager-loads inside hidden blog wrappers)
   const postDownloadMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'post-download' }));
   assert.ok(!postDownloadMarkup.includes('<iframe'), 'post-download AdUnit does not mount iframe eagerly without eager prop');
   const adUnitSource = readFileSync(new URL('../src/components/ads/ad-unit.tsx', import.meta.url), 'utf8');
-  assert.match(adUnitSource, /7000\);/, 'Smartlink fallback waits 7000ms for faster recovery without wiping active creatives');
+  assert.match(adUnitSource, /9000\);/, 'Smartlink fallback waits 9000ms so delayed creatives are not replaced');
+  assert.doesNotMatch(adUnitSource, /AdsterraNativeBanner|nativeBanner\.scriptSrc|data-pp-native/, 'The low-CPM Adsterra Native Banner is not loaded');
+  assert.match(adUnitSource, /placement === 'native' \|\|\s*\(placement === 'post-download' && wide\)\s*\) \{[\s\S]{0,300}resolveLeaderboardSpec/, 'Native placement uses the leaderboard path');
   assert.match(adUnitSource, /containerWidth > 8/, 'AdUnit skips hidden zero-width slots so display:none sidebars never request ads');
   assert.match(adUnitSource, /if \(document\.querySelector\('iframe'\)\) return;/, 'Smartlink fallback does not wipe active iframes');
   assert.match(adUnitSource, /ResizeObserver/, 'AdUnit measures actual container width to avoid 728x90 overflow in narrow columns');
@@ -1207,7 +1431,7 @@ for (const newSlug of [
 ]) {
   assert.ok(getToolBySlug(newSlug), `New flagship tool registered: ${newSlug}`);
 }
-for (const wave5Slug of ['organize-pdf', 'deskew-pdf', 'header-footer-pdf']) {
+for (const wave5Slug of ['organize-pdf', 'deskew-pdf', 'header-footer-pdf', 'upscale-pdf']) {
   const tool = getToolBySlug(wave5Slug);
   assert.ok(tool, `Wave 5 competitive tool registered: ${wave5Slug}`);
   assert.equal(tool.processing, 'client', `Wave 5 tool runs client-side: ${wave5Slug}`);
@@ -1250,5 +1474,264 @@ for (const dataFile of [
   assert.ok(existsSync(path.join(root, 'public', 'data', dataFile)), `Open dataset exists: public/data/${dataFile}`);
 }
 assert.ok(existsSync(path.join(root, 'public', 'badge', 'pdfpixels-free-tools.svg')), 'Embed attribution SVG badge exists');
+
+const healthRoute = await import('../src/app/api/health/route.ts');
+const healthRes = await healthRoute.GET(new Request('http://localhost/api/health'));
+const healthJson = await healthRes.json();
+assert.ok(['ok', 'degraded'].includes(healthJson.status), 'GET /api/health returns ok or degraded');
+assert.equal(typeof healthJson.engines?.ghostscript, 'boolean', 'health reports Ghostscript availability');
+assert.equal(typeof healthJson.engines?.tesseractNative, 'boolean', 'health reports native Tesseract availability');
+assert.equal(healthJson.engines?.tesseractJsFallback, true, 'health documents Tesseract.js fallback');
+assert.equal(healthJson.mcp?.processesFiles, false, 'health states MCP does not process files');
+assert.equal(healthJson.mcp?.role, 'discovery', 'health MCP role is discovery');
+assert.equal(healthRes.status, 200, 'health stays 200 so uptime probes keep the site up');
+if (healthJson.engines.ghostscript) assert.equal(healthJson.status, 'ok');
+else if (!process.env.PDF_COMPRESSOR_URL) {
+  assert.equal(healthJson.status, 'degraded');
+  assert.equal((await healthRoute.GET(new Request('http://localhost/api/health?strict=1'))).status, 503);
+}
+
+const { buildOpenApiSpec } = await import('../src/lib/openapi-spec.ts');
+const openApi = buildOpenApiSpec();
+assert.equal(openApi.openapi, '3.1.0');
+assert.ok(openApi.paths['/api/health']?.get?.responses?.['503'], 'OpenAPI health documents 503 degraded engines');
+assert.ok(openApi.paths['/api/pdf/extract'], 'OpenAPI documents /api/pdf/extract');
+assert.ok(openApi.paths['/api/pdf/to-html'], 'OpenAPI documents /api/pdf/to-html');
+assert.ok(openApi.paths['/api/pdf/to-markdown'], 'OpenAPI documents /api/pdf/to-markdown');
+assert.ok(openApi.paths['/api/pdf/ocr'], 'OpenAPI documents /api/pdf/ocr');
+assert.ok(openApi.paths['/api/ai'], 'OpenAPI documents /api/ai');
+assert.ok(Object.keys(openApi.paths).length >= 50, 'OpenAPI covers the live processing catalog');
+assert.match(openApi.paths['/api/mcp'].post.description, /does not process uploaded files/i);
+
+const { getChromeDictionary, localeToolHref } = await import('../src/lib/locale-chrome.ts');
+const { getWorkspaceExtra } = await import('../src/lib/locale-workspace-extra.ts');
+assert.equal(getChromeDictionary('pt').tools, 'Ferramentas', 'Portuguese chrome translates the Tools nav label');
+assert.equal(getChromeDictionary('ja').myFiles, 'マイファイル', 'Japanese html lang maps to Japanese chrome copy');
+assert.equal(localeToolHref('pt', 'compress-pdf'), '/pt/tools/compress-pdf', 'Portuguese chrome links stay on localized tool URLs');
+assert.equal(getWorkspaceExtra('pt').wmPresets[0], 'CONFIDENCIAL', 'Portuguese watermark presets use Brazilian copy');
+const pdfToolsWorkspaceSource = readFileSync(new URL('../src/components/layout/pdf-tools-workspace.tsx', import.meta.url), 'utf8');
+assert.match(pdfToolsWorkspaceSource, /extra\.wmPresets/, 'PDF tools workspace reads localized watermark presets');
+assert.match(readFileSync(new URL('../src/components/layout/root-document-shell.tsx', import.meta.url), 'utf8'), /<Navigation lang=\{lang\} \/>/, 'Root shell passes html lang into navigation');
+
+// Client bundles read slim indexes; make sure they match the full sources.
+{
+  const localized = await import('../src/lib/localized-tools.ts');
+  const index = await import('../src/lib/localized-tool-index.ts');
+  for (const locale of localized.LOCALIZED_LOCALES) {
+    for (const slug of localized.LOCALIZED_TOOL_SLUGS) {
+      assert.equal(index.getLocalizedToolName(locale, slug), localized.getLocalizedTool(locale, slug).name, `localized-tool-index.ts name for ${locale}/${slug}`);
+    }
+  }
+  for (const file of ['lib/locale-chrome.ts', 'lib/locale-chrome-extra.ts', 'components/layout/workflow-chain-bar.tsx']) {
+    assert.ok(!readFileSync(new URL('../src/' + file, import.meta.url), 'utf8').includes("'@/lib/localized-tools'"), file + ' must not pull localized-tools into the client bundle');
+  }
+}
+
+// Raster budgets keep ordinary pages at 300 DPI and scale down large jobs.
+{
+  const { chooseDocumentDpi, capPageDpi } = await import('../src/lib/pdf-raster-budget.ts');
+  const a4 = { width: 595, height: 842 };
+  assert.equal(chooseDocumentDpi([a4, a4, a4], { totalPixels: 110_000_000 }), 300);
+  assert.ok(chooseDocumentDpi(Array(100).fill(a4), { totalPixels: 110_000_000 }) < 300);
+  assert.ok(capPageDpi({ width: 3000, height: 4000 }, 300) < 150);
+  const { parsePageRangeInput } = await import('../src/lib/locale-pdf-pages-ui.ts');
+  assert.deepEqual(parsePageRangeInput('1, 3-5, 4', 10), { ok: true, param: '1,3-5,4', count: 4 });
+  assert.equal(parsePageRangeInput('12', 10).ok, false);
+}
+
+// Meta descriptions end on a complete sentence.
+{
+  const { ensureMetaDescription } = await import('../src/lib/seo.ts');
+  const { buildToolSeoMetadata } = await import('../src/lib/tool-seo.ts');
+  for (const tool of allToolsRegistry) {
+    const { description } = buildToolSeoMetadata(tool, toolContentMap[tool.slug]?.supportedFormats);
+    assert.ok(description.length >= 150 && description.length <= 160, `${tool.slug} description length ${description.length}`);
+    assert.doesNotMatch(description, /(Works in|Works on|Free to|Works in current( desktop)?)\.$/, `${tool.slug}: ${description}`);
+  }
+  assert.doesNotMatch(ensureMetaDescription('x'.repeat(20) + ' short description that is free to use for everyone who needs a quick document conversion today.'), /Works in\.$/);
+}
+
+// Unicode text, rotated placement and international statements
+{
+  const textOf = async (bytes, pageNo = 1) => {
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes), useSystemFonts: true }).promise;
+    const page = await doc.getPage(pageNo);
+    const vp = page.getViewport({ scale: 1 });
+    const items = (await page.getTextContent()).items.filter((it) => 'str' in it && it.str.trim())
+      .map((it) => ({ str: it.str, tx: pdfjs.Util.transform(vp.transform, it.transform) }));
+    await doc.destroy();
+    return { items, text: items.map((i) => i.str).join(''), vp };
+  };
+  const jpMark = await watermarkPdfClient(rotWatermarkFile, { text: '社外秘', opacity: 0.5, color: '#808080', fontSize: 40, position: 'center', rotation: 45 });
+  assert.match((await textOf(jpMark.bytes)).text, /社外秘/, 'Japanese watermark survives export');
+  writeFileSync(path.join(out, 'unicode-watermark.pdf'), jpMark.bytes);
+
+  const jpSigned = await signPdfClient(rotWatermarkFile, { signatureDataUrl: tinySigDataUrl, pageNumber: 1, x: 60, y: 80, width: 120, height: 60, dateText: '日付: 2026/12/31', includeAuditTrail: true, signerName: '山田太郎', locale: 'jp' });
+  assert.match((await textOf(jpSigned.bytes)).text, /日付/);
+  const audit = (await textOf(jpSigned.bytes, 5)).text;
+  assert.match(audit, /山田太郎/);
+  assert.match(audit, /電子署名/);
+  writeFileSync(path.join(out, 'unicode-signed.pdf'), jpSigned.bytes);
+
+  const numbered = await okPdf('add-page-numbers', rotSource, { format: 'ページ {n} / {total}', position: 'bottom-left', margin: '30' });
+  for (let i = 1; i <= 4; i++) {
+    const { items, text, vp } = await textOf(numbered, i);
+    assert.match(text.replace(/\s/g, ''), new RegExp(`ページ${i}/4`));
+    assert.ok(Math.abs(items[0].tx[4] - 30) < 2 && Math.abs(items[0].tx[5] - (vp.height - 30)) < 2, `page number placed on /Rotate ${rotAngles[i - 1]}`);
+  }
+
+  const uniFilled = await okPdf('fill', rotSource, { textEntries: JSON.stringify([1, 2, 3, 4].map((n) => ({ pageNumber: n, x: 50, y: 100, text: 'Łódź Привет 東京 €5', fontSize: 12 }))) });
+  for (let i = 1; i <= 4; i++) {
+    const { items, text } = await textOf(uniFilled, i);
+    assert.match(text, /Łódź Привет 東京 €5/);
+    assert.ok(Math.abs(items[0].tx[4] - 50) < 2 && Math.abs(items[0].tx[5] - 112) < 2, `fill text placed on /Rotate ${rotAngles[i - 1]}`);
+  }
+  writeFileSync(path.join(out, 'unicode-filled.pdf'), uniFilled);
+  const uniForm = await okPdf('fill', formBytes, { fields: JSON.stringify({ name: '山田太郎' }) });
+  assert.equal((await PDFDocument.load(uniForm)).getForm().getTextField('name').getText(), '山田太郎');
+
+  const cropped = await PDFDocument.load(await okPdf('crop', rotSource, { top: '100' }));
+  const cropBoxes = cropped.getPages().map((p) => { const b = p.getCropBox(); return [b.x, b.y, b.width, b.height].map(Math.round).join(','); });
+  assert.deepEqual(cropBoxes, ['0,0,400,500', '100,0,300,600', '0,100,400,500', '0,0,300,600']);
+
+  const intl = (rows) => parseBankStatement(rows).transactions.map((t) => `${t.debit}/${t.credit}`);
+  assert.deepEqual(intl(['Date\tLibellé\tDébit\tCrédit', '02/03/2026\tPRLV EDF\t150,00\t', '03/03/2026\tVIR SALAIRE\t\t2 500,00']), ['150.00/', '/2500.00']);
+  assert.deepEqual(intl(['Buchung\tValuta\tVorgang\tSoll\tHaben', '02.03.\t02.03.\tStrom\t150,00\t', '03.03.\t03.03.\tFirma\t\t2.500,00']), ['150.00/', '/2500.00']);
+  assert.deepEqual(intl(['02/03/2026 MERCADO 150,00 D 850,00 C', '03/03/2026 TED 2.500,00 C 3.350,00 C']), ['150.00/', '/2500.00']);
+  assert.deepEqual(intl(['日付\tお取引内容\tお支払金額\tお預り金額\t残高', '2026年3月2日\t電気料金\t800\t\t85,000', '2026年3月3日\t給与\t\t250,000\t335,000']), ['800.00/', '/250000.00']);
+  const ptExport = await call('bank-statement-to-excel', null, { format: 'csv', locale: 'pt', transactions: JSON.stringify([{ date: '01/01/2026', description: 'X', debit: '1.234,50', credit: '', balance: '' }]) });
+  const ptCsv = await ptExport.text();
+  assert.match(ptCsv, /Data,Descrição/);
+  assert.match(ptCsv, /1234\.50/);
+
+  const body = async (res) => { assert.equal(res.status, 200, res.status === 200 ? '' : await res.text()); return new Uint8Array(await res.arrayBuffer()); };
+  const twoLines = (await textOf(await body(await callAny('pdf/from-text', null, null, null, { text: 'First line\nSecond line' })))).items;
+  assert.ok(twoLines[1].tx[5] > twoLines[0].tx[5], 'text to PDF keeps line breaks');
+  const jpText = await body(await callAny('pdf/from-text', null, null, null, { text: '日本語のテキストです。'.repeat(20) }));
+  assert.ok((await textOf(jpText)).items.length > 2, 'Japanese text wraps');
+  const csvPdf = await body(await callAny('pdf/from-excel', Buffer.from('Имя;Цена\nТовар;10,5\n'), 'a.csv', 'text/csv'));
+  assert.deepEqual((await textOf(csvPdf)).items.map((i) => i.str), ['Имя', 'Цена', 'Товар', '10,5']);
+  const jpDocx = new JSZip();
+  jpDocx.file('word/document.xml', '<w:document><w:body><w:p><w:pPr><w:pStyle w:val="Ttulo1"/></w:pPr><w:r><w:t>報告書</w:t></w:r></w:p><w:p><w:r><w:t>本文です</w:t></w:r></w:p></w:body></w:document>');
+  assert.match((await textOf(await body(await callAny('pdf/from-word', await jpDocx.generateAsync({ type: 'uint8array' }), 'a.docx', 'application/octet-stream')))).text, /報告書.*本文です/);
+  const { pptxBufferToPdf } = await import('../src/lib/office-pdf-fallback.ts');
+  const jpPptx = new JSZip();
+  jpPptx.file('ppt/slides/slide1.xml', '<p:sld><a:p><a:r><a:t>発表</a:t></a:r></a:p><a:p><a:r><a:t>内容</a:t></a:r></a:p></p:sld>');
+  assert.match((await textOf(await pptxBufferToPdf(await jpPptx.generateAsync({ type: 'uint8array' }), '資料'))).text, /発表/);
+
+  const { bidiSegments } = await import('../src/lib/pdf-shaped-text.ts');
+  assert.deepEqual(bidiSegments('سعر 1,250 ريال', true).map((s) => s.text.trim()), ['ريال', '1,250', 'سعر']);
+  const shaped = await body(await callAny('pdf/from-text', null, null, null, { text: 'भारत देश ₹500\nمرحبا بالعالم' }));
+  const shapedDoc = await PDFDocument.load(shaped);
+  const fontNames = shapedDoc.context.enumerateIndirectObjects().map(([, o]) => o.toString()).join(' ');
+  assert.match(fontNames, /NotoSansDevanagari/);
+  assert.match(fontNames, /NotoSansArabic/);
+  const shapedItems = (await textOf(shaped)).items;
+  assert.match(shapedItems.map((i) => i.str).join(''), /[भ][\s\S]*500/);
+  assert.ok(shapedItems.some((i) => /[\u0600-\u06FF\uFB50-\uFEFF]/.test(i.str) && i.tx[4] > 300), 'Arabic paragraph is right-aligned');
+}
+
+// Page placement, flattening and image extraction
+{
+  const d = await PDFDocument.create();
+  const font = await d.embedFont(StandardFonts.Helvetica);
+  for (const angle of [0, 90, 180, 270]) {
+    const p = d.addPage([400, 600]);
+    p.setRotation(degrees(angle));
+    p.drawText(`R${angle}`, { x: 100, y: 100, size: 20, font, rotate: degrees(angle) });
+  }
+  d.addPage([400, 600]);
+  const src = await d.save();
+  const resized = await pdfjs.getDocument({ data: new Uint8Array(await okPdf('resize', src, { sheet: 'a4' })), useSystemFonts: true }).promise;
+  assert.equal(resized.numPages, 5);
+  for (let i = 1; i <= 4; i++) {
+    const page = await resized.getPage(i);
+    const vp = page.getViewport({ scale: 1 });
+    const item = (await page.getTextContent()).items.find((it) => it.str);
+    const m = pdfjs.Util.transform(vp.transform, item.transform);
+    assert.ok(m[0] > 0 && Math.abs(m[1]) < 0.01, `resized page ${i} stays upright`);
+  }
+  await resized.destroy();
+  assert.equal((await PDFDocument.load(await okPdf('n-up', src, { layout: '4' }))).getPageCount(), 2);
+  const label = await PDFDocument.load(await okPdf('crop-shipping-label', src, { preset: 'usps' }));
+  assert.equal(label.getPage(0).getWidth(), 288);
+
+  const f = await PDFDocument.create();
+  const fp = f.addPage([400, 400]);
+  const cb = f.getForm().createCheckBox('empty');
+  cb.addToPage(fp, { x: 20, y: 20, width: 20, height: 20 });
+  cb.acroField.getWidgets()[0].dict.lookup(PDFName.of('AP')).lookup(PDFName.of('N')).delete(PDFName.of('Off'));
+  const ap = f.context.register(f.context.stream('0 1 0 rg 50 50 20 20 re f', { Type: 'XObject', Subtype: 'Form', BBox: [50, 50, 70, 70] }));
+  fp.node.addAnnot(f.context.register(f.context.obj({ Type: 'Annot', Subtype: 'Stamp', Rect: [100, 100, 200, 200], AP: { N: ap } })));
+  const flatRes = await call('flatten', await f.save({ updateFieldAppearances: false }));
+  assert.equal(flatRes.status, 200);
+  assert.equal(flatRes.headers.get('x-flattened-annotations'), '1');
+
+  const mixed = await PDFDocument.create();
+  const mp = mixed.addPage([400, 400]);
+  mixed.getForm().createTextField('n').addToPage(mp, { x: 20, y: 300, width: 200, height: 24 });
+  mixed.getForm().createTextField('c').addToPage(mp, { x: 20, y: 250, width: 200, height: 24 });
+  const mixedFilled = await okPdf('fill', await mixed.save(), { fields: JSON.stringify({ n: 'राहुल', c: 'Delhi' }) });
+  assert.match((await extractPdfLines(Buffer.from(await okPdf('flatten', mixedFilled)))).join(' '), /Delhi/);
+
+  const im = await PDFDocument.create();
+  const alphaPng = await sharp({ create: { width: 40, height: 40, channels: 4, background: { r: 255, g: 0, b: 0, alpha: 0.5 } } }).png().toBuffer();
+  im.addPage().drawImage(await im.embedPng(alphaPng), { x: 0, y: 0, width: 40, height: 40 });
+  const exRes = await callAny('pdf/extract-images', await im.save(), 'a.pdf', 'application/pdf');
+  assert.equal(exRes.headers.get('x-images-extracted'), '1', 'soft mask is merged into its image');
+  const exZip = await JSZip.loadAsync(await exRes.arrayBuffer());
+  assert.ok((await sharp(await Object.values(exZip.files)[0].async('nodebuffer')).metadata()).hasAlpha);
+
+  const { enhanceScan } = await import('../src/lib/scan-enhance.ts');
+  const px = new Uint8ClampedArray(200 * 200 * 4).fill(200);
+  for (let i = 0; i < 200 * 10; i++) px.fill(40, (100 * 200 + i) * 4, (100 * 200 + i) * 4 + 3);
+  enhanceScan(px, 200, 200, 'bw');
+  assert.equal(px[0], 255, 'paper stays white in black and white mode');
+  assert.equal(px[105 * 200 * 4], 0);
+}
+
+// Lossless metadata, DPI, background color and custom redaction terms
+{
+  const im = await import('../src/lib/image-metadata.ts');
+  const exif = { IFD0: { Make: 'Canon', Model: 'R6' }, IFD2: { ExposureTime: '1/250', ISOSpeedRatings: '400' }, IFD3: { GPSLatitudeRef: 'S', GPSLatitude: '10/1 30/1 0/1', GPSLongitudeRef: 'E', GPSLongitude: '20/1 0/1 0/1' } };
+  const pixels = (b) => sharp(b).raw().toBuffer();
+  for (const fmt of ['jpeg', 'png', 'webp']) {
+    const base = () => sharp({ create: { width: 64, height: 48, channels: 3, background: '#3366aa' } })[fmt]();
+    const src = new Uint8Array(await base().withMetadata({ orientation: 6, density: 150 }).withExifMerge(exif).toBuffer());
+    const meta = im.readImageMeta(src);
+    assert.deepEqual(meta.gps, { lat: -10.5, lon: 20 });
+    assert.ok(meta.entries.some((e) => e.value === '1/250 s') && meta.entries.some((e) => e.value === 'Canon'));
+    const clean = im.stripImageMeta(src);
+    const after = im.readImageMeta(clean);
+    assert.equal(after.gps, null);
+    assert.equal(after.orientation, 6);
+    assert.ok(!after.entries.some((e) => e.category === 'Camera'));
+    assert.deepEqual(await pixels(clean), await pixels(src));
+    for (const input of [src, new Uint8Array(await base().toBuffer())]) {
+      const out = im.setImageDpi(input, 200);
+      assert.equal(im.readImageMeta(out).dpi, 200);
+      if (fmt !== 'webp') assert.equal((await sharp(out).metadata()).density, 200);
+      assert.deepEqual(await pixels(out), await pixels(input));
+    }
+    const tagged = im.writeImageMeta(src, { title: 'T', author: 'Asha', copyright: 'C', description: 'D', software: '' });
+    assert.ok(im.readImageMeta(tagged).entries.some((e) => e.value === 'Asha'));
+    if (fmt === 'jpeg') assert.equal(im.padJpeg(src, 10240).length, 10240);
+  }
+  const clear = await sharp({ create: { width: 16, height: 16, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).png().toBuffer();
+  const flat = await (await callAny('image/process', clear, 'a.png', 'image/png', { format: 'jpg', background: '#ff0000' })).json();
+  const px = await pixels(Buffer.from(flat.imageUrl.split(',')[1], 'base64'));
+  assert.ok(px[0] > 240 && px[1] < 15, 'custom JPEG background');
+
+  const { customTermSpecs } = await import('../src/lib/pii-patterns.ts');
+  assert.deepEqual(customTermSpecs('rahul, a.b', false).map((s) => s.label), ['rahul', 'a.b']);
+  assert.equal('Rahul rahulan (rahul)'.match(customTermSpecs('rahul', true)[0].regex).length, 2);
+
+  const { otsuThreshold, toMonochrome } = await import('../src/lib/canvas-effects.ts');
+  const d = new Uint8ClampedArray([50, 50, 50, 255, 200, 200, 200, 255]);
+  toMonochrome(d, 2, 1, 'threshold', { threshold: otsuThreshold(d), contrast: 0, brightness: 0, invert: false });
+  assert.deepEqual([d[0], d[4]], [0, 255]);
+}
+
+await (await import('./test-review-regressions.mjs')).runReviewRegressions(call);
 
 console.log('Recent-tool regressions passed (including Google A2UI v1.0 strict conformance). PDF fixtures:', out);

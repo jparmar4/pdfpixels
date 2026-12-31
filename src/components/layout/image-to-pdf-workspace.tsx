@@ -5,6 +5,9 @@ import { Download, RotateCcw, FilePlus, Image as ImageIcon, FileText, Plus, X, C
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useActiveTool } from '@/hooks/use-active-tool';
+import { getImagePdfCopy } from '@/lib/locale-image-pdf-ui';
+import { getPdfCommonCopy, localizeToolError } from '@/lib/locale-table';
+import { resolveDictionaryLocale } from '@/lib/locale-ui';
 import { useConsumeChainedFile } from '@/hooks/use-consume-chained-file';
 import { ToolPageHeader } from './tool-page-header';
 import { useState, useCallback, useEffect, useRef } from 'react';
@@ -40,6 +43,9 @@ function newImageId() {
 
 export function ImageToPDFWorkspace() {
   const { activeTool, isProcessing, setIsProcessing, setProgress, reset } = useActiveTool();
+  const locale = resolveDictionaryLocale(activeTool?.locale);
+  const t = getImagePdfCopy(locale);
+  const common = getPdfCommonCopy(locale);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<ImageFile[]>([]);
@@ -67,7 +73,7 @@ export function ImageToPDFWorkspace() {
   const addImages = useCallback(async (fileList: FileList | File[]) => {
     const incoming = Array.from(fileList).filter(isImageUpload);
     if (incoming.length === 0) {
-      toast.error('Please add image files (JPG, PNG, WebP, HEIC)');
+      toast.error(t.badType);
       return;
     }
 
@@ -78,19 +84,24 @@ export function ImageToPDFWorkspace() {
     const currentTotal = filesRef.current.reduce((sum, item) => sum + item.size, 0);
     const remainingSlots = Math.max(0, maxFiles - currentCount);
     if (remainingSlots === 0) {
-      toast.error(`Maximum ${maxFiles} images per PDF`);
+      toast.error(t.fmt('maxFiles', { n: maxFiles }));
       return;
     }
 
     const prepared: ImageFile[] = [];
     let runningTotal = currentTotal;
+    if (incoming.length > remainingSlots) toast.warning(t.fmt('maxFiles', { n: maxFiles }));
     for (const file of incoming.slice(0, remainingSlots)) {
+      if (file.size === 0) {
+        toast.error(t.fmt('unreadable', { f: file.name }));
+        continue;
+      }
       if (file.size > maxEach) {
-        toast.error(`${file.name} exceeds 15 MB and was skipped`);
+        toast.error(t.fmt('tooBig', { f: file.name }));
         continue;
       }
       if (runningTotal + file.size > maxTotal) {
-        toast.error('Combined size would exceed 120 MB');
+        toast.error(t.tooTotal);
         break;
       }
       try {
@@ -104,14 +115,14 @@ export function ImageToPDFWorkspace() {
         });
         runningTotal += usable.size;
       } catch {
-        toast.error(`Could not read ${file.name}`);
+        toast.error(t.fmt('unreadable', { f: file.name }));
       }
     }
 
     if (prepared.length === 0) return;
 
     setFiles((prev) => [...prev, ...prepared].slice(0, maxFiles));
-    toast.success(`Added ${prepared.length} image(s)`);
+    toast.success(t.fmt('added', { n: prepared.length }));
 
     prepared.forEach((imgFile) => {
       const img = new Image();
@@ -126,7 +137,7 @@ export function ImageToPDFWorkspace() {
       };
       img.src = imgFile.preview;
     });
-  }, []);
+  }, [t]);
 
   useConsumeChainedFile(
     (chained) => addImages([chained]),
@@ -166,7 +177,7 @@ export function ImageToPDFWorkspace() {
 
   const handleProcess = useCallback(async () => {
     if (files.length === 0) {
-      toast.error('Please add at least one image');
+      toast.error(t.needOne);
       return;
     }
 
@@ -221,16 +232,16 @@ export function ImageToPDFWorkspace() {
           pageCount,
         };
       });
-      toast.success(`Created PDF with ${pageCount} pages!`);
+      toast.success(t.fmt('created', { n: pageCount }));
       requestAnimationFrame(() => {
         document.getElementById('image-to-pdf-result')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to create PDF. Please try again.');
+      toast.error(localizeToolError(error, locale, t.failed));
     } finally {
       setIsProcessing(false);
     }
-  }, [files, pageSize, orientation, fitMode, margin, setIsProcessing, setProgress]);
+  }, [files, pageSize, orientation, fitMode, margin, setIsProcessing, setProgress, t, locale]);
 
   const handleDownload = useCallback(() => {
     if (result) {
@@ -240,10 +251,10 @@ export function ImageToPDFWorkspace() {
       document.body.appendChild(link);
       link.click();
       link.remove();
-      toast.success('Download started');
+      toast.success(common.downloadStarted);
       recordDownloadSuccess();
     }
-  }, [result]);
+  }, [result, common]);
 
   const handleReset = useCallback(() => {
     reset();
@@ -280,29 +291,27 @@ export function ImageToPDFWorkspace() {
         {result && (
           <Button onClick={handleDownload} className="gap-2 btn-premium rounded-xl">
             <Download className="w-4 h-4" />
-            Download PDF
+            {common.downloadPdf}
           </Button>
         )}
       </ToolPageHeader>
 
       <div className="mb-3">
         <ToolLimitNotice
-          limits={['Up to 30 images', '15 MB per image', '120 MB combined', 'JPG, PNG, WebP, HEIC']}
+          limits={[t.l1, t.l2, t.l3, 'JPG, PNG, WebP, HEIC']}
         />
       </div>
 
       {/* Main Content */}
-      <div className="grid lg:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 [&>*]:min-w-0">
         {/* Left Panel - Upload & File List */}
         <div className="lg:col-span-2 space-y-4">
           {/* Drop Zone */}
           <motion.div
             onDragOver={(e) => e.preventDefault()}
             onDrop={handleDrop}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inputRef.current?.click(); } }}
-            className="drop-zone relative flex flex-col items-center justify-center p-6 md:p-7 rounded-2xl cursor-pointer"
+            data-dropzone=""
+            className="drop-zone premium-dropzone workspace-dropzone relative flex flex-col items-center justify-center rounded-3xl cursor-pointer"
           >
             <input
               ref={inputRef}
@@ -310,24 +319,24 @@ export function ImageToPDFWorkspace() {
               accept="image/*,.heic,.heif,image/heic,image/heif"
               multiple
               onChange={handleFileSelect}
-              aria-label="Upload images"
+              aria-label={t.upload}
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
             />
 
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center mb-3">
-              <Plus className="w-6 h-6 text-primary" />
+            <div className="icon-tile-solid w-14 h-14 md:w-16 md:h-16 rounded-[18px] flex items-center justify-center mb-4">
+              <Plus className="w-7 h-7 text-white" />
             </div>
 
-            <p className="text-lg font-bold tracking-tight">Add Images</p>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-              Drag &amp; drop or click to select images
+            <p className="text-lg md:text-xl font-bold tracking-tight">{t.add}</p>
+            <p className="max-w-md text-[13px] sm:text-sm leading-6 text-muted-foreground mt-1.5">
+              {t.drop}
             </p>
 
-            <div className="flex items-center gap-2 text-xs text-muted-foreground mt-2.5">
-              <Badge variant="secondary" className="font-normal">JPG</Badge>
-              <Badge variant="secondary" className="font-normal">PNG</Badge>
-              <Badge variant="secondary" className="font-normal">WebP</Badge>
-              <Badge variant="secondary" className="font-normal">HEIC</Badge>
+            <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground mt-4">
+              <Badge variant="secondary" className="text-[11px]">JPG</Badge>
+              <Badge variant="secondary" className="text-[11px]">PNG</Badge>
+              <Badge variant="secondary" className="text-[11px]">WebP</Badge>
+              <Badge variant="secondary" className="text-[11px]">HEIC</Badge>
             </div>
           </motion.div>
 
@@ -341,7 +350,7 @@ export function ImageToPDFWorkspace() {
               <div className="p-4 border-b border-border">
                 <h3 className="font-medium flex items-center gap-2">
                   <ImageIcon className="w-4 h-4" />
-                  Images ({files.length})
+                  {t.fmt('images', { n: files.length })}
                 </h3>
               </div>
 
@@ -358,31 +367,34 @@ export function ImageToPDFWorkspace() {
                       <img
                         src={file.preview}
                         alt={file.name}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-contain"
                       />
-                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                      <div className="absolute inset-x-0 bottom-0 bg-black/50 py-1.5 md:inset-0 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-opacity flex items-center justify-center gap-2">
                         <Button
                           variant="secondary"
                           size="icon"
                           className="h-8 w-8"
+                          aria-label={t.earlier}
                           onClick={() => moveFile(index, 'up')}
                           disabled={index === 0}
                         >
-                          <ChevronRight className="w-4 h-4 rotate-[-90deg]" />
+                          <ChevronRight className="w-4 h-4 rotate-180" />
                         </Button>
                         <Button
                           variant="secondary"
                           size="icon"
                           className="h-8 w-8"
+                          aria-label={t.later}
                           onClick={() => moveFile(index, 'down')}
                           disabled={index === files.length - 1}
                         >
-                          <ChevronRight className="w-4 h-4 rotate-90" />
+                          <ChevronRight className="w-4 h-4" />
                         </Button>
                         <Button
                           variant="destructive"
                           size="icon"
                           className="h-8 w-8"
+                          aria-label={common.remove}
                           onClick={() => removeFile(index)}
                         >
                           <X className="w-4 h-4" />
@@ -422,17 +434,17 @@ export function ImageToPDFWorkspace() {
                   </div>
                   <div className="flex-1">
                     <h3 className="font-semibold text-green-600 dark:text-green-400">
-                      PDF created successfully
+                      {t.success}
                     </h3>
                     <p className="text-sm text-muted-foreground">
-                      {result.pageCount} page{result.pageCount === 1 ? '' : 's'} · {result.fileName}
+                      {common.fmt('pages', { n: result.pageCount })} · {result.fileName}
                     </p>
                   </div>
                 </div>
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <Button onClick={handleDownload} className="w-full flex-1 btn-premium gap-2 rounded-xl py-6 font-bold">
                     <Download className="w-4 h-4" />
-                    Download PDF
+                    {common.downloadPdf}
                   </Button>
                 </div>
                 <PostDownloadPanel refreshKey={result.pdfUrl} />
@@ -443,18 +455,18 @@ export function ImageToPDFWorkspace() {
 
         {/* Right Panel - Settings */}
         <div className="space-y-6">
-          <div className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-md overflow-hidden shadow-premium">
-            <div className="p-5 border-b border-border/40 bg-gradient-to-r from-primary/10 to-transparent">
+          <div className="rounded-2xl border border-border bg-card overflow-hidden">
+            <div className="workspace-panel-head p-5 border-b">
               <h3 className="font-bold flex items-center gap-2.5 tracking-tight text-foreground">
                 <Sparkles className="w-4 h-4 text-primary" />
-                PDF Settings
+                {t.settings}
               </h3>
             </div>
 
             <div className="p-5 space-y-5">
               {/* Page Size */}
               <div className="space-y-2">
-                <Label id="pageSize">Page Size</Label>
+                <Label id="pageSize">{t.pageSize}</Label>
                 <Select aria-labelledby="pageSize" value={pageSize} onValueChange={setPageSize}>
                   <SelectTrigger>
                     <SelectValue />
@@ -465,36 +477,36 @@ export function ImageToPDFWorkspace() {
                     <SelectItem value="legal">Legal (8.5 × 14 in)</SelectItem>
                     <SelectItem value="a3">A3 (297 × 420 mm)</SelectItem>
                     <SelectItem value="a5">A5 (148 × 210 mm)</SelectItem>
-                    <SelectItem value="fit">Fit to Image</SelectItem>
+                    <SelectItem value="fit">{t.fitImage}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               {/* Orientation */}
               <div className="space-y-2">
-                <Label id="orientation">Orientation</Label>
+                <Label id="orientation">{t.orientation}</Label>
                 <Select aria-labelledby="orientation" value={orientation} onValueChange={setOrientation}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="auto">Auto Detect</SelectItem>
-                    <SelectItem value="portrait">Portrait</SelectItem>
-                    <SelectItem value="landscape">Landscape</SelectItem>
+                    <SelectItem value="auto">{t.auto}</SelectItem>
+                    <SelectItem value="portrait">{t.portrait}</SelectItem>
+                    <SelectItem value="landscape">{t.landscape}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               {/* Fit Mode */}
               <div className="space-y-2">
-                <Label id="fitMode">Image Fit</Label>
+                <Label id="fitMode">{t.fit}</Label>
                 <Select aria-labelledby="fitMode" value={fitMode} onValueChange={setFitMode}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="contain">Contain (No Crop)</SelectItem>
-                    <SelectItem value="fill">Fill (May Crop)</SelectItem>
+                    <SelectItem value="contain">{t.contain}</SelectItem>
+                    <SelectItem value="fill">{t.fill}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -502,11 +514,11 @@ export function ImageToPDFWorkspace() {
               {/* Stats */}
               <div className="p-4 rounded-xl bg-muted/50">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-medium">Total Images</span>
+                  <span className="text-sm font-medium">{t.totalImages}</span>
                   <span className="text-lg font-bold text-primary">{files.length}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">Total Size</span>
+                  <span className="text-sm font-medium">{t.totalSize}</span>
                   <span className="text-sm text-muted-foreground">
                     {formatSize(files.reduce((acc, f) => acc + f.size, 0))}
                   </span>
@@ -514,7 +526,7 @@ export function ImageToPDFWorkspace() {
               </div>
               <div className="pt-4 space-y-3">
                 <Button
-                  className="w-full btn-premium py-6 rounded-xl font-bold shadow-xl shadow-primary/20 hover:shadow-primary/40 transition-all"
+                  className="w-full btn-premium h-12 rounded-xl text-[15px] font-semibold"
                   onClick={handleProcess}
                   disabled={files.length === 0 || isProcessing}
                   size="lg"
@@ -526,12 +538,12 @@ export function ImageToPDFWorkspace() {
                         transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
                         className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full mr-3"
                       />
-                      Creating PDF...
+                      {t.creating}
                     </>
                   ) : (
                     <>
                       <FilePlus className="w-5 h-5 mr-3" />
-                      Create PDF
+                      {t.create}
                     </>
                   )}
                 </Button>
@@ -542,29 +554,29 @@ export function ImageToPDFWorkspace() {
                   onClick={handleReset}
                 >
                   <RotateCcw className="w-4 h-4" />
-                  Start Over
+                  {common.startOver}
                 </Button>
               </div>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-border/40 bg-gradient-to-br from-primary/5 to-transparent p-5 space-y-3">
+          <div className="workspace-note rounded-2xl p-5 space-y-3">
             <h4 className="font-semibold flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-primary" />
-              Tips
+              {t.tips}
             </h4>
             <ul className="text-sm text-muted-foreground space-y-2">
               <li className="flex items-start gap-2">
                 <ChevronRight className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                <span>Drag images to reorder them</span>
+                <span>{t.tip1}</span>
               </li>
               <li className="flex items-start gap-2">
                 <ChevronRight className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                <span>Use &quot;Fit to Image&quot; for custom sizes</span>
+                <span>{t.tip2}</span>
               </li>
               <li className="flex items-start gap-2">
                 <ChevronRight className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                <span>Auto orientation detects image shape</span>
+                <span>{t.tip3}</span>
               </li>
             </ul>
           </div>

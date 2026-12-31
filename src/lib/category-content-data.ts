@@ -806,7 +806,7 @@ export const categoryContentData: Record<string, CategoryContent> = {
       {
         question: 'Does changing DPI from 72 to 300 make a web image clearer on screen?',
         answer:
-          'No. Changing DPI only alters the embedded print density metadata. To make a low-resolution image clearer on screens, use our AI Upscale or AI Image Enhancer tools to add pixel detail.',
+          'No. Changing DPI only alters the embedded print density metadata. To make a low-resolution image clearer on screens, use Upscale Image to enlarge it or Increase Image Quality to sharpen it.',
       },
       {
         question: 'Why do printers require 300 DPI?',
@@ -822,7 +822,7 @@ export const categoryContentData: Record<string, CategoryContent> = {
     proTips: [
       'For standard photo printing, aim for 300 DPI. For large outdoor banners viewed from a distance, 100-150 DPI is usually sufficient.',
       'When preparing artwork for print, calculate required pixel dimensions: multiply target inches by 300 (e.g. 8×10 inch = 2400×3000 pixels).',
-      'Use AI Upscale before applying DPI conversion if your original photo has fewer pixels than required for the physical print size.',
+      'Use Upscale Image before applying DPI conversion if your original photo has fewer pixels than required for the physical print size.',
     ],
   },
 

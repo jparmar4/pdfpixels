@@ -40,15 +40,15 @@ export function CategoryGridClient({ categorySlug }: { categorySlug: string }) {
   return (
     <div>
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1 sm:max-w-xs">
-          <Search className="pointer-events-none absolute inset-y-0 left-3.5 flex h-4 w-4 items-center text-muted-foreground" />
+        <div className="relative w-full sm:max-w-xs sm:flex-1">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={`Search in ${normalizeDisplayText(category.name).toLowerCase()}…`}
             aria-label={`Search tools in ${normalizeDisplayText(category.name)}`}
-            className="h-10 w-full rounded-xl border border-border bg-card pl-10 pr-9 text-sm font-medium text-foreground placeholder:text-muted-foreground/70 focus:border-primary/40 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all"
+            className="search-field h-10 w-full rounded-lg pl-10 pr-9 text-base font-medium sm:text-sm"
           />
           {query && (
             <button
@@ -61,7 +61,7 @@ export function CategoryGridClient({ categorySlug }: { categorySlug: string }) {
           )}
         </div>
 
-        <div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1" role="group" aria-label="Sort tools">
+        <div className="segmented flex w-fit items-center gap-1 rounded-lg p-1" role="group" aria-label="Sort tools">
           <ArrowDownWideNarrow className="ml-2 mr-1 h-3.5 w-3.5 text-muted-foreground" />
           {(['recommended', 'az'] as SortMode[]).map((mode) => (
             <button
@@ -71,7 +71,7 @@ export function CategoryGridClient({ categorySlug }: { categorySlug: string }) {
               aria-pressed={sort === mode}
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-200 ${
                 sort === mode
-                  ? 'bg-primary text-white shadow-[0_6px_16px_-8px_rgba(79,70,229,0.7)]'
+                  ? 'bg-brand text-white shadow-(--control-shadow)'
                   : 'text-muted-foreground hover:text-foreground hover:bg-muted'
               }`}
             >
@@ -98,7 +98,7 @@ export function CategoryGridClient({ categorySlug }: { categorySlug: string }) {
           <p className="mt-1 text-sm text-muted-foreground">Try a shorter keyword or clear the search.</p>
           <button
             onClick={() => setQuery('')}
-            className="mt-4 rounded-lg bg-primary px-3.5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+            className="btn-premium mt-4 rounded-lg px-3.5 py-2 text-sm font-semibold"
           >
             Clear search
           </button>

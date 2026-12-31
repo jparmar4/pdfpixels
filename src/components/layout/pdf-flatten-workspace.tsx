@@ -139,8 +139,8 @@ export function PDFFlattenWorkspace() {
       <ToolLimitNotice
         limits={[
           'PDF only · max 50 MB',
-          'Converts all form inputs into uneditable vector paths',
-          'Compliant with PACER, IRS, USCIS, and court e-filing systems',
+          'Merges form fields, stamps and markups into the page',
+          'Links stay clickable',
         ]}
       />
 
@@ -171,7 +171,7 @@ export function PDFFlattenWorkspace() {
                   <div className="text-xs space-y-1">
                     <p className="font-semibold text-foreground">Court & Government Filing Standard</p>
                     <p className="text-muted-foreground leading-relaxed">
-                      Federal Court ECF/PACER systems and municipal licensing portals strictly require flattened PDFs. Flattening prevents form data from disappearing or rendering incorrectly across different viewer software.
+                      Many court and licensing portals ask for flattened PDFs. Flattening keeps form data from disappearing or looking different in other viewers.
                     </p>
                   </div>
                 </div>
@@ -181,13 +181,13 @@ export function PDFFlattenWorkspace() {
                     <span className="font-semibold text-foreground flex items-center gap-1.5">
                       <FileCheck className="w-4 h-4 text-emerald-500" /> Interactive Fields
                     </span>
-                    <p className="text-muted-foreground">Locks editable text inputs into static vector curves.</p>
+                    <p className="text-muted-foreground">Turns editable inputs into fixed page content.</p>
                   </div>
                   <div className="p-3 rounded-xl border bg-card/60 text-xs space-y-1">
                     <span className="font-semibold text-foreground flex items-center gap-1.5">
                       <FileCheck className="w-4 h-4 text-emerald-500" /> Signatures & Stamps
                     </span>
-                    <p className="text-muted-foreground">Permanently burns e-signatures so they cannot be extracted.</p>
+                    <p className="text-muted-foreground">Merges stamps, highlights and drawings into the page.</p>
                   </div>
                 </div>
               </div>
@@ -228,7 +228,7 @@ export function PDFFlattenWorkspace() {
                   <div>
                     <h4 className="font-semibold text-base">PDF Successfully Flattened!</h4>
                     <p className="text-xs text-muted-foreground mt-1">
-                      All form inputs and layers have been merged into read-only document pages.
+                      Form fields and markups are now part of the page.
                     </p>
                   </div>
                   <Button onClick={handleDownload} className="w-full font-semibold gap-2 rounded-xl">
@@ -242,9 +242,9 @@ export function PDFFlattenWorkspace() {
                     <Sparkles className="w-4 h-4 text-primary" /> Why Flatten a PDF?
                   </div>
                   <ul className="space-y-2 text-muted-foreground list-disc pl-4 leading-relaxed">
-                    <li><strong className="text-foreground">Eliminates Form Tampering:</strong> Form values cannot be modified or altered by recipients.</li>
-                    <li><strong className="text-foreground">Prevents Blank Prints:</strong> Mobile printers often fail to print unfilled AcroForm text layers. Flattening ensures 100% print accuracy.</li>
-                    <li><strong className="text-foreground">Smaller File Weight:</strong> Strips unnecessary interactive widget metadata, optimizing transfer speeds.</li>
+                    <li><strong className="text-foreground">Prevents Accidental Edits:</strong> Recipients can no longer change values in form fields.</li>
+                    <li><strong className="text-foreground">Prevents Blank Prints:</strong> Some printers and viewers skip form fields. Flattened values print with the page.</li>
+                    <li><strong className="text-foreground">Consistent Look:</strong> The document appears the same in every viewer.</li>
                   </ul>
                 </div>
               )}

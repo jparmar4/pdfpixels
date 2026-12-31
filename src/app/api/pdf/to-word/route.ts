@@ -330,6 +330,8 @@ async function buildStructuredDocxFromItems(items: PdfTextItem[], fallbackLines?
 }
 
 export async function POST(request: NextRequest) {
+  // Leaves time to build the response inside maxDuration.
+  const ocrDeadline = Date.now() + 45_000;
   try {
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
@@ -366,7 +368,7 @@ export async function POST(request: NextRequest) {
         let lines = await extractPdfLines(buffer).catch(() => [] as string[]);
         if (!lines.length) {
           const { ocrPdfLines, normalizeOcrLanguage } = await import('@/lib/pdf-ocr');
-          lines = await ocrPdfLines(buffer, 10, normalizeOcrLanguage(ocrLang));
+          lines = await ocrPdfLines(buffer, 10, normalizeOcrLanguage(ocrLang), ocrDeadline);
           engine = 'ocr-docx';
         }
         if (!lines.length) {

@@ -113,12 +113,9 @@ export function BlurFaceWorkspace() {
         formData.append('expectedFaces', expectedFaces);
       }
 
-      setProgress(28);
-      const { apiFetch } = await import('@/lib/api-client');
-      const response = await apiFetch('/api/ai', {
-        method: 'POST',
-        body: formData,
-      });
+      setProgress(0);
+      const { fetchWithUploadProgress } = await import('@/lib/upload-with-progress');
+      const response = await fetchWithUploadProgress('/api/ai', formData, setProgress);
       setProgress(75);
 
       const data = await response.json().catch(() => ({}));
@@ -250,9 +247,9 @@ export function BlurFaceWorkspace() {
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="rounded-[1.75rem] border border-violet-200/50 bg-gradient-to-r from-violet-50 to-sky-50 p-8 shadow-premium dark:border-violet-800/50 dark:from-violet-950/30 dark:to-sky-950/30"
+              className="rounded-[1.75rem] border border-primary/20 bg-gradient-to-r from-primary/10 to-primary/[0.03] p-8 shadow-premium"
             >
-              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-500/15 text-violet-600">
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/15 text-primary">
                 <ScanFace className="h-6 w-6 animate-pulse" />
               </div>
               <h3 className="mb-1 text-center text-lg font-bold">Detecting & blurring faces…</h3>
@@ -364,14 +361,14 @@ export function BlurFaceWorkspace() {
 
         <div className="space-y-6">
           <div className="overflow-hidden rounded-[1.75rem] border border-border/40 bg-card/60 shadow-premium backdrop-blur-md">
-            <div className="border-b border-border/40 bg-gradient-to-r from-violet-500/10 to-transparent p-5">
+            <div className="border-b border-border/40 bg-gradient-to-r from-primary/10 to-transparent p-5">
               <h3 className="flex items-center gap-2.5 font-bold tracking-tight">
-                <Settings className="h-4 w-4 text-violet-500" />
+                <Settings className="h-4 w-4 text-primary" />
                 Privacy settings
               </h3>
             </div>
             <div className="space-y-5 p-5">
-              <div className="rounded-xl border border-violet-200/50 bg-gradient-to-br from-violet-50 to-sky-50 p-3 dark:border-violet-800/30 dark:from-violet-950/30 dark:to-sky-950/20">
+              <div className="rounded-xl border border-primary/20 bg-gradient-to-br from-primary/10 to-primary/[0.03] p-3">
                 <p className="text-xs leading-5 text-muted-foreground">
                   Detects faces automatically and covers them with blur or mosaic so people stay private in shared photos.
                 </p>
@@ -445,7 +442,7 @@ export function BlurFaceWorkspace() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="strength">Strength</Label>
-                  <span className="rounded-lg bg-violet-500/10 px-2.5 py-0.5 font-mono text-sm font-bold text-violet-600 dark:text-violet-300 tabular-nums">
+                  <span className="rounded-lg bg-primary/10 px-2.5 py-0.5 font-mono text-sm font-bold text-primary tabular-nums">
                     {blurStrength}%
                   </span>
                 </div>
@@ -493,14 +490,14 @@ export function BlurFaceWorkspace() {
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <span className="inline-flex items-center gap-2">
-                    <Sparkles className="h-4 w-4 text-violet-500" /> Output
+                    <Sparkles className="h-4 w-4 text-primary" /> Output
                   </span>
                   <span className="font-semibold text-foreground">PNG</span>
                 </div>
               </div>
 
               <Button
-                className="w-full rounded-xl bg-gradient-to-r from-violet-500 to-sky-600 py-6 font-bold text-white shadow-xl shadow-violet-500/25 hover:from-violet-600 hover:to-sky-700"
+                className="w-full rounded-xl btn-premium py-6 font-bold shadow-xl shadow-primary/20"
                 onClick={handleProcess}
                 disabled={!uploadedFile || isProcessing}
                 size="lg"
@@ -529,22 +526,22 @@ export function BlurFaceWorkspace() {
             </div>
           </div>
 
-          <div className="rounded-[1.75rem] border border-border/40 bg-gradient-to-br from-violet-500/5 to-transparent p-5 space-y-3">
+          <div className="rounded-[1.75rem] border border-border/40 bg-gradient-to-br from-primary/5 to-transparent p-5 space-y-3">
             <h4 className="flex items-center gap-2 font-semibold">
-              <Sparkles className="h-4 w-4 text-violet-500" />
+              <Sparkles className="h-4 w-4 text-primary" />
               Tips
             </h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li className="flex items-start gap-2">
-                <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-violet-500" />
+                <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                 Front-facing, well-lit faces detect most reliably.
               </li>
               <li className="flex items-start gap-2">
-                <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-violet-500" />
+                <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                 Pixelate is great for news/privacy mosaics; blur looks softer.
               </li>
               <li className="flex items-start gap-2">
-                <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-violet-500" />
+                <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                 Missed a region? Use{' '}
                 <Link href="/tools/censor-photo" className="font-semibold text-primary hover:underline">
                   Censor Photo

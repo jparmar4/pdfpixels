@@ -20,11 +20,16 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import { ReconciliationGrid, type ReconciliationRow } from './reconciliation-grid';
+import { ReconciliationGrid, parseMoney, type ReconciliationRow } from './reconciliation-grid';
+import { getBankColumns } from '@/lib/bank-statement-locale';
+import { localeToolHref } from '@/lib/locale-chrome';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { useActiveTool } from '@/hooks/use-active-tool';
+import { getBankCopy } from '@/lib/locale-bank-ui';
+import { getPdfCommonCopy, localizeToolError, toBcp47 } from '@/lib/locale-table';
+import { resolveDictionaryLocale } from '@/lib/locale-ui';
 import { useConsumeChainedFile } from '@/hooks/use-consume-chained-file';
 import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
@@ -55,6 +60,18 @@ const EXPORT_PRESETS: Array<{ id: ExportFormatId; label: string; schema: string;
 
 export function BankStatementWorkspace() {
   const { activeTool, uploadedFile, isProcessing, setIsProcessing, setProgress, reset } = useActiveTool();
+  const locale = resolveDictionaryLocale(activeTool?.locale);
+  const t = getBankCopy(locale);
+  const common = getPdfCommonCopy(locale);
+  const cols = getBankColumns(locale);
+  const presets = locale === 'en'
+    ? EXPORT_PRESETS
+    : EXPORT_PRESETS.map((preset) => {
+        const schema = [cols.date, cols.description, cols.debit, cols.credit, cols.balance].join(', ');
+        if (preset.id === 'xlsx') return { ...preset, label: 'Excel (.xlsx)', schema };
+        if (preset.id === 'csv') return { ...preset, label: 'CSV', schema };
+        return { ...preset, label: preset.label.replace('Accounting ', '').replace('-Col CSV', ' col. CSV') };
+      });
   const setUploadedFile = useAppStore((s) => s.setUploadedFile);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [exportFormat, setExportFormat] = useState<ExportFormatId>('xlsx');
@@ -81,12 +98,12 @@ export function BankStatementWorkspace() {
   // When file is uploaded, auto-inspect financial rows cleanly in client preview
   useEffect(() => {
     if (!uploadedFile) {
-      const t = window.setTimeout(() => {
+      const timer = window.setTimeout(() => {
         setTransactions([]);
         setErrorState(null);
         setSearchTerm('');
       }, 0);
-      return () => window.clearTimeout(t);
+      return () => window.clearTimeout(timer);
     }
 
     let active = true;
@@ -118,10 +135,10 @@ export function BankStatementWorkspace() {
           setTransactions(rows);
           setProgress(100);
           if (rows.length > 0) {
-            toast.success(`Extracted ${rows.length} transaction rows ready for inspection!`);
+            toast.success(t.fmt('extracted', { n: rows.length }));
           } else {
             setErrorState({
-              message: 'No reliable transaction rows found in this document.',
+              message: t.none,
               isScanned: false,
             });
           }
@@ -129,7 +146,7 @@ export function BankStatementWorkspace() {
       } catch (err) {
         if (active) {
           const typedErr = err as { message?: string; isScanned?: boolean };
-          const msg = typedErr?.message || 'Could not parse bank statement';
+          const msg = localizeToolError(typedErr?.message, locale, t.parseFailed);
           setErrorState({ message: msg, isScanned: Boolean(typedErr?.isScanned) });
           toast.error(msg);
         }
@@ -141,7 +158,7 @@ export function BankStatementWorkspace() {
     return () => {
       active = false;
     };
-  }, [uploadedFile, setIsProcessing, setProgress]);
+  }, [uploadedFile, setIsProcessing, setProgress, t, locale]);
 
   const handleReset = useCallback(() => {
     reset();
@@ -155,8 +172,8 @@ export function BankStatementWorkspace() {
     let debits = 0;
     let credits = 0;
     for (const t of transactions) {
-      if (t.debit) debits += Number(t.debit) || 0;
-      if (t.credit) credits += Number(t.credit) || 0;
+      debits += parseMoney(t.debit);
+      credits += parseMoney(t.credit);
     }
     return {
       totalDebits: Number(debits.toFixed(2)),
@@ -183,7 +200,7 @@ export function BankStatementWorkspace() {
     setTransactions((prev) =>
       prev.map((row, i) => (i === index ? { ...row, debit: row.credit, credit: row.debit } : row)),
     );
-    toast.success('Swapped Debit <-> Credit for selected transaction');
+    toast.success(t.swapped);
   };
 
   const handleInvertAll = () => {
@@ -194,17 +211,19 @@ export function BankStatementWorkspace() {
         credit: row.debit,
       })),
     );
-    toast.success('Swapped Debit <-> Credit across all transactions');
+    toast.success(t.swappedAll);
   };
 
   const handleDeleteRow = (index: number) => {
     setTransactions((prev) => prev.filter((_, i) => i !== index));
-    toast.info('Transaction removed from export preview');
+    toast.info(t.removed);
   };
 
   const handleCopyTsv = async () => {
     if (transactions.length === 0) return;
-    const header = 'Date\tDescription\tWithdrawal (Debit)\tDeposit (Credit)\tBalance\n';
+    const header = locale === 'en'
+      ? 'Date\tDescription\tWithdrawal (Debit)\tDeposit (Credit)\tBalance\n'
+      : `${[cols.date, cols.description, cols.debit, cols.credit, cols.balance].join('\t')}\n`;
     const body = transactions
       .map((t) => `${t.date}\t${t.description}\t${t.debit}\t${t.credit}\t${t.balance}`)
       .join('\n');
@@ -212,10 +231,10 @@ export function BankStatementWorkspace() {
     try {
       await navigator.clipboard.writeText(header + body);
       setCopied(true);
-      toast.success('Table copied to clipboard! Ready to paste into Excel or Google Sheets.');
+      toast.success(t.copiedToast);
       window.setTimeout(() => setCopied(false), 2500);
     } catch {
-      toast.error('Could not access clipboard');
+      toast.error(t.clipFail);
     }
   };
 
@@ -225,14 +244,18 @@ export function BankStatementWorkspace() {
 
     try {
       const formData = new FormData();
-      formData.append('file', uploadedFile);
+      // The rows are already extracted, so the PDF isn't uploaded again.
       formData.append('format', format);
       formData.append('transactions', JSON.stringify(transactions));
+      formData.append('locale', locale);
 
       const { fetchWithUploadProgress } = await import('@/lib/upload-with-progress');
       const res = await fetchWithUploadProgress('/api/pdf/bank-statement-to-excel', formData, setProgress);
 
-      if (!res.ok) throw new Error(`Export to ${format.toUpperCase()} failed`);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || `Export to ${format.toUpperCase()} failed`);
+      }
 
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
@@ -247,7 +270,7 @@ export function BankStatementWorkspace() {
         csv: '',
       };
       const fileName = `${baseName}${suffixMap[format]}.${ext}`;
-      const presetInfo = EXPORT_PRESETS.find((p) => p.id === format);
+      const presetInfo = presets.find((p) => p.id === format);
 
       const a = document.createElement('a');
       a.href = url;
@@ -256,7 +279,7 @@ export function BankStatementWorkspace() {
       a.click();
       a.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      toast.success(`Downloaded ${presetInfo?.label || format.toUpperCase()}!`);
+      toast.success(locale === 'en' ? `Downloaded ${presetInfo?.label || format.toUpperCase()}!` : common.downloadStarted);
       recordDownloadSuccess({
         originalSize: uploadedFile.size,
         processedSize: blob.size,
@@ -264,13 +287,13 @@ export function BankStatementWorkspace() {
         fileName,
       });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : `Failed to download ${format.toUpperCase()}`);
+      toast.error(localizeToolError(err, locale, common.failed));
     } finally {
       setIsExporting(false);
     }
   };
 
-  const activePreset = EXPORT_PRESETS.find((p) => p.id === exportFormat) ?? EXPORT_PRESETS[0];
+  const activePreset = presets.find((p) => p.id === exportFormat) ?? presets[0];
 
   return (
     <div className="container mx-auto px-4 lg:px-8 py-8 max-w-5xl">
@@ -285,9 +308,9 @@ export function BankStatementWorkspace() {
       />
       <ToolLimitNotice
         limits={[
-          'PDF bank statements · checking, savings, business & credit cards (Chase, BofA, Capital One, Amex, Barclays, RBC & more)',
-          'Interactive pre-download column preview + instant row edit/swap before export',
-          'Exports to Excel (.xlsx), QuickBooks Online 3-Col & 4-Col CSV, Xero CSV, and Wave CSV',
+          t.l1,
+          t.l2,
+          t.l3,
         ]}
       />
 
@@ -304,26 +327,26 @@ export function BankStatementWorkspace() {
                 <div className="space-y-2 flex-1">
                   <h4 className="font-semibold text-sm text-foreground">
                     {errorState.isScanned
-                      ? 'Scanned PDF Detected (No Selectable Text)'
-                      : 'Unable to Extract Transactions Automatically'}
+                      ? t.scanTitle
+                      : t.failTitle}
                   </h4>
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     {errorState.isScanned
-                      ? 'This statement is an image scan without embedded text. Run OCR PDF first to make rows selectable, or upload an electronic PDF downloaded from online banking.'
+                      ? t.scanBody
                       : errorState.message}
                   </p>
                   <div className="pt-2 flex flex-wrap items-center gap-3">
                     {errorState.isScanned && (
-                      <Link href="/tools/ocr-pdf">
+                      <Link href={localeToolHref(locale === 'en' ? null : locale, 'ocr-pdf')}>
                         <Button size="sm" className="gap-2 bg-amber-600 hover:bg-amber-700 text-white text-xs shadow-sm">
                           <Sparkles className="w-3.5 h-3.5" />
-                          Open in OCR PDF
+                          {t.openOcr}
                         </Button>
                       </Link>
                     )}
                     <Button size="sm" variant="outline" onClick={handleReset} className="text-xs gap-1.5">
                       <RotateCcw className="w-3.5 h-3.5" />
-                      Upload Different File
+                      {(locale === 'en' ? 'Upload Different File' : common.chooseAnother)}
                     </Button>
                   </div>
                 </div>
@@ -340,17 +363,17 @@ export function BankStatementWorkspace() {
                     {uploadedFile.name}
                   </span>
                   <Badge variant="outline" className="font-mono text-xs">
-                    {transactions.length} Rows
+                    {t.fmt('rows', { n: transactions.length })}
                   </Badge>
                   {transactions.length > 0 && (
                     <Badge variant="secondary" className="text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200">
                       <ShieldCheck className="w-3 h-3 mr-1" />
-                      Ready to Export
+                      {t.ready}
                     </Badge>
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Choose your target accounting schema below, inspect detected columns, and download in 1 click.
+                  {t.intro}
                 </p>
               </div>
 
@@ -362,17 +385,17 @@ export function BankStatementWorkspace() {
                   className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm disabled:opacity-50"
                 >
                   {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                  Download {activePreset.label}
+                  {t.fmt('downloadF', { f: activePreset.label })}
                 </Button>
                 <Button size="sm" variant="ghost" onClick={handleReset} className="text-xs text-muted-foreground">
-                  <RotateCcw className="w-4 h-4 mr-1" /> Start Over
+                  <RotateCcw className="w-4 h-4 mr-1" /> {common.startOver}
                 </Button>
               </div>
             </div>
 
             {transactions.length > 0 && (
               <div className="grid sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-2 border-t border-border/50">
-                {EXPORT_PRESETS.map((preset) => (
+                {presets.map((preset) => (
                   <button
                     key={preset.id}
                     type="button"
@@ -404,46 +427,46 @@ export function BankStatementWorkspace() {
           {transactions.length > 0 && (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
               <div className="bg-card border rounded-xl p-4 shadow-sm">
-                <span className="text-xs font-medium text-muted-foreground">Total Rows</span>
+                <span className="text-xs font-medium text-muted-foreground">{t.totalRows}</span>
                 <div className="text-lg font-bold font-mono text-foreground mt-1">
                   {transactions.length}
                 </div>
-                <span className="text-[11px] text-muted-foreground">Extracted entries</span>
+                <span className="text-[11px] text-muted-foreground">{t.entries}</span>
               </div>
 
               <div className="bg-card border rounded-xl p-4 shadow-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-muted-foreground">Total Withdrawals</span>
+                  <span className="text-xs font-medium text-muted-foreground">{t.totalOut}</span>
                   <ArrowDownRight className="w-4 h-4 text-rose-500" />
                 </div>
                 <div className="text-lg font-bold font-mono text-rose-600 dark:text-rose-400 mt-1">
-                  {liveTotals.totalDebits > 0 ? liveTotals.totalDebits.toLocaleString('en-US', { minimumFractionDigits: 2 }) : '—'}
+                  {liveTotals.totalDebits > 0 ? liveTotals.totalDebits.toLocaleString(toBcp47(locale), { minimumFractionDigits: 2 }) : '—'}
                 </div>
-                <span className="text-[11px] text-muted-foreground">Debits (-)</span>
+                <span className="text-[11px] text-muted-foreground">{t.debits}</span>
               </div>
 
               <div className="bg-card border rounded-xl p-4 shadow-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-muted-foreground">Total Deposits</span>
+                  <span className="text-xs font-medium text-muted-foreground">{t.totalIn}</span>
                   <ArrowUpRight className="w-4 h-4 text-emerald-500" />
                 </div>
                 <div className="text-lg font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-1">
-                  {liveTotals.totalCredits > 0 ? liveTotals.totalCredits.toLocaleString('en-US', { minimumFractionDigits: 2 }) : '—'}
+                  {liveTotals.totalCredits > 0 ? liveTotals.totalCredits.toLocaleString(toBcp47(locale), { minimumFractionDigits: 2 }) : '—'}
                 </div>
-                <span className="text-[11px] text-muted-foreground">Credits (+)</span>
+                <span className="text-[11px] text-muted-foreground">{t.credits}</span>
               </div>
 
               <div className="bg-card border rounded-xl p-4 shadow-sm">
-                <span className="text-xs font-medium text-muted-foreground">Net Activity</span>
+                <span className="text-xs font-medium text-muted-foreground">{t.net}</span>
                 <div
                   className={`text-lg font-bold font-mono mt-1 ${
                     liveTotals.netChange >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
                   }`}
                 >
                   {liveTotals.netChange >= 0 ? '+' : ''}
-                  {liveTotals.netChange.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                  {liveTotals.netChange.toLocaleString(toBcp47(locale), { minimumFractionDigits: 2 })}
                 </div>
-                <span className="text-[11px] text-muted-foreground">Credits minus debits</span>
+                <span className="text-[11px] text-muted-foreground">{t.netSub}</span>
               </div>
             </div>
           )}
@@ -455,7 +478,7 @@ export function BankStatementWorkspace() {
                 <div className="relative w-full sm:w-64">
                   <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                   <Input
-                    placeholder="Search payees, dates, amounts..."
+                    placeholder={t.search}
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="pl-9 h-9 text-xs"
@@ -472,20 +495,20 @@ export function BankStatementWorkspace() {
                         visibleCols[colKey] ? 'bg-primary/12 text-primary' : 'text-muted-foreground line-through'
                       }`}
                     >
-                      {colKey}
+                      {cols[colKey]}
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button size="sm" variant="outline" onClick={handleInvertAll} className="text-xs h-9 gap-1.5">
                   <ArrowUpDown className="w-3.5 h-3.5" />
-                  Invert Debits/Credits
+                  {t.invert}
                 </Button>
                 <Button size="sm" variant="outline" onClick={handleCopyTsv} className="text-xs h-9 gap-1.5">
                   {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copied ? 'Copied!' : 'Copy TSV'}
+                  {copied ? t.copied : t.copyTsv}
                 </Button>
               </div>
             </div>
@@ -503,7 +526,7 @@ export function BankStatementWorkspace() {
             onSwapRow={handleSwapDebitCredit}
             onDeleteRow={handleDeleteRow}
             isLoading={isProcessing}
-            errorFallbackText={errorState ? 'Could not extract transactions. See alert above for suggestions.' : undefined}
+            errorFallbackText={errorState ? t.fallback : undefined}
           />
 
           {/* Quick Individual Format Strip */}
@@ -511,17 +534,17 @@ export function BankStatementWorkspace() {
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/60 bg-muted/20 px-4 py-3 text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5">
                 <HelpCircle className="w-3.5 h-3.5 shrink-0" />
-                Inspect detected columns, toggle/swap Debit &amp; Credit rows above, or export a quick format:
+                {t.quick}
               </span>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => void handleDownload('xlsx')}>
                   <FileSpreadsheet className="w-3 h-3 mr-1" /> Excel (.xlsx)
                 </Button>
                 <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => void handleDownload('quickbooks-3col')}>
-                  <FileText className="w-3 h-3 mr-1" /> QBO 3-Col
+                  <FileText className="w-3 h-3 mr-1" /> {locale === 'en' ? 'QBO 3-Col' : 'QBO 3'}
                 </Button>
                 <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => void handleDownload('quickbooks-4col')}>
-                  QBO 4-Col
+                  {locale === 'en' ? 'QBO 4-Col' : 'QBO 4'}
                 </Button>
                 <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => void handleDownload('xero')}>
                   Xero CSV

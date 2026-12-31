@@ -4,6 +4,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Download, RotateCcw, Merge, FileText, Plus, ChevronDown, ChevronUp, Trash2, GripVertical, Sparkles, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useActiveTool } from '@/hooks/use-active-tool';
+import { getMergeDictionary } from '@/lib/locale-merge-ui';
+import { resolveDictionaryLocale } from '@/lib/locale-ui';
 import { ToolPageHeader } from './tool-page-header';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useReducedMotion } from 'framer-motion';
@@ -34,6 +36,9 @@ const PDF_MIME_OK = new Set([
 
 export function PDFMergeWorkspace() {
   const { activeTool, isProcessing, progress, setIsProcessing, setProgress, reset } = useActiveTool();
+  const locale = resolveDictionaryLocale(activeTool?.locale);
+  const copy = getMergeDictionary(locale);
+  const toolHref = (slug: string) => (locale === 'en' ? `/tools/${slug}` : `/${locale}/tools/${slug}`);
 
   const [files, setFiles] = useState<PDFFile[]>([]);
   const [result, setResult] = useState<{
@@ -45,6 +50,8 @@ export function PDFMergeWorkspace() {
     warning?: string;
   } | null>(null);
   const [statusLabel, setStatusLabel] = useState<'Idle' | 'Uploading' | 'Processing' | 'Finalizing'>('Idle');
+  const statusText =
+    statusLabel === 'Processing' ? copy.processing : statusLabel === 'Finalizing' ? copy.finalizing : copy.idle;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const prefersReducedMotion = useReducedMotion();
   const inFlightRef = useRef<AbortController | null>(null);
@@ -73,23 +80,23 @@ export function PDFMergeWorkspace() {
               ),
             ]);
             if (pdf.isEncrypted) {
-              toast.warning(`"${item.name}" is password-protected — unlock it before merging.`);
+              toast.warning(copy.passwordProtected(item.name));
               return { ...item, encrypted: true };
             }
             let pageCount = 0;
             try {
               pageCount = pdf.getPageCount();
             } catch {
-              toast.warning(`"${item.name}" could not be read and may fail to merge.`);
+              toast.warning(copy.unreadable(item.name));
               return item;
             }
             if (!pageCount) {
-              toast.warning(`"${item.name}" has no readable pages and will be skipped.`);
+              toast.warning(copy.noPages(item.name));
               return item;
             }
             return { ...item, pageCount };
           } catch {
-            toast.warning(`"${item.name}" could not be read and may fail to merge.`);
+            toast.warning(copy.unreadable(item.name));
             return item;
           }
         }),
@@ -98,7 +105,7 @@ export function PDFMergeWorkspace() {
     } catch {
       return items;
     }
-  }, []);
+  }, [copy]);
 
   const addPdfFiles = useCallback(async (fileList: FileList | File[]) => {
     const list = Array.from(fileList);
@@ -108,16 +115,16 @@ export function PDFMergeWorkspace() {
       return PDF_MIME_OK.has((f.type || '').toLowerCase());
     });
     if (pdfs.length === 0) {
-      toast.error('Please add PDF files only');
+      toast.error(copy.pdfsOnly);
       return;
     }
     const empty = pdfs.filter((f) => f.size === 0);
     if (empty.length > 0) {
-      toast.error(`${empty.length} empty file(s) were skipped`);
+      toast.error(copy.emptySkipped(empty.length));
     }
     const oversized = pdfs.filter((f) => f.size > 50 * 1024 * 1024);
     if (oversized.length > 0) {
-      toast.error(`${oversized.length} file(s) exceed 50 MB and were skipped`);
+      toast.error(copy.oversizedSkipped(oversized.length));
     }
     const ok = pdfs.filter((f) => f.size > 0 && f.size <= 50 * 1024 * 1024).slice(0, 20);
     if (ok.length === 0) return;
@@ -145,15 +152,15 @@ export function PDFMergeWorkspace() {
     });
     setResult(null);
     if (dropped > 0) {
-      toast.warning(`${dropped} file(s) skipped to stay within 20 PDFs and 100 MB.`);
+      toast.warning(copy.dropped(dropped));
     }
     const pages = enriched.reduce((sum, f) => sum + (f.pageCount || 0), 0);
     toast.success(
       pages > 0
-        ? `Added ${enriched.length} PDF(s) · ${pages} page${pages === 1 ? '' : 's'}`
-        : `Added ${enriched.length} PDF file(s)`,
+        ? copy.addedWithPages(enriched.length, pages)
+        : copy.addedFiles(enriched.length),
     );
-  }, [enrichPdfMeta]);
+  }, [copy, enrichPdfMeta]);
 
   useConsumeChainedFile(
     (chained) => addPdfFiles([chained]),
@@ -192,21 +199,21 @@ export function PDFMergeWorkspace() {
   const handleProcess = useCallback(async () => {
     if (isProcessing || inFlightRef.current) return;
     if (files.length < 2) {
-      toast.error('Please add at least 2 PDF files to merge');
+      toast.error(copy.needTwo);
       return;
     }
     const totalSize = files.reduce((sum, f) => sum + f.size, 0);
     if (totalSize > 100 * 1024 * 1024) {
-      toast.error('Total size exceeds 100 MB. Remove some files before merging.');
+      toast.error(copy.tooLarge);
       return;
     }
     const totalPages = files.reduce((sum, item) => sum + (item.pageCount || 0), 0);
     if (totalPages > 1000) {
-      toast.error('This merge exceeds 1,000 pages. Remove some files or split large PDFs first.');
+      toast.error(copy.tooManyPages);
       return;
     }
     if (files.some((item) => item.encrypted)) {
-      toast.error('Remove password-protected PDFs before merging.');
+      toast.error(copy.removeProtected);
       return;
     }
 
@@ -219,9 +226,9 @@ export function PDFMergeWorkspace() {
       const merged = await mergePdfsClient(files.map((f) => f.file));
       setProgress(90);
 
-      const copy = new Uint8Array(merged.bytes.byteLength);
-      copy.set(merged.bytes);
-      const blob = new Blob([copy.buffer], { type: 'application/pdf' });
+      const bytesCopy = new Uint8Array(merged.bytes.byteLength);
+      bytesCopy.set(merged.bytes);
+      const blob = new Blob([bytesCopy.buffer], { type: 'application/pdf' });
       const pdfUrl = URL.createObjectURL(blob);
       const fileName = `merged-${Date.now()}.pdf`;
       const mergedFiles = files.length - merged.skipped.length;
@@ -229,7 +236,7 @@ export function PDFMergeWorkspace() {
       const skippedDetails = merged.skipped.map((s) => `${s.name} (${s.reason})`).join('; ');
       const warning =
         skippedCount > 0
-          ? `${skippedCount} file(s) skipped${skippedDetails ? `: ${skippedDetails}` : '. Your valid PDFs were still merged.'}`
+          ? copy.skippedWarning(skippedCount, skippedDetails)
           : undefined;
       const totalInputBytes = files.reduce((sum, item) => sum + item.size, 0);
 
@@ -250,21 +257,21 @@ export function PDFMergeWorkspace() {
         };
       });
       if (warning) {
-        toast.warning(`Merged ${mergedFiles} PDFs locally in browser. ${warning}`);
+        toast.warning(copy.mergedWithWarning(mergedFiles, warning));
       } else {
-        toast.success(`Merged ${mergedFiles} PDFs into ${merged.pageCount} pages locally (Zero Server Upload)!`);
+        toast.success(copy.mergedSuccess(mergedFiles, merged.pageCount));
       }
       requestAnimationFrame(() => {
         document.getElementById('merge-result')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to merge PDFs. Please try again.');
+      toast.error(error instanceof Error ? error.message : copy.mergeFailed);
     } finally {
       inFlightRef.current = null;
       setIsProcessing(false);
       setStatusLabel('Idle');
     }
-  }, [files, isProcessing, setIsProcessing, setProgress]);
+  }, [copy, files, isProcessing, setIsProcessing, setProgress]);
 
   const handleDownload = useCallback(() => {
     if (result) {
@@ -274,9 +281,9 @@ export function PDFMergeWorkspace() {
       document.body.appendChild(link);
       link.click();
       link.remove();
-      toast.success('Download started');
+      toast.success(copy.downloadStarted);
     }
-  }, [result]);
+  }, [copy.downloadStarted, result]);
 
   const handleReset = useCallback(() => {
     if (result?.pdfUrl) {
@@ -311,7 +318,7 @@ export function PDFMergeWorkspace() {
         {result && (
           <Button onClick={handleDownload} className="gap-2 btn-premium rounded-xl">
             <Download className="w-4 h-4" />
-            Download PDF
+            {copy.downloadPdf}
           </Button>
         )}
       </ToolPageHeader>
@@ -319,7 +326,7 @@ export function PDFMergeWorkspace() {
       {/* Main Content */}
       <PrivateModeBadge
         className="mb-3"
-        description="PDFs are combined directly in browser memory via pdf-lib — zero files are uploaded to any server."
+        description={copy.privateDescription}
       />
       <div className="grid lg:grid-cols-3 gap-5">
         {/* Left Panel - Upload & File List */}
@@ -328,52 +335,43 @@ export function PDFMergeWorkspace() {
           <div
             onDragOver={(e) => e.preventDefault()}
             onDrop={handleDrop}
-            role="button"
-            tabIndex={0}
-            aria-label="Add PDF files"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                fileInputRef.current?.click();
-              }
-            }}
-            className="drop-zone relative flex flex-col items-center justify-center p-6 md:p-7 rounded-2xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="drop-zone premium-dropzone workspace-dropzone relative flex flex-col items-center justify-center rounded-3xl cursor-pointer"
           >
             <input
               ref={fileInputRef}
               type="file"
               accept=".pdf,application/pdf,application/x-pdf"
               multiple
-              aria-label="Select PDF files to merge"
+              aria-label={copy.selectAria}
               onChange={handleFileSelect}
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
             />
 
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center mb-3">
-              <Plus className="w-6 h-6 text-primary" />
+            <div className="icon-tile-solid w-14 h-14 md:w-16 md:h-16 rounded-[18px] flex items-center justify-center mb-4">
+              <Plus className="w-7 h-7 text-white" />
             </div>
 
-            <p className="text-lg font-bold tracking-tight">Add PDF files</p>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-              Drag, drop, or click to choose files in merge order
+            <p className="text-lg md:text-xl font-bold tracking-tight">{copy.addFiles}</p>
+            <p className="max-w-md text-[13px] sm:text-sm leading-6 text-muted-foreground mt-1.5">
+              {copy.addFilesHint}
             </p>
 
-            <Badge variant="secondary" className="mt-2.5">PDF Only</Badge>
+            <Badge variant="secondary" className="mt-4">{copy.pdfOnlyBadge}</Badge>
           </div>
 
-          <ToolLimitNotice limits={['PDF only', '2–20 files per merge', 'Max 50MB per file', 'Max 100MB total']} />
+          <ToolLimitNotice limits={[copy.limitPdf, copy.limitCount, copy.limitFile, copy.limitTotal]} />
 
           {/* File List */}
           {files.length > 0 && (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-sm overflow-hidden shadow-lg"
+              className="rounded-2xl border border-border bg-card overflow-hidden"
             >
               <div className="p-4 border-b border-border">
-                <h3 className="font-medium flex items-center gap-2">
+                <h3 aria-level={2} className="font-medium flex items-center gap-2">
                   <FileText className="w-4 h-4" />
-                  Files to Merge ({files.length})
+                  {copy.filesToMerge(files.length)}
                 </h3>
               </div>
 
@@ -398,7 +396,7 @@ export function PDFMergeWorkspace() {
                       <p className="text-sm font-medium truncate">{file.name}</p>
                       <p className="text-xs text-muted-foreground">
                         {formatSize(file.size)}
-                        {file.pageCount ? ` · ${file.pageCount} page${file.pageCount === 1 ? '' : 's'}` : ''}
+                        {file.pageCount ? ` · ${copy.pages(file.pageCount)}` : ''}
                       </p>
                     </div>
 
@@ -450,19 +448,19 @@ export function PDFMergeWorkspace() {
                 exit={{ opacity: 0, y: -20 }}
               >
                 <ResultCard
-                  title="PDF merged successfully"
-                  description={result.warning || 'Your files have been combined in the selected order.'}
-                  primaryMeta={`${result.pageCount || 'Multiple'} page${result.pageCount === 1 ? '' : 's'} · ${result.fileName}`}
+                  title={copy.mergedTitle}
+                  description={result.warning || copy.mergedBody}
+                  primaryMeta={`${copy.pages(result.pageCount || 0)} · ${result.fileName}`}
                   onDownload={handleDownload}
-                  downloadLabel="Download merged PDF"
+                  downloadLabel={copy.downloadMerged}
                   originalSize={result.originalSize}
                   processedSize={result.processedSize}
                   formatLabel="PDF"
                   resultUrl={result.pdfUrl}
                   resultFileName={result.fileName}
                   nextActions={[
-                    { label: 'Compress PDF', href: '/tools/compress-pdf' },
-                    { label: 'Split PDF', href: '/tools/split-pdf' },
+                    { label: copy.compressPdf, href: toolHref('compress-pdf') },
+                    { label: copy.splitPdf, href: toolHref('split-pdf') },
                   ]}
                 />
               </motion.div>
@@ -472,28 +470,28 @@ export function PDFMergeWorkspace() {
 
         {/* Right Panel - Settings */}
         <div className="space-y-6">
-          <div className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-md overflow-hidden shadow-premium">
-            <div className="p-5 border-b border-border/40 bg-gradient-to-r from-primary/10 to-transparent">
-              <h3 className="font-bold flex items-center gap-2.5 tracking-tight text-foreground">
+          <div className="rounded-2xl border border-border bg-card overflow-hidden">
+            <div className="workspace-panel-head p-5 border-b">
+              <h3 aria-level={2} className="font-bold flex items-center gap-2.5 tracking-tight text-foreground">
                 <Sparkles className="w-4 h-4 text-primary" />
-                Merge Settings
+                {copy.settings}
               </h3>
             </div>
 
             <div className="p-5 space-y-4">
               <div className="p-4 rounded-xl bg-muted/50 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">Total files</span>
+                  <span className="text-sm font-medium">{copy.totalFiles}</span>
                   <span className="text-lg font-bold text-primary">{files.length}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">Total pages</span>
+                  <span className="text-sm font-medium">{copy.totalPages}</span>
                   <span className="text-sm font-semibold text-foreground">
                     {files.reduce((acc, f) => acc + (f.pageCount || 0), 0) || '—'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">Total size</span>
+                  <span className="text-sm font-medium">{copy.totalSize}</span>
                   <span className="text-sm text-muted-foreground">
                     {formatSize(files.reduce((acc, f) => acc + f.size, 0))}
                   </span>
@@ -501,13 +499,13 @@ export function PDFMergeWorkspace() {
               </div>
 
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Reorder files before merging. The final PDF follows the exact order shown above.
+                {copy.reorderHint}
               </p>
 
               {/* Action Buttons */}
               <div className="pt-4 space-y-3">
                 <Button
-                  className="w-full btn-premium py-6 rounded-xl font-bold shadow-xl shadow-primary/20 hover:shadow-primary/40 transition-all"
+                  className="w-full btn-premium h-12 rounded-xl text-[15px] font-semibold"
                   onClick={handleProcess}
                   disabled={files.length < 2 || isProcessing}
                   size="lg"
@@ -519,17 +517,17 @@ export function PDFMergeWorkspace() {
                         transition={prefersReducedMotion ? undefined : { duration: 1, repeat: Infinity, ease: 'linear' }}
                         className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full mr-3"
                       />
-                      {statusLabel}...
+                      {statusText}...
                     </>
                   ) : (
                     <>
                       <Merge className="w-5 h-5 mr-3" />
-                      Merge {files.length} PDFs
+                      {copy.mergeCount(files.length)}
                     </>
                   )}
                 </Button>
                 {isProcessing && (
-                  <p className="text-xs text-muted-foreground" role="status" aria-live="polite">{statusLabel} • {Math.round(progress)}%</p>
+                  <p className="text-xs text-muted-foreground" role="status" aria-live="polite">{statusText} • {Math.round(progress)}%</p>
                 )}
 
                 <Button
@@ -538,33 +536,33 @@ export function PDFMergeWorkspace() {
                   onClick={handleReset}
                 >
                   <RotateCcw className="w-4 h-4" />
-                  Start Over
+                  {copy.startOver}
                 </Button>
               </div>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-border/40 bg-gradient-to-br from-primary/5 to-transparent p-5 space-y-3">
-            <h4 className="font-semibold flex items-center gap-2">
+          <div className="workspace-note rounded-2xl p-5 space-y-3">
+            <h4 aria-level={3} className="font-semibold flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-primary" />
-              How to Use
+              {copy.howTo}
             </h4>
             <ul className="text-sm text-muted-foreground space-y-2">
               <li className="flex items-start gap-2">
                 <ChevronRight className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                <span>Add two or more PDF files</span>
+                <span>{copy.stepAdd}</span>
               </li>
               <li className="flex items-start gap-2">
                 <ChevronRight className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                <span>Drag to reorder the files</span>
+                <span>{copy.stepReorder}</span>
               </li>
               <li className="flex items-start gap-2">
                 <ChevronRight className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                <span>Click Merge to combine</span>
+                <span>{copy.stepMerge}</span>
               </li>
               <li className="flex items-start gap-2">
                 <ChevronRight className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                <span>Download your merged PDF</span>
+                <span>{copy.stepDownload}</span>
               </li>
             </ul>
           </div>
@@ -572,13 +570,13 @@ export function PDFMergeWorkspace() {
       </div>
 
       {files.length >= 2 && !result && (
-        <div className="fixed bottom-0 inset-x-0 z-40 p-3 bg-background/95 backdrop-blur border-t border-border md:hidden">
+        <div data-mobile-cta="" className="fixed bottom-0 inset-x-0 z-40 p-3 bg-background/95 backdrop-blur border-t border-border md:hidden">
           <Button
             className="w-full btn-premium h-11"
             onClick={handleProcess}
             disabled={isProcessing}
           >
-            {isProcessing ? `${statusLabel} • ${Math.round(progress)}%` : `Merge ${files.length} PDFs`}
+            {isProcessing ? `${statusText} • ${Math.round(progress)}%` : copy.mergeCount(files.length)}
           </Button>
         </div>
       )}

@@ -48,11 +48,11 @@ const freeIncludes = [
 
 export default function PricingPage() {
   return (
-    <main id="main-content" className="relative overflow-hidden bg-background pt-24 pb-32">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(99,102,241,0.08),transparent_25%),radial-gradient(circle_at_bottom_right,rgba(168,85,247,0.06),transparent_25%)]" />
+    <main id="main-content" className="relative overflow-hidden pt-12 pb-20 md:pt-20 md:pb-24">
+      <div className="page-hero pointer-events-none absolute inset-x-0 top-0 h-[560px]" />
 
       <div className="container relative z-10 mx-auto max-w-6xl px-4 lg:px-8">
-        <div className="mx-auto mb-16 max-w-2xl text-center lg:mb-20">
+        <div className="mx-auto mb-10 max-w-2xl text-center lg:mb-14">
           <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400">
             <Heart className="h-3.5 w-3.5" />
             Simple & honest
@@ -60,44 +60,44 @@ export default function PricingPage() {
           <h1 className="mb-6 text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl">
             Free tools for real file jobs
           </h1>
-          <p className="text-lg font-medium leading-relaxed text-muted-foreground">
-            PdfPixels is free for everyday personal and work use. There is no paid "Pro" checkout on this site
+          <p className="text-base md:text-lg leading-relaxed text-muted-foreground">
+            PdfPixels is free for everyday personal and work use. There is no paid "Pro" checkout on this site
             today — open a tool, process your file, download the result.
           </p>
         </div>
 
         <div className="mx-auto max-w-xl">
-          <div className="rounded-[2rem] border border-border/60 bg-card/70 p-8 shadow-soft backdrop-blur-sm lg:p-10">
+          <div className="footer-cta-panel rounded-3xl p-6 sm:p-8 lg:p-10">
             <div className="mb-6">
               <h2 className="mb-2 text-2xl font-bold tracking-tight text-foreground">Free forever</h2>
               <p className="text-sm text-muted-foreground">
                 Built for students, freelancers, and anyone who needs a clean browser utility — not a trial wall.
               </p>
             </div>
-            <div className="mb-8 flex items-baseline gap-1">
-              <span className="text-5xl font-extrabold tracking-tight">$0</span>
+            <div className="mb-8 flex flex-wrap items-baseline gap-2 border-b border-border pb-8">
+              <span className="font-display text-6xl font-bold tracking-[-0.05em]">$0</span>
               <span className="text-sm font-semibold text-muted-foreground">/ no paid plan required</span>
             </div>
 
             <ul className="mb-10 space-y-4">
               {freeIncludes.map((feature) => (
                 <li key={feature} className="flex items-start gap-3">
-                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-success/12 text-success ring-1 ring-inset ring-success/20">
                     <Check className="h-3.5 w-3.5" />
                   </div>
-                  <span className="text-sm font-medium text-muted-foreground">{feature}</span>
+                  <span className="text-[15px] font-medium leading-6 text-foreground/85">{feature}</span>
                 </li>
               ))}
             </ul>
 
-            <Button asChild className="btn-premium h-14 w-full rounded-2xl text-base font-bold">
+            <Button asChild className="btn-premium h-12 w-full rounded-xl text-base font-semibold">
               <Link href="/tools">Browse free tools</Link>
             </Button>
           </div>
         </div>
 
-        <div className="mx-auto mt-16 max-w-3xl rounded-[2rem] border border-border/50 bg-muted/20 p-8 text-center lg:p-10">
-          <ShieldCheck className="mx-auto mb-4 h-10 w-10 text-emerald-500" />
+        <div className="mx-auto mt-12 max-w-3xl rounded-3xl border border-border bg-card p-6 text-center sm:p-8 lg:p-10">
+          <ShieldCheck className="icon-tile-solid tile-emerald mx-auto mb-5 h-12 w-12 rounded-[14px] p-3" />
           <h2 className="mb-3 text-xl font-bold text-foreground">About limits & future paid features</h2>
           <p className="text-sm leading-7 text-muted-foreground">
             Some tools process in your browser; others use servers with fair-use rate limits to keep the service

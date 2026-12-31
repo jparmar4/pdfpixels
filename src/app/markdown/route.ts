@@ -9,6 +9,7 @@ import { comparisonPages } from '@/lib/comparisons';
 import { geoRegions, getRegionByCode } from '@/lib/geo-data';
 import { WORKFLOW_RECIPES } from '@/lib/workflow-recipes';
 import { INDIAN_EXAM_PRESETS } from '@/lib/indian-exams-data';
+import { EXAM_SPECS_CHECKED, examSizeDetail, examSummary } from '@/lib/exam-spec';
 import { getAllBlogCategories, getBlogPostsByCategory } from '@/config/blog';
 import { templates, getTemplateBySlug } from '@/lib/templates';
 import { glossaryTerms, getGlossaryTerm } from '@/lib/glossary';
@@ -320,11 +321,11 @@ function buildPathMarkdown(rawPath: string): { markdown: string; canonical: stri
   if (path === '/in') {
     const canonical = absoluteUrl('/in');
     const list = INDIAN_EXAM_PRESETS
-      .map((e) => `- [${e.name} photo & signature size rules](${absoluteUrl(`/in/${e.slug}`)}): ${e.photoSpec.widthMm}×${e.photoSpec.heightMm} mm, ${e.photoSpec.minKb}–${e.photoSpec.maxKb} KB`)
+      .map((e) => `- [${e.name} photo & signature size rules](${absoluteUrl(`/in/${e.slug}`)}): ${examSummary(e).size}, ${examSummary(e).kb}`)
       .join('\n');
     return {
       canonical,
-      markdown: `# Indian Exam Photo & Signature Size Presets — PdfPixels\n\n> Exact photo and signature upload specifications for ${INDIAN_EXAM_PRESETS.length} Indian government and competitive exams, with ready-to-use resize presets.\n\nCanonical URL: ${canonical}\n\n## Exams\n\n${list}\n`,
+      markdown: `# Indian Exam Photo & Signature Size Presets — PdfPixels\n\n> Photo and signature upload specifications for ${INDIAN_EXAM_PRESETS.length} Indian government and competitive exams, with ready-to-use resize presets.\n\nCanonical URL: ${canonical}\n\n## Exams\n\n${list}\n`,
     };
   }
 
@@ -334,12 +335,21 @@ function buildPathMarkdown(rawPath: string): { markdown: string; canonical: stri
     if (!exam) return null;
     const canonical = absoluteUrl(`/in/${exam.slug}`);
     const p = exam.photoSpec;
-    const photoSpec = `- **Photo size:** ${p.widthMm}×${p.heightMm} mm${p.widthPx && p.heightPx ? ` (${p.widthPx}×${p.heightPx} px)` : ''}\n- **File size:** ${p.minKb}–${p.maxKb} KB (recommended ${p.recommendedKb} KB)\n- **Resolution:** ${p.dpi} DPI\n- **Background:** ${p.background}${p.requiresNameAndDate ? '\n- **Name & date required:** yes' : ''}`;
-    const rules = exam.rulesSummary.map((r) => `- ${r}`).join('\n');
+    const s = exam.signatureSpec;
+    const photoSpec = [
+      p.noUpload === 'live' ? '' : `- **Photo size:** ${examSizeDetail(p, p.dpi)}`,
+      `- **${p.noUpload ? 'Photo' : 'File size'}:** ${p.description}`,
+      `- **Background:** ${p.background}`,
+      p.requiresNameAndDate ? '- **Name & date required:** yes' : '',
+      s ? `- **Signature size:** ${examSizeDetail(s, p.dpi)}` : '',
+      s ? `- **Signature file:** ${s.description}` : '',
+      ...(exam.sources ?? []).map((source) => `- **Source (checked ${EXAM_SPECS_CHECKED}):** [${source.label}](${source.url})`),
+    ].filter(Boolean).join('\n');
+    const rules = [...exam.rulesSummary, ...(exam.guidance ?? [])].map((r) => `- ${r}`).join('\n');
     const faqs = exam.faqs.map((f) => `### ${f.question}\n\n${f.answer}`).join('\n\n');
     return {
       canonical,
-      markdown: `# ${exam.name} — Photo & Signature Size Rules (${new Date().getFullYear()})\n\n> Exact photo and signature upload specifications for the ${exam.name}, conducted by ${exam.authority}.\n\n- **Canonical URL:** [${canonical}](${canonical})\n\n## Photo Specifications\n\n${photoSpec}\n\n## Key Rules\n\n${rules}\n\n## Frequently Asked Questions\n\n${faqs}\n`,
+      markdown: `# ${exam.name} — Photo & Signature Size Rules (${new Date().getFullYear()})\n\n> Photo and signature upload specifications for ${exam.shortName} (${exam.authority}).\n\n- **Canonical URL:** [${canonical}](${canonical})\n\n## Specifications\n\n${photoSpec}\n\n## Key Rules\n\n${rules}\n\n## Frequently Asked Questions\n\n${faqs}\n`,
     };
   }
 

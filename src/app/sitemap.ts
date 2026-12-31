@@ -1,11 +1,12 @@
 import { MetadataRoute } from 'next';
-import { getAllBlogPosts, getAllBlogCategories, consolidatedBlogSlugs } from '@/config/blog';
+import { getAllBlogPosts, getAllBlogCategories, getBlogPostsByCategory, consolidatedBlogSlugs } from '@/config/blog';
 import { templates } from '@/lib/templates';
 import { glossaryTerms } from '@/lib/glossary';
 import { comparisonPages, FLAGSHIP_COMPARISON_SLUGS } from '@/lib/comparisons';
-import { ADSENSE_REVIEW_MODE, SITE_CONTENT_UPDATED, absoluteUrl, getGeoSitemapAlternates } from '@/lib/seo';
+import { ADSENSE_REVIEW_MODE, SECTION_DATES, SITE_CONTENT_UPDATED, parseContentDate, absoluteUrl, getGeoSitemapAlternates } from '@/lib/seo';
 import { allTools, toolCategories } from '@/lib/tools-data';
 import { useCasePages } from '@/lib/use-cases';
+import { NOINDEX_PAGES } from '@/lib/consolidated-pages';
 import { geoRegions } from '@/lib/geo-data';
 import { localizedSitemapEntries, toolSitemapAlternates } from '@/lib/localized-tools';
 import { INDIAN_EXAM_PRESETS } from '@/lib/indian-exams-data';
@@ -15,13 +16,12 @@ import { BUSINESS_WORKFLOWS } from '@/lib/workflows';
 export default function sitemap(): MetadataRoute.Sitemap {
   const evergreen = SITE_CONTENT_UPDATED;
   const blogPosts = getAllBlogPosts();
-  const latestBlogDate = blogPosts.reduce((latest, post) => {
-    const raw = post.dateModified ?? post.date;
-    const parsed = Date.parse(raw);
-    if (Number.isNaN(parsed)) return latest;
-    const d = new Date(parsed);
-    return d > latest ? d : latest;
-  }, evergreen);
+  const latestOf = (posts: typeof blogPosts) =>
+    posts.reduce<Date | null>((latest, post) => {
+      const d = parseContentDate(post.dateModified ?? post.date);
+      return !latest || d > latest ? d : latest;
+    }, null) ?? evergreen;
+  const latestBlogDate = latestOf(blogPosts);
 
   const geoAlternates = getGeoSitemapAlternates();
 
@@ -113,13 +113,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: absoluteUrl('/research/compression-benchmark-2026'),
-      lastModified: evergreen,
+      lastModified: SECTION_DATES.compressionBenchmark,
       changeFrequency: 'monthly',
       priority: 0.72,
     },
     {
       url: absoluteUrl('/contact'),
-      lastModified: evergreen,
+      lastModified: SECTION_DATES.contact,
       changeFrequency: 'monthly',
       priority: 0.55,
     },
@@ -128,25 +128,25 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const legalPages: MetadataRoute.Sitemap = [
     {
       url: absoluteUrl('/privacy'),
-      lastModified: evergreen,
+      lastModified: SECTION_DATES.privacy,
       changeFrequency: 'yearly',
       priority: 0.3,
     },
     {
       url: absoluteUrl('/terms'),
-      lastModified: evergreen,
+      lastModified: SECTION_DATES.legal,
       changeFrequency: 'yearly',
       priority: 0.3,
     },
     {
       url: absoluteUrl('/disclaimer'),
-      lastModified: evergreen,
+      lastModified: SECTION_DATES.legal,
       changeFrequency: 'yearly',
       priority: 0.25,
     },
     {
       url: absoluteUrl('/dmca'),
-      lastModified: evergreen,
+      lastModified: SECTION_DATES.legal,
       changeFrequency: 'yearly',
       priority: 0.25,
     },
@@ -166,7 +166,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       const rawDate = post.dateModified ?? post.date;
       return {
         url: absoluteUrl(`/blog/${post.slug}`),
-        lastModified: Number.isNaN(Date.parse(rawDate)) ? evergreen : new Date(rawDate),
+        lastModified: parseContentDate(rawDate),
         changeFrequency: 'weekly' as const,
         priority: 0.82,
       };
@@ -175,7 +175,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // Topic index pages — crawl depth for the blog's category architecture
   const blogCategoryEntries: MetadataRoute.Sitemap = getAllBlogCategories().map((cat) => ({
     url: absoluteUrl(`/blog/category/${cat.slug}`),
-    lastModified: evergreen,
+    lastModified: latestOf(getBlogPostsByCategory(cat.slug)),
     changeFrequency: 'weekly' as const,
     priority: 0.6,
   }));
@@ -186,7 +186,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...templates.map((t) => ({ url: absoluteUrl(`/templates/${t.slug}`), priority: 0.65 })),
   ].map((e) => ({
     ...e,
-    lastModified: evergreen,
+    lastModified: SECTION_DATES.templates,
     changeFrequency: 'monthly' as const,
   }));
 
@@ -271,7 +271,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // sitemap so Google's review crawlers evaluate only primary, high-density
   // pages. Flipping the flag restores all three groups (with full hreflang
   // alternates on the localized entries) without further edits.
-  return [
+  const entries: MetadataRoute.Sitemap = [
     ...corePages,
     ...workflowEntries,
     ...categoryEntries,
@@ -287,4 +287,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
       ? []
       : [{ url: absoluteUrl('/compare'), lastModified: evergreen, changeFrequency: 'weekly' as const, priority: 0.74 }, ...comparisonEntries, ...geoEntries, ...localizedSitemapEntries()]),
   ];
+  return entries.filter((entry) => !NOINDEX_PAGES.has(new URL(entry.url).pathname));
 }

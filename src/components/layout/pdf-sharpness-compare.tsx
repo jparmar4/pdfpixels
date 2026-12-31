@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Eye, ZoomIn, ZoomOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useActiveTool } from '@/hooks/use-active-tool';
+import { getCompressDictionary } from '@/lib/locale-compress-ui';
 
 interface PdfSharpnessCompareProps {
   originalUrl: string;
@@ -15,6 +17,8 @@ export function PdfSharpnessCompare({
   compressedUrl,
   totalPages = 1,
 }: PdfSharpnessCompareProps) {
+  const { activeTool } = useActiveTool();
+  const copy = getCompressDictionary(activeTool?.locale);
   const [pageNum, setPageNum] = useState(1);
   const [zoomed, setZoomed] = useState(false);
   const [rendering, setRendering] = useState(false);
@@ -102,11 +106,11 @@ export function PdfSharpnessCompare({
         <div className="flex items-center gap-2">
           <Eye className="h-4 w-4 text-primary" />
           <p className="text-xs font-bold text-foreground">
-            Visual Sharpness Check (Works on Desktop &amp; Mobile)
+            {copy.sharpnessTitle}
           </p>
           {rendering && (
             <span className="text-[11px] font-medium text-muted-foreground animate-pulse">
-              Rendering preview…
+              {copy.renderingPreview}
             </span>
           )}
         </div>
@@ -121,12 +125,12 @@ export function PdfSharpnessCompare({
                 className="h-7 w-7 p-0 rounded-lg"
                 disabled={pageNum <= 1 || rendering}
                 onClick={() => setPageNum((p) => Math.max(1, p - 1))}
-                aria-label="Previous page preview"
+                aria-label={copy.previousPage}
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
               </Button>
               <span className="px-1.5 font-mono text-[11px] text-muted-foreground">
-                Page {pageNum}/{maxPages}
+                {copy.pageOf(pageNum, maxPages)}
               </span>
               <Button
                 type="button"
@@ -135,7 +139,7 @@ export function PdfSharpnessCompare({
                 className="h-7 w-7 p-0 rounded-lg"
                 disabled={pageNum >= maxPages || rendering}
                 onClick={() => setPageNum((p) => Math.min(maxPages, p + 1))}
-                aria-label="Next page preview"
+                aria-label={copy.nextPage}
               >
                 <ChevronRight className="h-3.5 w-3.5" />
               </Button>
@@ -150,7 +154,7 @@ export function PdfSharpnessCompare({
             className="h-7 gap-1 rounded-lg px-2.5 text-[11px]"
           >
             {zoomed ? <ZoomOut className="h-3.5 w-3.5" /> : <ZoomIn className="h-3.5 w-3.5" />}
-            {zoomed ? 'Fit page' : 'Zoom 175%'}
+            {zoomed ? copy.fitPage : copy.zoom175}
           </Button>
         </div>
       </div>
@@ -158,13 +162,13 @@ export function PdfSharpnessCompare({
       <div className="grid gap-3 md:grid-cols-2">
         <figure className="space-y-1.5">
           <figcaption className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
-            <span>Original Page {pageNum}</span>
-            <span className="text-[10px] uppercase tracking-wider">Before</span>
+            <span>{copy.originalPage(pageNum)}</span>
+            <span className="text-[10px] uppercase tracking-wider">{copy.before}</span>
           </figcaption>
           <div className="max-h-80 overflow-auto rounded-xl border border-border bg-muted/30 p-2 flex justify-center">
             <canvas
               ref={beforeCanvasRef}
-              aria-label={`Original PDF page ${pageNum} preview`}
+              aria-label={copy.originalPreview(pageNum)}
               className={`block rounded shadow-sm bg-white ${zoomed ? 'w-[155%] max-w-none' : 'max-w-full h-auto'}`}
             />
           </div>
@@ -172,13 +176,13 @@ export function PdfSharpnessCompare({
 
         <figure className="space-y-1.5">
           <figcaption className="flex items-center justify-between text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-            <span>Compressed Page {pageNum}</span>
-            <span className="text-[10px] uppercase tracking-wider">After</span>
+            <span>{copy.compressedPage(pageNum)}</span>
+            <span className="text-[10px] uppercase tracking-wider">{copy.after}</span>
           </figcaption>
           <div className="max-h-80 overflow-auto rounded-xl border border-emerald-500/30 bg-muted/30 p-2 flex justify-center">
             <canvas
               ref={afterCanvasRef}
-              aria-label={`Compressed PDF page ${pageNum} preview`}
+              aria-label={copy.compressedPreview(pageNum)}
               className={`block rounded shadow-sm bg-white ${zoomed ? 'w-[155%] max-w-none' : 'max-w-full h-auto'}`}
             />
           </div>

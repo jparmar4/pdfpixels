@@ -8,8 +8,11 @@ import {
   FileText, Merge, Split, Sparkles, ImageIcon
 } from 'lucide-react';
 import { AnimatedMeshBg } from '@/components/ui/animated-mesh-bg';
-import { useCasePages } from '@/lib/use-cases';
+import type { UseCasePage } from '@/lib/use-cases';
 import { getToolBySlug, allTools } from '@/lib/tools-data';
+
+/** Only the fields the index renders, so full guide bodies stay on the server. */
+export type UseCaseSummary = Pick<UseCasePage, 'slug' | 'title' | 'description' | 'intent' | 'targetToolSlug'>;
 
 const categories = [
   { id: 'all', label: 'All Use Cases' },
@@ -53,7 +56,7 @@ function getUseCaseColor(category: string): { gradient: string; bg: string; text
   return colors[category] || { gradient: 'from-primary to-sky-500', bg: 'from-primary/15 to-sky-500/10', textColor: 'text-primary' };
 }
 
-function HeroSection({ search, setSearch }: { search: string; setSearch: (val: string) => void }) {
+function HeroSection({ search, setSearch, total }: { search: string; setSearch: (val: string) => void; total: number }) {
   return (
     <section className="relative overflow-hidden border-b border-border/40 min-h-[46vh] flex flex-col justify-center bg-gradient-to-b from-background via-background to-muted/20">
       <AnimatedMeshBg />
@@ -67,7 +70,7 @@ function HeroSection({ search, setSearch }: { search: string; setSearch: (val: s
         >
           <p className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold border border-primary/20 bg-primary/10 text-primary mb-5">
             <Sparkles className="w-3.5 h-3.5" />
-            Intent-driven workflows
+            Task-by-task guides
           </p>
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight mb-3 leading-[1.05]">
             Use Cases & Guides
@@ -104,7 +107,7 @@ function HeroSection({ search, setSearch }: { search: string; setSearch: (val: s
           </motion.div>
 
           <p className="mt-4 text-xs text-muted-foreground">
-            {useCasePages.length} step-by-step guides · Tool-first approach
+            {total} step-by-step guides
           </p>
         </motion.div>
       </div>
@@ -153,7 +156,7 @@ function UseCaseIcon({ name, className }: { name: string; className?: string }) 
   }
 }
 
-function UseCaseCard({ item }: { item: typeof useCasePages[number] }) {
+function UseCaseCard({ item }: { item: UseCaseSummary }) {
   const category = getUseCaseCategory(item.slug);
   const iconName = getUseCaseIconName(item.slug);
   const colors = getUseCaseColor(category);
@@ -213,12 +216,12 @@ function UseCaseCard({ item }: { item: typeof useCasePages[number] }) {
   );
 }
 
-export function UseCasesClient() {
+export function UseCasesClient({ useCases }: { useCases: UseCaseSummary[] }) {
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('all');
 
   const filteredUseCases = useMemo(() => {
-    let filtered = useCasePages;
+    let filtered = useCases;
 
     if (activeCategory !== 'all') {
       filtered = filtered.filter((item) => getUseCaseCategory(item.slug) === activeCategory);
@@ -235,11 +238,11 @@ export function UseCasesClient() {
     }
 
     return filtered;
-  }, [search, activeCategory]);
+  }, [search, activeCategory, useCases]);
 
   return (
     <>
-      <HeroSection search={search} setSearch={setSearch} />
+      <HeroSection total={useCases.length} search={search} setSearch={setSearch} />
 
       <div className="container mx-auto px-4 py-8 lg:px-8 max-w-6xl">
         <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

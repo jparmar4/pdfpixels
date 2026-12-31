@@ -26,6 +26,8 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     "react-hooks/set-state-in-effect": "off",
     "react-hooks/static-components": "off",
     "react-hooks/refs": "off",
+    // Advisory for the React Compiler, which this project doesn't enable.
+    "react-hooks/preserve-manual-memoization": "off",
     "react/no-unescaped-entities": "off",
     "react/display-name": "off",
     "react/prop-types": "off",

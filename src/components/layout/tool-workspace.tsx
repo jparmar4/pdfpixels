@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { useActiveTool } from '@/hooks/use-active-tool';
+import { TextOnImageWorkspace } from './text-on-image-workspace';
 import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
 import { PostDownloadPanel } from '@/components/layout/post-download-panel';
@@ -29,6 +30,10 @@ function hexFromRgb(r: number, g: number, b: number) {
 }
 
 export function ToolWorkspace() {
+  return useActiveTool().activeTool?.id === 'add-text' ? <TextOnImageWorkspace /> : <GenericToolWorkspace />;
+}
+
+function GenericToolWorkspace() {
   const { activeTool, uploadedFile, processedImage, isProcessing, reset, setIsProcessing, setProcessedImage, setProgress } = useActiveTool();
 
   // Tool-specific states
@@ -37,7 +42,7 @@ export function ToolWorkspace() {
   const [flipV, setFlipV] = useState(false);
   const [outputFormat, setOutputFormat] = useState('png');
   const [quality, setQuality] = useState(92);
-  const [watermarkText, setWatermarkText] = useState('CONFIDENTIAL');
+  const [watermarkText, setWatermarkText] = useState(() => (activeTool?.id === 'add-text' ? 'Your text' : 'CONFIDENTIAL'));
   const [watermarkOpacity, setWatermarkOpacity] = useState(45);
   const [watermarkStyle, setWatermarkStyle] = useState<'single' | 'diagonal'>('diagonal');
   const [textColor, setTextColor] = useState('#ffffff');
@@ -80,6 +85,8 @@ export function ToolWorkspace() {
     if (uploadedFile && uploadedFile.type.startsWith('image/')) {
       const url = URL.createObjectURL(uploadedFile);
       setPreviewUrl(url);
+      // Photos stay JPEG by default; PNG would multiply their size.
+      setOutputFormat(/jpe?g/.test(uploadedFile.type) ? 'jpg' : 'png');
       const img = new Image();
       img.onload = () => {
         setOriginalDimensions({ width: img.width, height: img.height });
@@ -122,6 +129,18 @@ export function ToolWorkspace() {
 
   const canvasToDataUrl = useCallback((canvas: HTMLCanvasElement) => {
     const mimeType = outputFormat === 'png' ? 'image/png' : outputFormat === 'webp' ? 'image/webp' : 'image/jpeg';
+    if (mimeType === 'image/jpeg') {
+      // JPEG has no alpha; transparent areas would turn black.
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalCompositeOperation = 'destination-over';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.restore();
+      }
+    }
     return canvas.toDataURL(mimeType, Math.max(0.1, Math.min(1, quality / 100)));
   }, [outputFormat, quality]);
 
@@ -170,22 +189,24 @@ export function ToolWorkspace() {
         }
 
         const gap = 24;
-        canvas.width = mergeDirection === 'horizontal'
-          ? images.reduce((sum, image) => sum + image.width, 0) + gap * (images.length - 1)
-          : Math.max(...images.map((image) => image.width));
-        canvas.height = mergeDirection === 'horizontal'
-          ? Math.max(...images.map((image) => image.height))
-          : images.reduce((sum, image) => sum + image.height, 0) + gap * (images.length - 1);
-
+        const horizontal = mergeDirection === 'horizontal';
+        const totalW = horizontal ? images.reduce((sum, image) => sum + image.width, 0) + gap * (images.length - 1) : Math.max(...images.map((image) => image.width));
+        const totalH = horizontal ? Math.max(...images.map((image) => image.height)) : images.reduce((sum, image) => sum + image.height, 0) + gap * (images.length - 1);
+        // Stay inside browser canvas limits.
+        const k = Math.min(1, 16000 / Math.max(totalW, totalH), Math.sqrt(40_000_000 / (totalW * totalH)));
+        canvas.width = Math.round(totalW * k);
+        canvas.height = Math.round(totalH * k);
+        ctx.scale(k, k);
+        ctx.imageSmoothingQuality = 'high';
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillRect(0, 0, totalW, totalH);
         let offset = 0;
         images.forEach((image) => {
-          if (mergeDirection === 'horizontal') {
-            ctx.drawImage(image, offset, Math.round((canvas.height - image.height) / 2));
+          if (horizontal) {
+            ctx.drawImage(image, offset, Math.round((totalH - image.height) / 2));
             offset += image.width + gap;
           } else {
-            ctx.drawImage(image, Math.round((canvas.width - image.width) / 2), offset);
+            ctx.drawImage(image, Math.round((totalW - image.width) / 2), offset);
             offset += image.height + gap;
           }
         });
@@ -263,33 +284,45 @@ export function ToolWorkspace() {
 
         if (toolId === 'watermark' || toolId === 'add-text') {
           const text = watermarkText.trim() || (toolId === 'watermark' ? 'CONFIDENTIAL' : 'Your text');
-          const fontSize = Math.max(12, Math.min(textSize, Math.round(canvas.width * 0.12)));
-          const cx = (placeX / 100) * canvas.width;
-          const cy = (placeY / 100) * canvas.height;
+          // Size is relative to a 1000px image so it looks the same on any photo.
+          const tiled = toolId === 'watermark' && watermarkStyle === 'diagonal';
+          let fontSize = (Math.max(12, Math.min(180, textSize)) / 1000) * Math.max(canvas.width, canvas.height);
+          const setFont = () => { ctx.font = `700 ${fontSize}px Arial, Helvetica, sans-serif`; };
           ctx.save();
+          setFont();
+          const limit = canvas.width * (tiled ? 0.6 : 0.94);
+          const measured = ctx.measureText(text).width;
+          if (measured > limit) {
+            fontSize *= limit / measured;
+            setFont();
+          }
+          const textW = ctx.measureText(text).width;
           ctx.globalAlpha = toolId === 'watermark' ? watermarkOpacity / 100 : 1;
           ctx.fillStyle = textColor;
           ctx.strokeStyle = 'rgba(0,0,0,0.35)';
-          ctx.lineWidth = Math.max(2, fontSize * 0.06);
-          ctx.font = `700 ${fontSize}px Arial, sans-serif`;
+          ctx.lineJoin = 'round';
+          ctx.lineWidth = Math.max(1, fontSize * 0.08);
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
+          const stamp = (x: number, y: number) => {
+            ctx.strokeText(text, x, y);
+            ctx.fillText(text, x, y);
+          };
 
-          if (toolId === 'watermark' && watermarkStyle === 'diagonal') {
-            // Tiled diagonal watermark across image
+          if (tiled) {
             ctx.translate(canvas.width / 2, canvas.height / 2);
             ctx.rotate(-Math.PI / 5);
-            const stepX = Math.max(fontSize * 6, canvas.width / 3);
-            const stepY = Math.max(fontSize * 3, canvas.height / 4);
-            for (let y = -canvas.height; y < canvas.height; y += stepY) {
-              for (let x = -canvas.width; x < canvas.width; x += stepX) {
-                ctx.strokeText(text, x, y);
-                ctx.fillText(text, x, y);
-              }
+            const stepX = textW + fontSize * 3;
+            const stepY = fontSize * 4;
+            const reach = Math.hypot(canvas.width, canvas.height) / 2 + stepX;
+            let row = 0;
+            for (let y = -reach; y < reach; y += stepY, row++) {
+              for (let x = -reach + (row % 2) * (stepX / 2); x < reach; x += stepX) stamp(x, y);
             }
           } else {
-            ctx.strokeText(text, cx, cy);
-            ctx.fillText(text, cx, cy);
+            const cx = Math.min(canvas.width - textW / 2, Math.max(textW / 2, (placeX / 100) * canvas.width));
+            const cy = Math.min(canvas.height - fontSize / 2, Math.max(fontSize / 2, (placeY / 100) * canvas.height));
+            stamp(cx, cy);
           }
           ctx.restore();
         }
@@ -302,10 +335,11 @@ export function ToolWorkspace() {
           const targetWidth = Math.max(16, Math.round((canvas.width * logoScale) / 100));
           const aspect = logoImage.height / Math.max(1, logoImage.width);
           const targetHeight = Math.max(16, Math.round(targetWidth * aspect));
-          const x = Math.round((placeX / 100) * canvas.width - targetWidth / 2);
-          const y = Math.round((placeY / 100) * canvas.height - targetHeight / 2);
+          const x = Math.round(Math.max(0, Math.min(canvas.width - targetWidth, (placeX / 100) * canvas.width - targetWidth / 2)));
+          const y = Math.round(Math.max(0, Math.min(canvas.height - targetHeight, (placeY / 100) * canvas.height - targetHeight / 2)));
 
           ctx.save();
+          ctx.imageSmoothingQuality = 'high';
           ctx.globalAlpha = Math.max(0.05, Math.min(1, logoOpacity / 100));
           ctx.drawImage(logoImage, x, y, targetWidth, targetHeight);
           ctx.restore();
@@ -382,7 +416,8 @@ export function ToolWorkspace() {
   const handleDownload = useCallback(() => {
     if (processedImage) {
       const base = uploadedFile?.name?.replace(/\.[^.]+$/, '') || 'image';
-      const ext = outputFormat === 'jpg' ? 'jpg' : outputFormat;
+      const mime = /^data:image\/(\w+)/.exec(processedImage)?.[1];
+      const ext = mime ? (mime === 'jpeg' ? 'jpg' : mime) : outputFormat;
       const link = document.createElement('a');
       link.href = processedImage;
       link.download = `${base}-${toolId || 'edited'}.${ext}`;
@@ -498,8 +533,8 @@ export function ToolWorkspace() {
                 </h3>
                 <p className="text-xs text-muted-foreground">
                   {isColorPicker
-                    ? 'HEX is copied automatically. Then click Apply for a color board export.'
-                    : `Marker at ${placeX}% × ${placeY}% — then click Apply Changes.`}
+                    ? 'The HEX code is copied automatically.'
+                    : `Position ${placeX}% across, ${placeY}% down. Apply to see the result.`}
                 </p>
               </div>
               <div className="flex justify-center bg-muted/30 p-3">

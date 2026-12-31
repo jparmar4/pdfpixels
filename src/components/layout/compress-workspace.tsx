@@ -8,6 +8,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useActiveTool } from '@/hooks/use-active-tool';
+import { localeToolHref } from '@/lib/locale-chrome';
+import { getImageCompressDictionary } from '@/lib/locale-image-compress-ui';
+import { resolveDictionaryLocale } from '@/lib/locale-ui';
 import { FileUpload } from './file-upload';
 import { CompareHoldPreview } from './compare-hold-preview';
 import { ResultCard } from './result-card';
@@ -38,6 +41,9 @@ function formatSize(bytes: number) {
 
 export function CompressWorkspace() {
   const { activeTool, uploadedFile, processedImage, isProcessing, reset, setIsProcessing, setProcessedImage, setProgress } = useActiveTool();
+  const locale = resolveDictionaryLocale(activeTool?.locale);
+  const copy = getImageCompressDictionary(locale);
+  const toolHref = (slug: string) => localeToolHref(locale === 'en' ? null : locale, slug);
   const [targetSize, setTargetSize] = useState('100');
   const [result, setResult] = useState<CompressionResult | null>(null);
   const resultBlobUrlRef = useRef<string | null>(null);
@@ -66,12 +72,12 @@ export function CompressWorkspace() {
 
   const handleProcess = useCallback(async () => {
     if (!uploadedFile) {
-      toast.error('Please upload an image first');
+      toast.error(copy.uploadFirst);
       return;
     }
 
     if (!targetSize || Number.parseInt(targetSize, 10) <= 0) {
-      toast.error('Please enter a valid target size');
+      toast.error(copy.invalidTarget);
       return;
     }
 
@@ -112,20 +118,20 @@ export function CompressWorkspace() {
         isIncrease
           ? data.processedSize >= Number.parseInt(targetSize, 10) * 1024
             ? data.processedSize <= data.originalSize
-              ? `File is already ${formatSize(data.processedSize)} (at or above the ${targetSize} KB target).`
-              : `Increased file size to ${formatSize(data.processedSize)} (target ${targetSize} KB).`
-            : `Reached ${formatSize(data.processedSize)} (target ${targetSize} KB).`
-          : `Compressed successfully. Saved ${savedPercent}% file size.`,
+              ? copy.alreadyAt(formatSize(data.processedSize), targetSize)
+              : copy.increasedTo(formatSize(data.processedSize), targetSize)
+            : copy.reached(formatSize(data.processedSize), targetSize)
+          : copy.compressed(savedPercent),
       );
       requestAnimationFrame(() => {
         document.getElementById('image-compress-result')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to compress image. Please try again.');
+      toast.error(error instanceof Error ? error.message : copy.compressFailed);
     } finally {
       setIsProcessing(false);
     }
-  }, [activeTool?.id, revokeResultBlobUrl, setIsProcessing, setProcessedImage, setProgress, targetSize, uploadedFile]);
+  }, [activeTool?.id, copy, revokeResultBlobUrl, setIsProcessing, setProcessedImage, setProgress, targetSize, uploadedFile]);
 
   const handleDownload = useCallback(() => {
     if (!processedImage || !uploadedFile || !result) return;
@@ -140,8 +146,8 @@ export function CompressWorkspace() {
     document.body.appendChild(link);
     link.click();
     link.remove();
-    toast.success('Download started');
-  }, [activeTool?.id, processedImage, result, uploadedFile]);
+    toast.success(copy.downloadStarted);
+  }, [activeTool?.id, copy.downloadStarted, processedImage, result, uploadedFile]);
 
   const handleReset = useCallback(() => {
     revokeResultBlobUrl();
@@ -165,7 +171,7 @@ export function CompressWorkspace() {
 
       <div className="space-y-6">
         <FileUpload accept="image/*" />
-        <ToolLimitNotice limits={['Images only', 'Custom target size from 5 KB upward', isIncrease ? 'Pads/encodes image to meet minimum KB requirements' : 'Exact result depends on source image complexity']} />
+        <ToolLimitNotice limits={[copy.limitImages, copy.limitTarget, isIncrease ? copy.limitIncrease : copy.limitDepends]} />
 
         {uploadedFile && !result ? (
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -175,18 +181,16 @@ export function CompressWorkspace() {
                   <Sparkles className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-foreground">Choose your target size</h3>
+                  <h3 className="text-lg font-bold text-foreground">{copy.chooseTarget}</h3>
                   <p className="text-sm leading-6 text-muted-foreground">
-                    {isIncrease
-                      ? 'Increase the file to meet a minimum upload requirement (for example form portals that demand 50–200 KB).'
-                      : 'Aim for an upload requirement or a practical sharing size. Lower targets usually require more aggressive quality reduction.'}
+                    {isIncrease ? copy.increaseHint : copy.compressHint}
                   </p>
                 </div>
               </div>
 
               <div className="rounded-[1.35rem] border border-border/60 bg-background/75 p-4">
                 <div className="flex flex-col items-center justify-center gap-3 text-center sm:flex-row">
-                  <span className="text-sm font-bold uppercase tracking-[0.16em] text-muted-foreground">Target size</span>
+                  <span className="text-sm font-bold uppercase tracking-[0.16em] text-muted-foreground">{copy.targetSize}</span>
                   <div className="flex items-center gap-2 rounded-2xl border border-border/60 bg-card px-3 py-2 shadow-soft">
                     <Input
                       id="targetSize"
@@ -221,13 +225,11 @@ export function CompressWorkspace() {
 
             <div className="rounded-[1.75rem] border border-border/60 bg-card/75 p-6 shadow-premium backdrop-blur-sm">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">
-                {isIncrease ? 'Increase summary' : 'Compression summary'}
+                {isIncrease ? copy.increaseSummary : copy.compressSummary}
               </p>
-              <h3 className="mt-2 text-xl font-bold text-foreground">Target: {targetSize} KB</h3>
+              <h3 className="mt-2 text-xl font-bold text-foreground">{copy.targetKb(targetSize)}</h3>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                {isIncrease
-                  ? 'Best for portals and forms that reject files under a minimum size.'
-                  : 'Great for portals, forms, messaging apps, or faster delivery on slow connections.'}
+                {isIncrease ? copy.increaseSummaryHint : copy.compressSummaryHint}
               </p>
 
               <Button className="btn-premium mt-6 h-12 w-full rounded-2xl text-sm font-bold" onClick={handleProcess} disabled={!uploadedFile || isProcessing}>
@@ -238,19 +240,19 @@ export function CompressWorkspace() {
                       transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
                       className="mr-2 h-4 w-4 rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground"
                     />
-                    {isIncrease ? 'Increasing size...' : 'Compressing...'}
+                    {isIncrease ? copy.increasing : copy.compressing}
                   </>
                 ) : (
                   <>
                     <Zap className="mr-2 h-4 w-4" />
-                    {isIncrease ? 'Increase image size' : 'Compress image'}
+                    {isIncrease ? copy.increaseAction : copy.compressAction}
                   </>
                 )}
               </Button>
 
               <Button variant="outline" className="mt-3 h-11 w-full rounded-2xl" onClick={handleReset}>
                 <RefreshCw className="mr-2 h-4 w-4" />
-                Start over
+                {copy.startOver}
               </Button>
             </div>
           </div>
@@ -261,7 +263,7 @@ export function CompressWorkspace() {
             <motion.div id="image-compress-result" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} className="space-y-4 pt-2">
               <div className="flex flex-wrap items-center gap-3">
                 <Badge className="rounded-full border border-success/20 bg-success/10 px-4 py-2 font-mono text-sm font-bold tabular-nums text-success hover:bg-success/15">
-                  {isIncrease ? `Increased ${result.savedPercent}%` : `Saved ${result.savedPercent}%`}
+                  {isIncrease ? copy.increasedPct(result.savedPercent) : copy.savedPct(result.savedPercent)}
                 </Badge>
                 <Badge variant="secondary" className="rounded-full px-4 py-2 font-mono text-sm font-semibold tabular-nums">
                   {formatSize(result.originalSize)}
@@ -274,22 +276,18 @@ export function CompressWorkspace() {
                 <CompareHoldPreview
                   processedSrc={processedImage}
                   originalFile={uploadedFile}
-                  alt="Compressed image result preview"
+                  alt={copy.previewAlt}
                   containerClassName="min-h-[220px] max-h-[380px] bg-muted/25 p-3"
                   imgClassName="max-h-[340px]"
                 />
               </div>
 
               <ResultCard
-                title={isIncrease ? 'Image size increased' : 'Image compression complete'}
-                description={
-                  isIncrease
-                    ? 'Your file now meets the target size and is ready to upload.'
-                    : 'Your optimized image is ready for upload, email, and faster page delivery.'
-                }
+                title={isIncrease ? copy.increaseTitle : copy.compressTitle}
+                description={isIncrease ? copy.increaseBody : copy.compressBody}
                 onDownload={handleDownload}
-                downloadLabel={isIncrease ? 'Download increased image' : 'Download compressed image'}
-                primaryMeta={`${uploadedFile.name} - ${formatSize(result.originalSize)} to ${formatSize(result.processedSize)}`}
+                downloadLabel={isIncrease ? copy.downloadIncreased : copy.downloadCompressed}
+                primaryMeta={copy.meta(uploadedFile.name, formatSize(result.originalSize), formatSize(result.processedSize))}
                 originalSize={result.originalSize}
                 processedSize={result.processedSize}
                 savedPercent={isIncrease ? undefined : result.savedPercent}
@@ -300,14 +298,14 @@ export function CompressWorkspace() {
                   return `${base}-${isIncrease ? 'increased' : 'compressed'}.${result.format || 'jpg'}`;
                 })()}
                 nextActions={[
-                  { label: 'Resize image', href: '/tools/resize-image' },
-                  { label: 'Convert format', href: '/tools/png-to-jpeg' },
+                  { label: copy.resizeImage, href: toolHref('resize-image') },
+                  { label: copy.convertFormat, href: toolHref('png-to-jpeg') },
                 ]}
               />
 
               <Button variant="outline" onClick={handleReset} className="h-11 rounded-2xl px-5 font-medium">
                 <RefreshCw className="mr-2 h-4 w-4" />
-                Compress another image
+                {copy.compressAnother}
               </Button>
             </motion.div>
           ) : null}

@@ -50,7 +50,7 @@ export function ComparePdfWorkspace() {
   const [copied, setCopied] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<'text' | 'visual'>('text');
 
-  // Visual 150 DPI Pixel Diff state
+  // Visual 300 DPI Pixel Diff state
   const [visualPage, setVisualPage] = useState<number>(1);
   const [visualMaxPages, setVisualMaxPages] = useState<number>(1);
   const [isRenderingVisual, setIsRenderingVisual] = useState<boolean>(false);
@@ -112,9 +112,18 @@ export function ComparePdfWorkspace() {
         const clamped = Math.min(maxPages, Math.max(1, pageNum));
         setVisualPage(clamped);
 
-        const dpiScale = 150 / 72;
         const pageA = clamped <= docA.numPages ? await docA.getPage(clamped) : null;
         const pageB = clamped <= docB.numPages ? await docB.getPage(clamped) : null;
+        const baseA = pageA?.getViewport({ scale: 1 });
+        const baseB = pageB?.getViewport({ scale: 1 });
+        const longest = Math.max(
+          baseA?.width || 612,
+          baseA?.height || 792,
+          baseB?.width || 612,
+          baseB?.height || 792,
+          1,
+        );
+        const dpiScale = Math.min(300 / 72, 4096 / longest);
         const vpA = pageA?.getViewport({ scale: dpiScale });
         const vpB = pageB?.getViewport({ scale: dpiScale });
         const width = Math.max(1, Math.round(Math.max(vpA?.width || 612, vpB?.width || 612)));
@@ -170,7 +179,7 @@ export function ComparePdfWorkspace() {
         await Promise.all([docA.destroy(), docB.destroy()]);
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not render 150 DPI visual pixel diff.');
+      toast.error(err instanceof Error ? err.message : 'Could not render 300 DPI visual pixel diff.');
     } finally {
       setIsRenderingVisual(false);
     }
@@ -348,7 +357,7 @@ export function ComparePdfWorkspace() {
           </div>
         </div>
 
-        {/* Mode Selector Tabs (Redline Text Diff vs 150 DPI Visual Pixel Diff) */}
+        {/* Mode Selector Tabs (Redline Text Diff vs 300 DPI Visual Pixel Diff) */}
         {fileA && fileB && (
           <Tabs
             value={activeTab}
@@ -369,7 +378,7 @@ export function ComparePdfWorkspace() {
                 </TabsTrigger>
                 <TabsTrigger value="visual" className="gap-1.5 text-xs">
                   <Layers className="w-3.5 h-3.5 text-pink-600" />
-                  Visual Pixel Diff (150 DPI)
+                  Visual Pixel Diff (300 DPI)
                 </TabsTrigger>
               </TabsList>
 
@@ -389,7 +398,7 @@ export function ComparePdfWorkspace() {
                   className="gap-1.5 text-xs"
                 >
                   {isRenderingVisual ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Layers className="w-3.5 h-3.5 text-pink-600" />}
-                  Re-Render 150 DPI Diff
+                  Re-Render 300 DPI Diff
                 </Button>
               )}
             </div>
@@ -397,7 +406,7 @@ export function ComparePdfWorkspace() {
             <TabsContent value="text" className="space-y-4">
               {stats ? (
                 <div className="space-y-6">
-                  <p className="text-sm text-muted-foreground">Compares selectable text line by line. Switch to Visual Pixel Diff (150 DPI) to inspect signature, stamp, and CAD/blueprint changes.</p>
+                  <p className="text-sm text-muted-foreground">Compares selectable text line by line. Switch to Visual Pixel Diff (300 DPI) to inspect signature, stamp, and CAD/blueprint changes.</p>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     <div className="bg-card border rounded-xl p-4 text-center">
                       <span className="text-[11px] text-muted-foreground uppercase tracking-wider block">Similarity</span>
@@ -460,7 +469,7 @@ export function ComparePdfWorkspace() {
                 </div>
               ) : (
                 <div className="rounded-2xl border bg-card/75 p-6 text-center space-y-3">
-                  <p className="text-sm text-muted-foreground">Click below to compute word-level Additions &amp; Deletions, or open Visual Pixel Diff (150 DPI).</p>
+                  <p className="text-sm text-muted-foreground">Click below to compute word-level Additions &amp; Deletions, or open Visual Pixel Diff (300 DPI).</p>
                   <Button size="lg" onClick={runCompare} disabled={isProcessing} className="gap-2 font-semibold">
                     <ArrowLeftRight className="w-4 h-4" />
                     {isProcessing ? `Comparing… ${Math.round(progress)}%` : 'Compare PDF Documents'}
@@ -470,7 +479,7 @@ export function ComparePdfWorkspace() {
             </TabsContent>
 
             <TabsContent value="visual" className="space-y-4">
-              <PrivateModeBadge description="150 DPI Visual Pixel Diff renders both PDFs on browser canvases locally — signatures, stamps, and drawings never leave your device." />
+              <PrivateModeBadge description="300 DPI Visual Pixel Diff renders both PDFs on browser canvases locally — signatures, stamps, and drawings never leave your device." />
 
               <div className="bg-card border rounded-2xl p-5 shadow-sm space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -557,7 +566,7 @@ export function ComparePdfWorkspace() {
                   {isRenderingVisual && (
                     <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/75 backdrop-blur-xs">
                       <Loader2 className="w-6 h-6 animate-spin text-pink-600 mr-2" />
-                      <span className="text-xs font-semibold">Rasterizing 150 DPI Visual Pixel Diff...</span>
+                      <span className="text-xs font-semibold">Rasterizing 300 DPI Visual Pixel Diff...</span>
                     </div>
                   )}
                   <canvas ref={visualCanvasRef} className="max-w-full h-auto shadow-md bg-white rounded" />
@@ -569,7 +578,7 @@ export function ComparePdfWorkspace() {
 
         {(stats || pixelStats) && (
           <div className="flex flex-col items-center gap-3 pt-2">
-            <PostDownloadPanel refreshKey={stats?.similarity ?? pixelStats?.pct ?? 'diff'} />
+            <PostDownloadPanel refreshKey={stats?.similarity ?? pixelStats?.pct ?? 'diff'} suppressSummary />
           </div>
         )}
       </div>

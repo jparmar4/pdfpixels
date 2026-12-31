@@ -1,11 +1,5 @@
-export {
-  getChainedNextTools,
-  getNextStepChain,
-  getInlineCtaToolsForBlogPost,
-  WORKFLOW_CHAINS,
-  type NextStepChainItem,
-  type WorkflowChainTarget,
-} from '@/lib/workflow-chains';
+// Type-only: a value re-export would pull the whole tool catalog into every page.
+export type { NextStepChainItem, WorkflowChainTarget } from '@/lib/workflow-chains';
 
 /**
  * Tools whose download output is non-visual tabular/text data (CSV/XLSX/DOCX/TXT/ZIP).
@@ -23,9 +17,32 @@ export function prefersSourceFileForChain(toolId: string): boolean {
     toolId === 'pdf-word-counter' ||
     toolId === 'extract-pdf-images' ||
     toolId === 'image-to-base64' ||
-    toolId === 'image-to-text' ||
-    toolId === 'pdf-ocr'
+    toolId === 'image-to-text'
   );
+}
+
+/** Next steps that only accept a text document, mapped to the extensions they read. */
+const TEXT_INPUT_TARGETS: Record<string, RegExp> = {
+  'html-to-pdf': /\.(html?|xhtml)$/i,
+  'markdown-to-pdf': /\.(md|markdown|txt)$/i,
+  'csv-to-pdf': /\.csv$/i,
+};
+
+/**
+ * Picks what to forward. A tool that declares its own output wins, except that
+ * a text output only goes to steps that can read it.
+ */
+export function pickChainSource(
+  sourceToolId: string,
+  targetSlug: string | undefined,
+  declared: File | null | undefined,
+): 'declared' | 'source' | 'output' {
+  const wantsText = targetSlug ? TEXT_INPUT_TARGETS[targetSlug] : undefined;
+  if (declared) {
+    if (wantsText) return wantsText.test(declared.name) ? 'declared' : 'source';
+    return declared.type.startsWith('text/') ? 'source' : 'declared';
+  }
+  return prefersSourceFileForChain(sourceToolId) ? 'source' : 'output';
 }
 
 const IDB_NAME = 'pdfpixels-workflow-db';

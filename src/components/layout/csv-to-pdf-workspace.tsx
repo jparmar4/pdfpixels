@@ -177,13 +177,13 @@ export function CsvToPdfWorkspace() {
     try {
       const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
       const doc = await PDFDocument.create();
-      const font = await doc.embedFont(StandardFonts.Helvetica);
-      const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-      const sanitize = (value: string) => value
-        .replace(/[\u2018\u2019]/g, "'")
-        .replace(/[\u201C\u201D]/g, '"')
-        .replace(/[\u2013\u2014]/g, '-')
-        .replace(/[^\x20-\x7E\xA0-\xFF]/g, ' ');
+      const { embedLayoutFonts, wrapPdfText } = await import('@/lib/pdf-unicode-text');
+      const { regular: font, bold, clean: sanitize } = await embedLayoutFonts(
+        doc,
+        [reportTitle, ...rows.flat()],
+        await doc.embedFont(StandardFonts.Helvetica),
+        await doc.embedFont(StandardFonts.HelveticaBold),
+      );
 
       const base = PAGE_SIZES[pageFormat];
       const [PW, PH] = orientation === 'landscape' ? [base[1], base[0]] : base;
@@ -212,19 +212,7 @@ export function CsvToPdfWorkspace() {
         : widths.map((w) => w + ((contentW - sum2) / colCount));
 
       const wrapCell = (cell: string, col: number, f = font): string[] => {
-        const words = sanitize(cell).split(/\s+/).filter(Boolean);
-        const lines: string[] = [];
-        let current = '';
-        for (const word of words) {
-          const candidate = current ? `${current} ${word}` : word;
-          if (f.widthOfTextAtSize(candidate, fs) > colWidths[col] - pad * 2 && current) {
-            lines.push(current);
-            current = word;
-          } else {
-            current = candidate;
-          }
-        }
-        if (current) lines.push(current);
+        const lines = wrapPdfText(sanitize(cell), f, fs, Math.max(8, colWidths[col] - pad * 2));
         return lines.length ? lines : [''];
       };
 
@@ -266,7 +254,7 @@ export function CsvToPdfWorkspace() {
       let page = doc.addPage([PW, PH]);
       let yTop = PH - M;
       if (reportTitle.trim()) {
-        page.drawText(reportTitle.slice(0, 120), { x: M, y: yTop - 16, size: 14, font: bold, color: rgb(0.12, 0.13, 0.18) });
+        page.drawText(sanitize(reportTitle.slice(0, 120)), { x: M, y: yTop - 16, size: 14, font: bold, color: rgb(0.12, 0.13, 0.18) });
         yTop -= 34;
       }
 

@@ -1,6 +1,6 @@
 import { normalizeDisplayText } from '@/lib/display-text';
 import { ensureMetaDescription } from '@/lib/seo';
-import type { Tool } from '@/lib/tools-data';
+import { isHybridClientTool, type Tool } from '@/lib/tools-data';
 
 function trimAtPhraseBoundary(text: string, maxLength: number): string {
   const clean = text.replace(/\s+/g, ' ').trim();
@@ -107,22 +107,22 @@ function buildToolTitle(tool: Tool): string {
   const base = hasFree ? cleanName : hasOnline ? `${cleanName} Free` : `${cleanName} Online Free`;
 
   // Target <= 48 chars so with " | PdfPixels" (+12 chars) the final SERP <title> is <= 60 chars.
-  const candidates =
-    tool.processing === 'client'
-      ? [
-          `${base} – Private, No Signup`,
-          `${cleanName}${hasFree ? '' : ' Free'} – Private Browser Tool`,
-          `${cleanName}${hasFree ? '' : ' Free'} – No Signup`,
-          `${cleanName}${hasFree ? '' : ' Online Free'}`,
-          `${cleanName}${hasFree ? '' : ' Free'}`,
-        ]
-      : [
-          `${base} – Instant, No Signup`,
-          `${cleanName}${hasFree ? '' : ' Free'} – Instant, No Signup`,
-          `${cleanName}${hasFree ? '' : ' Free'} – No Signup`,
-          `${cleanName}${hasFree ? '' : ' Online Free'}`,
-          `${cleanName}${hasFree ? '' : ' Free'}`,
-        ];
+  const isPureClient = tool.processing === 'client' && !isHybridClientTool(tool.slug);
+  const candidates = isPureClient
+    ? [
+        `${base} – Private, No Signup`,
+        `${cleanName}${hasFree ? '' : ' Free'} – Private Browser Tool`,
+        `${cleanName}${hasFree ? '' : ' Free'} – No Signup`,
+        `${cleanName}${hasFree ? '' : ' Online Free'}`,
+        `${cleanName}${hasFree ? '' : ' Free'}`,
+      ]
+    : [
+        `${base} – Instant, No Signup`,
+        `${cleanName}${hasFree ? '' : ' Free'} – Instant, No Signup`,
+        `${cleanName}${hasFree ? '' : ' Free'} – No Signup`,
+        `${cleanName}${hasFree ? '' : ' Online Free'}`,
+        `${cleanName}${hasFree ? '' : ' Free'}`,
+      ];
 
   const fit = candidates.find((candidate) => candidate.length <= 48);
   if (fit) return fit;
@@ -149,21 +149,29 @@ function buildToolDescription(tool: Tool, supportedFormats?: string): string {
   const alreadyMentionsBrowser = /\bin your browser\b/i.test(baseAction);
 
   const maxLen = 160;
-  const fullTail =
-    tool.processing === 'client'
-      ? alreadyMentionsBrowser
-        ? '100% client-side (zero server upload). Free, no signup.'
-        : '100% client-side in your browser (zero server upload). Free, no signup.'
-      : tool.processing === 'ai'
-        ? 'TLS-encrypted processing with auto-delete. Free AI tool, no signup.'
-        : 'TLS-encrypted with automatic 60-min deletion. Free, no signup.';
+  const isImageOcr = tool.slug === 'image-to-text';
+  const isHtmlToPdf = tool.slug === 'html-to-pdf';
+  const fullTail = isImageOcr
+    ? 'Browser OCR; High Accuracy & HEIC use temp server steps. Free, no signup.'
+    : isHtmlToPdf
+      ? 'Local HTML stays in your browser; URL fetch uses our server. Free, no signup.'
+      : tool.processing === 'client'
+        ? alreadyMentionsBrowser
+          ? '100% client-side (zero server upload). Free, no signup.'
+          : '100% client-side in your browser (zero server upload). Free, no signup.'
+        : tool.processing === 'ai' && tool.isAI
+          ? 'TLS-encrypted processing with auto-delete. Free AI tool, no signup.'
+          : 'TLS-encrypted; temp files deleted after processing. Free, no signup.';
 
-  const compactTail =
-    tool.processing === 'client'
-      ? '100% client-side, zero upload. Free, no signup.'
-      : tool.processing === 'ai'
-        ? 'TLS-encrypted, auto-deleted. Free, no signup.'
-        : 'TLS-encrypted, auto-purged in 60 min. Free, no signup.';
+  const compactTail = isImageOcr
+    ? 'Browser OCR; optional server prep. Free, no signup.'
+    : isHtmlToPdf
+      ? 'Local HTML in browser; server URL fetch. Free, no signup.'
+      : tool.processing === 'client'
+        ? '100% client-side, zero upload. Free, no signup.'
+        : tool.processing === 'ai'
+          ? 'TLS-encrypted, auto-deleted. Free, no signup.'
+          : 'TLS-encrypted, deleted after processing. Free, no signup.';
 
   const primaryFormatToken = outcomeHint?.replace(/^Outputs\s+/i, '').split(/[\s/(]/)[0]?.toLowerCase() ?? '';
   const shouldIncludeOutcome =
@@ -182,6 +190,16 @@ function buildToolDescription(tool: Tool, supportedFormats?: string): string {
     const candidate = `${action}. ${tail}`;
     if (candidate.length <= maxLen) {
       return finalizeToolDescription(candidate);
+    }
+  }
+
+  // Keep the whole sentence with a shorter tail before cutting words from it.
+  if (!isImageOcr && !isHtmlToPdf) {
+    const shortTail = tool.processing === 'client' ? 'Runs in your browser.' : 'Temp files auto-deleted.';
+    for (const tail of [shortTail, '']) {
+      const candidate = tail ? `${baseAction}. ${tail}` : `${baseAction}.`;
+      // Leave room for a complete closing sentence.
+      if (candidate.length <= (tail ? 134 : maxLen)) return finalizeToolDescription(candidate);
     }
   }
 

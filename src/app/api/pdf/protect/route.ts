@@ -210,12 +210,12 @@ export async function POST(request: NextRequest) {
 
     const tempDir = os.tmpdir();
     const id = crypto.randomUUID();
-    inputPath = path.join(tempDir, `${id}.pdf`);
-    outputPath = path.join(tempDir, `${id}-${action}.pdf`);
+    inputPath = path.join(tempDir, `pdfpixels-${id}.pdf`);
+    outputPath = path.join(tempDir, `pdfpixels-${id}-${action}.pdf`);
     fs.writeFileSync(inputPath, inputBuffer);
 
     if (action === 'protect') {
-      passwordPath = path.join(tempDir, `${id}.pwd`);
+      passwordPath = path.join(tempDir, `pdfpixels-${id}.pwd`);
       // Two lines (user + owner password), NO trailing newline: qpdf expands
       // each line to exactly one argument, and a trailing newline would
       // become a spurious empty argument after the passwords.
@@ -231,7 +231,7 @@ export async function POST(request: NextRequest) {
     } else if (action === 'unlock') {
       const args = ['--decrypt', inputPath, outputPath];
       if (password) {
-        passwordPath = path.join(tempDir, `${id}.pwd`);
+        passwordPath = path.join(tempDir, `pdfpixels-${id}.pwd`);
         fs.writeFileSync(passwordPath, password, { encoding: 'utf8', mode: 0o600 });
         args.unshift(`--password-file=${passwordPath}`);
       }

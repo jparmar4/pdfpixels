@@ -16,6 +16,7 @@ import {
 } from '@/lib/recent-files-vault';
 import { useWorkflowStore } from '@/store/workflow-store';
 import { toast } from 'sonner';
+import { getChromeDictionary, localeToolHref } from '@/lib/locale-chrome';
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -23,7 +24,8 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export function RecentFilesVaultTrigger() {
+export function RecentFilesVaultTrigger({ lang = 'en' }: { lang?: string }) {
+  const chrome = getChromeDictionary(lang);
   const router = useRouter();
   const queueChainedFile = useWorkflowStore((s) => s.queueChainedFile);
   const [open, setOpen] = useState(false);
@@ -46,6 +48,7 @@ export function RecentFilesVaultTrigger() {
     const a = document.createElement('a');
     a.href = url;
     a.download = item.fileName;
+    a.dataset.noVault = '';
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -62,7 +65,7 @@ export function RecentFilesVaultTrigger() {
     const targetSlug = isPdf ? 'compress-pdf' : 'compress-image';
     queueChainedFile(file, 'recent-vault', item.toolName);
     setOpen(false);
-    router.push(`/tools/${targetSlug}?chained=1`);
+    router.push(`${localeToolHref(lang, targetSlug)}?chained=1`);
   };
 
   const handleClear = async () => {
@@ -79,11 +82,11 @@ export function RecentFilesVaultTrigger() {
           variant="ghost"
           size="sm"
           data-testid="recent-files-vault-trigger"
-          aria-label="Recent local files vault"
+          aria-label={chrome.recentFilesAria}
           className="relative h-11 min-w-11 rounded-full px-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground lg:h-9 lg:min-w-0"
         >
           <FolderClock className="h-4 w-4 text-primary" />
-          <span className="ml-1.5 hidden xl:inline">My Files</span>
+          <span className="ml-1.5 hidden xl:inline">{chrome.myFiles}</span>
           {items.length > 0 && (
             <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary/15 px-1 font-mono text-[10px] font-bold text-primary">
               {items.length}
@@ -95,15 +98,15 @@ export function RecentFilesVaultTrigger() {
         <div className="space-y-3">
           <div className="flex items-start justify-between gap-2 border-b border-border/50 pb-2.5">
             <div>
-              <p className="text-sm font-bold text-foreground">Recent Local Outputs</p>
+              <p className="text-sm font-bold text-foreground">{chrome.recentOutputs}</p>
               <p className="mt-0.5 flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-400">
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-                Stored 100% on your device — never on our servers
+                {chrome.storedOnDevice}
               </p>
             </div>
             <div className="flex items-center gap-1.5">
               <Switch
-                aria-label="Toggle saving recent outputs locally"
+                aria-label={chrome.toggleVault}
                 checked={enabled}
                 onCheckedChange={(val) => {
                   setLocalVaultEnabled(val);
@@ -115,9 +118,7 @@ export function RecentFilesVaultTrigger() {
 
           {items.length === 0 ? (
             <div className="py-6 text-center text-xs text-muted-foreground">
-              {enabled
-                ? 'Your last 6 downloaded files (up to 15 MB) stay available right here for 7 days so you can re-download or continue editing anytime.'
-                : 'Local file history is paused. Toggle the switch above to keep recent downloads handy in your browser.'}
+              {enabled ? chrome.vaultEmpty : chrome.vaultPaused}
             </div>
           ) : (
             <>
@@ -134,7 +135,7 @@ export function RecentFilesVaultTrigger() {
                       <button
                         type="button"
                         onClick={() => handleDownload(item)}
-                        title="Re-download file"
+                        title={chrome.redownload}
                         className="rounded-lg border border-border/60 p-1.5 text-muted-foreground hover:border-primary/40 hover:text-primary"
                       >
                         <Download className="h-3.5 w-3.5" />
@@ -145,7 +146,7 @@ export function RecentFilesVaultTrigger() {
                         <button
                           type="button"
                           onClick={() => handleReopenInTool(item)}
-                          title="Send to another tool"
+                          title={chrome.sendToTool}
                           className="rounded-lg border border-border/60 p-1.5 text-muted-foreground hover:border-primary/40 hover:text-primary"
                         >
                           <ArrowRight className="h-3.5 w-3.5" />
@@ -163,7 +164,7 @@ export function RecentFilesVaultTrigger() {
                   className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted-foreground hover:text-destructive"
                 >
                   <Trash2 className="h-3 w-3" />
-                  Wipe local files
+                  {chrome.wipeLocalFiles}
                 </button>
               </div>
             </>

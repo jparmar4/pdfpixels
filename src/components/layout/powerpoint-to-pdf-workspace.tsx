@@ -6,7 +6,9 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useActiveTool } from '@/hooks/use-active-tool';
+import { getOfficeBenefits } from '@/lib/locale-office-benefits-ui';
 import { getUiDictionary } from '@/lib/locale-ui';
+import { getOfficeConvertDictionary } from '@/lib/locale-office-convert-ui';
 import { ToolResultBar } from './tool-result-bar';
 import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
@@ -28,6 +30,8 @@ function presentationKind(name: string): 'pptx' | 'ppt' | null {
 export function PowerPointToPDFWorkspace() {
   const { activeTool, uploadedFile, isProcessing, progress, setIsProcessing, setProgress, reset } = useActiveTool();
   const ui = getUiDictionary(activeTool?.locale);
+  const officeCopy = getOfficeConvertDictionary(activeTool?.locale);
+  const t = getOfficeBenefits(activeTool?.locale);
 
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [resultFile, setResultFile] = useState<File | null>(null);
@@ -44,12 +48,12 @@ export function PowerPointToPDFWorkspace() {
       return;
     }
     if (!presentationKind(uploadedFile.name)) {
-      toast.error('Please upload a PowerPoint (.pptx or .ppt) presentation');
+      toast.error(officeCopy.needPpt);
       reset();
       return;
     }
-    toast.success('Presentation loaded');
-  }, [uploadedFile, reset]);
+    toast.success(officeCopy.pptLoaded);
+  }, [uploadedFile, reset, officeCopy]);
 
   const handleReset = useCallback(() => {
     if (resultUrl?.startsWith('blob:')) {
@@ -63,7 +67,7 @@ export function PowerPointToPDFWorkspace() {
 
   const handleConvert = async () => {
     if (!uploadedFile) {
-      toast.error('Please upload a presentation');
+      toast.error(officeCopy.needPptUpload);
       return;
     }
 
@@ -84,14 +88,14 @@ export function PowerPointToPDFWorkspace() {
       setProgress(90);
 
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: 'Conversion failed' }));
-        throw new Error(err.error || 'Failed to convert PowerPoint to PDF');
+        const err = await res.json().catch(() => ({ error: officeCopy.conversionFailed }));
+        throw new Error(err.error || officeCopy.pptFailed);
       }
 
       const convertEngine = res.headers.get('x-convert-engine');
       const convertNote = res.headers.get('x-convert-note');
       if (convertEngine === 'js-pptx-fallback') {
-        setEngineNote(convertNote || 'LibreOffice was unavailable. Slide text and embedded images were laid out; exact PowerPoint styling may differ.');
+        setEngineNote(convertNote || officeCopy.pptFallbackNote);
       }
 
       const blob = await res.blob();
@@ -106,12 +110,12 @@ export function PowerPointToPDFWorkspace() {
       setResultFileName(outName);
       setProgress(100);
       if (convertEngine === 'libreoffice') {
-        toast.success('Presentation converted with layout preservation!');
+        toast.success(officeCopy.pptLibreOk);
       } else {
-        toast.success('Presentation converted to PDF.');
+        toast.success(officeCopy.pptOk);
       }
     } catch (err: any) {
-      const message = err.message || 'Conversion failed';
+      const message = err.message || officeCopy.conversionFailed;
       setConvertError(message);
       toast.error(message);
     } finally {
@@ -149,7 +153,7 @@ export function PowerPointToPDFWorkspace() {
         </div>
       ) : (
         <div className="mt-8 space-y-8">
-          <div className="grid md:grid-cols-12 gap-8 items-start">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start [&>*]:min-w-0">
             <div className="md:col-span-7 bg-card border rounded-2xl p-6 shadow-sm space-y-6">
               <div className="flex items-center justify-between border-b pb-4">
                 <div>
@@ -242,12 +246,12 @@ export function PowerPointToPDFWorkspace() {
               ) : (
                 <div className="bg-card border rounded-2xl p-6 shadow-sm space-y-4 text-xs">
                   <div className="flex items-center gap-2 font-semibold text-sm">
-                    <Sparkles className="w-4 h-4 text-primary" /> Why Convert to PDF?
+                    <Sparkles className="w-4 h-4 text-primary" /> {ui.office.whyTitle}
                   </div>
                   <ul className="space-y-2 text-muted-foreground list-disc pl-4 leading-relaxed">
-                    <li><strong className="text-foreground">No PowerPoint Needed:</strong> Clients and students can view slides anywhere.</li>
-                    <li><strong className="text-foreground">Fixed Appearance:</strong> Fonts and layouts are locked — no more broken decks on other machines.</li>
-                    <li><strong className="text-foreground">Print-Friendly:</strong> Standard PDF pages print cleanly as handouts.</li>
+                    <li><strong className="text-foreground">{t.p1}</strong>{' '}{t.p1b}</li>
+                    <li><strong className="text-foreground">{t.p2}</strong>{' '}{t.p2b}</li>
+                    <li><strong className="text-foreground">{t.p3}</strong>{' '}{t.p3b}</li>
                   </ul>
                 </div>
               )}

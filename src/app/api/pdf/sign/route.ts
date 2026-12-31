@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { appendAuditTrailCertificatePage } from '@/lib/audit-trail-pdf';
+import { createServerPdfTextWriter } from '@/lib/pdf-unicode-text-server';
 import { apiError, apiInternalError } from '@/lib/api-response';
-import { openEditablePdf, pdfBinaryResponse, sanitizeDownloadFileName, toSafeWinAnsi } from '@/lib/pdf-api';
+import { openEditablePdf, pdfBinaryResponse, sanitizeDownloadFileName } from '@/lib/pdf-api';
 import { NextRequest } from 'next/server';
 import { rgb, StandardFonts } from 'pdf-lib';
 
@@ -121,11 +122,10 @@ export async function POST(request: NextRequest) {
           });
 
           if (item.dateText) {
-            page.drawText(toSafeWinAnsi(item.dateText), {
+            (await createServerPdfTextWriter(pdf).prepare(item.dateText, font)).draw(page, {
               x: Math.max(0, item.x),
               y: Math.max(0, yPos - 14),
               size: 10,
-              font,
               color: rgb(0.2, 0.2, 0.2),
             });
           }
@@ -139,6 +139,7 @@ export async function POST(request: NextRequest) {
     if (includeAuditTrail) {
       const originalSha256 = createHash('sha256').update(buffer).digest('hex');
       const certId = `PP-CERT-${randomUUID().toUpperCase()}`;
+      createServerPdfTextWriter(pdf);
       await appendAuditTrailCertificatePage(pdf, {
         certificateId: certId,
         fileName: file?.name || 'document.pdf',

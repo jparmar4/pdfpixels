@@ -1,16 +1,19 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LegalMetaRow, LegalPageLayout } from '@/components/layout/legal-page-layout';
-import { ensureMetaDescription } from '@/lib/seo';
+import { buildPageSocialMetadata, ensureMetaDescription } from '@/lib/seo';
+
+const pageDescription = ensureMetaDescription(
+  'Terms of Service for PdfPixels covering acceptable use, free browser/server tool limits, intellectual property, and privacy-first temporary file processing.',
+);
 
 export const metadata: Metadata = {
   title: 'Terms of Service',
-  description: ensureMetaDescription(
-    'Terms of Service for PdfPixels covering acceptable use, free browser/server tool limits, intellectual property, and privacy-first temporary file processing.',
-  ),
+  description: pageDescription,
   alternates: {
     canonical: '/terms',
   },
+  ...buildPageSocialMetadata('/terms', 'Terms of Service', pageDescription),
 };
 
 export default function TermsOfService() {
@@ -63,7 +66,7 @@ export default function TermsOfService() {
           <li>You own or have the necessary rights and permissions to upload, process, and download the content.</li>
           <li>The files do not contain illegal material, malware, malicious scripts, or unauthorized proprietary data.</li>
           <li>Files processed locally in your browser remain on your device and are never uploaded to our servers.</li>
-          <li>Files uploaded for server-side processing are held temporarily in volatile memory solely to perform the requested workflow and are automatically purged within 60 minutes.</li>
+          <li>Files uploaded for server-side processing are held temporarily in volatile memory solely to perform the requested workflow and are deleted immediately after the response, and always within 60 minutes.</li>
           <li>PdfPixels acquires no ownership or intellectual property rights over your uploaded files.</li>
           <li>You are responsible for maintaining your own original copies and backups of all files.</li>
         </ul>

@@ -1,13 +1,13 @@
 import { extractPdfTextItems, type PdfTextItem } from '@/lib/pdf-text';
 
-type Line = {
+export type PdfLayoutLine = {
   text: string;
   height: number;
   y: number;
   page: number;
 };
 
-function clusterLines(items: PdfTextItem[]): Line[] {
+export function clusterPdfLines(items: PdfTextItem[]): PdfLayoutLine[] {
   const byPage = new Map<number, PdfTextItem[]>();
   for (const item of items) {
     const list = byPage.get(item.page) || [];
@@ -15,7 +15,7 @@ function clusterLines(items: PdfTextItem[]): Line[] {
     byPage.set(item.page, list);
   }
 
-  const lines: Line[] = [];
+  const lines: PdfLayoutLine[] = [];
   for (const page of [...byPage.keys()].sort((a, b) => a - b)) {
     const pageItems = [...(byPage.get(page) || [])].sort((a, b) => b.y - a.y || a.x - b.x);
     const rows: PdfTextItem[][] = [];
@@ -51,7 +51,7 @@ function clusterLines(items: PdfTextItem[]): Line[] {
   return lines;
 }
 
-function median(values: number[]): number {
+export function medianLineHeight(values: number[]): number {
   if (!values.length) return 11;
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.floor(sorted.length / 2)] || 11;
@@ -64,7 +64,7 @@ function escapeMarkdown(text: string): string {
     .replace(/^(#{1,6}\s|[-*+]\s|\d+\.\s)/, '\\$1');
 }
 
-function headingLevel(line: Line, bodyHeight: number): number | null {
+export function headingLevel(line: PdfLayoutLine, bodyHeight: number): number | null {
   if (line.text.length > 90) return null;
   if (line.height >= bodyHeight * 1.7) return 1;
   if (line.height >= bodyHeight * 1.4) return 2;
@@ -73,7 +73,7 @@ function headingLevel(line: Line, bodyHeight: number): number | null {
   return null;
 }
 
-function listMarker(text: string): { kind: 'ul' | 'ol'; body: string } | null {
+export function listMarker(text: string): { kind: 'ul' | 'ol'; body: string } | null {
   const bullet = /^([•●▪◦‣·\-*–—])\s+(.+)$/.exec(text);
   if (bullet) return { kind: 'ul', body: bullet[2] };
   const numbered = /^(\d{1,3})[.)]\s+(.+)$/.exec(text);
@@ -82,9 +82,9 @@ function listMarker(text: string): { kind: 'ul' | 'ol'; body: string } | null {
 }
 
 export function pdfItemsToMarkdown(items: PdfTextItem[], options?: { pageBreaks?: boolean }): string {
-  const lines = clusterLines(items);
+  const lines = clusterPdfLines(items);
   if (!lines.length) return '';
-  const bodyHeight = median(lines.map((line) => line.height));
+  const bodyHeight = medianLineHeight(lines.map((line) => line.height));
   const out: string[] = [];
   let lastPage = lines[0].page;
   let lastY = lines[0].y;

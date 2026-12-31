@@ -1,6 +1,8 @@
 import { apiError, apiInternalError } from '@/lib/api-response';
 import { pdfBinaryResponse, sanitizeDownloadFileName, toSafeWinAnsi } from '@/lib/pdf-api';
 import { NextRequest } from 'next/server';
+import { wrapPdfText } from '@/lib/pdf-unicode-text';
+import { createServerPdfTextWriter } from '@/lib/pdf-unicode-text-server';
 import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 import JSZip from 'jszip';
 import sharp from 'sharp';
@@ -90,16 +92,12 @@ function parseParagraph(pContent: string): ParagraphItem | null {
   let headingLevel = 1;
   const styleMatch = /<w:pStyle\s+[^>]*w:val="([^"]+)"/i.exec(pContent);
   if (styleMatch) {
-    const style = styleMatch[1].toLowerCase();
-    if (style.includes('heading1') || style.includes('title')) {
+    // Word localizes style ids (Ttulo1, berschrift1, Titre1, Kop1...).
+    const style = styleMatch[1].toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+    const level = /^(?:heading|ttulo|titulo|titolo|titre|berschrift|uberschrift|kop)([1-6])$/.exec(style)?.[1];
+    if (level || /^(?:title|ttulo|titulo|titolo|titre|titel)$/.test(style)) {
       isHeading = true;
-      headingLevel = 1;
-    } else if (style.includes('heading2')) {
-      isHeading = true;
-      headingLevel = 2;
-    } else if (style.includes('heading3')) {
-      isHeading = true;
-      headingLevel = 3;
+      headingLevel = Math.min(3, Number(level ?? 1));
     }
   }
 
@@ -110,7 +108,7 @@ function parseParagraph(pContent: string): ParagraphItem | null {
     text,
     isHeading,
     headingLevel,
-    isBold: /<w:b\b/i.test(pContent),
+    isBold: /<w:b\b(?![^>]*w:val="(?:0|false)")/i.test(pContent),
     isList: /<w:numPr\b/i.test(pContent),
   };
 }
@@ -357,8 +355,16 @@ export async function POST(request: NextRequest) {
 
     // Create PDF document
     const pdf = await PDFDocument.create();
-    const regularFont = await pdf.embedFont(StandardFonts.Helvetica);
-    const boldFont = await pdf.embedFont(StandardFonts.HelveticaBold);
+    const unicode = await createServerPdfTextWriter(pdf).layoutFonts(
+      blocks.flatMap((b) => (b.type === 'paragraph' ? [b.text] : b.type === 'table' ? b.rows.flat() : [])),
+    );
+    const regularFont = unicode?.regular ?? await pdf.embedFont(StandardFonts.Helvetica);
+    const boldFont = unicode?.bold ?? await pdf.embedFont(StandardFonts.HelveticaBold);
+    const clean = unicode ? unicode.clean : toWinAnsi;
+    const wrap = unicode
+      ? (text: string, maxWidth: number, font: typeof regularFont, size: number) => wrapPdfText(text, font, size, maxWidth)
+      : wrapText;
+    const encode = unicode ? (_font: unknown, line: string) => line : encodeSafeLine;
 
     // Standard A4: 595.28 x 841.89 points
     const pageWidth = 595.28;
@@ -413,7 +419,7 @@ export async function POST(request: NextRequest) {
           const isHeader = r === 0;
           const font = isHeader ? boldFont : regularFont;
           const wrappedCells = Array.from({ length: colCount }, (_, c) =>
-            wrapText(toWinAnsi(block.rows[r][c] ?? ''), colWidth - cellPad * 2, font, tableFontSize),
+            wrap(clean(block.rows[r][c] ?? ''), colWidth - cellPad * 2, font, tableFontSize),
           );
           const rowHeight = Math.max(...wrappedCells.map((lines) => Math.max(lines.length, 1))) * tableLine + cellPad * 2;
           if (!ensureSpace(rowHeight + 4)) {
@@ -442,7 +448,7 @@ export async function POST(request: NextRequest) {
             });
             let textY = rowTop - cellPad - tableFontSize;
             for (const line of wrappedCells[c]) {
-              currentPage.drawText(encodeSafeLine(font, line), {
+              currentPage.drawText(encode(font, line), {
                 x: margin + c * colWidth + cellPad,
                 y: textY,
                 size: tableFontSize,
@@ -488,15 +494,15 @@ export async function POST(request: NextRequest) {
       }
 
       const prefix = p.isList ? '• ' : '';
-      const safeParagraph = toWinAnsi(`${prefix}${p.text}`);
-      const lines = wrapText(safeParagraph, contentWidth - indent, font, fontSize);
+      const safeParagraph = clean(`${prefix}${p.text}`);
+      const lines = wrap(safeParagraph, contentWidth - indent, font, fontSize);
 
       for (const line of lines) {
         if (!ensureSpace(lineSpacing)) {
           return apiError('This Word document is too long (500 page max). Split it into smaller files.', 413);
         }
 
-        const safeLine = encodeSafeLine(font, line);
+        const safeLine = encode(font, line);
         currentPage.drawText(safeLine, {
           x: margin + indent,
           y: currentY - fontSize,

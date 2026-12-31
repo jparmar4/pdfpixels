@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { A2UI_BASIC_CATALOG_ID, A2UI_PROTOCOL_VERSION } from '@/lib/a2ui-surfaces';
+import { A2UI_BASIC_CATALOG_ID, A2UI_PROTOCOL_VERSION } from '@/lib/a2ui-constants';
 
 const A2uiSurfaceRenderer = dynamic(
   () => import('./a2ui-surface-renderer').then((mod) => mod.A2uiSurfaceRenderer),
@@ -44,7 +44,7 @@ const A2UI_CURL_SNIPPET = `curl -X POST https://www.pdfpixels.com/api/a2ui \\
   -H "Accept: application/a2ui+json" \\
   -d '{
     "intent": "recommend_workflow",
-    "task": "compress pdf under 2mb for uscis",
+    "task": "compress pdf under 2mb",
     "a2uiRendererCapabilities": {
       "1.0": {
         "supportedCatalogIds": [
@@ -64,7 +64,7 @@ type ViewTab = 'rendered' | 'a2ui-json' | 'raw-response';
 
 export function McpInteractiveHub() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [query, setQuery] = useState('compress pdf under 2mb uscis');
+  const [query, setQuery] = useState('compress pdf under 2mb');
   const [a2uiMessages, setA2uiMessages] = useState<AgentToRendererMessage[]>([]);
   const [rpcOutput, setRpcOutput] = useState<string>('');
   const [activeTab, setActiveTab] = useState<ViewTab>('rendered');
@@ -169,7 +169,7 @@ export function McpInteractiveHub() {
   };
 
   useEffect(() => {
-    void runA2uiRequest({ intent: 'search_tools', query: 'compress pdf under 2mb uscis' });
+    void runA2uiRequest({ intent: 'search_tools', query: 'compress pdf under 2mb' });
   }, [runA2uiRequest]);
 
   const handleSurfaceAction = useCallback(

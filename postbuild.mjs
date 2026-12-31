@@ -64,6 +64,10 @@ const run = () => {
     copyDir(modelsDir, path.join(standaloneDir, 'models'));
   }
 
+  // Bundled OCR language data for the tesseract.js fallback.
+  const tessdataDir = path.join(process.cwd(), 'tessdata');
+  if (fs.existsSync(tessdataDir)) copyDir(tessdataDir, path.join(standaloneDir, 'tessdata'));
+
   // Copy static folder to standalone for production runtime
   const standaloneStaticDir = path.join(standaloneDir, '.next', 'static');
   if (!fs.existsSync(standaloneStaticDir)) fs.mkdirSync(standaloneStaticDir, { recursive: true });

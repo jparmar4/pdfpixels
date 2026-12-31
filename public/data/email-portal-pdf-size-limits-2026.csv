@@ -1,6 +1,8 @@
-destination,typical_cap_min_kb,typical_cap_max_kb,recommended_target_kb,notes
-Gmail (per message),25600,25600,20480,25 MB total per message including attachments; aim under ~20 MB for encoding headroom
-Outlook.com,20480,20480,16384,~20 MB typical consumer Outlook.com limit
-Corporate Microsoft 365 (common),10240,10240,8192,Enterprise tenants often lower default attachment caps to ~10 MB
-Job / admissions portals (typical),1024,5120,2048,Common web form upload range across hiring and university portals
-Government / visa forms (strict tiers),100,1024,200,Strict single-page PDF and exact-KB portrait/signature upload caps
+destination,typical_cap_min_kb,typical_cap_max_kb,recommended_target_kb,notes,source
+"IRCC secure account and PR Portal","4096","4096","3686","Per file. Also applies to online citizenship and asylum applications.","https://ircc.canada.ca/english/helpcentre/answer.asp?qnum=1123"
+"IRCC Portal","5120","5120","4608","Per file. Also applies to IRCC Portal - New version.","https://ircc.canada.ca/english/helpcentre/answer.asp?qnum=1123"
+"USCIS online filing","12288","12288","11059","Per evidence file. PDF or JPG; no encrypted files.","https://www.uscis.gov/file-online/tips-for-filing-forms-online"
+"Classic Outlook desktop (internet accounts)","20480","20480","18432","Limit in the Outlook desktop app for internet email accounts; includes the message body.","https://support.microsoft.com/en-us/outlook/reduce-attachment-size-to-send-large-files-with-outlook"
+"Gmail (personal)","25600","25600","23040","Total attachments per message. Workspace admins set their own limits.","https://support.google.com/mail/answer/6584"
+"Outlook.com","25600","25600","23040","File attachment limit listed by Microsoft for Outlook.com.","https://support.microsoft.com/en-us/outlook/sending-limits-in-outlook-com"
+"Yahoo Mail","25600","25600","23040","Sum of all attachments in one message.","https://help.yahoo.com/kb/SLN5673.html"

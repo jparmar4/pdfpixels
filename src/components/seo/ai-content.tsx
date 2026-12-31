@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { BadgeCheck, Globe, Shield, Sparkles, Wrench, FileType, SearchCheck } from 'lucide-react';
 import { TOOL_COUNTS } from '@/lib/tools-data';
-import { seoConfig } from '@/lib/seo-config';
 import { getHomepageFeaturedTools } from '@/lib/seo';
 
 const featuredTools = getHomepageFeaturedTools();
@@ -10,12 +9,12 @@ const factCards = [
   {
     label: 'Tools available',
     value: TOOL_COUNTS.totalPlus,
-    detail: 'Coverage across PDF, image, conversion, and AI workflows.',
+    detail: 'For PDFs, images, file conversion, and AI editing.',
   },
   {
     label: 'Account required',
     value: 'No',
-    detail: 'Core workflows can start without signup friction.',
+    detail: 'Start using any tool without signing up.',
   },
   {
     label: 'Device support',
@@ -25,7 +24,7 @@ const factCards = [
   {
     label: 'Limits shown',
     value: 'Per tool',
-    detail: 'Accepted formats and file limits are surfaced in each workflow.',
+    detail: 'Each tool lists the formats and file sizes it accepts.',
   },
 ];
 
@@ -43,8 +42,8 @@ const capabilityGroups = [
     description: 'Remove backgrounds, enhance images, upscale visuals, and automate repetitive cleanup tasks.',
   },
   {
-    title: 'Intent-led pages',
-    description: 'Tool pages, use cases, comparisons, and tutorials are organized for direct answers and search discovery.',
+    title: 'Guides and how-tos',
+    description: 'Tutorials, use cases, and comparisons explain how to handle specific document tasks.',
   },
 ];
 
@@ -58,13 +57,13 @@ export function AIContentSection() {
           <div className="mx-auto max-w-3xl text-center">
             <span className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/8 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-primary">
               <SearchCheck className="h-3.5 w-3.5" />
-              Search and AI discovery
+              At a glance
             </span>
             <h2 id="ai-discovery-heading" className="mt-4 text-3xl font-extrabold tracking-tight text-foreground md:text-4xl lg:text-5xl">
               Everything you need to work with PDFs and images, in one place.
             </h2>
             <p className="mt-4 text-base leading-7 text-muted-foreground md:text-lg">
-              PdfPixels focuses on practical PDF and image workflows, descriptive tool pages, and answer-friendly content that helps users discover the right workflow quickly.
+              Compress, convert, edit, and clean up your files online, with clear instructions and limits on every tool page.
             </p>
           </div>
 
@@ -86,7 +85,7 @@ export function AIContentSection() {
                 </div>
                 <div>
                   <h3 className="text-xl font-bold text-foreground md:text-2xl">What PdfPixels is best at</h3>
-                  <p className="text-sm text-muted-foreground">Structured workflows that map cleanly to search intent.</p>
+                  <p className="text-sm text-muted-foreground">Everyday document and image tasks, done in a few clicks.</p>
                 </div>
               </div>
 
@@ -106,8 +105,8 @@ export function AIContentSection() {
                   <Wrench className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-xl font-bold text-foreground md:text-2xl">Popular entry points</h3>
-                  <p className="text-sm text-muted-foreground">High-intent tools users commonly discover first.</p>
+                  <h3 className="text-xl font-bold text-foreground md:text-2xl">Popular tools</h3>
+                  <p className="text-sm text-muted-foreground">Good places to start.</p>
                 </div>
               </div>
 
@@ -133,28 +132,28 @@ export function AIContentSection() {
             <div className="rounded-[1.5rem] border border-border/60 bg-card/80 p-5">
               <div className="flex items-center gap-2 text-primary">
                 <Shield className="h-4 w-4" />
-                <p className="text-sm font-bold uppercase tracking-[0.16em]">Trust signal</p>
+                <p className="text-sm font-bold uppercase tracking-[0.16em]">Privacy</p>
               </div>
               <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                {seoConfig.trustSignals[2]} and clear workflow messaging help users understand whether a task runs in the browser or on the server.
+                Each tool tells you whether your file stays in your browser or is processed on our server and then deleted.
               </p>
             </div>
             <div className="rounded-[1.5rem] border border-border/60 bg-card/80 p-5">
               <div className="flex items-center gap-2 text-primary">
                 <FileType className="h-4 w-4" />
-                <p className="text-sm font-bold uppercase tracking-[0.16em]">Coverage</p>
+                <p className="text-sm font-bold uppercase tracking-[0.16em]">All in one place</p>
               </div>
               <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                PdfPixels spans file-size reduction, format conversion, upload preparation, document cleanup, and AI-assisted editing across one platform.
+                Shrink files, convert formats, prepare uploads, clean up documents, and edit images without switching sites.
               </p>
             </div>
             <div className="rounded-[1.5rem] border border-border/60 bg-card/80 p-5">
               <div className="flex items-center gap-2 text-primary">
                 <Globe className="h-4 w-4" />
-                <p className="text-sm font-bold uppercase tracking-[0.16em]">Reach</p>
+                <p className="text-sm font-bold uppercase tracking-[0.16em]">Help when you need it</p>
               </div>
               <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                The site is built to surface tool pages, blog tutorials, comparisons, and use cases so different search and AI systems can route users to the right answer.
+                Read a tutorial, check a comparison, or follow a use-case guide before you start.
               </p>
             </div>
           </div>

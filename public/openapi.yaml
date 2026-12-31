@@ -17,13 +17,15 @@ info:
     - Multi-size favicon (.ico) generation
     
     ## Authentication
-    No authentication required. All endpoints are public.
+    Public discovery endpoints (health, limits, MCP, A2UI) need no credentials.
+    Heavy processing endpoints (/pdf/*, /image/*) require a same-origin browser
+    request plus the signed HttpOnly pp_api_token session cookie from GET /api/session.
     
     ## Rate Limits
     - 20 requests per minute per processing route per IP (pdf/*, image/*, ai)
     - 100 requests per minute global for other API routes
     - Contact (3/min) and newsletter (5/min) endpoints are stricter
-    - Limits verified against production code on 2026-11-24; see https://www.pdfpixels.com/llms-full.txt
+    - Limits verified against production code on 2026-12-31; see https://www.pdfpixels.com/llms-full.txt
     
     ## Support
     Email: support@pdfpixels.com
@@ -358,9 +360,10 @@ paths:
     post:
       summary: OCR a scanned PDF
       description: |
-        Recognize text in image-only (scanned) PDFs. Pages are rasterized at high
-        resolution and processed with OCR (up to 15 pages per run). PDFs that already
-        contain a real text layer are extracted directly instead (usedOcr=false).
+        Recognize text in image-only (scanned) PDFs. Image-only pages are rasterized
+        at high resolution and processed with OCR (up to 15 pages per run). Pages that
+        already contain a real text layer are kept as-is unless forceOcr is true.
+        Pass output=pdf to download a searchable PDF with an invisible text layer.
       operationId: ocrPdf
       tags:
         - PDF Processing
@@ -377,9 +380,18 @@ paths:
                   type: string
                   format: binary
                   description: PDF file to OCR (max 50MB, first 15 pages per run).
+                lang:
+                  type: string
+                  description: OCR language code such as eng, deu, fra, spa, jpn, or hin.
+                forceOcr:
+                  type: string
+                  description: Set true to OCR every page, including pages that already have a text layer.
+                output:
+                  type: string
+                  description: Set pdf to download a searchable PDF. Omit for JSON text.
       responses:
         '200':
-          description: Recognized text
+          description: Recognized text, or a searchable PDF when output=pdf
           content:
             application/json:
               schema:
@@ -389,7 +401,7 @@ paths:
                     type: string
                   usedOcr:
                     type: boolean
-                    description: False when the PDF already had a text layer and extraction was used.
+                    description: False when every processed page already had a text layer and extraction was used.
                   pagesProcessed:
                     type: integer
                   totalPages:
@@ -400,6 +412,10 @@ paths:
                     type: integer
                   charCount:
                     type: integer
+            application/pdf:
+              schema:
+                type: string
+                format: binary
         '422':
           description: No text could be recognized
         '503':
@@ -796,6 +812,80 @@ paths:
             text/plain:
               schema:
                 type: string
+
+  /pdf/to-markdown:
+    post:
+      summary: Convert PDF text into Markdown
+      description: Convert a text PDF into Markdown with headings, lists, and paragraph breaks. Max 50MB per file.
+      operationId: pdfToMarkdown
+      tags:
+        - PDF Processing
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: PDF file to convert (max 50MB)
+      responses:
+        '200':
+          description: Markdown conversion result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  markdown:
+                    type: string
+                  pageCount:
+                    type: integer
+                  wordCount:
+                    type: integer
+                  fileName:
+                    type: string
+
+  /pdf/to-html:
+    post:
+      summary: Convert PDF text into a standalone HTML document
+      description: Convert a text PDF into HTML with headings, lists, and page sections. Max 50MB per file.
+      operationId: pdfToHtml
+      tags:
+        - PDF Processing
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: PDF file to convert (max 50MB)
+      responses:
+        '200':
+          description: HTML conversion result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  html:
+                    type: string
+                  pageCount:
+                    type: integer
+                  wordCount:
+                    type: integer
+                  fileName:
+                    type: string
 
   /pdf/to-pptx:
     post:

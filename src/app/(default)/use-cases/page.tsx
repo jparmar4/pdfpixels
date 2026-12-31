@@ -9,14 +9,14 @@ import { AdUnit } from '@/components/ads/ad-unit';
 export const metadata: Metadata = {
   title: 'PDF & Image Use Cases & Step-by-Step Guides',
   description: ensureMetaDescription(
-    'Find intent-driven guides and workflows for common PDF and image tasks: compress to target KB, passport photo maker, background removal, and format conversion.',
+    'Find step-by-step guides and workflows for common PDF and image tasks: compress to target KB, passport photo maker, background removal, and format conversion.',
   ),
   alternates: {
     canonical: '/use-cases',
   },
   openGraph: {
     title: 'PDF & Image Use Cases & Step-by-Step Guides',
-    description: 'Find intent-driven guides and workflows for common PDF and image tasks.',
+    description: 'Find step-by-step guides and workflows for common PDF and image tasks.',
     url: absoluteUrl('/use-cases'),
     siteName: siteConfig.name,
     type: 'website',
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'PDF & Image Use Cases & Step-by-Step Guides',
-    description: 'Find intent-driven guides and workflows for common PDF and image tasks.',
+    description: 'Find step-by-step guides and workflows for common PDF and image tasks.',
     images: [DEFAULT_OG_IMAGE_URL],
   },
   robots: getRobotsMetadata(true),
@@ -48,7 +48,7 @@ export default function UseCasesIndexPage() {
   const jsonLd = collectionItemListJsonLd({
     baseUrl: `${SITE_URL}/use-cases`,
     title: 'PdfPixels Use Cases & Guides',
-    description: 'Intent-driven step-by-step guides for PDF compression, image resizing, document conversion, and AI editing.',
+    description: 'Practical step-by-step guides for PDF compression, image resizing, document conversion, and AI editing.',
     items,
   });
 
@@ -60,7 +60,15 @@ export default function UseCasesIndexPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
       <main id="main-content" className="flex-1">
-        <UseCasesClient />
+        <UseCasesClient
+          useCases={useCasePages.map(({ slug, title, description, intent, targetToolSlug }) => ({
+            slug,
+            title,
+            description,
+            intent,
+            targetToolSlug,
+          }))}
+        />
         <div className="container mx-auto px-4 lg:px-8 max-w-5xl pb-8">
           <AdUnit placement="native" />
         </div>

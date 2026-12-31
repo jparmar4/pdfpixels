@@ -11,6 +11,7 @@ import { AD_PROVIDER, recordDownloadSuccess } from '@/lib/ads-config';
 import { OptimizationVerificationSummary } from './optimization-verification-summary';
 import { WorkflowChainBar } from './workflow-chain-bar';
 import { useWorkflowStore } from '@/store/workflow-store';
+import { getUiDictionary, localeFromPathname } from '@/lib/locale-ui';
 
 interface NextAction {
   label: string;
@@ -38,7 +39,7 @@ export function ResultCard({
   title,
   description,
   onDownload,
-  downloadLabel = 'Download',
+  downloadLabel,
   primaryMeta,
   nextActions = [],
   originalSize,
@@ -51,6 +52,8 @@ export function ResultCard({
   resultFileName,
 }: ResultCardProps) {
   const pathname = usePathname();
+  const ui = getUiDictionary(localeFromPathname(pathname));
+  const resolvedDownloadLabel = downloadLabel ?? ui.result.download;
   const isEmbed = Boolean(pathname?.startsWith('/embed'));
   const showAdColumn = AD_PROVIDER !== 'none' && !isEmbed;
   const latestOutput = useWorkflowStore((s) => s.latestOutput);
@@ -75,13 +78,13 @@ export function ResultCard({
   };
 
   return (
-    <div className="relative overflow-hidden rounded-[1.75rem] border border-success/25 bg-success/[0.06] p-6 shadow-premium dark:bg-success/[0.12]">
+    <div className="result-panel-premium relative overflow-hidden rounded-3xl p-5 sm:p-6">
       <div className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-success/50 to-transparent" />
 
       <div className="relative z-10 space-y-5">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="flex items-start gap-3.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-success/15 text-success shadow-sm">
+            <div className="icon-tile-solid tile-emerald flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px]">
               <CheckCircle2 className="h-5 w-5" />
             </div>
             <div className="space-y-1.5">
@@ -91,18 +94,18 @@ export function ResultCard({
               <p className="text-sm leading-6 text-muted-foreground">
                 {normalizeDisplayText(description)}
               </p>
-              {primaryMeta ? <p className="text-xs font-medium uppercase tabular-nums tracking-[0.14em] text-muted-foreground">{normalizeDisplayText(primaryMeta)}</p> : null}
+              {primaryMeta ? <p className="text-xs font-semibold uppercase tabular-nums tracking-[0.08em] text-muted-foreground">{normalizeDisplayText(primaryMeta)}</p> : null}
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-            <span className="inline-flex items-center gap-2 rounded-full border border-success/20 bg-background/80 px-3 py-1.5">
+          <div className="flex flex-wrap gap-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+            <span className="inline-flex items-center gap-2 rounded-full border border-success/25 bg-card px-3 py-1.5 shadow-(--elev-sm)">
               <Sparkles className="h-3.5 w-3.5 text-success" />
-              Ready to download
+              {ui.result.readyToDownload}
             </span>
-            <span className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-background/80 px-3 py-1.5">
+            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 shadow-(--elev-sm)">
               <ShieldCheck className="h-3.5 w-3.5 text-info" />
-              Securely processed
+              {ui.result.securelyProcessed}
             </span>
           </div>
         </div>
@@ -111,11 +114,11 @@ export function ResultCard({
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button
             onClick={handleDownloadClick}
-            className="btn-premium h-12 flex-1 gap-2 rounded-2xl font-bold"
+            className="btn-premium h-12 flex-1 gap-2 rounded-xl text-[15px] font-semibold"
             size="lg"
           >
             <Download className="h-4 w-4" />
-            {normalizeDisplayText(downloadLabel)}
+            {normalizeDisplayText(resolvedDownloadLabel)}
           </Button>
           {nextActions.length > 0 && !isEmbed ? (
             <div className="flex flex-1 flex-wrap gap-2">
@@ -123,7 +126,7 @@ export function ResultCard({
                 <Link
                   key={action.href}
                   href={action.href}
-                  className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl border border-border/60 bg-background/80 px-4 text-sm font-semibold text-foreground transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:text-primary hover:shadow-premium active:translate-y-0"
+                  className="btn-surface inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold hover:text-primary"
                 >
                   {normalizeDisplayText(action.label)}
                   <ArrowRight className="h-4 w-4" />

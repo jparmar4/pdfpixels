@@ -100,6 +100,17 @@ export function AmazonFbaLabelWorkspace() {
       const srcPdf = await PDFDocument.load(buf, { ignoreEncryption: true });
       const pagesCount = srcPdf.getPageCount();
       const outPdf = await PDFDocument.create();
+      const { embedPlaceablePage } = await import('@/lib/pdf-place-page');
+      const gridFor = (pageW: number, pageH: number) => {
+        const cols = mode === 'fnsku-30up' ? 3 : Math.max(1, gridCols);
+        const rows = mode === 'fnsku-30up' ? 10 : Math.max(1, gridRows);
+        // Standard Avery 5160 30-up outer margins in points (~0.19" X, ~0.5" top/bottom on 612x792)
+        const marginX = mode === 'fnsku-30up' && pageW <= 630 ? 14 : 0;
+        const marginY = mode === 'fnsku-30up' && pageH <= 810 ? 36 : 0;
+        const cellW = Math.max(50, pageW - marginX * 2) / cols;
+        const cellH = Math.max(50, pageH - marginY * 2) / rows;
+        return { cols, rows, marginX, marginY, cellW, cellH };
+      };
 
       // Detect populated FNSKU grid cells when skipEmptySlots is toggled ON via pdfjs text items
       const populatedCellsByPage = new Map<number, Set<string>>();
@@ -108,28 +119,25 @@ export function AmazonFbaLabelWorkspace() {
           const pdfjs = await import('pdfjs-dist');
           pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
           const jsDoc = await pdfjs.getDocument({
-            data: new Uint8Array(buf),
+            data: new Uint8Array(buf.slice(0)),
             cMapUrl: '/pdfjs/cmaps/',
             cMapPacked: true,
             standardFontDataUrl: '/pdfjs/standard_fonts/',
           }).promise;
 
-          const cols = mode === 'fnsku-30up' ? 3 : Math.max(1, gridCols);
-          const rows = mode === 'fnsku-30up' ? 10 : Math.max(1, gridRows);
-
           for (let p = 1; p <= jsDoc.numPages; p += 1) {
             const pObj = await jsDoc.getPage(p);
             const vp = pObj.getViewport({ scale: 1 });
             const tc = await pObj.getTextContent();
+            const { cols, rows, marginX, marginY, cellW, cellH } = gridFor(vp.width, vp.height);
             const set = new Set<string>();
             for (const rawItem of tc.items) {
               if (!('str' in rawItem) || !rawItem.str?.trim()) continue;
-              const item = rawItem as { transform: number[] };
-              const tx = item.transform?.[4] ?? 0;
-              const tyFromBottom = item.transform?.[5] ?? 0;
-              const c = Math.min(cols - 1, Math.max(0, Math.floor((tx / vp.width) * cols)));
-              // Row 0 is top of sheet
-              const r = Math.min(rows - 1, Math.max(0, Math.floor(((vp.height - tyFromBottom) / vp.height) * rows)));
+              const m = pdfjs.Util.transform(vp.transform, rawItem.transform);
+              const tx = m[4] + Math.min(rawItem.width || 0, cellW) / 2;
+              const ty = m[5] - (rawItem.height || 8) / 3;
+              const c = Math.min(cols - 1, Math.max(0, Math.floor((tx - marginX) / cellW)));
+              const r = Math.min(rows - 1, Math.max(0, Math.floor((ty - marginY) / cellH)));
               set.add(`${r}-${c}`);
             }
             if (set.size > 0) populatedCellsByPage.set(p - 1, set);
@@ -145,8 +153,8 @@ export function AmazonFbaLabelWorkspace() {
 
       for (let i = 0; i < pagesCount; i += 1) {
         const srcPage = srcPdf.getPage(i);
-        const { width: pageW, height: pageH } = srcPage.getCropBox();
-        const [embedded] = await outPdf.embedPdf(srcPdf, [i]);
+        const source = await embedPlaceablePage(outPdf, srcPage);
+        const { width: pageW, height: pageH } = source;
 
         if (mode === 'box-split') {
           // Amazon FBA 8.5x11" / A4 dual box sheet: landscape side-by-side or portrait stacked 2-up
@@ -165,26 +173,12 @@ export function AmazonFbaLabelWorkspace() {
           const targetH = 432;
           for (const crop of boxes) {
             const p = outPdf.addPage([targetW, targetH]);
-            const scale = Math.min(targetW / crop.w, targetH / crop.h);
-            p.drawPage(embedded, {
-              x: -crop.x * scale + (targetW - crop.w * scale) / 2,
-              y: -crop.y * scale + (targetH - crop.h * scale) / 2,
-              xScale: scale,
-              yScale: scale,
-            });
+            source.place(p, { x: 0, y: 0, width: targetW, height: targetH }, { x: crop.x, y: crop.y, width: crop.w, height: crop.h });
             if (rotation !== 0) p.setRotation(degrees(rotation));
             labelsWritten += 1;
           }
         } else {
-          const cols = mode === 'fnsku-30up' ? 3 : Math.max(1, gridCols);
-          const rows = mode === 'fnsku-30up' ? 10 : Math.max(1, gridRows);
-          // Standard Avery 5160 30-up outer margins in points (~0.19" X, ~0.5" top/bottom on 612x792)
-          const marginX = mode === 'fnsku-30up' && pageW <= 630 ? 14 : 0;
-          const marginY = mode === 'fnsku-30up' && pageH <= 810 ? 36 : 0;
-          const usableW = Math.max(50, pageW - marginX * 2);
-          const usableH = Math.max(50, pageH - marginY * 2);
-          const cellW = usableW / cols;
-          const cellH = usableH / rows;
+          const { cols, rows, marginX, marginY, cellW, cellH } = gridFor(pageW, pageH);
           const popSet = populatedCellsByPage.get(i);
 
           for (let r = 0; r < rows; r += 1) {
@@ -195,13 +189,7 @@ export function AmazonFbaLabelWorkspace() {
               const cropY = marginY + (rows - 1 - r) * cellH;
 
               const outPage = outPdf.addPage([spec.widthPt, spec.heightPt]);
-              const scale = Math.min((spec.widthPt - 4) / cellW, (spec.heightPt - 4) / cellH);
-              outPage.drawPage(embedded, {
-                x: -cropX * scale + (spec.widthPt - cellW * scale) / 2,
-                y: -cropY * scale + (spec.heightPt - cellH * scale) / 2,
-                xScale: scale,
-                yScale: scale,
-              });
+              source.place(outPage, { x: 2, y: 2, width: spec.widthPt - 4, height: spec.heightPt - 4 }, { x: cropX, y: cropY, width: cellW, height: cellH });
               if (rotation !== 0) outPage.setRotation(degrees(rotation));
               labelsWritten += 1;
             }

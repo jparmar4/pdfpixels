@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { Code2, Globe, ShieldCheck, Zap } from 'lucide-react';
 import { Navigation } from '@/components/layout/navigation';
+import { NavCounts } from '@/components/layout/nav-counts';
 import { Footer } from '@/components/layout/footer';
 import { ScrollToTop } from '@/components/home/scroll-to-top';
 import { JsonLdSchemas } from '@/components/seo/json-ld';
@@ -107,7 +108,9 @@ export default function EmbedToolsLandingPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
-      <Navigation />
+      <NavCounts>
+        <Navigation />
+      </NavCounts>
       <div className="flex-1 flex flex-col bg-background">
         <main id="main-content" className="flex-1">
           <section className="relative border-b border-border/60 bg-gradient-to-b from-accent/45 via-background to-background py-14 md:py-20">

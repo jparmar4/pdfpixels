@@ -66,7 +66,7 @@ export default function manifest(): MetadataRoute.Manifest {
       {
         name: 'Merge PDF',
         short_name: 'Merge PDF',
-        description: 'Combine multiple PDFs offline in browser',
+        description: 'Combine multiple PDFs in your browser',
         url: '/tools/merge-pdf',
         icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }],
       },

@@ -93,6 +93,7 @@ export async function GET() {
     'Allow: /.well-known/api-catalog',
     'Allow: /.well-known/agent.json',
     'Allow: /.well-known/ai-plugin.json',
+    'Allow: /.well-known/ai-catalog.json',
     'Allow: /openapi.json',
     'Disallow: /api/',
     'Disallow: /private/',

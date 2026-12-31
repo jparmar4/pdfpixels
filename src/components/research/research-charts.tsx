@@ -182,12 +182,12 @@ export function LocalVsCloudLatencyChart() {
 export function PortalSizeLimitsChart() {
   // Log-like visual width mapped from 100 KB (2.0) to 25,600 KB (4.41)
   const items = [
-    { label: 'Strict Gov / Visa', valueKb: 100, note: '100 KB – 1 MB', tone: '#ef4444' },
-    { label: 'Recommended Portal Safe', valueKb: 200, note: '200 KB target', tone: '#f97316' },
-    { label: 'Job / University Form', valueKb: 2048, note: '1 MB – 5 MB typical', tone: '#f59e0b' },
-    { label: 'Corporate M365 Email', valueKb: 10240, note: '~10 MB common', tone: '#6366f1' },
-    { label: 'Outlook.com', valueKb: 20480, note: '~20 MB', tone: '#4f46e5' },
-    { label: 'Gmail (per message)', valueKb: 25600, note: '25 MB max (~20 MB safe)', tone: '#10b981' },
+    { label: 'IRCC secure account', valueKb: 4096, note: '4 MB', tone: '#ef4444' },
+    { label: 'IRCC Portal', valueKb: 5120, note: '5 MB', tone: '#f97316' },
+    { label: 'USCIS online filing', valueKb: 12288, note: '12 MB', tone: '#f59e0b' },
+    { label: 'Classic Outlook desktop', valueKb: 20480, note: '20 MB', tone: '#6366f1' },
+    { label: 'Outlook.com', valueKb: 25600, note: '25 MB', tone: '#4f46e5' },
+    { label: 'Gmail (personal)', valueKb: 25600, note: '25 MB', tone: '#10b981' },
   ];
 
   const minLog = Math.log10(50);
@@ -207,8 +207,7 @@ export function PortalSizeLimitsChart() {
       >
         <title id="limits-chart-title">Common Email and Portal File Upload Limits (2026, Log Scale)</title>
         <desc id="limits-chart-desc">
-          Logarithmic bar chart comparing strict government portal upload tiers starting at 100 KB against job forms (1 to 5 MB), corporate Microsoft 365 (~10 MB), Outlook.com (~20 MB), and Gmail (25 MB).
-        </desc>
+          Logarithmic bar chart comparing file size limits: IRCC 4 to 5 MB, USCIS 12 MB, classic Outlook desktop 20 MB, and Outlook.com and Gmail 25 MB.</desc>
 
         <text x="0" y="18" className="fill-foreground" fontSize="14" fontWeight="800">
           2026 Email vs. Portal File Size Caps (Log Scale)

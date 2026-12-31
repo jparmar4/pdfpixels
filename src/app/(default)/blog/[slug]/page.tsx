@@ -5,6 +5,7 @@ import Link from "next/link";
 import { getBlogPostBySlug, getRelatedPosts, getAllBlogPosts, getAdjacentPosts, getCoverDimensions, consolidatedBlogSlugs } from "@/config/blog";
 import { siteConfig, organizationData } from "@/lib/seo-config";
 import { buildSerpTitle, ensureMetaDescription, organizationId, websiteId } from "@/lib/seo";
+import { getToolAnchor } from "@/lib/internal-links";
 import { processContent } from "@/lib/content-processor";
 import { getInlineCtaToolsForBlogPost } from "@/lib/workflow-chains";
 import { AdUnit } from "@/components/ads/ad-unit";
@@ -351,14 +352,14 @@ export default async function BlogPostPage({
 
             <main
                 id="main-content"
-                className="min-h-screen bg-background"
+                className="min-h-screen overflow-x-clip"
             >
                 {/* Article Header */}
-                <header className="relative overflow-hidden pt-12 pb-16 lg:pt-20 lg:pb-24">
+                <header className="page-hero relative overflow-hidden pt-8 pb-10 lg:pt-12 lg:pb-14">
                     {/* Background decorations */}
                     <div className="absolute inset-0 bg-gradient-to-b from-primary/[0.03] via-transparent to-transparent" />
-                    <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 blur-[100px] rounded-full -z-10" />
-                    <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-violet-500/5 blur-[100px] rounded-full -z-10" />
+                    <div className="hidden" />
+                    <div className="hidden" />
 
                     <div className="container mx-auto px-4 lg:px-8 relative z-10">
                         {/* Back Link */}
@@ -373,28 +374,28 @@ export default async function BlogPostPage({
                         <div className="max-w-4xl mx-auto">
                             {/* Category Badge with Gradient */}
                             <div className="mb-6 flex justify-center">
-                                <span className="inline-block px-5 py-2 text-xs font-bold text-primary rounded-full tracking-widest uppercase border border-primary/20 bg-gradient-to-br from-primary/10 to-violet-500/10 shadow-sm">
+                                <span className="eyebrow-pill">
                                     {post.category}
                                 </span>
                             </div>
 
                             {/* Title */}
-                            <h1 className="text-3xl md:text-4xl lg:text-5xl font-extrabold text-foreground mb-6 leading-[1.1] tracking-tight text-center">
+                            <h1 className="text-[1.75rem] sm:text-3xl md:text-4xl lg:text-[2.75rem] font-bold text-foreground mb-5 leading-[1.15] text-center break-words">
                                 {post.title}
                             </h1>
 
-                            <div className="summary text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto mb-8 text-center font-medium">
+                            <div className="summary text-base md:text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto mb-8 text-center">
                                 {post.metaDescription}
                             </div>
 
                             {/* Author, Meta, and Share Row */}
-                            <div className="flex flex-col sm:flex-row items-center justify-between gap-6 mt-8 pt-8 border-t border-border">
+                            <div className="flex flex-col sm:flex-row sm:flex-wrap items-center justify-between gap-5 mt-8 pt-6 border-t border-border">
                                 {/* Author & Meta */}
-                                <div className="flex flex-wrap items-center gap-5">
+                                <div className="flex flex-wrap items-center justify-center gap-4 sm:justify-start sm:gap-5">
                                     {/* Author Avatar */}
                                     <div className="flex items-center gap-3">
-                                        <div className="w-12 h-12 rounded-full flex items-center justify-center text-primary-foreground font-bold text-base shadow-lg ring-2 ring-primary/20"
-                                            style={{ background: 'linear-gradient(135deg, var(--color-primary), #8b5cf6)' }}
+                                        <div className="w-12 h-12 shrink-0 rounded-full flex items-center justify-center text-white font-bold text-base shadow-(--elev-brand)"
+                                            style={{ background: 'var(--gradient-primary)' }}
                                         >
                                             {post.author.charAt(0)}
                                         </div>
@@ -409,7 +410,7 @@ export default async function BlogPostPage({
                                     <div className="hidden sm:block h-8 w-px bg-border" />
 
                                     {/* Date & Reading Time */}
-                                    <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                                    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
                                         <span className="flex items-center gap-1.5">
                                             <Calendar className="w-4 h-4 text-primary" />
                                             <time dateTime={isoDate} className="font-medium">{post.date}</time>
@@ -440,7 +441,7 @@ export default async function BlogPostPage({
                 {post.coverImage && (
                     <div className="container mx-auto px-4 lg:px-8">
                         <div className="max-w-5xl mx-auto">
-                            <div className="relative w-full aspect-video rounded-2xl lg:rounded-3xl overflow-hidden shadow-2xl ring-1 ring-black/5">
+                            <div className="relative w-full aspect-video rounded-2xl lg:rounded-3xl overflow-hidden shadow-(--elev-lg) ring-1 ring-border">
                                 <NextImage
                                     src={post.coverImage}
                                     alt={post.imageAlt || post.title}
@@ -470,7 +471,7 @@ export default async function BlogPostPage({
                         <div className="min-w-0">
                         <ProcessContentWithToc content={post.content}>
                             {/* Article Content */}
-                            <div className="prose prose-lg prose-slate dark:prose-invert max-w-none
+                            <div className="article-body prose prose-lg prose-slate dark:prose-invert max-w-none
                                 prose-headings:font-bold prose-headings:tracking-tight prose-headings:text-foreground
                                 prose-h2:text-2xl md:prose-h2:text-[1.75rem] prose-h2:mt-14 prose-h2:mb-6 prose-h2:leading-tight
                                 prose-h2:before:content-[''] prose-h2:before:block prose-h2:before:w-16 prose-h2:before:h-1 prose-h2:before:rounded-full prose-h2:before:mb-4
@@ -510,8 +511,8 @@ export default async function BlogPostPage({
 
                             {/* Author Profile & Editorial Fact-Check */}
                             <div className="mt-12 p-6 md:p-8 bg-card rounded-2xl border border-border shadow-sm flex flex-col sm:flex-row items-start sm:items-center gap-5">
-                                <div className="w-16 h-16 shrink-0 rounded-2xl flex items-center justify-center text-primary-foreground font-bold text-xl shadow-md ring-2 ring-primary/20"
-                                    style={{ background: 'linear-gradient(135deg, var(--color-primary), #8b5cf6)' }}
+                                <div className="w-16 h-16 shrink-0 rounded-2xl flex items-center justify-center text-white font-bold text-xl shadow-(--elev-brand)"
+                                    style={{ background: 'var(--gradient-primary)' }}
                                 >
                                     {post.author.charAt(0)}
                                 </div>
@@ -578,9 +579,11 @@ export default async function BlogPostPage({
                                 </p>
                                 <Link
                                     href={post.softwareApplication?.url || "/pdf-tools"}
-                                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground shadow-sm hover:bg-primary/90 transition-colors"
+                                    className="btn-premium w-full inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold"
                                 >
-                                    Open Free Tool <ArrowRight className="w-3.5 h-3.5" />
+                                    {post.softwareApplication?.url
+                                        ? getToolAnchor(post.softwareApplication.url.replace(/^.*\/tools\//, ""), `Open ${post.softwareApplication.name.replace(/^PdfPixels\s+/, "")}`)
+                                        : "Browse free PDF tools"} <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                                 </Link>
                             </div>
                         </aside>
@@ -647,9 +650,9 @@ export default async function BlogPostPage({
                 {/* CTA */}
                 <section className="py-20 bg-muted/30">
                     <div className="container mx-auto px-4 lg:px-8">
-                        <div className="max-w-3xl mx-auto bg-card rounded-3xl p-8 md:p-12 text-center border border-border shadow-xl relative overflow-hidden">
+                        <div className="footer-cta-panel max-w-3xl mx-auto rounded-3xl p-6 md:p-12 text-center relative overflow-hidden">
                             <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-bl-full -z-0 opacity-50" />
-                            <div className="absolute bottom-0 left-0 w-48 h-48 bg-violet-500/5 rounded-tr-full -z-0 opacity-50" />
+                            <div className="absolute bottom-0 left-0 w-48 h-48 bg-sky-500/5 rounded-tr-full -z-0 opacity-50" />
 
                             <div className="relative z-10">
                                 <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-5">
@@ -661,7 +664,7 @@ export default async function BlogPostPage({
                                 <div className="flex flex-wrap items-center justify-center gap-3">
                                     <Link
                                         href="/"
-                                        className="inline-flex items-center gap-2 px-8 py-4 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl font-bold transition-all shadow-lg hover:shadow-xl hover:-translate-y-1 group"
+                                        className="btn-premium inline-flex items-center gap-2 px-7 py-3.5 rounded-xl font-semibold group"
                                     >
                                         Explore Tools
                                         <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />

@@ -1,10 +1,13 @@
 import { apiError, apiInternalError } from '@/lib/api-response';
 import { openEditablePdf, parsePageSelection, pdfBinaryResponse, sanitizeDownloadFileName } from '@/lib/pdf-api';
+import { platformLimits } from '@/lib/limits';
 import { NextRequest } from 'next/server';
 import { PDFDocument } from 'pdf-lib';
 
 export const maxDuration = 60;
 export const runtime = 'nodejs';
+
+const MAX_EXTRACT_PAGES = platformLimits.pdf.split.extractMaxPages;
 
 export async function POST(request: NextRequest) {
   try {
@@ -25,6 +28,12 @@ export async function POST(request: NextRequest) {
 
     if (selectedIndices.length === 0) {
       return apiError('No valid pages selected for extraction', 400);
+    }
+    if (selectedIndices.length > MAX_EXTRACT_PAGES) {
+      return apiError(
+        `Extract PDF Pages supports up to ${MAX_EXTRACT_PAGES} selected pages per run. Split the document or extract in smaller batches.`,
+        413,
+      );
     }
 
     const newDoc = await PDFDocument.create();

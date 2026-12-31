@@ -40,6 +40,8 @@ export function ApiDocsPage() {
     { method: 'POST', path: '/api/pdf/to-word', description: 'Convert PDF to editable Word .docx (binary download)', category: 'PDF' },
     { method: 'POST', path: '/api/pdf/to-excel', description: 'Extract PDF tables to .xlsx or .csv', category: 'PDF' },
     { method: 'POST', path: '/api/pdf/to-text', description: 'Extract selectable text from a PDF (JSON or plain text)', category: 'PDF' },
+    { method: 'POST', path: '/api/pdf/to-markdown', description: 'Convert PDF text into Markdown with headings and lists', category: 'PDF' },
+    { method: 'POST', path: '/api/pdf/to-html', description: 'Convert PDF text into a standalone HTML document', category: 'PDF' },
     { method: 'POST', path: '/api/pdf/to-pptx', description: 'Convert PDF pages to PowerPoint slides (binary download)', category: 'PDF' },
     { method: 'POST', path: '/api/pdf/from-word', description: 'Convert Word documents to PDF (binary download)', category: 'PDF' },
     { method: 'POST', path: '/api/pdf/from-excel', description: 'Convert spreadsheets to PDF (binary download)', category: 'PDF' },
@@ -47,7 +49,7 @@ export function ApiDocsPage() {
     { method: 'POST', path: '/api/pdf/from-heic', description: 'Convert iPhone HEIC photos to PDF (binary download)', category: 'PDF' },
     { method: 'POST', path: '/api/pdf/from-text', description: 'Render plain text into a paginated PDF (binary download)', category: 'PDF' },
     { method: 'POST', path: '/api/pdf/bank-statement-to-excel', description: 'Convert bank statements to Excel/CSV with transaction parsing', category: 'PDF' },
-    { method: 'POST', path: '/api/pdf/ocr', description: 'Recognize text in scanned PDFs (JSON result)', category: 'PDF' },
+    { method: 'POST', path: '/api/pdf/ocr', description: 'OCR scanned PDFs into JSON text or a searchable PDF', category: 'PDF' },
     { method: 'POST', path: '/api/pdf/extract-images', description: 'Pull embedded images out of a PDF (ZIP download)', category: 'PDF' },
     { method: 'POST', path: '/api/pdf/to-pdfa', description: 'Convert PDF to archival PDF/A (binary download)', category: 'PDF' },
     { method: 'POST', path: '/api/pdf/to-cmyk', description: 'Convert an RGB PDF to CMYK for print (binary download)', category: 'PDF' },
@@ -90,7 +92,7 @@ export function ApiDocsPage() {
       icon={Terminal}
       align="center"
       stats={[
-        { label: 'Auth', value: 'None' },
+        { label: 'Auth', value: 'Session' },
         { label: 'Rate limit', value: `${platformLimits.rateLimits.processingPerRoutePerMinute}/min` },
         { label: 'Image cap', value: `${platformLimits.image.maxFileMb} MB` },
         { label: 'PDF cap', value: `${platformLimits.pdf.maxFileMb} MB` },
@@ -105,7 +107,7 @@ export function ApiDocsPage() {
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
             <Badge variant="secondary" className="rounded-full px-3 py-1.5"><Zap className="mr-1 h-3.5 w-3.5" />Free to use</Badge>
-            <Badge variant="secondary" className="rounded-full px-3 py-1.5"><Shield className="mr-1 h-3.5 w-3.5" />No auth required</Badge>
+            <Badge variant="secondary" className="rounded-full px-3 py-1.5"><Shield className="mr-1 h-3.5 w-3.5" />Same-origin session</Badge>
           </div>
         </div>
 

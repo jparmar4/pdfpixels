@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAllBlogPosts } from '@/config/blog';
 import { allTools } from '@/lib/tools-data';
-import { absoluteUrl, SITE_CONTENT_UPDATED } from '@/lib/seo';
+import { absoluteUrl, parseContentDate, SITE_CONTENT_UPDATED } from '@/lib/seo';
 
 export async function GET() {
   const blogPosts = getAllBlogPosts();
@@ -66,10 +66,7 @@ export async function GET() {
   for (const pageUrl of byPage.keys()) {
     const blogDate = blogLastModByPage.get(pageUrl);
     if (blogDate) {
-      const parsed = Date.parse(blogDate);
-      lastMods.set(pageUrl, Number.isNaN(parsed)
-        ? SITE_CONTENT_UPDATED.toISOString()
-        : new Date(parsed).toISOString());
+      lastMods.set(pageUrl, parseContentDate(blogDate).toISOString());
     } else {
       lastMods.set(pageUrl, SITE_CONTENT_UPDATED.toISOString());
     }

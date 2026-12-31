@@ -53,7 +53,7 @@ const hubFaqs = [
   {
     question: 'Do multi-step workflow recipes work privately in my browser?',
     answer:
-      'Most core steps — including PDF merging, AcroForm filling, SHA-256 digital signing, Exhibit TOC assembly, canvas passport sheets, and 150 DPI PII redaction — execute locally in browser memory before specialized steps run ephemerally over TLS 1.3.',
+      'Most core steps — including PDF merging, AcroForm filling, SHA-256 digital signing, Exhibit TOC assembly, canvas passport sheets, and 300 DPI PII redaction — execute locally in browser memory before specialized steps run ephemerally over TLS 1.3.',
   },
   {
     question: 'Are there any subscription fees or daily pipeline caps?',
@@ -111,8 +111,8 @@ export default function WorkflowsHubPage() {
       {schemas.map((schema, i) => (
         <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }} />
       ))}
-      <main id="main-content" className="min-h-screen bg-background text-foreground">
-        <section className="relative overflow-hidden border-b border-border/40 py-14 md:py-20">
+      <main id="main-content" className="min-h-screen text-foreground">
+        <section className="page-hero relative overflow-hidden border-b border-border/70 py-10 md:py-16">
           <div className="hero-grid absolute inset-0 opacity-50" />
           <div className="container relative mx-auto px-4 lg:px-8 max-w-6xl">
             <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -126,7 +126,7 @@ export default function WorkflowsHubPage() {
                 <Workflow className="w-3.5 h-3.5 mr-1.5" />
                 Tier-1 Business Workflows · US · UK · CA · AU · EU
               </Badge>
-              <h1 className="text-4xl font-extrabold tracking-tight md:text-5xl">
+              <h1 className="text-4xl font-bold leading-[1.1] md:text-5xl">
                 Enterprise PDF &amp; compliance workflows — without enterprise fees.
               </h1>
               <p className="text-base md:text-lg text-muted-foreground leading-relaxed">
@@ -168,11 +168,11 @@ export default function WorkflowsHubPage() {
               <Link
                 key={workflow.slug}
                 href={`/workflows/${workflow.slug}`}
-                className="group section-panel rounded-[1.75rem] border border-primary/20 bg-card/90 p-6 shadow-sm transition-all hover:border-primary/50 hover:-translate-y-0.5 hover:shadow-premium flex flex-col justify-between gap-5"
+                className="group section-panel rounded-2xl border border-primary/20 bg-card/90 p-6 shadow-sm transition-all hover:border-primary/50 hover:-translate-y-0.5 hover:shadow-premium flex flex-col justify-between gap-5"
               >
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-primary">
                       {workflow.category}
                     </span>
                     <Badge variant="outline" className="text-[10px] border-primary/30 text-primary">
@@ -192,7 +192,7 @@ export default function WorkflowsHubPage() {
                     {workflow.steps.map((step, idx) => (
                       <span key={step.id} className="inline-flex items-center gap-1">
                         {idx > 0 && <ChevronRight className="w-3 h-3 text-muted-foreground" />}
-                        <span className="rounded-lg bg-muted/70 px-2 py-1 text-foreground">
+                        <span className="rounded-md border border-border bg-sunken px-2 py-0.5 text-foreground">
                           {step.toolName}
                         </span>
                       </span>
@@ -225,11 +225,11 @@ export default function WorkflowsHubPage() {
               <Link
                 key={recipe.slug}
                 href={`/workflows/${recipe.slug}`}
-                className="group section-panel rounded-[1.75rem] border border-border/50 bg-card/85 p-6 shadow-sm transition-all hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-premium flex flex-col justify-between gap-5"
+                className="group section-panel rounded-2xl border border-border/50 bg-card/85 p-6 shadow-sm transition-all hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-premium flex flex-col justify-between gap-5"
               >
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-primary">
                       {recipe.category}
                     </span>
                     <Badge variant="outline" className="text-[10px]">
@@ -249,7 +249,7 @@ export default function WorkflowsHubPage() {
                     {recipe.steps.map((step, idx) => (
                       <span key={step.id} className="inline-flex items-center gap-1.5">
                         {idx > 0 && <ChevronRight className="w-3 h-3 text-muted-foreground" />}
-                        <span className="rounded-lg bg-muted/70 px-2 py-1 text-foreground">
+                        <span className="rounded-md border border-border bg-sunken px-2 py-0.5 text-foreground">
                           {step.title}
                         </span>
                       </span>
@@ -280,7 +280,7 @@ export default function WorkflowsHubPage() {
             <h2 className="text-2xl font-bold text-foreground">Frequently Asked Questions</h2>
             <div className="space-y-3">
               {hubFaqs.map((faq) => (
-                <details key={faq.question} className="rounded-xl border border-border/50 px-5 py-4 bg-background/60">
+                <details key={faq.question} className="rounded-xl border border-border px-4 py-4 bg-sunken transition-colors open:border-primary/40 sm:px-5">
                   <summary className="cursor-pointer text-sm font-semibold text-foreground">{faq.question}</summary>
                   <p className="mt-2 text-sm leading-6 text-muted-foreground">{faq.answer}</p>
                 </details>

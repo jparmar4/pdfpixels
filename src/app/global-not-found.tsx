@@ -13,23 +13,23 @@ export const metadata: Metadata = {
 export default function GlobalNotFound() {
   return (
     <html lang="en">
-      <body className="bg-background text-foreground antialiased min-h-screen flex items-center justify-center px-4">
-        <div className="max-w-lg text-center space-y-6">
-          <p className="text-6xl font-extrabold text-primary">404</p>
-          <h1 className="text-2xl font-bold text-foreground">Page not found</h1>
-          <p className="text-sm text-muted-foreground">
+      <body className="page-hero bg-background text-foreground antialiased min-h-screen flex items-center justify-center px-4 py-10">
+        <div className="uhd-surface w-full max-w-lg rounded-3xl border border-border bg-card px-6 py-12 text-center sm:px-10">
+          <p className="gradient-text font-display text-7xl font-bold leading-none tracking-[-0.05em] sm:text-8xl">404</p>
+          <h1 className="mt-5 text-2xl font-bold text-foreground">Page not found</h1>
+          <p className="mx-auto mt-3 max-w-sm text-[15px] leading-6 text-muted-foreground">
             The page you requested does not exist or has been moved. Explore our free PDF and image tools below.
           </p>
-          <div className="flex flex-wrap justify-center gap-3">
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link
               href="/"
-              className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm hover:opacity-90"
+              className="btn-premium inline-flex h-11 items-center rounded-lg px-6 text-sm font-semibold"
             >
               Go home
             </Link>
             <Link
               href="/tools"
-              className="rounded-xl border border-border px-5 py-2.5 text-sm font-semibold text-foreground hover:border-primary/40"
+              className="btn-surface inline-flex h-11 items-center rounded-lg px-6 text-sm font-semibold hover:text-primary"
             >
               Browse tools
             </Link>

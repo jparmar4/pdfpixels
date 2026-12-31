@@ -195,6 +195,8 @@ ${wbSheetsXml}
 }
 
 export async function POST(request: NextRequest) {
+  // Leaves time to build the response inside maxDuration.
+  const ocrDeadline = Date.now() + 45_000;
   try {
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
@@ -227,7 +229,7 @@ export async function POST(request: NextRequest) {
 
     if (tableRows.length === 0) {
       const { ocrPdfLines } = await import('@/lib/pdf-ocr');
-      const ocrLines = await ocrPdfLines(buffer);
+      const ocrLines = await ocrPdfLines(buffer, 10, 'eng', ocrDeadline);
       for (const line of ocrLines) tableRows.push([line]);
     }
 

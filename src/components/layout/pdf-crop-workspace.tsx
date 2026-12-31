@@ -8,6 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { useActiveTool } from '@/hooks/use-active-tool';
+import { getCropCopy } from '@/lib/locale-crop-ui';
+import { getPdfCommonCopy, localizeToolError } from '@/lib/locale-table';
+import { resolveDictionaryLocale } from '@/lib/locale-ui';
 import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
@@ -23,6 +26,9 @@ import {
 
 export function PDFCropWorkspace() {
   const { activeTool, uploadedFile, isProcessing, setIsProcessing, setProgress, reset } = useActiveTool();
+  const locale = resolveDictionaryLocale(activeTool?.locale);
+  const t = getCropCopy(locale);
+  const common = getPdfCommonCopy(locale);
 
   const [totalPages, setTotalPages] = useState<number>(1);
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -42,6 +48,7 @@ export function PDFCropWorkspace() {
   useEffect(() => {
     if (!uploadedFile) {
       setTotalPages(1);
+      setCurrentPage(1);
       setResultUrl(null);
       return;
     }
@@ -55,7 +62,7 @@ export function PDFCropWorkspace() {
         if (pdf.isEncrypted) {
           if (active) {
             setTotalPages(1);
-            toast.warning('This PDF is password-protected — please unlock it before cropping.');
+            toast.warning(common.passwordProtected);
           }
           return;
         }
@@ -63,21 +70,25 @@ export function PDFCropWorkspace() {
         if (active) {
           setTotalPages(pages.length);
           if (pages.length > 0) {
-            const sz = pages[0].getSize();
+            const { getVisualPageSize } = await import('@/lib/pdf-page-rotation');
+            const sz = getVisualPageSize(pages[0]);
             setPageWidth(sz.width);
             setPageHeight(sz.height);
           }
-          toast.success(`PDF loaded (${pages.length} page${pages.length === 1 ? '' : 's'})`);
+          toast.success(common.fmt('loaded', { n: pages.length }));
         }
       } catch {
-        if (active) setTotalPages(1);
+        if (active) {
+          setTotalPages(1);
+          toast.error(common.readFailed);
+        }
       }
     })();
 
     return () => {
       active = false;
     };
-  }, [uploadedFile]);
+  }, [uploadedFile, common]);
 
   const handleReset = useCallback(() => {
     if (resultUrl?.startsWith('blob:')) {
@@ -89,7 +100,7 @@ export function PDFCropWorkspace() {
 
   const handleCrop = async () => {
     if (!uploadedFile) {
-      toast.error('Please upload a PDF document');
+      toast.error(common.uploadFirst);
       return;
     }
 
@@ -116,8 +127,8 @@ export function PDFCropWorkspace() {
       setProgress(90);
 
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: 'Crop failed' }));
-        throw new Error(err.error || 'Failed to crop PDF');
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || t.failed);
       }
 
       const blob = await res.blob();
@@ -125,9 +136,9 @@ export function PDFCropWorkspace() {
       setResultUrl(url);
       setResultFileName(uploadedFile.name.replace(/\.pdf$/i, '-cropped.pdf'));
       setProgress(100);
-      toast.success('PDF cropped successfully!');
+      toast.success(t.done);
     } catch (err: any) {
-      toast.error(err.message || 'Crop failed');
+      toast.error(localizeToolError(err, locale, t.failed));
     } finally {
       setIsProcessing(false);
     }
@@ -140,6 +151,12 @@ export function PDFCropWorkspace() {
     setRightMargin(marginPt);
   };
 
+  useEffect(() => {
+    if (!resultUrl) return;
+    const timer = window.setTimeout(() => document.getElementById('tool-result-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+    return () => window.clearTimeout(timer);
+  }, [resultUrl]);
+
   const handleDownload = () => {
     if (!resultUrl) return;
     const a = document.createElement('a');
@@ -148,7 +165,7 @@ export function PDFCropWorkspace() {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    toast.success('Download started');
+    toast.success(common.downloadStarted);
     recordDownloadSuccess();
   };
 
@@ -167,9 +184,9 @@ export function PDFCropWorkspace() {
       />
       <ToolLimitNotice
         limits={[
-          'PDF only · max 50 MB',
-          'Adjust margins in typography points (72pt = 1 inch)',
-          'Choose scope: all pages, odd/even, or current page',
+          common.limitPdf,
+          t.l2,
+          t.l3,
         ]}
       />
 
@@ -179,13 +196,13 @@ export function PDFCropWorkspace() {
         </div>
       ) : (
         <div className="mt-8 space-y-8">
-          <div className="grid lg:grid-cols-12 gap-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 [&>*]:min-w-0">
             {/* Left: Visual Page Mockup with Crop Bounding Box (7 cols) */}
             <div className="lg:col-span-7 space-y-4">
               <div className="flex items-center justify-between bg-card p-3 rounded-xl border">
                 <div className="flex items-center gap-2">
                   <Badge variant="outline" className="font-mono text-xs">
-                    Page {currentPage} of {totalPages}
+                    {common.fmt('pageOf', { n: currentPage, total: totalPages })}
                   </Badge>
                   <span className="text-xs text-muted-foreground truncate max-w-[200px]">
                     {uploadedFile.name}
@@ -195,6 +212,7 @@ export function PDFCropWorkspace() {
                   <Button
                     size="sm"
                     variant="outline"
+                    aria-label={common.prevPage}
                     disabled={currentPage <= 1}
                     onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                   >
@@ -203,6 +221,7 @@ export function PDFCropWorkspace() {
                   <Button
                     size="sm"
                     variant="outline"
+                    aria-label={common.nextPage}
                     disabled={currentPage >= totalPages}
                     onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                   >
@@ -255,7 +274,7 @@ export function PDFCropWorkspace() {
                   }}
                 >
                   <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-300 font-semibold px-2 py-1 bg-white/85 dark:bg-zinc-950/85 rounded border shadow-xs">
-                    Preserved Crop Area
+                    {t.keep}
                   </span>
                 </div>
               </div>
@@ -266,21 +285,21 @@ export function PDFCropWorkspace() {
               <div className="bg-card border rounded-2xl p-6 shadow-sm space-y-6">
                 <div className="flex items-center gap-2">
                   <Crop className="w-5 h-5 text-primary" />
-                  <h3 className="font-semibold text-base">Crop Dimensions</h3>
+                  <h3 className="font-semibold text-base">{t.panel}</h3>
                 </div>
 
                 {/* Quick Presets */}
                 <div className="space-y-2">
-                  <Label id="quick-margin-presets" className="text-xs">Quick Margin Presets:</Label>
+                  <Label id="quick-margin-presets" className="text-xs">{t.presets}</Label>
                   <div role="group" aria-labelledby="quick-margin-presets" className="grid grid-cols-3 gap-2">
                     <Button type="button" size="sm" variant="outline" onClick={() => applyPreset(18)}>
-                      Narrow (0.25&quot;)
+                      {t.narrow}
                     </Button>
                     <Button type="button" size="sm" variant="outline" onClick={() => applyPreset(36)}>
-                      Standard (0.5&quot;)
+                      {t.standard}
                     </Button>
                     <Button type="button" size="sm" variant="outline" onClick={() => applyPreset(72)}>
-                      Wide (1.0&quot;)
+                      {t.wide}
                     </Button>
                   </div>
                 </div>
@@ -289,49 +308,49 @@ export function PDFCropWorkspace() {
                 <div className="space-y-4 border-t pt-4">
                   <div>
                     <div className="flex justify-between text-xs mb-1">
-                      <span>Top Margin:</span>
-                      <span className="font-mono text-primary font-semibold">{topMargin}pt</span>
+                      <span>{t.top}</span>
+                      <span className="font-mono text-primary font-semibold">{locale === 'en' ? `${topMargin}pt` : `${Math.round((topMargin * 25.4) / 72)} mm`}</span>
                     </div>
-                    <Slider value={[topMargin]} min={0} max={200} step={2} onValueChange={([v]) => setTopMargin(v)} />
+                    <Slider value={[topMargin]} min={0} max={Math.max(20, Math.floor(pageHeight * 0.45))} step={2} onValueChange={([v]) => setTopMargin(v)} />
                   </div>
 
                   <div>
                     <div className="flex justify-between text-xs mb-1">
-                      <span>Bottom Margin:</span>
-                      <span className="font-mono text-primary font-semibold">{bottomMargin}pt</span>
+                      <span>{t.bottom}</span>
+                      <span className="font-mono text-primary font-semibold">{locale === 'en' ? `${bottomMargin}pt` : `${Math.round((bottomMargin * 25.4) / 72)} mm`}</span>
                     </div>
-                    <Slider value={[bottomMargin]} min={0} max={200} step={2} onValueChange={([v]) => setBottomMargin(v)} />
+                    <Slider value={[bottomMargin]} min={0} max={Math.max(20, Math.floor(pageHeight * 0.45))} step={2} onValueChange={([v]) => setBottomMargin(v)} />
                   </div>
 
                   <div>
                     <div className="flex justify-between text-xs mb-1">
-                      <span>Left Margin:</span>
-                      <span className="font-mono text-primary font-semibold">{leftMargin}pt</span>
+                      <span>{t.left}</span>
+                      <span className="font-mono text-primary font-semibold">{locale === 'en' ? `${leftMargin}pt` : `${Math.round((leftMargin * 25.4) / 72)} mm`}</span>
                     </div>
-                    <Slider value={[leftMargin]} min={0} max={150} step={2} onValueChange={([v]) => setLeftMargin(v)} />
+                    <Slider value={[leftMargin]} min={0} max={Math.max(20, Math.floor(pageWidth * 0.45))} step={2} onValueChange={([v]) => setLeftMargin(v)} />
                   </div>
 
                   <div>
                     <div className="flex justify-between text-xs mb-1">
-                      <span>Right Margin:</span>
-                      <span className="font-mono text-primary font-semibold">{rightMargin}pt</span>
+                      <span>{t.right}</span>
+                      <span className="font-mono text-primary font-semibold">{locale === 'en' ? `${rightMargin}pt` : `${Math.round((rightMargin * 25.4) / 72)} mm`}</span>
                     </div>
-                    <Slider value={[rightMargin]} min={0} max={150} step={2} onValueChange={([v]) => setRightMargin(v)} />
+                    <Slider value={[rightMargin]} min={0} max={Math.max(20, Math.floor(pageWidth * 0.45))} step={2} onValueChange={([v]) => setRightMargin(v)} />
                   </div>
                 </div>
 
                 {/* Scope Selection */}
                 <div className="space-y-2 border-t pt-4">
-                  <Label id="applyScope" className="text-xs">Apply Crop To:</Label>
+                  <Label id="applyScope" className="text-xs">{t.scope}</Label>
                   <Select aria-labelledby="applyScope" value={applyScope} onValueChange={(v: any) => setApplyScope(v)}>
                     <SelectTrigger className="text-xs">
-                      <SelectValue placeholder="Scope" />
+                      <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">All Pages ({totalPages})</SelectItem>
-                      <SelectItem value="current">Current Page Only (Page {currentPage})</SelectItem>
-                      <SelectItem value="odd">Odd Pages Only</SelectItem>
-                      <SelectItem value="even">Even Pages Only</SelectItem>
+                      <SelectItem value="all">{t.fmt('all', { n: totalPages })}</SelectItem>
+                      <SelectItem value="current">{t.fmt('current', { n: currentPage })}</SelectItem>
+                      <SelectItem value="odd">{t.odd}</SelectItem>
+                      <SelectItem value="even">{t.even}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -343,7 +362,7 @@ export function PDFCropWorkspace() {
                     className="w-full rounded-xl font-semibold gap-2"
                     onClick={handleCrop}
                   >
-                    <Crop className="w-4 h-4" /> {isProcessing ? 'Cropping Pages...' : 'Crop & Export PDF'}
+                    <Crop className="w-4 h-4" /> {isProcessing ? t.working : t.apply}
                   </Button>
                   <Button
                     type="button"
@@ -352,13 +371,15 @@ export function PDFCropWorkspace() {
                     className="w-full text-xs text-muted-foreground"
                     onClick={handleReset}
                   >
-                    <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> Start Over
+                    <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> {common.startOver}
                   </Button>
                 </div>
               </div>
 
               {resultUrl && (
                 <motion.div
+                  id="tool-result-card"
+                  style={{ scrollMarginTop: 96 }}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   className="bg-primary/5 border border-primary/20 rounded-2xl p-6 text-center space-y-4"
@@ -367,13 +388,13 @@ export function PDFCropWorkspace() {
                     <Check className="w-6 h-6" />
                   </div>
                   <div>
-                    <h4 className="font-semibold text-base">Crop Completed!</h4>
+                    <h4 className="font-semibold text-base">{t.doneTitle}</h4>
                     <p className="text-xs text-muted-foreground mt-1">
-                      MediaBox and CropBox boundaries updated.
+                      {t.doneBody}
                     </p>
                   </div>
                   <Button onClick={handleDownload} className="w-full font-semibold gap-2 rounded-xl">
-                    <Download className="w-4 h-4" /> Download Cropped PDF
+                    <Download className="w-4 h-4" /> {t.download}
                   </Button>
                   <PostDownloadPanel refreshKey={resultUrl} />
                 </motion.div>

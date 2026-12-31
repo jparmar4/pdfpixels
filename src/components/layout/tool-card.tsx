@@ -91,7 +91,7 @@ export function ToolCard({ tool }: ToolCardProps) {
       className="tool-card group relative flex h-full flex-col gap-3 rounded-2xl border border-border bg-card p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-elevated"
     >
       <div className="flex items-start justify-between gap-3">
-        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105 ${iconColorClass}`}>
+        <div className={`icon-tile-3d flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${iconColorClass}`}>
           <Icon className="h-5 w-5" />
         </div>
 
@@ -124,7 +124,7 @@ export function ToolCard({ tool }: ToolCardProps) {
         </span>
         <span
           aria-hidden="true"
-          className="inline-flex h-6 w-6 items-center justify-center rounded-full text-xs text-muted-foreground/70 transition-all duration-200 group-hover:translate-x-0.5 group-hover:bg-primary/10 group-hover:text-primary"
+          className="card-arrow text-sm leading-none"
         >
           →
         </span>

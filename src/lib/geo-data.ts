@@ -809,7 +809,7 @@ export const geoRegions: GeoRegion[] = [
     ],
     localNotes: [
       'Deutsche Behörden und Firmen verlangen meist eine einzige PDF mit logischer Seitenreihenfolge.',
-      'DSGVO-konforme Verarbeitung: Browser-native Tools verarbeiten Daten direkt auf Ihrem Gerät; serverseitige Dateien werden nach 60 Minuten gelöscht.',
+      'Datensparsame Verarbeitung: Browser-native Tools verarbeiten Daten direkt auf Ihrem Gerät; serverseitige Dateien werden nach 60 Minuten gelöscht.',
       'Smartphone-Fotos im HEIC-Format vor dem Versand in kompatibles JPG umwandeln.',
     ],
     faqs: [
@@ -1472,7 +1472,7 @@ export const geoRegions: GeoRegion[] = [
       },
       {
         title: 'PDF dauerhaft schwärzen & signieren',
-        detail: 'SV-Nummern, IBANs und vertrauliche Stellen DSGVO-konform unkenntlich machen oder unterschreiben.',
+        detail: 'SV-Nummern, IBANs und vertrauliche Stellen dauerhaft unkenntlich machen oder unterschreiben.',
         href: '/de/tools/redact-pdf',
       },
       {

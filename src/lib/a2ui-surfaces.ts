@@ -5,9 +5,9 @@ import { WORKFLOW_RECIPES, type WorkflowRecipe } from '@/lib/workflow-recipes';
 import { LIMITS_LAST_REVIEWED, platformLimits } from '@/lib/limits';
 import { absoluteUrl, getHomepageFeaturedTools } from '@/lib/seo';
 
-export const A2UI_PROTOCOL_VERSION = '1.0' as const;
-export const A2UI_BASIC_CATALOG_ID =
-  'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json' as const;
+import { A2UI_BASIC_CATALOG_ID, A2UI_PROTOCOL_VERSION } from '@/lib/a2ui-constants';
+
+export { A2UI_BASIC_CATALOG_ID, A2UI_PROTOCOL_VERSION };
 export const A2UI_A2A_EXTENSION_URI =
   'https://a2ui.org/a2a-extension/a2ui/v1.0' as const;
 export const A2UI_MIME_TYPE = 'application/a2ui+json' as const;
@@ -1136,7 +1136,7 @@ export function buildPlatformLimitsA2uiSurface(options?: {
             standard: `**Standard PDF Upload:** Up to **${l.pdf.maxFileMb} MB** per file across core PDF tools.`,
             merge: `**Merge PDF:** Up to **${l.pdf.merge.maxFiles} files**, **${l.pdf.merge.maxTotalMb} MB** combined, **${l.pdf.merge.maxTotalPages.toLocaleString('en-US')} pages** max.`,
             split: `**Split PDF:** All-pages ZIP up to **${l.pdf.split.splitAllTruncatedAtPages} pages**; range extract up to **${l.pdf.split.extractMaxPages} pages**; split-by-size up to **${l.pdf.split.bySizeMaxMb} MB** / ${l.pdf.split.bySizeMaxParts} parts.`,
-            ocr: `**OCR PDF:** Up to **${l.pdf.ocr.maxPagesPerRun} pages/run** (hard cap ${l.pdf.ocr.hardCapPages} pages, ${l.pdf.ocr.budgetSeconds}s budget); text-layer PDFs extract instantaneously.`,
+            ocr: `**OCR PDF:** Up to **${l.pdf.ocr.maxPagesPerRun} pages/run** (${l.pdf.ocr.budgetSeconds}s budget); text-layer PDFs extract instantaneously.`,
           },
           image: {
             standard: `**Image Processing:** Up to **${l.image.maxFileMb} MB**, **${l.image.maxMegapixels} MP**, **${l.image.maxDimensionPx.toLocaleString('en-US')} px** per edge; exact-KB compression up to ${l.image.targetSizeCapMb} MB target.`,
@@ -1145,7 +1145,7 @@ export function buildPlatformLimitsA2uiSurface(options?: {
           },
           privacy: {
             localFirst:
-              `**Browser-First Execution:** ${TOOL_COUNTS.client} of ${TOOL_COUNTS.total} tools execute 100% locally via WebAssembly (\`pdf-lib\`, \`pdfjs-dist\`, \`tesseract.js\`, Canvas) so files never leave your device.`,
+              `**Browser-First Execution:** ${TOOL_COUNTS.client} of ${TOOL_COUNTS.total} tools run in the browser via WebAssembly (\`pdf-lib\`, \`pdfjs-dist\`, \`tesseract.js\`, Canvas) with zero upload for standard files (Image to Text High Accuracy / HEIC decode and HTML to PDF URL fetch use optional ephemeral server steps).`,
             retention: `**Zero-Retention Ephemeral Cloud:** ${l.retention.serverTempFilesNote}`,
             rateLimits: `**Fair-Use Rate Limits:** ${l.rateLimits.processingPerRoutePerMinute} requests/min per heavy processing route per IP, ${l.rateLimits.globalPerMinute} requests/min global.`,
           },

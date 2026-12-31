@@ -69,7 +69,7 @@ const STUDIES = [
     badge: 'Upload Caps',
     headlineStat: '100 KB strict portals → 25 MB Gmail',
     summary:
-      'Practical upload ceilings for Gmail, Outlook.com, corporate Microsoft 365, hiring portals, and strict government/visa forms with shrink-to-fit guides.',
+      'Sourced file size limits for Gmail, Outlook, Yahoo Mail, USCIS, and IRCC, with guides for shrinking files to fit.',
     csv: '/data/email-portal-pdf-size-limits-2026.csv',
     json: '/data/email-portal-pdf-size-limits-2026.json',
     script: 'Reference dataset',

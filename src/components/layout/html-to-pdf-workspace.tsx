@@ -36,16 +36,6 @@ const SAMPLE_HTML = `<!DOCTYPE html>
 </body>
 </html>`;
 
-function sanitizeWinAnsi(str: string): string {
-  return str
-    .replace(/[\u2018\u2019]/g, "'")
-    .replace(/[\u201C\u201D]/g, '"')
-    .replace(/[\u2013\u2014]/g, '-')
-    .replace(/[^\x20-\x7E\xA0-\xFF]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
 function stripUnsafeHtml(html: string): string {
   return html
     .replace(/<script[\s\S]*?<\/script>/gi, '')
@@ -164,6 +154,7 @@ export function HtmlToPdfWorkspace() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [pageUrl, setPageUrl] = useState('');
   const [isFetchingUrl, setIsFetchingUrl] = useState(false);
+  const [fetchElapsed, setFetchElapsed] = useState(0);
 
   const loadHtmlFile = useCallback(async (file: File) => {
     const text = await file.text();
@@ -184,6 +175,11 @@ export function HtmlToPdfWorkspace() {
       return;
     }
     setIsFetchingUrl(true);
+    setFetchElapsed(0);
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      setFetchElapsed(Math.floor((Date.now() - started) / 1000));
+    }, 500);
     try {
       const { apiFetch } = await import('@/lib/api-client');
       const res = await apiFetch('/api/pdf/fetch-page', {
@@ -199,6 +195,7 @@ export function HtmlToPdfWorkspace() {
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Could not fetch that webpage');
     } finally {
+      window.clearInterval(timer);
       setIsFetchingUrl(false);
     }
   };
@@ -237,8 +234,9 @@ export function HtmlToPdfWorkspace() {
       const margin = 50;
       const contentW = pageW - margin * 2;
 
-      const regular = await pdf.embedFont(StandardFonts.Helvetica);
-      const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+      const { embedLayoutFonts, wrapPdfText } = await import('@/lib/pdf-unicode-text');
+      const { regular, bold, clean } = await embedLayoutFonts(pdf, [doc.body?.textContent || ''], await pdf.embedFont(StandardFonts.Helvetica), await pdf.embedFont(StandardFonts.HelveticaBold));
+      const tidy = (s: string) => clean(s).replace(/\s+/g, ' ').trim();
 
       let page = pdf.addPage([pageW, pageH]);
       let y = pageH - margin;
@@ -250,22 +248,7 @@ export function HtmlToPdfWorkspace() {
         }
       };
 
-      const wrap = (text: string, font: typeof regular, size: number, maxW: number): string[] => {
-        const words = sanitizeWinAnsi(text).split(' ').filter(Boolean);
-        if (!words.length) return [];
-        const lines: string[] = [];
-        let cur = '';
-        for (const w of words) {
-          const next = cur ? `${cur} ${w}` : w;
-          if (font.widthOfTextAtSize(next, size) <= maxW) cur = next;
-          else {
-            if (cur) lines.push(cur);
-            cur = w;
-          }
-        }
-        if (cur) lines.push(cur);
-        return lines;
-      };
+      const wrap = (text: string, font: typeof regular, size: number, maxW: number): string[] => wrapPdfText(tidy(text), font, size, Math.max(10, maxW));
 
       const walk = (root: ParentNode) => {
         for (const node of Array.from(root.childNodes)) {
@@ -288,18 +271,17 @@ export function HtmlToPdfWorkspace() {
             const trList = Array.from(el.querySelectorAll('tr'));
             for (let rIdx = 0; rIdx < trList.length; rIdx++) {
               const cells = Array.from(trList[rIdx].querySelectorAll('th, td')).map((c) =>
-                sanitizeWinAnsi(c.textContent || ''),
+                tidy(c.textContent || ''),
               );
               if (!cells.length) continue;
               const isHeader = rIdx === 0 || trList[rIdx].querySelector('th') !== null;
               const colW = contentW / cells.length;
-              ensureSpace(22);
-              if (isHeader) {
-                page.drawRectangle({ x: margin, y: y - 15, width: contentW, height: 20, color: rgb(0.93, 0.94, 0.99) });
-              }
               const wrappedCells = cells.map((txt) => wrap(txt, isHeader ? bold : regular, 9, colW - 12));
               const rowLines = Math.max(1, ...wrappedCells.map((lines) => lines.length));
               ensureSpace(rowLines * 13 + 8);
+              if (isHeader) {
+                page.drawRectangle({ x: margin, y: y - 3 - rowLines * 12, width: contentW, height: rowLines * 12 + 8, color: rgb(0.93, 0.94, 0.99) });
+              }
               wrappedCells.forEach((lines, cIdx) => {
                 lines.forEach((line, lineIdx) => {
                   page.drawText(line, {
@@ -467,9 +449,10 @@ export function HtmlToPdfWorkspace() {
               onClick={() => void handleFetchUrl()}
               disabled={isFetchingUrl || !pageUrl.trim()}
               className="h-10 rounded-xl gap-1.5 text-xs"
+              aria-live="polite"
             >
               <Globe className="h-3.5 w-3.5" />
-              {isFetchingUrl ? 'Fetching…' : 'Fetch URL'}
+              {isFetchingUrl ? `Fetching webpage… ${fetchElapsed}s` : 'Fetch URL'}
             </Button>
           </div>
 

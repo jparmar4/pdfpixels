@@ -77,9 +77,12 @@ export function ContractAuditorWorkspace() {
       `- Pages: ${report.pageCount} · Words: ${report.wordCount} · SHA-256: \`${report.sha256}\``,
       '',
       '## Key Findings',
+      ...(allFindings.length ? [] : ['No clauses matched the built-in patterns.']),
       ...allFindings.map(
         (f) => `- **[${f.severity.toUpperCase()} · ${f.title}] (Page ${f.pageNumber})**: "${f.matchedValue}" — _${f.guidance}_`,
       ),
+      '',
+      '_This report uses keyword matching. It can miss clauses and is not legal advice._',
     ].join('\n');
     const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -114,13 +117,13 @@ export function ContractAuditorWorkspace() {
         onReset={handleReset}
       />
 
-      <PrivateModeBadge description="Client-Side Attorney Confidentiality: Full multi-page PDF contract parsing and clause risk scoring execute inside your browser with zero server transmission." />
+      <PrivateModeBadge description="Your contract is read in your browser and is not uploaded." />
 
       <ToolLimitNotice
         limits={[
           'PDF contracts, NDAs, MSAs, leases & SOWs up to 100 pages',
-          'Extracts Dates, Payment Terms & Risk Clauses locally via pdfjs-dist',
-          'Works completely offline — never sends NDA text to third-party APIs',
+          'Finds common dates, payment terms and risk clauses by keyword matching',
+          'English contracts with selectable text. Not legal advice.',
         ]}
       />
 
@@ -242,7 +245,7 @@ export function ContractAuditorWorkspace() {
                 </div>
               ))
             ) : (
-              <p className="text-xs text-muted-foreground">No clauses matched in this category. Note scanned PDFs without a text layer should run through OCR PDF first.</p>
+              <p className="text-xs text-muted-foreground">No clauses matched in this category. Keyword matching can miss unusual wording, so read the contract itself.</p>
             )}
           </div>
 

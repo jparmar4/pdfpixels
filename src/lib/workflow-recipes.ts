@@ -99,14 +99,14 @@ export const WORKFLOW_RECIPES: WorkflowRecipe[] = [
     category: 'Freelance & Contracts',
     badge: 'ESIGN + SHA-256',
     description:
-      'Auto-fill contract AcroForm fields, append your electronic signature plus a SHA-256 Audit Verification Certificate page, flatten, and lock the final PDF.',
+      'Auto-fill contract AcroForm fields, append your electronic signature plus a SHA-256 Audit Verification Certificate page, flatten, and optionally add a password.',
     heroSummary:
-      'Execute client SOWs and NDAs cleanly in one pass: populate fillable fields, embed your signature + cryptographic SHA-256 certificate, and lock against post-signature edits.',
+      'Execute client SOWs and NDAs cleanly in one pass: populate fillable fields, embed your signature + cryptographic SHA-256 certificate, and optionally protect the file with a password.',
     accept: '.pdf,application/pdf',
     multiple: false,
     maxFiles: 1,
     fileHint: 'Upload a contract, SOW, or NDA PDF (.pdf)',
-    outputLabel: 'Download Signed & Locked PDF',
+    outputLabel: 'Download Signed PDF',
     outputExt: 'pdf',
     steps: [
       {
@@ -119,7 +119,7 @@ export const WORKFLOW_RECIPES: WorkflowRecipe[] = [
       {
         id: 'sign',
         title: 'Sign PDF + SHA-256 Audit Certificate',
-        subtitle: 'Places signature and appends timestamped SHA-256 verification page',
+        subtitle: 'Places the signature on the last page and appends an audit page',
         execution: 'client',
         toolSlug: 'sign-pdf',
       },
@@ -133,8 +133,8 @@ export const WORKFLOW_RECIPES: WorkflowRecipe[] = [
     ],
     highlights: [
       'Client-side SHA-256 document digest computed via Web Crypto',
-      'Appends US ESIGN / EU eIDAS Verification Certificate page automatically',
-      'Optional owner/open password protection prevents post-execution tampering',
+      'Appends an audit page with the signer, time and document hash',
+      'Optional password required to open the file',
     ],
     faqs: [
       {
@@ -145,7 +145,7 @@ export const WORKFLOW_RECIPES: WorkflowRecipe[] = [
       {
         question: 'Is password encryption required to complete the pipeline?',
         answer:
-          'No. Enter a password if you want full file encryption, or leave it blank to flatten and lock the signed PDF in read-only mode inside your browser.',
+          'No. Enter a password if you want full file encryption, or leave it blank to flatten the form fields in your browser. Flattening alone does not prevent edits.',
       },
     ],
     relatedWorkflows: ['gdpr-hipaa-document-sanitization', 'federal-court-pacer-pdf-prep'],
@@ -155,11 +155,11 @@ export const WORKFLOW_RECIPES: WorkflowRecipe[] = [
     title: 'USCIS & Visa Immigration Packet Builder',
     shortTitle: 'USCIS Packet Builder',
     category: 'Immigration & Visas',
-    badge: 'USCIS ELIS <24MB',
+    badge: 'USCIS 12 MB check',
     description:
-      'Convert iPhone HEIC and JPG scans to Letter PDFs, merge exhibits with a Table of Contents and stamped Exhibit tabs, and compress strictly under USCIS upload caps.',
+      'Convert iPhone HEIC and JPG scans to Letter PDFs, merge exhibits with a Table of Contents and stamped Exhibit tabs, and compress the result toward the 12 MB USCIS upload limit.',
     heroSummary:
-      'Turn scattered phone photos and PDFs into an adjudicator-ready USCIS evidence bundle complete with Table of Contents, Exhibit labels, and size verification under 24 MB.',
+      'Turn scattered phone photos and PDFs into an adjudicator-ready USCIS evidence bundle complete with Table of Contents, Exhibit labels, and a size check against the 12 MB limit.',
     accept: '.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,application/pdf,image/*',
     multiple: true,
     maxFiles: 30,
@@ -183,8 +183,8 @@ export const WORKFLOW_RECIPES: WorkflowRecipe[] = [
       },
       {
         id: 'compress-24mb',
-        title: 'Verify & Compress Under 24 MB',
-        subtitle: 'Ensures total packet meets strict USCIS ELIS portal upload caps',
+        title: 'Check & Compress Toward 12 MB',
+        subtitle: 'Compresses large packets and checks them against the 12 MB limit',
         execution: 'hybrid',
         toolSlug: 'compress-pdf',
       },
@@ -192,7 +192,7 @@ export const WORKFLOW_RECIPES: WorkflowRecipe[] = [
     highlights: [
       'Accepts mixed HEIC iPhone photos, JPG scans, and existing PDFs in one queue',
       'Generates a structured Exhibit Table of Contents on Page 1',
-      'Automatically compresses oversized evidence bundles to fit under 24 MB',
+      'Compresses large packets and warns if one is still over 12 MB',
     ],
     faqs: [
       {
@@ -201,9 +201,9 @@ export const WORKFLOW_RECIPES: WorkflowRecipe[] = [
           'Yes. HEIC/JPG/PNG uploads are automatically normalized into clean US Letter PDF pages before merging with your uploaded PDFs.',
       },
       {
-        question: 'What if the merged packet is already under 24 MB?',
+        question: 'What if the merged packet is still over 12 MB?',
         answer:
-          'We verify the byte budget automatically and still run smart optimization when helpful without inflating text-only PDFs.',
+          'The workflow warns you. Use the USCIS PDF Packet Merger to split it into parts under 12 MB.',
       },
     ],
     relatedWorkflows: ['federal-court-pacer-pdf-prep', 'us-passport-photo-print-sheet'],
@@ -241,8 +241,8 @@ export const WORKFLOW_RECIPES: WorkflowRecipe[] = [
       },
       {
         id: 'redact-acct',
-        title: 'Mask Account Digits & Generate Safe PDF',
-        subtitle: 'Masks SSN/IBAN/account digits in memos + builds 150 DPI redacted archive copy',
+        title: 'Mask Account Digits & Redact PDF',
+        subtitle: 'Masks SSN/IBAN/account digits in memos + builds 300 DPI redacted archive copy',
         execution: 'hybrid',
         toolSlug: 'redact-pdf',
       },
@@ -261,7 +261,7 @@ export const WORKFLOW_RECIPES: WorkflowRecipe[] = [
       {
         question: 'Can I download both the QuickBooks CSV and the redacted PDF?',
         answer:
-          'Yes. The pipeline downloads your masked QuickBooks 3-Column CSV as the primary output and provides a companion button for the scrubbed Redacted PDF copy.',
+          'Yes. The pipeline downloads your masked QuickBooks 3-Column CSV as the primary output and provides a companion button for the redacted PDF copy when sensitive numbers are found. Review that copy before sharing it.',
       },
     ],
     relatedWorkflows: ['gdpr-hipaa-document-sanitization', 'freelance-contract-sign-and-lock'],
@@ -445,22 +445,22 @@ export const WORKFLOW_RECIPES: WorkflowRecipe[] = [
     title: 'GDPR & HIPAA Document Sanitization Pipeline',
     shortTitle: 'GDPR & HIPAA Sanitization',
     category: 'Privacy & Compliance',
-    badge: 'Zero Text Leak',
+    badge: 'PII Redaction',
     description:
-      'Auto-detect and permanently raster-scrub SSN, EIN, IBAN, credit card, email, and phone PII, wipe XMP/EXIF/Info metadata, and flatten to a read-only PDF.',
+      'Auto-detect and permanently raster-scrub SSN, EIN, IBAN, credit card, email, and phone PII, wipe XMP/EXIF/Info metadata, and flatten the PDF.',
     heroSummary:
-      'True defense-in-depth document redaction: combines pattern detection + 150 DPI canvas rasterization + deep XMP/trailer sanitization + read-only flattening.',
+      'True defense-in-depth document redaction: combines pattern detection + 300 DPI canvas rasterization + deep XMP/trailer sanitization + flattening. Review the result before sharing.',
     accept: '.pdf,application/pdf',
     multiple: false,
     maxFiles: 1,
     fileHint: 'Upload a sensitive contract, medical, HR, or compliance PDF (.pdf)',
-    outputLabel: 'Download Sanitized Read-Only PDF',
+    outputLabel: 'Download Sanitized PDF',
     outputExt: 'pdf',
     steps: [
       {
         id: 'redact-pii',
         title: 'Auto-Detect & Raster-Scrub SSN / IBAN / PII',
-        subtitle: 'Detects sensitive patterns and permanently burns redaction boxes at 150 DPI',
+        subtitle: 'Detects sensitive patterns and permanently burns redaction boxes at 300 DPI',
         execution: 'client',
         toolSlug: 'redact-pdf',
       },
@@ -473,7 +473,7 @@ export const WORKFLOW_RECIPES: WorkflowRecipe[] = [
       },
       {
         id: 'flatten-ro',
-        title: 'Flatten to Read-Only PDF',
+        title: 'Flatten PDF',
         subtitle: 'Flattens annotations/forms and computes SHA-256 verification digest',
         execution: 'client',
         toolSlug: 'flatten-pdf',
@@ -482,13 +482,18 @@ export const WORKFLOW_RECIPES: WorkflowRecipe[] = [
     highlights: [
       'Rasterizes redacted pages in-browser so copy-paste never recovers masked SSNs or IBANs',
       'Strips hidden catalog XMP XML packets and Document Info properties',
-      'Outputs a clean, un-editable read-only PDF with SHA-256 audit hash',
+      'Outputs a flattened PDF with a SHA-256 hash',
     ],
     faqs: [
       {
         question: 'Can anyone copy-paste masked text underneath the black bars?',
         answer:
           'No. Step 1 renders each page to an isolated HTML5 canvas bitmap with solid black redaction masks before rebuilding the PDF, permanently destroying underlying text vectors.',
+      },
+      {
+        question: 'Does this make a document GDPR or HIPAA compliant?',
+        answer:
+          'Not by itself. It detects common number and contact patterns. Enter names, addresses and record numbers in the custom words box, and review every page before sharing.',
       },
       {
         question: 'What metadata is removed during sanitization?',

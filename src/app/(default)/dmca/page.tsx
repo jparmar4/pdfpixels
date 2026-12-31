@@ -1,15 +1,18 @@
 import type { Metadata } from 'next';
 import { LegalMetaRow, LegalPageLayout } from '@/components/layout/legal-page-layout';
-import { ensureMetaDescription } from '@/lib/seo';
+import { buildPageSocialMetadata, ensureMetaDescription } from '@/lib/seo';
+
+const pageDescription = ensureMetaDescription(
+  'DMCA copyright policy for PdfPixels explaining how to send a takedown notice, how counter-notifications work, and our temporary file processing practices.',
+);
 
 export const metadata: Metadata = {
-  title: 'DMCA Policy',
-  description: ensureMetaDescription(
-    'DMCA Copyright Policy for PdfPixels explaining takedown notices, counter-notification procedures, and ephemeral zero-retention file processing.',
-  ),
+  title: 'DMCA and Copyright Policy',
+  description: pageDescription,
   alternates: {
     canonical: '/dmca',
   },
+  ...buildPageSocialMetadata('/dmca', 'DMCA and Copyright Policy', pageDescription),
 };
 
 export default function DMCAPage() {

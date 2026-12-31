@@ -16,6 +16,8 @@ export interface BatchProcessInput {
   mimeType: string;
   bytes: ArrayBuffer;
   fileIndex: number;
+  /** First Bates number for this file, so numbering continues across files. */
+  batesStart?: number;
   options: BatchJobOptions;
 }
 
@@ -28,6 +30,7 @@ export interface BatchProcessOutput {
   originalSize: number;
   processedSize?: number;
   note: string;
+  pages?: number;
   error?: string;
 }
 
@@ -41,9 +44,11 @@ function mimeToExt(mime: string): string {
   return 'jpg';
 }
 
-function sanitizeText(value: string): string {
-  return value.replace(/[^\x20-\x7E]/g, ' ').trim() || 'CONFIDENTIAL';
+function sanitizePrefix(value: string): string {
+  return value.replace(/[^\x20-\x7E]/g, '').trim();
 }
+
+const ENCODABLE = ['image/jpeg', 'image/png', 'image/webp'];
 
 async function decodeImageBitmap(bytes: ArrayBuffer, mimeType: string): Promise<ImageBitmap> {
   if (typeof createImageBitmap !== 'function') {
@@ -57,14 +62,16 @@ async function encodeCanvas(
   canvas: OffscreenCanvas,
   targetMime: string,
   quality: number,
-): Promise<ArrayBuffer> {
+): Promise<{ buffer: ArrayBuffer; mime: string }> {
   const blob = await canvas.convertToBlob({ type: targetMime, quality });
-  return blob.arrayBuffer();
+  // Browsers fall back to PNG when they cannot encode the requested type.
+  return { buffer: await blob.arrayBuffer(), mime: blob.type || targetMime };
 }
 
 async function processImageWithOffscreenCanvas(input: BatchProcessInput): Promise<BatchProcessOutput> {
   const { name, mimeType, bytes, options } = input;
   const baseName = name.replace(/\.[^.]+$/, '') || 'image';
+  if (options.operation === 'bates') throw new Error('Bates numbering applies to PDFs only');
   const bitmap = await decodeImageBitmap(bytes, mimeType);
 
   try {
@@ -79,19 +86,35 @@ async function processImageWithOffscreenCanvas(input: BatchProcessInput): Promis
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('2D context unavailable');
 
-    if (options.operation === 'convert' && (options.convertTarget === 'jpg' || options.convertTarget === 'pdf')) {
+    const outMime =
+      options.operation === 'convert'
+        ? options.convertTarget === 'png'
+          ? 'image/png'
+          : options.convertTarget === 'webp'
+            ? 'image/webp'
+            : 'image/jpeg'
+        : options.operation === 'compress' && mimeType !== 'image/jpeg'
+          ? 'image/webp'
+          : ENCODABLE.includes(mimeType) ? mimeType : 'image/jpeg';
+
+    if (outMime === 'image/jpeg') {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, width, height);
     }
     ctx.drawImage(bitmap, 0, 0, width, height);
 
     if (options.operation === 'watermark') {
-      const label = sanitizeText(options.watermarkText || 'PdfPixels Batch');
+      const label = options.watermarkText?.trim() || 'CONFIDENTIAL';
       ctx.save();
       ctx.translate(width / 2, height / 2);
       ctx.rotate(-Math.PI / 6);
-      const fontSize = Math.max(18, Math.round(Math.min(width, height) * 0.065));
+      let fontSize = Math.max(18, Math.round(Math.min(width, height) * 0.065));
       ctx.font = `bold ${fontSize}px sans-serif`;
+      const measured = ctx.measureText(label).width;
+      if (measured > width * 0.9) {
+        fontSize = Math.max(8, Math.floor((fontSize * width * 0.9) / measured));
+        ctx.font = `bold ${fontSize}px sans-serif`;
+      }
       ctx.fillStyle = 'rgba(220, 38, 38, 0.34)';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -100,7 +123,7 @@ async function processImageWithOffscreenCanvas(input: BatchProcessInput): Promis
     }
 
     if (options.operation === 'convert' && options.convertTarget === 'pdf') {
-      const jpgBuffer = await encodeCanvas(canvas, 'image/jpeg', Math.max(0.5, options.quality));
+      const { buffer: jpgBuffer } = await encodeCanvas(canvas, 'image/jpeg', Math.max(0.5, options.quality));
       const { PDFDocument } = await import('pdf-lib');
       const pdf = await PDFDocument.create();
       const embedded = await pdf.embedJpg(jpgBuffer);
@@ -121,25 +144,24 @@ async function processImageWithOffscreenCanvas(input: BatchProcessInput): Promis
       };
     }
 
-    const outMime =
-      options.operation === 'convert'
-        ? options.convertTarget === 'png'
-          ? 'image/png'
-          : options.convertTarget === 'webp'
-            ? 'image/webp'
-            : 'image/jpeg'
-        : options.operation === 'compress'
-          ? mimeType === 'image/png'
-            ? 'image/webp'
-            : mimeType || 'image/jpeg'
-          : mimeType || 'image/jpeg';
-
-    const outBuffer = await encodeCanvas(canvas, outMime, options.quality);
+    const { buffer: outBuffer, mime: actualMime } = await encodeCanvas(canvas, outMime, options.quality);
+    if (options.operation === 'compress' && outBuffer.byteLength >= bytes.byteLength) {
+      return {
+        id: input.id,
+        ok: true,
+        outName: name,
+        mimeType,
+        bytes,
+        originalSize: bytes.byteLength,
+        processedSize: bytes.byteLength,
+        note: 'Already optimized, kept original',
+      };
+    }
     return {
       id: input.id,
       ok: true,
-      outName: `${baseName}.${mimeToExt(outMime)}`,
-      mimeType: outMime,
+      outName: `${baseName}.${mimeToExt(actualMime)}`,
+      mimeType: actualMime,
       bytes: outBuffer,
       originalSize: bytes.byteLength,
       processedSize: outBuffer.byteLength,
@@ -147,7 +169,7 @@ async function processImageWithOffscreenCanvas(input: BatchProcessInput): Promis
         options.operation === 'watermark'
           ? 'Watermarked in Worker'
           : options.operation === 'convert'
-            ? `Converted to ${mimeToExt(outMime).toUpperCase()}`
+            ? `Converted to ${mimeToExt(actualMime).toUpperCase()}`
             : 'Compressed in Worker',
     };
   } finally {
@@ -157,6 +179,7 @@ async function processImageWithOffscreenCanvas(input: BatchProcessInput): Promis
 
 async function processPdfInBrowser(input: BatchProcessInput): Promise<BatchProcessOutput> {
   const { PDFDocument, StandardFonts, degrees, rgb } = await import('pdf-lib');
+  if (input.options.operation === 'convert') throw new Error('Conversion applies to images only');
   const { name, bytes, options, fileIndex } = input;
   const baseName = name.replace(/\.pdf$/i, '') || 'document';
   const pdf = await PDFDocument.load(bytes, { ignoreEncryption: true });
@@ -165,44 +188,61 @@ async function processPdfInBrowser(input: BatchProcessInput): Promise<BatchProce
   }
 
   const totalPages = pdf.getPageCount();
-  const font = await pdf.embedFont(StandardFonts.HelveticaBold);
-
   if (options.operation === 'watermark') {
-    const label = sanitizeText(options.watermarkText || 'CONFIDENTIAL');
+    const font = await pdf.embedFont(StandardFonts.HelveticaBold);
+    const { createPdfTextWriter } = await import('@/lib/pdf-unicode-text');
+    const { getVisualPageSize, visualPointToPdf } = await import('@/lib/pdf-page-rotation');
+    const label = await createPdfTextWriter(pdf).prepare(options.watermarkText?.trim() || 'CONFIDENTIAL', font, true);
+    const rad = (35 * Math.PI) / 180;
     for (let i = 0; i < totalPages; i += 1) {
       const page = pdf.getPage(i);
-      const { width, height } = page.getSize();
-      page.drawText(label, {
-        x: Math.max(24, width * 0.18),
-        y: height * 0.45,
-        size: Math.min(44, Math.max(18, width * 0.06)),
-        font,
+      const { width, height } = getVisualPageSize(page);
+      const size = Math.min(44, Math.max(18, width * 0.06), (width * 0.95) / Math.max(1, label.width(1)));
+      const half = label.width(size) / 2;
+      const at = visualPointToPdf(page, width / 2 - half * Math.cos(rad), height / 2 + half * Math.sin(rad));
+      label.draw(page, {
+        x: at.x,
+        y: at.y,
+        size,
         color: rgb(0.75, 0.12, 0.12),
         opacity: 0.28,
-        rotate: degrees(35),
+        rotate: degrees(at.baseAngle + 35),
       });
     }
   } else if (options.operation === 'bates') {
-    const prefix = sanitizeText(options.batesPrefix || 'DOC-');
-    const baseNum = Math.max(1, options.batesStartIndex || 1) + fileIndex * 100;
+    const { getVisualPageSize, visualPointToPdf } = await import('@/lib/pdf-page-rotation');
+    const font = await pdf.embedFont(StandardFonts.HelveticaBold);
+    const prefix = sanitizePrefix(options.batesPrefix || '');
+    const baseNum = input.batesStart ?? Math.max(1, options.batesStartIndex || 1) + fileIndex * 100;
     for (let i = 0; i < totalPages; i += 1) {
       const page = pdf.getPage(i);
-      const { width } = page.getSize();
+      const { width, height } = getVisualPageSize(page);
       const stamp = `${prefix}${String(baseNum + i).padStart(6, '0')}`;
+      const at = visualPointToPdf(page, Math.max(12, width - 24 - font.widthOfTextAtSize(stamp, 10)), height - 20);
       page.drawText(stamp, {
-        x: Math.max(24, width - 120),
-        y: 20,
+        x: at.x,
+        y: at.y,
         size: 10,
         font,
         color: rgb(0.08, 0.12, 0.2),
+        rotate: degrees(at.baseAngle),
       });
     }
-  } else if (options.operation === 'compress') {
-    pdf.setCreator('PdfPixels Local Folder Studio');
-    pdf.setProducer('PdfPixels Browser Optimizer');
   }
 
   const saved = await pdf.save({ useObjectStreams: true });
+  if (options.operation === 'compress' && saved.byteLength >= bytes.byteLength) {
+    return {
+      id: input.id,
+      ok: true,
+      outName: `${baseName}.pdf`,
+      mimeType: 'application/pdf',
+      bytes,
+      originalSize: bytes.byteLength,
+      processedSize: bytes.byteLength,
+      note: 'Already optimized, kept original',
+    };
+  }
   const copy = new Uint8Array(saved.byteLength);
   copy.set(saved);
 
@@ -214,6 +254,7 @@ async function processPdfInBrowser(input: BatchProcessInput): Promise<BatchProce
     bytes: copy.buffer,
     originalSize: bytes.byteLength,
     processedSize: copy.byteLength,
+    pages: totalPages,
     note:
       options.operation === 'bates'
         ? `Bates stamped (${totalPages} pg)`

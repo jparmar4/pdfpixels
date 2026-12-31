@@ -112,45 +112,45 @@ export function PdfToolsClient() {
   return (
     <>
       {/* Hero Section */}
-      <section className="relative overflow-hidden border-b border-border/40 bg-gradient-to-b from-background via-background to-muted/20 pb-16 pt-20 md:pb-20 md:pt-28">
+      <section className="page-hero relative overflow-hidden border-b border-border/70 pb-12 pt-10 md:pb-16 md:pt-16">
         <AnimatedMeshBg />
-        <div className="hero-grid absolute inset-0 opacity-40 pointer-events-none" />
-        <div className="absolute inset-0 dot-pattern opacity-25 pointer-events-none" />
+        <div className="hero-grid absolute inset-0 pointer-events-none" />
+        <div className="hidden" />
 
         <div className="container relative z-10 mx-auto px-4 text-center lg:px-8">
           <div className="mx-auto max-w-4xl">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-primary shadow-sm">
+            <div className="eyebrow-pill mb-5">
               <Sparkles className="h-3.5 w-3.5" />
               All {TOOL_COUNTS.pdf} Free Online PDF Tools • Zero Signup
             </div>
 
-            <h1 className="text-balance text-4xl font-extrabold tracking-tight text-foreground md:text-5xl lg:text-6xl leading-[1.08]">
+            <h1 className="text-balance text-4xl font-bold text-foreground md:text-5xl lg:text-[3.5rem] leading-[1.1]">
               Free Online <span className="gradient-text">PDF Tools Suite</span>
             </h1>
 
             <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">
               Compress, merge, split, convert, sign, and edit your PDF files with military-grade speed and privacy.
-              No watermarks, no file caps, and no software installation required.
+              No watermarks, PDF files up to 50 MB, and no software installation required.
             </p>
 
             {/* Live Search Input */}
             <div className="mx-auto mt-8 max-w-2xl">
               <div className="relative group">
-                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-5">
+                <div className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center pl-5">
                   <Search className="h-5 w-5 text-muted-foreground transition-colors group-focus-within:text-primary" />
                 </div>
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={`Search ${TOOL_COUNTS.pdf} PDF tools (e.g. compress, merge, word, excel, sign, protect)...`}
+                  placeholder={`Search ${TOOL_COUNTS.pdf} PDF tools`}
                   aria-label="Search all PDF tools"
-                  className="block w-full rounded-2xl border border-border/70 bg-card/85 py-4 pl-14 pr-12 text-base font-medium shadow-[0_12px_40px_-20px_rgba(99,102,241,0.35)] backdrop-blur-sm transition-all placeholder:text-muted-foreground/60 focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="search-field block h-14 w-full rounded-xl pl-14 pr-12 text-base font-medium"
                 />
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="absolute inset-y-0 right-0 flex items-center pr-4 text-muted-foreground hover:text-foreground"
+                    className="absolute inset-y-0 right-2 my-auto flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
                     aria-label="Clear search"
                   >
                     <X className="h-5 w-5" />
@@ -165,7 +165,7 @@ export function PdfToolsClient() {
                   <Link
                     key={sc.slug}
                     href={`/tools/${sc.slug}`}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/80 px-3 py-1 font-semibold text-muted-foreground transition-all hover:border-primary/40 hover:text-primary hover:shadow-sm"
+                    className="chip-link gap-1.5"
                   >
                     <sc.icon className="h-3 w-3 text-primary" />
                     {sc.name}
@@ -178,15 +178,15 @@ export function PdfToolsClient() {
       </section>
 
       {/* Category Filter Tabs */}
-      <section className="sticky top-16 z-30 border-b border-border/40 bg-background/90 backdrop-blur-sm py-3.5 shadow-sm">
+      <section className="sticky top-16 z-30 border-b border-border bg-[color-mix(in_srgb,var(--background)_90%,transparent)] py-3 shadow-[0_10px_24px_-22px_rgba(16,24,40,0.4)] backdrop-blur-md">
         <div className="container mx-auto px-4 lg:px-8">
           <div className="scroll-carousel flex items-center gap-2 overflow-x-auto pb-1 pt-0.5 no-scrollbar">
             <button
               onClick={() => setActiveGroupId('all')}
-              className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-xs font-bold uppercase tracking-[0.14em] transition-all duration-200 ${
+              className={`filter-pill flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-[13px] font-semibold ${
                 activeGroupId === 'all'
-                  ? 'btn-premium text-white shadow-primary shadow-sm'
-                  : 'border border-border/60 bg-card/80 text-muted-foreground hover:border-primary/30 hover:text-foreground'
+                  ? 'is-active'
+                  : ''
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
@@ -199,10 +199,10 @@ export function PdfToolsClient() {
                 <button
                   key={group.id}
                   onClick={() => setActiveGroupId(group.id)}
-                  className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-xs font-bold uppercase tracking-[0.14em] transition-all duration-200 ${
+                  className={`filter-pill flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-[13px] font-semibold ${
                     isActive
-                      ? 'btn-premium text-white shadow-primary shadow-sm'
-                      : 'border border-border/60 bg-card/80 text-muted-foreground hover:border-primary/30 hover:text-foreground'
+                      ? 'is-active'
+                      : ''
                   }`}
                 >
                   {group.name} ({group.tools.length})
@@ -214,7 +214,7 @@ export function PdfToolsClient() {
       </section>
 
       {/* Tools Grid Section */}
-      <section className="container mx-auto px-4 py-12 lg:px-8">
+      <section className="container mx-auto px-4 py-8 md:py-10 lg:px-8">
         <div className="mb-6 flex items-center justify-between gap-4">
           <div>
             <h2 className="text-xl font-bold tracking-tight text-foreground md:text-2xl">
@@ -245,16 +245,16 @@ export function PdfToolsClient() {
         {filteredTools.length > 0 && activeGroupId === 'all' && !searchQuery.trim() ? (
           <div className="space-y-8">
             {pdfToolGroups.map((group) => (
-              <section key={group.id} id={group.id} className="scroll-mt-32 rounded-3xl border border-border bg-card p-5 shadow-soft md:p-6">
-                <div className="mb-4 flex items-end justify-between gap-3">
+              <section key={group.id} id={group.id} className="scroll-mt-36 rounded-3xl border border-border bg-card p-4 sm:p-5 md:p-6">
+                <div className="mb-4 flex items-end justify-between gap-3 border-b border-border pb-4">
                   <div>
-                    <h3 className="text-lg font-semibold tracking-tight">{group.name}</h3>
+                    <h3 className="text-lg font-bold md:text-xl">{group.name}</h3>
                     <p className="mt-1 text-sm text-muted-foreground">{group.description}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setActiveGroupId(group.id)}
-                    className="text-sm font-semibold text-primary hover:underline"
+                    className="btn-surface inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-xs font-semibold hover:text-primary"
                   >
                     {group.tools.length} tools
                   </button>
@@ -264,10 +264,10 @@ export function PdfToolsClient() {
                     <Link
                       key={tool.id}
                       href={`/tools/${tool.slug}`}
-                      className="rounded-2xl border border-border bg-background p-4 transition-colors hover:border-primary/35"
+                      className="group min-w-0 rounded-xl border border-border bg-sunken p-4 transition-[border-color,background-color,box-shadow] hover:border-primary/40 hover:bg-card hover:shadow-(--elev-md)"
                     >
-                      <p className="font-semibold text-foreground">{normalizeDisplayText(tool.name)}</p>
-                      <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{normalizeDisplayText(tool.description)}</p>
+                      <p className="font-display text-[15px] font-semibold leading-6 tracking-[-0.015em] text-foreground transition-colors group-hover:text-primary">{normalizeDisplayText(tool.name)}</p>
+                      <p className="mt-1 line-clamp-2 text-[13.5px] leading-[1.35rem] text-muted-foreground">{normalizeDisplayText(tool.description)}</p>
                     </Link>
                   ))}
                 </div>
@@ -294,12 +294,12 @@ export function PdfToolsClient() {
                         description: normalizeDisplayText(tool.description),
                       })
                     }
-                    className="group relative flex flex-col justify-between rounded-2xl border border-border/60 bg-gradient-to-b from-card/90 to-card/50 p-5 shadow-soft backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-premium"
+                    className="tool-card uhd-surface group relative flex flex-col justify-between rounded-xl border border-border bg-card p-5"
                   >
                     <div>
                       <div className="mb-4 flex items-start justify-between gap-3">
                         <div
-                          className={`flex h-11 w-11 items-center justify-center rounded-xl border bg-gradient-to-br transition-transform duration-300 group-hover:scale-105 ${colorClasses}`}
+                          className={`flex h-11 w-11 items-center justify-center rounded-xl border bg-gradient-to-br shadow-(--control-shadow) ${colorClasses}`}
                         >
                           <Icon className="h-5 w-5" />
                         </div>
@@ -384,7 +384,7 @@ export function PdfToolsClient() {
               <div>
                 <h3 className="text-sm font-bold text-foreground">100% Data Privacy</h3>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Browser-based execution or automatic server purge within 60 minutes. Zero tracking or retention.
+                  Browser-based execution or server files deleted immediately after the response, and always within 60 minutes. Zero tracking or retention.
                 </p>
               </div>
             </div>
@@ -443,9 +443,7 @@ export function PdfToolsClient() {
                 United States (IRS, USCIS, State Portals)
               </h3>
               <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                US immigration (USCIS) and tax (IRS) portals frequently enforce 2MB to 6MB upload ceilings.
-                Our <Link href="/tools/compress-pdf-to-500kb" className="text-primary hover:underline">Compress PDF to 500KB</Link> and{' '}
-                <Link href="/tools/compress-pdf-under-1mb" className="text-primary hover:underline">Compress Under 1MB</Link> tools ensure your documents pass portal size filters without degrading text readability.
+                USCIS online filing accepts evidence files up to 12MB. Use <Link href="/tools/compress-pdf" className="text-primary hover:underline">Compress PDF</Link> with a custom target, or the <Link href="/tools/uscis-pdf-packet-merger" className="text-primary hover:underline">USCIS packet merger</Link> to split larger bundles.
               </p>
             </div>
 
@@ -466,7 +464,7 @@ export function PdfToolsClient() {
                 Canada (CRA & IRCC Portals)
               </h3>
               <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                IRCC study and work permits limit files strictly to 4MB per slot.
+                IRCC limits each file to 4MB or 5MB, depending on the account you use.
                 Easily convert high-res phone photos using <Link href="/tools/image-to-pdf" className="text-primary hover:underline">Image to PDF</Link> and optimize them with target compression before submitting.
               </p>
             </div>
@@ -532,7 +530,7 @@ export function PdfToolsClient() {
                 </tr>
                 <tr>
                   <td className="py-3 pr-4 font-semibold text-foreground">Document Privacy & Auto-Purge</td>
-                  <td className="py-3 px-4 font-bold text-emerald-600 dark:text-emerald-400">Strict 60-min automatic wipe</td>
+                  <td className="py-3 px-4 font-bold text-emerald-600 dark:text-emerald-400">Deleted immediately after the response</td>
                   <td className="py-3 px-4 text-muted-foreground">Synced to Adobe Cloud</td>
                   <td className="py-3 pl-4 text-muted-foreground">Varies by provider</td>
                 </tr>
@@ -550,7 +548,7 @@ export function PdfToolsClient() {
 
         <div className="mt-6 grid gap-6 md:grid-cols-3">
           <div className="rounded-2xl border border-border/50 bg-card/60 p-5 shadow-2xs">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-xs font-black text-primary">
+            <div className="icon-tile-solid flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold">
               1
             </div>
             <h3 className="mt-3 text-base font-bold text-foreground">How to Compress a PDF</h3>
@@ -563,7 +561,7 @@ export function PdfToolsClient() {
           </div>
 
           <div className="rounded-2xl border border-border/50 bg-card/60 p-5 shadow-2xs">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-xs font-black text-primary">
+            <div className="icon-tile-solid flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold">
               2
             </div>
             <h3 className="mt-3 text-base font-bold text-foreground">How to Merge PDFs</h3>
@@ -576,7 +574,7 @@ export function PdfToolsClient() {
           </div>
 
           <div className="rounded-2xl border border-border/50 bg-card/60 p-5 shadow-2xs">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-xs font-black text-primary">
+            <div className="icon-tile-solid flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold">
               3
             </div>
             <h3 className="mt-3 text-base font-bold text-foreground">How to Convert PDF to Word</h3>
@@ -623,7 +621,7 @@ export function PdfToolsClient() {
               </span>
             </summary>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              Security is our highest priority. All data in transit is encrypted using TLS 1.3 encryption. For tools that execute in the browser (such as our PDF reader and metadata viewer), your files never leave your computer. For server-assisted tools, your files are processed in isolated sandboxes and automatically deleted within 60 minutes. We never index, sell, or inspect document content.
+              Security is our highest priority. All data in transit is encrypted using TLS 1.3 encryption. For tools that execute in the browser (such as our PDF reader and metadata viewer), your files never leave your computer. For server-assisted tools, your files are processed in isolated sandboxes and deleted immediately after the response, and always within 60 minutes. We never index, sell, or inspect document content.
             </p>
           </details>
 

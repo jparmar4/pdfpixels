@@ -3,9 +3,10 @@
  * Submit updated sitemap URLs in batches to IndexNow (Bing, Yandex, ChatGPT Search).
  *
  * Usage:
- *   node scripts/submit-indexnow.mjs                 # reads local built sitemap (or live sitemap fallback)
+ *   node scripts/submit-indexnow.mjs                 # submits URLs from the live sitemap
  *   node scripts/submit-indexnow.mjs --dry-run       # inspect batches without making HTTP requests
- *   node scripts/submit-indexnow.mjs --live          # fetch https://www.pdfpixels.com/sitemap.xml
+ *   node scripts/submit-indexnow.mjs --local         # use the local build's sitemap instead
+ *   node scripts/submit-indexnow.mjs --redirects     # also submit consolidated URLs that now 301
  *   node scripts/submit-indexnow.mjs --since=2026-11-01
  *   node scripts/submit-indexnow.mjs --filter=/tools/,/blog/,/workflows,/benchmarks
  *   node scripts/submit-indexnow.mjs --batch-size=100
@@ -50,7 +51,8 @@ function loadEnvFiles() {
 function parseArgs(argv) {
   const opts = {
     dryRun: false,
-    live: false,
+    live: true,
+    redirects: false,
     writeKey: false,
     since: null,
     filters: [],
@@ -61,6 +63,8 @@ function parseArgs(argv) {
   for (const arg of argv) {
     if (arg === '--dry-run') opts.dryRun = true;
     else if (arg === '--live') opts.live = true;
+    else if (arg === '--local') opts.live = false;
+    else if (arg === '--redirects') opts.redirects = true;
     else if (arg === '--write-key') opts.writeKey = true;
     else if (arg.startsWith('--since=')) opts.since = arg.slice('--since='.length).trim();
     else if (arg.startsWith('--filter=')) {
@@ -258,7 +262,13 @@ async function main() {
     });
   }
 
-  const urls = Array.from(new Set(entries.map((e) => e.loc)));
+  // Redirected URLs leave the sitemap, so they have to be announced explicitly.
+  const redirected = opts.redirects
+    ? [...fs.readFileSync(path.join(ROOT_DIR, 'src', 'lib', 'consolidated-pages.ts'), 'utf8').matchAll(/^\s*'(\/[^']+)':/gm)].map((m) => siteUrl + m[1])
+    : [];
+  const urls = Array.from(new Set([...entries.map((e) => e.loc), ...redirected])).filter(
+    (url) => new URL(url).hostname === host,
+  );
   console.log(`IndexNow sitemap source: ${source}`);
   console.log(`Host: ${host} | Key file: ${keyLocation}`);
   console.log(`URLs queued for submission: ${urls.length} (batch size: ${opts.batchSize})\n`);
@@ -266,6 +276,11 @@ async function main() {
   if (urls.length === 0) {
     console.log('No URLs matched the selected filters. Nothing submitted.');
     return;
+  }
+
+  if (!opts.dryRun) {
+    const liveKey = (await fetchText(keyLocation)).trim();
+    if (liveKey !== indexNowKey) throw new Error(`Live IndexNow key file does not match: ${keyLocation}`);
   }
 
   const totalBatches = Math.ceil(urls.length / opts.batchSize);

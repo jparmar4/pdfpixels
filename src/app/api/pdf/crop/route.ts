@@ -1,6 +1,7 @@
 import { apiError, apiInternalError } from '@/lib/api-response';
 import { openEditablePdf, parsePageSelection, pdfBinaryResponse, sanitizeDownloadFileName } from '@/lib/pdf-api';
 import { NextRequest } from 'next/server';
+import { getVisualPageSize, visualPointToPdf } from '@/lib/pdf-page-rotation';
 
 export const maxDuration = 60;
 export const runtime = 'nodejs';
@@ -64,11 +65,17 @@ export async function POST(request: NextRequest) {
         cropWidth = Math.min(width - cropX, customW);
         cropHeight = Math.min(height - cropY, customH);
       } else {
-        // Margins supplied
-        cropX = Math.max(0, leftMargin);
-        cropY = Math.max(0, bottomMargin);
-        cropWidth = width - leftMargin - rightMargin;
-        cropHeight = height - topMargin - bottomMargin;
+        // Margins are given as seen on screen, so undo the page rotation.
+        const visual = getVisualPageSize(page);
+        const a = visualPointToPdf(page, leftMargin, topMargin);
+        const b = visualPointToPdf(page, visual.width - rightMargin, visual.height - bottomMargin);
+        cropX = Math.min(a.x, b.x) - originX;
+        cropY = Math.min(a.y, b.y) - originY;
+        const visibleW = visual.width - leftMargin - rightMargin;
+        const visibleH = visual.height - topMargin - bottomMargin;
+        const swapped = visual.rotation === 90 || visual.rotation === 270;
+        cropWidth = swapped ? visibleH : visibleW;
+        cropHeight = swapped ? visibleW : visibleH;
       }
 
       if (cropWidth > 0 && cropHeight > 0) {

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { trackToolEvent } from '@/lib/analytics-events';
 
 export type ActiveTool = {
   id: string;
@@ -36,7 +37,18 @@ export const useAppStore = create<AppState>((set) => ({
   setActiveTool: (tool) => set({ activeTool: tool }),
   setUploadedFile: (file) => set({ uploadedFile: file, processedImage: null, progress: 0 }),
   setProcessedImage: (image) => set({ processedImage: image, isProcessing: false }),
-  setIsProcessing: (processing) => set({ isProcessing: processing }),
+  setIsProcessing: (processing) => set((state) => {
+    if (processing && !state.isProcessing) {
+      trackToolEvent('tool_process_start', { tool_id: state.activeTool?.id || 'unknown' });
+    } else if (!processing && state.isProcessing) {
+      const succeeded = state.progress >= 100;
+      trackToolEvent(succeeded ? 'tool_process_success' : 'tool_process_error', {
+        tool_id: state.activeTool?.id || 'unknown',
+        progress: Math.round(state.progress),
+      });
+    }
+    return { isProcessing: processing };
+  }),
   setProgress: (progress) => set((state) => ({
     progress: typeof progress === 'function' ? progress(state.progress) : progress
   })),

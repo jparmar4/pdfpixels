@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { motion } from 'framer-motion';
 
 interface ArticleNavigationProps {
     prevPost: { slug: string; title: string } | null;
@@ -15,7 +14,7 @@ export function ArticleNavigation({ prevPost, nextPost }: ArticleNavigationProps
     return (
         <nav aria-label="Article navigation" className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-16 pt-8 border-t border-border">
             {prevPost ? (
-                <motion.div whileHover={{ x: 4 }} transition={{ duration: 0.2 }}>
+                <div className="transition-transform duration-200 hover:translate-x-1">
                     <Link
                         href={`/blog/${prevPost.slug}`}
                         className="group flex flex-col gap-2 p-5 rounded-2xl border border-border/60 bg-card/50 hover:bg-card hover:border-primary/20 transition-all duration-300"
@@ -28,12 +27,12 @@ export function ArticleNavigation({ prevPost, nextPost }: ArticleNavigationProps
                             {prevPost.title}
                         </span>
                     </Link>
-                </motion.div>
+                </div>
             ) : (
                 <div />
             )}
             {nextPost ? (
-                <motion.div whileHover={{ x: -4 }} transition={{ duration: 0.2 }}>
+                <div className="transition-transform duration-200 hover:-translate-x-1">
                     <Link
                         href={`/blog/${nextPost.slug}`}
                         className="group flex flex-col gap-2 p-5 rounded-2xl border border-border/60 bg-card/50 hover:bg-card hover:border-primary/20 transition-all duration-300 sm:text-right"
@@ -46,7 +45,7 @@ export function ArticleNavigation({ prevPost, nextPost }: ArticleNavigationProps
                             {nextPost.title}
                         </span>
                     </Link>
-                </motion.div>
+                </div>
             ) : (
                 <div />
             )}

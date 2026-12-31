@@ -11,7 +11,7 @@ interface SpotlightCardProps {
 export function SpotlightCard({
     children,
     className = '',
-    spotlightColor = 'rgba(139, 92, 246, 0.25)', // Default purple/violet glow
+    spotlightColor = 'rgba(47, 98, 232, 0.22)', // Default brand glow
 }: SpotlightCardProps) {
     const divRef = useRef<HTMLDivElement>(null);
     const [isFocused, setIsFocused] = useState(false);

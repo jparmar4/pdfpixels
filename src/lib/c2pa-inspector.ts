@@ -1,10 +1,10 @@
 'use client';
 
 export interface C2paFinding {
-  category: 'C2PA / JUMBF' | 'IPTC AI Tag' | 'SynthID / Generator' | 'EXIF / XMP Tooling';
+  category: 'C2PA / JUMBF' | 'IPTC AI Tag' | 'AI Generator' | 'EXIF / XMP Tooling';
   label: string;
   detail: string;
-  severity: 'verified' | 'ai-flagged' | 'info';
+  severity: 'detected' | 'ai-flagged' | 'info';
 }
 
 export interface C2paReport {
@@ -18,6 +18,8 @@ export interface C2paReport {
   verdict: 'C2PA Content Credentials Present' | 'AI / IPTC Provenance Metadata Detected' | 'Standard Camera / Software Metadata Only' | 'No Provenance or C2PA Manifest Found';
   findings: C2paFinding[];
   extractedStrings: string[];
+  signatureVerified: false;
+  generatedAt: string;
   sha256: string;
 }
 
@@ -30,15 +32,35 @@ function detectContainer(bytes: Uint8Array): string {
   return 'Binary Media';
 }
 
-function bytesToSearchableAscii(bytes: Uint8Array): string {
-  // Read head + tail sections cleanly (capped at 4MB scan window for instant UI speed)
-  const cap = Math.min(bytes.length, 4 * 1024 * 1024);
-  const chars: string[] = [];
-  for (let i = 0; i < cap; i += 1) {
-    const b = bytes[i];
-    chars.push(b >= 32 && b <= 126 ? String.fromCharCode(b) : ' ');
+function toAscii(bytes: Uint8Array): string {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 8192) {
+    out += String.fromCharCode(...bytes.subarray(i, i + 8192));
   }
-  return chars.join('');
+  return out.replace(/[^\x20-\x7e]/g, ' ');
+}
+
+/** Metadata segments before the image data, so compressed pixels cannot cause false matches. */
+function jpegMetadata(bytes: Uint8Array): string {
+  const parts: string[] = [];
+  let i = 2;
+  while (i + 4 <= bytes.length && bytes[i] === 0xff) {
+    const marker = bytes[i + 1];
+    if (marker === 0xda || marker === 0xd9) break;
+    const len = (bytes[i + 2] << 8) | bytes[i + 3];
+    if (len < 2) break;
+    if ((marker >= 0xe0 && marker <= 0xef) || marker === 0xfe) parts.push(toAscii(bytes.subarray(i + 4, i + 2 + len)));
+    i += 2 + len;
+  }
+  return parts.join(' ');
+}
+
+function bytesToSearchableAscii(bytes: Uint8Array, container: string): string {
+  if (container.startsWith('JPEG')) return jpegMetadata(bytes);
+  // PDFs and some media keep metadata near the end.
+  const cap = 4 * 1024 * 1024;
+  if (bytes.length <= cap * 2) return toAscii(bytes);
+  return `${toAscii(bytes.subarray(0, cap))} ${toAscii(bytes.subarray(bytes.length - cap))}`;
 }
 
 async function computeSha256(bytes: Uint8Array): Promise<string> {
@@ -55,21 +77,29 @@ export async function inspectC2paProvenanceClient(file: File): Promise<C2paRepor
   const buf = await file.arrayBuffer();
   const bytes = new Uint8Array(buf);
   const container = detectContainer(bytes);
-  const ascii = bytesToSearchableAscii(bytes);
+  if (container === 'Binary Media') throw new Error('This file is not a supported image or PDF.');
+  const ascii = bytesToSearchableAscii(bytes, container);
   const sha256 = await computeSha256(bytes);
 
   const findings: C2paFinding[] = [];
   const extracted = new Set<string>();
 
-  const hasJumbf = /\bjumb\b|\bcaBX\b|c2pa\.claim|urn:c2pa/i.test(ascii);
-  const hasC2paClaim = /c2pa\.(claim|assertions|actions|hash\.data|signature)/i.test(ascii) || ascii.includes('c2pa');
+  const hasC2paClaim = /c2pa\.(claim|assertions|actions|hash\.|signature|ingredient)|urn:(uuid:)?c2pa|jumbc2pa|jumdc2pa|jumb.{0,40}jumd.{0,30}c2pa/.test(ascii);
+  const hasJumbf = hasC2paClaim || /caBX|jumd/.test(ascii);
 
-  if (hasJumbf || hasC2paClaim) {
+  if (hasC2paClaim) {
     findings.push({
       category: 'C2PA / JUMBF',
-      label: 'JUMBF / C2PA Provenance Container',
-      detail: 'Detected ISO BMFF JUMBF box markers (`jumb` / `caBX` / `c2pa.claim`) inside media header segments.',
-      severity: 'verified',
+      label: 'C2PA manifest found',
+      detail: 'This file contains C2PA Content Credentials. The signature was not checked; use contentcredentials.org/verify to validate it.',
+      severity: 'detected',
+    });
+  } else if (hasJumbf) {
+    findings.push({
+      category: 'C2PA / JUMBF',
+      label: 'JUMBF container found',
+      detail: 'A JUMBF metadata container is present, but no C2PA claim was recognised inside it.',
+      severity: 'info',
     });
   }
 
@@ -78,38 +108,37 @@ export async function inspectC2paProvenanceClient(file: File): Promise<C2paRepor
   }
 
   // IPTC DigitalSourceType tags
-  const iptcAiMatch = ascii.match(/(?:DigitalSourceType[^<"' \n]{0,80})?(trainedAlgorithmicMedia|compositeWithTrainedAlgorithmicMedia|algorithmicMedia|compositeSynthetic|digitalCapture|trainedAlgorithmicData)/gi);
-  const hasIptcAiTag = Boolean(iptcAiMatch?.length) || /Iptc4xmpExt:DigitalSourceType/i.test(ascii);
-  if (hasIptcAiTag) {
-    const uniq = Array.from(new Set(iptcAiMatch || ['Iptc4xmpExt:DigitalSourceType']));
+  const iptcAiMatch = ascii.match(/compositeWithTrainedAlgorithmicMedia|trainedAlgorithmic(?:Media|Data)|algorithmicallyEnhanced|algorithmicMedia|compositeSynthetic|digitalCapture/gi);
+  const uniq = Array.from(new Set(iptcAiMatch || []));
+  const hasIptcAiTag = uniq.some((u) => /trained|algorithmic|synthetic/i.test(u));
+  if (uniq.length || /Iptc4xmpExt:DigitalSourceType/.test(ascii)) {
     uniq.forEach((u) => extracted.add(u));
-    const isSynthetic = uniq.some((u) => /trained|algorithmic|synthetic/i.test(u));
     findings.push({
       category: 'IPTC AI Tag',
       label: 'IPTC Digital Source Type Detected',
-      detail: `Matched IPTC origin tag(s): ${uniq.join(', ')}`,
-      severity: isSynthetic ? 'ai-flagged' : 'verified',
+      detail: `Matched IPTC origin tag(s): ${uniq.join(', ') || 'Iptc4xmpExt:DigitalSourceType'}`,
+      severity: hasIptcAiTag ? 'ai-flagged' : 'info',
     });
   }
 
   // Known AI generator & SynthID signatures
   const generatorSignatures: Array<{ re: RegExp; name: string }> = [
-    { re: /Adobe Firefly|Firefly Image|Adobe Inc\..*c2pa/i, name: 'Adobe Firefly Content Credentials' },
-    { re: /SynthID|Made with Google AI|Google Imagen|DeepMind SynthID/i, name: 'Google SynthID / Imagen AI Marker' },
-    { re: /DALL-E|OpenAI|ChatGPT-4o|GPT-Image/i, name: 'OpenAI DALL-E / ChatGPT C2PA Origin' },
-    { re: /Midjourney/i, name: 'Midjourney Generation Metadata' },
-    { re: /Stable Diffusion|ComfyUI|AUTOMATIC1111|CFG scale:\s*\d|Negative prompt:/i, name: 'Stable Diffusion / ComfyUI Generation Params' },
-    { re: /Truepic/i, name: 'Truepic Authenticated Capture' },
+    { re: /Adobe Firefly|Firefly Image/i, name: 'Adobe Firefly' },
+    { re: /Made with Google AI|Google Imagen|Imagen [34]/i, name: 'Google AI' },
+    { re: /DALL.{0,3}E|OpenAI|ChatGPT|GPT-Image|gpt-4o/i, name: 'OpenAI (DALL-E / ChatGPT)' },
+    { re: /Midjourney/i, name: 'Midjourney' },
+    { re: /Stable Diffusion|ComfyUI|AUTOMATIC1111|CFG scale:\s*\d|Negative prompt:/i, name: 'Stable Diffusion / ComfyUI' },
   ];
 
   let hasGeneratorMarker = false;
   for (const sig of generatorSignatures) {
     const match = ascii.match(sig.re);
-    if (match) {
+    // Plain text in a PDF often names these companies without being generated by them.
+    if (match && (container !== 'PDF Document' || hasC2paClaim)) {
       hasGeneratorMarker = true;
       extracted.add(match[0]);
       findings.push({
-        category: 'SynthID / Generator',
+        category: 'AI Generator',
         label: sig.name,
         detail: `Matched embedded origin string "${match[0]}"`,
         severity: 'ai-flagged',
@@ -117,18 +146,19 @@ export async function inspectC2paProvenanceClient(file: File): Promise<C2paRepor
     }
   }
 
-  const xmpMatches = ascii.match(/(?:CreatorTool|Software|Producer|Credit)[^<\n]{0,120}/g);
-  if (xmpMatches?.length) {
+  const xmpMatches = Array.from(ascii.matchAll(/(?:CreatorTool|Software|Producer|Credit)(?:="([^"]{1,80})"|>\s*(?:<rdf:Seq><rdf:li>)?([^<]{1,80})<|\s*\(([^)]{1,80})\))/g))
+    .map((m) => (m[1] || m[2] || m[3]).trim());
+  if (xmpMatches.length) {
     findings.push({
       category: 'EXIF / XMP Tooling',
-      label: 'Software / Creator XMP Block',
-      detail: xmpMatches.slice(0, 3).map((m) => m.replace(/\s+/g, ' ').trim()).join(' | '),
+      label: 'Software / creator metadata',
+      detail: Array.from(new Set(xmpMatches)).slice(0, 4).join(' | '),
       severity: 'info',
     });
   }
 
   const verdict: C2paReport['verdict'] =
-    hasJumbf || hasC2paClaim
+    hasC2paClaim
       ? 'C2PA Content Credentials Present'
       : hasIptcAiTag || hasGeneratorMarker
         ? 'AI / IPTC Provenance Metadata Detected'
@@ -147,6 +177,8 @@ export async function inspectC2paProvenanceClient(file: File): Promise<C2paRepor
     verdict,
     findings,
     extractedStrings: Array.from(extracted).slice(0, 24),
+    signatureVerified: false,
+    generatedAt: new Date().toISOString(),
     sha256,
   };
 }
@@ -172,7 +204,7 @@ export async function buildSampleC2paJpegFile(): Promise<File> {
 
   const payloadStr =
     'JP\x00\x01jumbc2pa\x00c2pa.claim\x00c2pa.assertions\x00c2pa.actions\x00Adobe Firefly' +
-    '<x:xmpmeta><rdf:Description Iptc4xmpExt:DigitalSourceType="http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia" xmp:CreatorTool="Adobe Firefly Image 3" exif:Software="SynthID Check Sample"/></x:xmpmeta>';
+    '<x:xmpmeta><rdf:Description Iptc4xmpExt:DigitalSourceType="http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia" xmp:CreatorTool="Adobe Firefly Image 3"/></x:xmpmeta>';
   const payloadBytes = new TextEncoder().encode(payloadStr);
   const segLen = payloadBytes.length + 2;
   const app11 = new Uint8Array(4 + payloadBytes.length);

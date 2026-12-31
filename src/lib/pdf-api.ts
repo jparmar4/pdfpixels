@@ -163,6 +163,10 @@ export async function readAndValidatePdfFile(
       ),
     };
   }
+  // Every real PDF has at least one indirect object outside compressed streams.
+  if (!buffer.includes('obj')) {
+    return { ok: false, response: pdfJsonError('Could not read this PDF. The file may be damaged.', 400) };
+  }
   return { ok: true, buffer };
 }
 

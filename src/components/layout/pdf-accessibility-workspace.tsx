@@ -82,30 +82,26 @@ export function PdfAccessibilityWorkspace() {
     setProgress(15);
 
     try {
-      const { PDFDocument, PDFName, PDFString } = await import('pdf-lib');
+      const { PDFDocument, PDFName, PDFString, PDFHexString, PDFDict } = await import('pdf-lib');
       const buf = await file.arrayBuffer();
-      const pdf = await PDFDocument.load(buf, { ignoreEncryption: true });
+      const pdf = await PDFDocument.load(buf, { updateMetadata: false });
       const pageCount = pdf.getPageCount();
       const catalog = pdf.catalog;
 
       const title = pdf.getTitle()?.trim() || '';
       const author = pdf.getAuthor()?.trim() || '';
-      const langObj = catalog.lookupMaybe(PDFName.of('Lang'), PDFString);
-      const langVal = langObj ? langObj.decodeText() : '';
-      const viewerPrefs = catalog.get(PDFName.of('ViewerPreferences'));
-      const displayTitleSet = Boolean(
-        viewerPrefs && String(viewerPrefs).includes('DisplayDocTitle'),
-      );
+      const langObj = catalog.lookup(PDFName.of('Lang'));
+      const langVal = langObj instanceof PDFString || langObj instanceof PDFHexString ? langObj.decodeText().trim() : '';
+      const viewerPrefs = catalog.lookup(PDFName.of('ViewerPreferences'));
+      const displayTitleSet = viewerPrefs instanceof PDFDict
+        && String(viewerPrefs.lookup(PDFName.of('DisplayDocTitle'))) === 'true';
       const hasMarkInfo = catalog.has(PDFName.of('MarkInfo'));
       const hasStructTree = catalog.has(PDFName.of('StructTreeRoot'));
       const hasOutlines = catalog.has(PDFName.of('Outlines'));
 
       // Check Tab Order on Page 1
-      let hasTabStructure = false;
-      if (pageCount > 0) {
-        const tabsVal = pdf.getPage(0).node.get(PDFName.of('Tabs'));
-        hasTabStructure = Boolean(tabsVal && String(tabsVal).includes('/S'));
-      }
+      const hasTabStructure = pageCount > 0
+        && pdf.getPages().every((pg) => String(pg.node.lookup(PDFName.of('Tabs'))) === '/S');
 
       // Check real selectable text via pdfjs-dist across up to first 3 pages
       let extractedChars = 0;
@@ -141,7 +137,7 @@ export function PdfAccessibilityWorkspace() {
         },
         {
           id: 'display-doc-title',
-          standard: 'Matterhorn 06-002',
+          standard: 'PDF/UA 7.1',
           label: 'ViewerPreferences DisplayDocTitle Enabled',
           status: displayTitleSet ? 'pass' : 'fail',
           detail: displayTitleSet
@@ -151,7 +147,7 @@ export function PdfAccessibilityWorkspace() {
         },
         {
           id: 'doc-lang',
-          standard: 'WCAG 3.1.1 / ADA 508',
+          standard: 'WCAG 3.1.1',
           label: 'Primary Document Language Tag (/Lang)',
           status: langVal ? 'pass' : 'fail',
           detail: langVal
@@ -171,18 +167,20 @@ export function PdfAccessibilityWorkspace() {
         },
         {
           id: 'mark-info',
-          standard: 'PDF/UA Matterhorn 01-005',
+          standard: 'PDF/UA 7.1',
           label: 'Tagged PDF / MarkInfo Flag',
-          status: hasMarkInfo && hasStructTree ? 'pass' : hasMarkInfo ? 'warn' : 'fail',
+          status: hasMarkInfo && hasStructTree ? 'pass' : hasStructTree ? 'warn' : 'fail',
           detail:
             hasMarkInfo && hasStructTree
               ? 'Tagged PDF /MarkInfo and /StructTreeRoot are present.'
-              : 'Document lacks full semantic /StructTreeRoot tags (use Author source export or Acrobat Auto-Tag for complex tables).',
-          autoFixable: true,
+              : hasStructTree
+                ? 'Tags exist but the /MarkInfo flag is missing.'
+                : 'This PDF has no tags. Export a tagged PDF from the source app or use a full remediation tool.',
+          autoFixable: hasStructTree,
         },
         {
           id: 'selectable-text',
-          standard: 'ADA Section 508 1194.22',
+          standard: 'WCAG 1.4.5',
           label: 'Selectable Text Layer (Not Image-Only Scan)',
           status: extractedChars > 15 ? 'pass' : 'fail',
           detail:
@@ -226,11 +224,15 @@ export function PdfAccessibilityWorkspace() {
       setFixLang(langVal || 'en-US');
       setProgress(100);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to analyze PDF accessibility');
+      const encrypted = err instanceof Error && /encrypt/i.test(err.message);
+      toast.error(encrypted
+        ? 'This PDF is password-protected. Unlock it first, then check it again.'
+        : 'This file could not be read as a PDF. It may be damaged or empty.');
+      setUploadedFile(null);
     } finally {
       setIsProcessing(false);
     }
-  }, [setIsProcessing, setProgress]);
+  }, [setIsProcessing, setProgress, setUploadedFile]);
 
   useEffect(() => {
     if (!uploadedFile) {
@@ -247,21 +249,27 @@ export function PdfAccessibilityWorkspace() {
     if (!uploadedFile) return;
     setIsProcessing(true);
     try {
-      const { PDFDocument, PDFName } = await import('pdf-lib');
+      const { PDFDocument, PDFName, PDFDict } = await import('pdf-lib');
       const buf = await uploadedFile.arrayBuffer();
-      const pdf = await PDFDocument.load(buf, { ignoreEncryption: true });
+      const pdf = await PDFDocument.load(buf);
 
-      if (fixTitle.trim()) pdf.setTitle(fixTitle.trim(), { showInWindowTitleBar: fixDisplayDocTitle });
+      if (fixTitle.trim()) pdf.setTitle(fixTitle.trim());
       if (fixAuthor.trim()) pdf.setAuthor(fixAuthor.trim());
       if (fixLang) pdf.setLanguage(fixLang);
 
       if (fixDisplayDocTitle) {
-        const vpDict = pdf.context.obj({ DisplayDocTitle: true });
+        const existing = pdf.catalog.lookup(PDFName.of('ViewerPreferences'));
+        const vpDict = existing instanceof PDFDict ? existing : pdf.context.obj({});
+        vpDict.set(PDFName.of('DisplayDocTitle'), pdf.context.obj(true));
         pdf.catalog.set(PDFName.of('ViewerPreferences'), vpDict);
       }
 
-      if (fixMarkInfo) {
-        pdf.catalog.set(PDFName.of('MarkInfo'), pdf.context.obj({ Marked: true }));
+      // Marking an untagged file as tagged would misreport it.
+      if (fixMarkInfo && pdf.catalog.has(PDFName.of('StructTreeRoot'))) {
+        const existing = pdf.catalog.lookup(PDFName.of('MarkInfo'));
+        const markInfo = existing instanceof PDFDict ? existing : pdf.context.obj({});
+        markInfo.set(PDFName.of('Marked'), pdf.context.obj(true));
+        pdf.catalog.set(PDFName.of('MarkInfo'), markInfo);
       }
 
       if (fixTabOrder) {
@@ -275,7 +283,7 @@ export function PdfAccessibilityWorkspace() {
       copy.set(saved);
       const blob = new Blob([copy.buffer], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob);
-      const outName = `${uploadedFile.name.replace(/\.pdf$/i, '')}-ada-fixed.pdf`;
+      const outName = `${uploadedFile.name.replace(/\.pdf$/i, '')}-accessibility.pdf`;
 
       setFixedUrl((prev) => {
         if (prev?.startsWith('blob:')) URL.revokeObjectURL(prev);
@@ -283,7 +291,7 @@ export function PdfAccessibilityWorkspace() {
       });
       setFixedSize(blob.size);
       setFixedFileName(outName);
-      toast.success('ADA / WCAG metadata & PDF structure flags remediated locally!');
+      toast.success('Accessibility settings applied');
 
       // Refresh audit preview against newly generated File
       const fixedFile = new File([blob], outName, { type: 'application/pdf' });
@@ -297,15 +305,15 @@ export function PdfAccessibilityWorkspace() {
 
   const handleDownloadReportJson = () => {
     if (!audit) return;
-    const blob = new Blob([JSON.stringify(audit, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ generatedAt: new Date().toISOString(), scope: 'Basic document settings only. This is not a PDF/UA or WCAG conformance test.', ...audit }, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${audit.fileName.replace(/\.pdf$/i, '')}-wcag-audit.json`;
+    a.download = `${audit.fileName.replace(/\.pdf$/i, '')}-accessibility-report.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     toast.success('Downloaded JSON accessibility report');
   };
 
@@ -313,15 +321,15 @@ export function PdfAccessibilityWorkspace() {
     if (!fixedUrl) return;
     const a = document.createElement('a');
     a.href = fixedUrl;
-    a.download = fixedFileName || 'ada-compliant.pdf';
+    a.download = fixedFileName || 'accessibility.pdf';
     document.body.appendChild(a);
     a.click();
     a.remove();
-    toast.success('Downloaded remediated PDF');
+    toast.success('Downloaded updated PDF');
     recordDownloadSuccess({
       originalSize: uploadedFile?.size,
       processedSize: fixedSize,
-      formatLabel: 'PDF/UA',
+      formatLabel: 'PDF',
       fileName: fixedFileName,
     });
   };
@@ -336,21 +344,21 @@ export function PdfAccessibilityWorkspace() {
   return (
     <div className="container mx-auto px-4 lg:px-8 py-8 max-w-6xl">
       <ToolPageHeader
-        title={activeTool?.name || 'PDF Accessibility Checker & Auto-Fixer (PDF/UA & ADA 508)'}
-        description={activeTool?.description || 'Audit PDFs against WCAG 2.1, ADA Section 508, and PDF/UA rules (Document Title, DisplayDocTitle, /Lang, MarkInfo, /Tabs /S, and text layer), and auto-fix missing compliance flags 100% locally.'}
+        title={activeTool?.name || 'PDF Accessibility Checker'}
+        description={activeTool?.description || 'Check basic PDF accessibility settings and fix the title, language and tab order in your browser.'}
         icon={Accessibility}
         onReset={handleReset}
       />
       <ToolLimitNotice
         limits={[
-          'Inspects PDF/UA, ADA Section 508 & WCAG 2.1 document catalog tags & reading text layer',
-          '1-Click Auto-Fixer repairs Title, Language Tag, DisplayDocTitle, MarkInfo & Page Tab Order',
-          'Downloads remediated PDF + machine-readable JSON compliance audit report',
+          'Checks 7 basic settings used by WCAG and PDF/UA, such as title, language and tags',
+          'Fixes title, language, title display and tab order. It does not add tags.',
+          'Download the updated PDF and a JSON report',
         ]}
       />
       <PrivateModeBadge
         className="mt-4"
-        description="Legal, government, healthcare, and university PDFs are audited and remediated 100% inside browser memory."
+        description="Legal, government, healthcare, and university PDFs are checked and updated inside your browser."
       />
 
       {!uploadedFile ? (
@@ -377,7 +385,7 @@ export function PdfAccessibilityWorkspace() {
                             : 'bg-rose-500/15 text-rose-700'
                       }`}
                     >
-                      Compliance Score: {audit.score}%
+                      Score: {audit.score}%
                     </Badge>
                     <Button size="sm" variant="outline" onClick={handleDownloadReportJson} className="text-xs gap-1.5">
                       <FileJson className="w-3.5 h-3.5" /> Report
@@ -412,13 +420,13 @@ export function PdfAccessibilityWorkspace() {
               <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] p-5 space-y-3">
                 <Button onClick={handleDownloadFixedPdf} className="w-full h-11 bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2">
                   <Download className="w-4 h-4" />
-                  Download ADA / WCAG Fixed PDF
+                  Download updated PDF
                 </Button>
                 <PostDownloadPanel
                   refreshKey={fixedUrl}
                   originalSize={uploadedFile.size}
                   processedSize={fixedSize}
-                  formatLabel="PDF/UA"
+                  formatLabel="PDF"
                   fileName={fixedFileName}
                 />
               </div>
@@ -429,7 +437,7 @@ export function PdfAccessibilityWorkspace() {
             <div className="bg-card border rounded-2xl p-5 space-y-4 shadow-sm">
               <h3 className="font-bold text-sm flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-primary" />
-                1-Click Accessibility Auto-Fixer
+                Fix document settings
               </h3>
 
               <div className="space-y-1.5">
@@ -442,7 +450,7 @@ export function PdfAccessibilityWorkspace() {
                 <Select value={fixLang} onValueChange={setFixLang}>
                   <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {LANG_OPTIONS.map((l) => (
+                    {(LANG_OPTIONS.some((l) => l.code === fixLang) ? LANG_OPTIONS : [{ code: fixLang, label: fixLang }, ...LANG_OPTIONS]).map((l) => (
                       <SelectItem key={l.code} value={l.code}>{l.label}</SelectItem>
                     ))}
                   </SelectContent>
@@ -456,25 +464,27 @@ export function PdfAccessibilityWorkspace() {
 
               <div className="space-y-2.5 pt-1 text-xs">
                 <div className="flex items-center justify-between rounded-xl border p-3">
-                  <span>Enable ViewerPreferences DisplayDocTitle</span>
+                  <span>Show the title in the viewer window</span>
                   <Switch checked={fixDisplayDocTitle} onCheckedChange={setFixDisplayDocTitle} />
                 </div>
                 <div className="flex items-center justify-between rounded-xl border p-3">
-                  <span>Inject /MarkInfo Marked Tag Flag</span>
+                  <span>Mark as tagged (only if tags exist)</span>
                   <Switch checked={fixMarkInfo} onCheckedChange={setFixMarkInfo} />
                 </div>
                 <div className="flex items-center justify-between rounded-xl border p-3">
-                  <span>Set Page Tab Order (/Tabs /S)</span>
+                  <span>Follow structure order when tabbing</span>
                   <Switch checked={fixTabOrder} onCheckedChange={setFixTabOrder} />
                 </div>
               </div>
 
+              <p className="text-xs text-muted-foreground">This fixes document settings only. Adding tags, alt text and reading order needs a full remediation tool.</p>
+
               <div className="flex gap-2 pt-2">
                 <Button onClick={handleApplyAutoFixes} disabled={isProcessing} className="flex-1 h-11 font-bold text-xs gap-2">
                   <Sparkles className="w-4 h-4" />
-                  {isProcessing ? 'Remediating PDF...' : 'Auto-Fix & Generate Compliant PDF'}
+                  {isProcessing ? 'Applying…' : 'Apply fixes'}
                 </Button>
-                <Button variant="outline" onClick={handleReset} className="h-11 px-3">
+                <Button variant="outline" onClick={handleReset} aria-label="Start over" className="h-11 px-3">
                   <RotateCcw className="w-4 h-4" />
                 </Button>
               </div>

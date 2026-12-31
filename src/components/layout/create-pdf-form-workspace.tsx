@@ -55,6 +55,8 @@ export function CreatePdfFormWorkspace() {
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [sourceBytes, setSourceBytes] = useState<Uint8Array | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const backdropRef = useRef<{ key: string; canvas: HTMLCanvasElement } | null>(null);
+  const renderId = useRef(0);
   const nextId = useRef(1);
   const pdfRef = useRef<{ numPages: number; getPage: (n: number) => Promise<any>; destroy: () => Promise<void> | void } | null>(null);
   const dragRef = useRef<{
@@ -93,12 +95,24 @@ export function CreatePdfFormWorkspace() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const id = ++renderId.current;
     if (pdfRef.current) {
-      const page = await pdfRef.current.getPage(currentPage);
-      const viewport = page.getViewport({ scale: 1.25 });
-      canvas.width = viewport.width;
-      canvas.height = viewport.height;
-      await page.render({ canvasContext: ctx, viewport }).promise;
+      // Render the page once and reuse it while fields are dragged.
+      const key = String(currentPage);
+      if (backdropRef.current?.key !== key) {
+        const page = await pdfRef.current.getPage(currentPage);
+        const viewport = page.getViewport({ scale: 1.25 });
+        const off = document.createElement('canvas');
+        off.width = viewport.width;
+        off.height = viewport.height;
+        await page.render({ canvasContext: off.getContext('2d'), viewport, canvas: off }).promise;
+        backdropRef.current = { key, canvas: off };
+      }
+      if (id !== renderId.current) return;
+      const backdrop = backdropRef.current.canvas;
+      canvas.width = backdrop.width;
+      canvas.height = backdrop.height;
+      ctx.drawImage(backdrop, 0, 0);
     } else {
       canvas.width = Math.round(PAGE_W * 1.25);
       canvas.height = Math.round(PAGE_H * 1.25);
@@ -142,7 +156,7 @@ export function CreatePdfFormWorkspace() {
   }, [currentPage, fields, pageHeight, pageWidth, selectedId]);
 
   useEffect(() => {
-    void renderPage();
+    void renderPage().catch(() => {});
   }, [renderPage, started]);
 
   const loadPdf = useCallback(async (file: File) => {
@@ -150,13 +164,15 @@ export function CreatePdfFormWorkspace() {
     pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
     const data = new Uint8Array(await file.arrayBuffer());
     const loaded = await pdfjs.getDocument({
-      data,
+      // pdf.js takes ownership of the buffer it is given.
+      data: data.slice(),
       cMapUrl: '/pdfjs/cmaps/',
       cMapPacked: true,
       standardFontDataUrl: '/pdfjs/standard_fonts/',
     }).promise;
     pdfRef.current?.destroy();
     pdfRef.current = loaded;
+    backdropRef.current = null;
     const page = await loaded.getPage(1);
     const vp = page.getViewport({ scale: 1 });
     setSourceBytes(data);
@@ -202,7 +218,7 @@ export function CreatePdfFormWorkspace() {
     const x = Math.max(12, Math.min(pageWidth - size.w - 12, xPx));
     const y = Math.max(12, Math.min(pageHeight - size.h - 12, pageHeight - yTop - size.h));
     const id = nextId.current++;
-    const selectedRadio = selected?.kind === 'radio' ? selected.group : '';
+    const selectedRadio = [...fields].reverse().find((f) => f.kind === 'radio')?.group ?? '';
     const draft: FormFieldDraft = {
       id,
       page: currentPage,
@@ -279,7 +295,7 @@ export function CreatePdfFormWorkspace() {
     const copy = clampField({
       ...selected,
       id,
-      name: selected.kind === 'radio' ? `${selected.name} copy` : `${selected.name}_copy`,
+      name: selected.kind === 'radio' ? `${selected.name} ${id}` : `${selected.name}_${id}`,
       x: selected.x + 12,
       y: selected.y - 12,
     });
@@ -325,12 +341,17 @@ export function CreatePdfFormWorkspace() {
       const pdf = sourceBytes ? await PDFDocument.load(sourceBytes) : await PDFDocument.create();
       if (!sourceBytes) pdf.addPage([PAGE_W, PAGE_H]);
       const form = pdf.getForm();
-      const used = new Set<string>();
+      const used = new Set<string>(form.getFields().map((f) => f.getName()));
+      const { degrees } = await import('pdf-lib');
+      const { getVisualPageSize, visualBoxToPdf } = await import('@/lib/pdf-page-rotation');
+      const { createPdfTextWriter } = await import('@/lib/pdf-unicode-text');
+      const writer = createPdfTextWriter(pdf);
       const radioGroups = new Map<string, ReturnType<typeof form.createRadioGroup>>();
       const radioOptions = new Map<string, Set<string>>();
 
       const uniqueName = (raw: string, fallback: string) => {
-        let name = raw.trim() || fallback;
+        // Dots create nested field hierarchies in PDF forms.
+        let name = raw.trim().replace(/\./g, '_') || fallback;
         if (used.has(name)) name = `${name}_${fallback}`;
         used.add(name);
         return name;
@@ -338,6 +359,9 @@ export function CreatePdfFormWorkspace() {
 
       for (const field of fields) {
         const page = pdf.getPage(Math.max(0, field.page - 1));
+        const visual = getVisualPageSize(page);
+        const at = visualBoxToPdf(page, field.x, visual.height - field.y - field.h, field.w, field.h);
+        const box = { x: at.x, y: at.y, width: field.w, height: field.h, rotate: degrees(at.baseAngle) };
         if (field.kind === 'radio') {
           const rawGroup = (field.group || `choice_${field.id}`).trim() || `choice_${field.id}`;
           let group = radioGroups.get(rawGroup);
@@ -352,26 +376,32 @@ export function CreatePdfFormWorkspace() {
           if (optionSet.has(option)) option = `${option} ${field.id}`;
           optionSet.add(option);
           radioOptions.set(rawGroup, optionSet);
-          group.addOptionToPage(option, page, { x: field.x, y: field.y, width: field.w, height: field.h });
+          group.addOptionToPage(option, page, box);
           continue;
         }
 
         const name = uniqueName(field.name, `field_${field.id}`);
         if (field.kind === 'checkbox') {
-          const box = form.createCheckBox(name);
-          box.addToPage(page, { x: field.x, y: field.y, width: field.w, height: field.h });
-          if (field.required) box.enableRequired();
+          const checkbox = form.createCheckBox(name);
+          checkbox.addToPage(page, box);
+          if (field.required) checkbox.enableRequired();
         } else if (field.kind === 'dropdown') {
           const dropdown = form.createDropdown(name);
           const options = field.options.split(',').map((item) => item.trim()).filter(Boolean);
-          dropdown.addOptions(options.length ? options : ['Option 1']);
-          dropdown.addToPage(page, { x: field.x, y: field.y, width: field.w, height: field.h });
+          dropdown.addOptions(options.length ? Array.from(new Set(options)) : ['Option 1']);
+          const font = await writer.fontForAll(options);
+          dropdown.addToPage(page, font ? { ...box, font } : box);
+          if (font) dropdown.updateAppearances(font);
           if (field.required) dropdown.enableRequired();
         } else {
           const text = form.createTextField(name);
           if (field.multiline) text.enableMultiline();
-          text.addToPage(page, { x: field.x, y: field.y, width: field.w, height: field.h });
-          if (field.defaultValue.trim()) text.setText(field.defaultValue.trim());
+          text.addToPage(page, box);
+          if (field.defaultValue.trim()) {
+            text.setText(field.defaultValue.trim());
+            const font = await writer.fontForAll([field.defaultValue]);
+            if (font) text.updateAppearances(font);
+          }
           if (field.required) text.enableRequired();
         }
       }

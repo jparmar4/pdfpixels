@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" id="ad-frame-root">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -11,10 +11,15 @@
         width: 100%;
         height: 100%;
         overflow: hidden;
-        background: transparent;
+        background: transparent !important;
+        color-scheme: light dark;
         display: flex;
         align-items: center;
         justify-content: center;
+      }
+      iframe, img, ins {
+        background: transparent !important;
+        color-scheme: inherit;
       }
     </style>
   </head>
@@ -38,6 +43,20 @@
         var width = parseInt(params.get('w') || '', 10);
         var height = parseInt(params.get('h') || '', 10);
         var smartlinkEnabled = params.get('sl') === '1';
+        var lang = (params.get('lang') || 'en').toLowerCase();
+        if (lang === 'jp') lang = 'ja';
+        var COPY = {
+          en: { sponsored: 'Sponsored', featured: 'Featured document and productivity offers', learn: 'Learn more →', explore: 'Explore recommended document & productivity offers', visit: 'Visit Partner →' },
+          de: { sponsored: 'Gesponsert', featured: 'Empfohlene Dokument- und Produktivitätsangebote', learn: 'Mehr erfahren →', explore: 'Empfohlene Dokument- und Produktivitätsangebote entdecken', visit: 'Partner besuchen →' },
+          fr: { sponsored: 'Sponsorisé', featured: 'Offres documentaires et de productivité en vedette', learn: 'En savoir plus →', explore: 'Découvrir des offres documentaires et de productivité', visit: 'Voir le partenaire →' },
+          es: { sponsored: 'Patrocinado', featured: 'Ofertas destacadas de documentos y productividad', learn: 'Saber más →', explore: 'Explorar ofertas recomendadas de documentos y productividad', visit: 'Visitar socio →' },
+          pt: { sponsored: 'Patrocinado', featured: 'Ofertas em destaque de documentos e produtividade', learn: 'Saiba mais →', explore: 'Explorar ofertas recomendadas de documentos e produtividade', visit: 'Visitar parceiro →' },
+          ja: { sponsored: 'スポンサー', featured: 'おすすめの文書・生産性オファー', learn: '詳しく見る →', explore: 'おすすめの文書・生産性オファーを見る', visit: 'パートナーを見る →' },
+          it: { sponsored: 'Sponsorizzato', featured: 'Offerte in evidenza per documenti e produttività', learn: 'Scopri di più →', explore: 'Esplora offerte consigliate per documenti e produttività', visit: 'Visita il partner →' },
+          nl: { sponsored: 'Gesponsord', featured: 'Uitgelichte document- en productiviteitsaanbiedingen', learn: 'Meer info →', explore: 'Aanbevolen document- en productiviteitsaanbiedingen bekijken', visit: 'Partner bezoeken →' }
+        };
+        var copy = COPY[lang] || COPY.en;
+        try { document.documentElement.lang = lang === 'ja' ? 'ja' : (COPY[lang] ? lang : 'en'); } catch (e) {}
 
         if (!/^[a-zA-Z0-9_-]{16,64}$/.test(rawKey)) return;
         if (!ALLOWED_SIZES[width + 'x' + height]) return;
@@ -45,18 +64,28 @@
         window.name = 'pp-slot-' + rawKey + '-' + width + 'x' + height;
 
         function setAtOptions() {
-          window.atOptions = {
+          // Official Adsterra snippets assign the free variable `atOptions`.
+          atOptions = {
             key: rawKey,
             format: 'iframe',
             height: height,
             width: width,
             params: {}
           };
+          window.atOptions = atOptions;
         }
 
         function hasCreative() {
-          var node = document.querySelector('iframe, img, object, canvas, video');
+          var node = document.querySelector('iframe, img, object, canvas, video, ins');
           if (node) return true;
+          var kids = document.body ? document.body.children : [];
+          for (var i = 0; i < kids.length; i++) {
+            var el = kids[i];
+            var tag = el.tagName;
+            if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK' || tag === 'NOSCRIPT') continue;
+            if (tag === 'A' && String(el.getAttribute('href') || '').indexOf('araplhn.org') !== -1) continue;
+            return true;
+          }
           var text = (document.body && document.body.innerText || '').trim();
           return text.length > 24 && document.body.getBoundingClientRect().height > 40;
         }
@@ -115,12 +144,12 @@
                 ? 'display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:720px;padding:10px 14px;border-radius:10px;border:1px solid ' + bd + ';background:' + bg + ';color:' + fg + ';text-decoration:none;font:500 12px/1.35 system-ui,-apple-system,sans-serif;'
                 : 'display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;width:100%;height:100%;padding:16px;border-radius:12px;border:1px solid ' + bd + ';background:' + bg + ';color:' + fg + ';text-decoration:none;font:500 13px/1.4 system-ui,-apple-system,sans-serif;';
               wrap.innerHTML = compactHorizontal
-                ? '<span style="display:flex;align-items:center;gap:8px;"><strong style="font-size:10px;text-transform:uppercase;letter-spacing:0.08em;opacity:0.75;border:1px solid currentColor;padding:1px 5px;border-radius:4px;">Sponsored</strong><span>Explore recommended document &amp; productivity offers</span></span><span style="font-weight:600;color:' + cta + ';white-space:nowrap;">Visit Partner &rarr;</span>'
-                : '<span style="font-size:10px;text-transform:uppercase;letter-spacing:0.08em;opacity:0.75;border:1px solid currentColor;padding:2px 6px;border-radius:4px;">Sponsored Partner</span><span style="font-weight:600;">Boost your workflow with featured productivity tools</span><span style="font-size:12px;font-weight:600;color:' + cta + ';">Learn more &rarr;</span>';
+                ? '<span style="display:flex;align-items:center;gap:8px;"><strong style="font-size:10px;text-transform:uppercase;letter-spacing:0.08em;opacity:0.75;border:1px solid currentColor;padding:1px 5px;border-radius:4px;">' + copy.sponsored + '</strong><span>' + copy.explore + '</span></span><span style="font-weight:600;color:' + cta + ';white-space:nowrap;">' + copy.visit + '</span>'
+                : '<span style="font-size:10px;text-transform:uppercase;letter-spacing:0.14em;opacity:0.8;border:1px solid currentColor;padding:2px 7px;border-radius:999px;">' + copy.sponsored + '</span><span style="font-weight:600;">' + copy.featured + '</span><span style="font-size:12px;font-weight:600;color:' + cta + ';">' + copy.learn + '</span>';
               document.body.innerHTML = '';
               document.body.appendChild(wrap);
             } catch (e) {}
-          }, 7000);
+          }, 9000);
         }
       })();
     </script>

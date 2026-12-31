@@ -5,10 +5,12 @@ import { useSearchParams } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { ShieldCheck, ExternalLink } from 'lucide-react';
 import { ToolPageClient } from '@/components/layout/tool-page-client';
+import type { ToolMeta } from '@/lib/tools-data';
 import { ErrorBoundary } from '@/components/ui/error-boundary';
 
 interface EmbedWidgetFrameProps {
   toolId: string;
+  toolMeta?: ToolMeta;
   toolName: string;
   toolDescription: string;
   canonicalToolUrl: string;
@@ -17,6 +19,7 @@ interface EmbedWidgetFrameProps {
 
 export function EmbedWidgetFrame({
   toolId,
+  toolMeta,
   toolName,
   toolDescription,
   canonicalToolUrl,
@@ -48,6 +51,7 @@ export function EmbedWidgetFrame({
             <ToolPageClient
               key={toolId}
               toolId={toolId}
+              toolMeta={toolMeta}
               toolName={toolName}
               toolDescription={toolDescription}
             />

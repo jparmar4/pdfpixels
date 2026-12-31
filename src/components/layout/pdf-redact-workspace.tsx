@@ -3,11 +3,16 @@
 import { motion } from 'framer-motion';
 import {
   Download, RotateCcw, EyeOff, Trash2, ArrowLeft, ArrowRight, Check, Plus, Shield,
-  Sparkles, Lock
+  Sparkles, Lock, AlertTriangle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { getFeatureCopy } from '@/lib/locale-tool-features-ui';
 import { Slider } from '@/components/ui/slider';
 import { useActiveTool } from '@/hooks/use-active-tool';
+import { getRedactCopy } from '@/lib/locale-redact-ui';
+import { getPdfCommonCopy, localizeToolError } from '@/lib/locale-table';
+import { resolveDictionaryLocale } from '@/lib/locale-ui';
 import { useConsumeChainedFile } from '@/hooks/use-consume-chained-file';
 import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
@@ -15,7 +20,7 @@ import { ToolLimitNotice } from './tool-limit-notice';
 import { PrivateModeBadge } from './private-mode-badge';
 import { PostDownloadPanel } from '@/components/layout/post-download-panel';
 import { recordDownloadSuccess } from '@/lib/ads-config';
-import type { PiiCategory, PiiSummary } from '@/lib/pii-patterns';
+import { mergeRedactionBoxes, type PiiCategory, type PiiSummary } from '@/lib/pii-patterns';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
@@ -30,17 +35,23 @@ interface RedactionItem {
   height: number;
 }
 
-const TIER1_SCAN_ACTIONS: Array<{ id: PiiCategory; label: string }> = [
-  { id: 'ssn', label: 'US SSN' },
-  { id: 'ein', label: 'EIN' },
-  { id: 'card', label: 'Credit Card' },
-  { id: 'phone', label: 'Phone' },
-  { id: 'email', label: 'Email' },
-  { id: 'iban', label: 'IBAN' },
-];
+let boxSeq = 0;
+const nextBoxId = () => `box-${++boxSeq}`;
 
 export function PDFRedactWorkspace() {
   const { activeTool, uploadedFile, setUploadedFile, isProcessing, setIsProcessing, setProgress, reset } = useActiveTool();
+  const locale = resolveDictionaryLocale(activeTool?.locale);
+  const t = getRedactCopy(locale);
+  const common = getPdfCommonCopy(locale);
+  const labels: Partial<Record<PiiCategory, string>> = { ssn: 'SSN', ein: 'EIN', card: t.card, phone: t.phone, email: t.email, iban: 'IBAN', nationalId: t.natId, aadhaar: 'Aadhaar', pan: 'PAN', custom: getFeatureCopy(locale).matches };
+  const fc = getFeatureCopy(locale);
+  const [terms, setTerms] = useState('');
+  const [wholeWord, setWholeWord] = useState(false);
+  const scanActions: PiiCategory[] = locale === 'en'
+    ? ['ssn', 'ein', 'card', 'phone', 'email', 'iban']
+    : ['pt', 'es', 'fr', 'it'].includes(locale)
+      ? ['nationalId', 'card', 'phone', 'email', 'iban', 'ssn']
+      : ['card', 'phone', 'email', 'iban'];
 
   useConsumeChainedFile(
     (chained) => {
@@ -60,6 +71,7 @@ export function PDFRedactWorkspace() {
   const [redactedSize, setRedactedSize] = useState<number>(0);
   const [isScanningPii, setIsScanningPii] = useState<boolean>(false);
   const [piiStats, setPiiStats] = useState<PiiSummary | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const previewRef = useRef<HTMLDivElement>(null);
 
@@ -68,12 +80,14 @@ export function PDFRedactWorkspace() {
       setTotalPages(1);
       setResultUrl(null);
       setRedactions([]);
-    setPiiStats(null);
+      setPiiStats(null);
+      setLoadError(null);
       setCurrentPage(1);
       return;
     }
 
     let active = true;
+    setLoadError(null);
     (async () => {
       try {
         const { PDFDocument } = await import('pdf-lib');
@@ -82,24 +96,33 @@ export function PDFRedactWorkspace() {
         if (pdf.isEncrypted) {
           if (active) {
             setTotalPages(1);
-            toast.warning('This PDF is password-protected — please unlock it before redacting.');
+            const message = common.passwordProtected;
+            setLoadError(message);
+            toast.warning(message);
           }
           return;
         }
         const pages = pdf.getPages();
-        if (active) {
-          setTotalPages(pages.length);
-          if (pages.length > 0) {
-            const sz = pages[0].getSize();
-            setPageWidth(sz.width);
-            setPageHeight(sz.height);
-          }
-          toast.success(`PDF loaded (${pages.length} page${pages.length === 1 ? '' : 's'})`);
+        if (pages.length === 0) {
+          throw new Error(common.noPages);
         }
-      } catch {
+        if (active) {
+          const { getVisualPageSize } = await import('@/lib/pdf-page-rotation');
+          setTotalPages(pages.length);
+          const sz = getVisualPageSize(pages[0]);
+          setPageWidth(sz.width);
+          setPageHeight(sz.height);
+          toast.success(common.fmt('loaded', { n: pages.length }));
+        }
+      } catch (err) {
         if (active) {
           setTotalPages(1);
-          toast.success('PDF document loaded');
+          const message =
+            err instanceof Error && err.message === common.noPages
+              ? common.noPages
+              : common.readFailed;
+          setLoadError(message);
+          toast.error(message);
         }
       }
     })();
@@ -107,7 +130,7 @@ export function PDFRedactWorkspace() {
     return () => {
       active = false;
     };
-  }, [uploadedFile]);
+  }, [uploadedFile, common, locale]);
 
   const handleReset = useCallback(() => {
     if (resultUrl?.startsWith('blob:')) {
@@ -118,18 +141,19 @@ export function PDFRedactWorkspace() {
     setRedactedSize(0);
     setRedactions([]);
     setPiiStats(null);
+    setLoadError(null);
     setCurrentPage(1);
   }, [reset, resultUrl]);
 
-  const handleAutoDetectPii = async (categories?: PiiCategory[]) => {
+  const handleAutoDetectPii = async (categories?: PiiCategory[], search?: { terms: string; wholeWord: boolean }) => {
     if (!uploadedFile) {
-      toast.error('Please upload a PDF document first');
+      toast.error(common.uploadFirst);
       return;
     }
     setIsScanningPii(true);
     try {
       const { scanPdfPiiClient } = await import('@/lib/client-pdf-redact');
-      const scanResult = await scanPdfPiiClient(uploadedFile, categories);
+      const scanResult = await scanPdfPiiClient(uploadedFile, categories, search);
       const detectedItems: RedactionItem[] = scanResult.detected.map((d) => ({
         id: d.id,
         pageNumber: d.pageNumber,
@@ -141,22 +165,21 @@ export function PDFRedactWorkspace() {
 
       if (detectedItems.length === 0) {
         toast.info(
-          categories?.length === 1
-            ? `No ${categories[0].toUpperCase()} patterns detected. You can add manual blackout boxes anytime.`
-            : 'No SSN, EIN, Card, Phone, Email, or IBAN patterns detected.',
+          search
+            ? fc.fmt('notFound', { q: search.terms })
+            : categories?.length === 1
+            ? t.fmt('noneOne', { c: labels[categories[0]] ?? categories[0] })
+            : t.noneAll,
         );
         setPiiStats((prev) => prev ?? scanResult.summary);
       } else {
-        setRedactions((prev) => {
-          const existingKeys = new Set(prev.map((p) => `${p.pageNumber}-${p.x}-${p.y}`));
-          const newUnique = detectedItems.filter((d) => !existingKeys.has(`${d.pageNumber}-${d.x}-${d.y}`));
-          return [...prev, ...newUnique];
-        });
+        setRedactions((prev) => mergeRedactionBoxes(prev, detectedItems));
         setPiiStats(scanResult.summary);
-        toast.success(`Auto-boxed ${detectedItems.length} sensitive item(s) locally in browser memory!`);
+        if (!detectedItems.some((d) => d.pageNumber === currentPage)) setCurrentPage(detectedItems[0].pageNumber);
+        toast.success(t.fmt('found', { n: detectedItems.length }));
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to scan PDF patterns');
+      toast.error(localizeToolError(err, locale, t.scanFailed));
     } finally {
       setIsScanningPii(false);
     }
@@ -168,7 +191,7 @@ export function PDFRedactWorkspace() {
     const x = Math.max(0, Math.min(pageWidth - width, Math.round((pageWidth - width) / 2)));
     const y = Math.max(0, Math.min(pageHeight - height, Math.round(pageHeight * 0.25)));
     const newBox: RedactionItem = {
-      id: Math.random().toString(36).substring(2, 9),
+      id: nextBoxId(),
       pageNumber: currentPage,
       x,
       y,
@@ -176,7 +199,7 @@ export function PDFRedactWorkspace() {
       height,
     };
     setRedactions(prev => [...prev, newBox]);
-    toast.success('Blackout box added. Drag and resize over sensitive content.');
+    toast.success(t.added);
   };
 
   const removeRedactionBox = (id: string) => {
@@ -217,11 +240,11 @@ export function PDFRedactWorkspace() {
 
   const handleApplyRedactions = async () => {
     if (!uploadedFile) {
-      toast.error('Please upload a PDF document');
+      toast.error(common.uploadFirst);
       return;
     }
     if (redactions.length === 0) {
-      toast.error('Please add at least one blackout redaction box');
+      toast.error(t.needBox);
       return;
     }
 
@@ -232,9 +255,9 @@ export function PDFRedactWorkspace() {
       const { redactPdfCanvasClient } = await import('@/lib/client-pdf-redact');
       const scrubbed = await redactPdfCanvasClient(uploadedFile, redactions);
       setProgress(100);
-      const copy = new Uint8Array(scrubbed.bytes.byteLength);
-      copy.set(scrubbed.bytes);
-      const blob = new Blob([copy.buffer], { type: 'application/pdf' });
+      const bytesCopy = new Uint8Array(scrubbed.bytes.byteLength);
+      bytesCopy.set(scrubbed.bytes);
+      const blob = new Blob([bytesCopy.buffer], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob);
       setResultUrl((prev) => {
         if (prev?.startsWith('blob:')) URL.revokeObjectURL(prev);
@@ -242,13 +265,19 @@ export function PDFRedactWorkspace() {
       });
       setRedactedSize(blob.size);
       setResultFileName(uploadedFile.name.replace(/\.pdf$/i, '-redacted.pdf'));
-      toast.success('PDF raster-scrubbed and metadata purged locally (Zero Server Upload)!');
+      toast.success(t.done);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Redaction failed');
+      toast.error(localizeToolError(err, locale, t.failed));
     } finally {
       setIsProcessing(false);
     }
   };
+
+  useEffect(() => {
+    if (!resultUrl) return;
+    const timer = window.setTimeout(() => document.getElementById('tool-result-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+    return () => window.clearTimeout(timer);
+  }, [resultUrl]);
 
   const handleDownload = () => {
     if (!resultUrl) return;
@@ -258,15 +287,22 @@ export function PDFRedactWorkspace() {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    toast.success('Download started');
+    toast.success(common.downloadStarted);
     recordDownloadSuccess({
       originalSize: uploadedFile?.size,
       processedSize: redactedSize,
       formatLabel: 'PDF',
-      dpiLabel: '150 DPI Raster',
+      dpiLabel: (locale === 'en' ? '300 DPI Raster' : '300 DPI'),
       fileName: resultFileName,
     });
   };
+
+  useEffect(() => {
+    setResultUrl((prev) => {
+      if (prev?.startsWith('blob:')) URL.revokeObjectURL(prev);
+      return null;
+    });
+  }, [redactions]);
 
   const currentPageRedactions = redactions.filter(r => r.pageNumber === currentPage);
 
@@ -274,20 +310,20 @@ export function PDFRedactWorkspace() {
     <div className="container mx-auto px-4 lg:px-8 py-8 max-w-6xl">
       <ToolPageHeader
         title={activeTool?.name || 'Redact PDF Online (Permanent Blackout & Raster-Scrub)'}
-        description={activeTool?.description || 'Permanently scrub US SSN, EIN, Credit Cards, Phones, Emails, IBANs, and sensitive clauses via 150 DPI canvas rasterization + full EXIF/XMP metadata removal.'}
+        description={activeTool?.description || 'Permanently scrub US SSN, EIN, Credit Cards, Phones, Emails, IBANs, and sensitive clauses via 300 DPI canvas rasterization + full EXIF/XMP metadata removal.'}
         icon={<EyeOff className="h-7 w-7 text-white" />}
         onReset={handleReset}
       />
       <ToolLimitNotice
         limits={[
-          '1-click Regex Redaction: US SSN, EIN, Credit Card, Phone, Email & IBAN',
-          'True Canvas Raster-Scrubbing: rebuilds pages at 150 DPI with zero selectable text bytes',
-          'Compliant with FOIA, HIPAA, GDPR & SOC2 confidentiality standards',
+          t.limit1,
+          t.limit2,
+          t.limit3,
         ]}
       />
       <PrivateModeBadge
         className="mt-4"
-        description="PII pattern scanning and 150 DPI pixel redaction execute 100% inside your browser — unredacted files never touch a server."
+        description={t.private}
       />
 
       {!uploadedFile ? (
@@ -296,13 +332,27 @@ export function PDFRedactWorkspace() {
         </div>
       ) : (
         <div className="mt-8 space-y-8">
-          <div className="grid lg:grid-cols-12 gap-8">
+          {loadError && (
+            <div
+              role="alert"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                <p className="font-medium">{loadError}</p>
+              </div>
+              <Button type="button" size="sm" variant="outline" onClick={handleReset} className="shrink-0">
+                {common.chooseAnother}
+              </Button>
+            </div>
+          )}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 [&>*]:min-w-0">
             {/* Left: Document View & Redaction Canvas (7 cols) */}
-            <div className="lg:col-span-7 space-y-4">
-              <div className="flex items-center justify-between bg-card p-3 rounded-xl border">
-                <div className="flex items-center gap-2">
+            <div className="min-w-0 lg:col-span-7 space-y-4">
+              <div className="flex items-center justify-between gap-2 bg-card p-3 rounded-xl border">
+                <div className="flex min-w-0 items-center gap-2">
                   <Badge variant="outline" className="font-mono text-xs">
-                    Page {currentPage} of {totalPages}
+                    {common.fmt('pageOf', { n: currentPage, total: totalPages })}
                   </Badge>
                   <span className="text-xs text-muted-foreground truncate max-w-[200px]">
                     {uploadedFile.name}
@@ -312,6 +362,7 @@ export function PDFRedactWorkspace() {
                   <Button
                     size="sm"
                     variant="outline"
+                    aria-label={common.prevPage}
                     disabled={currentPage <= 1}
                     onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                   >
@@ -320,6 +371,7 @@ export function PDFRedactWorkspace() {
                   <Button
                     size="sm"
                     variant="outline"
+                    aria-label={common.nextPage}
                     disabled={currentPage >= totalPages}
                     onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                   >
@@ -335,14 +387,22 @@ export function PDFRedactWorkspace() {
                 style={{ aspectRatio: `${pageWidth} / ${pageHeight}` }}
               >
                 <div className="absolute inset-0">
-                  <PdfPagePreview
-                    file={uploadedFile}
-                    pageNumber={currentPage}
-                    onPageDimensions={({ width, height }) => {
-                      setPageWidth(width);
-                      setPageHeight(height);
-                    }}
-                  />
+                  {loadError ? (
+                    <div className="h-full w-full flex flex-col items-center justify-center gap-2 p-6 text-center text-muted-foreground">
+                      <AlertTriangle className="h-8 w-8 text-destructive/80" />
+                      <p className="text-sm font-medium text-foreground">{common.previewUnavailable}</p>
+                      <p className="text-xs max-w-xs">{loadError}</p>
+                    </div>
+                  ) : (
+                    <PdfPagePreview
+                      file={uploadedFile}
+                      pageNumber={currentPage}
+                      onPageDimensions={({ width, height }) => {
+                        setPageWidth(width);
+                        setPageHeight(height);
+                      }}
+                    />
+                  )}
                 </div>
 
                 {/* Rendered Blackout Boxes for this page */}
@@ -361,14 +421,15 @@ export function PDFRedactWorkspace() {
                       minWidth: '28px',
                     }}
                   >
-                    <span className="text-[9px] text-white/80 font-mono truncate">REDACTED</span>
+                    <span className="text-[9px] text-white/80 font-mono truncate">{t.tag}</span>
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         removeRedactionBox(box.id);
                       }}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity bg-red-600/80 hover:bg-red-600 text-white rounded p-0.5 shrink-0"
+                      aria-label={t.fmt('removeBox', { n: '' }).trim()}
+                      className="bg-red-600/90 hover:bg-red-600 text-white rounded p-0.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                     >
                       <Trash2 className="w-3 h-3" />
                     </button>
@@ -376,7 +437,7 @@ export function PDFRedactWorkspace() {
                 ))}
               </div>
 
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <Button
                   type="button"
                   variant="outline"
@@ -384,103 +445,110 @@ export function PDFRedactWorkspace() {
                   onClick={addRedactionBox}
                   className="gap-2"
                 >
-                  <Plus className="w-4 h-4" /> Add Blackout Box on Page {currentPage}
+                  <Plus className="w-4 h-4" /> {t.fmt('addOn', { n: currentPage })}
                 </Button>
                 <p className="text-xs text-muted-foreground">
-                  {redactions.length} blackout box{redactions.length === 1 ? '' : 'es'} total
+                  {t.fmt('total', { n: redactions.length })}
                 </p>
               </div>
             </div>
 
             {/* Right: Controls & Redaction Queue (5 cols) */}
             <div className="lg:col-span-5 space-y-6">
-              <div className="bg-card border rounded-2xl p-6 shadow-sm space-y-6">
+              <div className="min-w-0 bg-card border rounded-2xl p-4 sm:p-6 shadow-sm space-y-6">
                 <div className="flex items-center gap-2">
                   <Shield className="w-5 h-5 text-primary" />
-                  <h3 className="font-semibold text-base">Manual Redaction Boxes</h3>
+                  <h3 className="font-semibold text-base">{t.panel}</h3>
                 </div>
 
                 {/* Smart PII Auto-Detection Banner */}
-                <div className="bg-gradient-to-br from-violet-50/80 via-primary/5 to-card dark:from-violet-950/20 dark:via-primary/5 dark:to-card border border-violet-200 dark:border-violet-900/60 rounded-xl p-4 shadow-sm space-y-3">
+                <div className="workspace-note rounded-xl p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <div className="h-7 w-7 rounded-lg bg-violet-600/10 text-violet-600 dark:text-violet-400 flex items-center justify-center">
+                      <div className="icon-tile-solid h-7 w-7 shrink-0 rounded-lg flex items-center justify-center">
                         <Sparkles className="w-3.5 h-3.5" />
                       </div>
                       <div>
-                        <h4 className="font-bold text-xs text-foreground">1-Click Tier-1 Pattern Redactor</h4>
-                        <p className="text-[10px] text-muted-foreground">US SSN, EIN, Credit Card, Phone, Email &amp; IBAN</p>
+                        <h4 className="font-bold text-xs text-foreground">{t.autoTitle}</h4>
+                        <p className="text-[10px] text-muted-foreground">{t.autoSub}</p>
                       </div>
                     </div>
-                    <Badge variant="secondary" className="text-[10px] bg-violet-100 text-violet-800 dark:bg-violet-900/50 dark:text-violet-300 font-bold">
-                      Canvas Scrub
+                    <Badge variant="secondary" className="text-[10px] border-primary/20 bg-accent text-accent-foreground font-bold">
+                      {t.badge}
                     </Badge>
                   </div>
 
                   <Button
                     type="button"
                     onClick={() => void handleAutoDetectPii()}
-                    disabled={isScanningPii}
-                    className="w-full h-9 text-xs font-bold gap-2 bg-violet-600 hover:bg-violet-700 text-white shadow-sm"
+                    disabled={isScanningPii || Boolean(loadError)}
+                    className="btn-premium w-full h-auto min-h-10 whitespace-normal text-xs font-semibold gap-2"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
-                    {isScanningPii ? 'Scanning Document Locally...' : 'Auto-Detect All Sensitive Data (PII)'}
+                    {isScanningPii ? t.scanning : t.scanAll}
                   </Button>
 
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {TIER1_SCAN_ACTIONS.map((item) => (
+                  <div className={scanActions.length === 4 ? `grid grid-cols-2 gap-1.5` : `grid grid-cols-3 gap-1.5`}>
+                    {scanActions.map((id) => (
                       <Button
-                        key={item.id}
+                        key={id}
                         type="button"
                         size="sm"
                         variant="outline"
-                        disabled={isScanningPii}
-                        onClick={() => void handleAutoDetectPii([item.id])}
-                        className="h-7 px-2 text-[10px] font-semibold justify-center hover:border-violet-500/50 hover:text-violet-600"
+                        disabled={isScanningPii || Boolean(loadError)}
+                        onClick={() => void handleAutoDetectPii([id])}
+                        className="h-7 px-2 text-[10px] font-semibold justify-center hover:border-primary/50 hover:text-primary"
                       >
-                        + {item.label}
+                        + {labels[id]}
                       </Button>
                     ))}
                   </div>
 
+                  <form className="space-y-2 border-t border-border/60 pt-3" onSubmit={(e) => { e.preventDefault(); if (terms.trim()) void handleAutoDetectPii(undefined, { terms: terms.trim(), wholeWord }); }}>
+                    <label htmlFor="redact-terms" className="block text-xs font-semibold">{fc.find}</label>
+                    <div className="flex gap-2">
+                      <Input id="redact-terms" value={terms} onChange={(e) => setTerms(e.target.value)} placeholder={fc.findPh} className="h-9 text-xs" />
+                      <Button type="submit" size="sm" variant="secondary" className="h-9" disabled={!terms.trim() || isScanningPii || Boolean(loadError)}>{fc.findBtn}</Button>
+                    </div>
+                    <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                      <input type="checkbox" checked={wholeWord} onChange={(e) => setWholeWord(e.target.checked)} className="accent-primary" />
+                      {fc.wholeWord}
+                    </label>
+                  </form>
+
                   {piiStats && (
                     <div className="rounded-lg border bg-card/80 p-2.5 space-y-1.5 text-xs">
                       <span className="font-semibold text-foreground block text-[10px]">
-                        Detected Sensitive Entities ({piiStats.total}):
+                        {t.fmt('detected', { n: piiStats.total })}
                       </span>
                       <div className="flex flex-wrap gap-1">
-                        {piiStats.ssn > 0 && <Badge variant="outline" className="text-[10px]">SSN: {piiStats.ssn}</Badge>}
-                        {piiStats.ein > 0 && <Badge variant="outline" className="text-[10px]">EIN: {piiStats.ein}</Badge>}
-                        {piiStats.card > 0 && <Badge variant="outline" className="text-[10px]">Cards: {piiStats.card}</Badge>}
-                        {piiStats.iban > 0 && <Badge variant="outline" className="text-[10px]">IBAN: {piiStats.iban}</Badge>}
-                        {piiStats.email > 0 && <Badge variant="outline" className="text-[10px]">Emails: {piiStats.email}</Badge>}
-                        {piiStats.phone > 0 && <Badge variant="outline" className="text-[10px]">Phones: {piiStats.phone}</Badge>}
-                        {piiStats.aadhaar > 0 && <Badge variant="outline" className="text-[10px]">Aadhaar: {piiStats.aadhaar}</Badge>}
-                        {piiStats.pan > 0 && <Badge variant="outline" className="text-[10px]">PAN: {piiStats.pan}</Badge>}
+                        {(Object.keys(labels) as PiiCategory[]).map((id) => piiStats[id] > 0 && (
+                          <Badge key={id} variant="outline" className="text-[10px]">{labels[id]}: {piiStats[id]}</Badge>
+                        ))}
                       </div>
                     </div>
                   )}
 
                   <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
                     <Lock className="w-3 h-3 text-emerald-600 shrink-0" />
-                    <span>Auto-strips all EXIF, XMP, Title & Author metadata.</span>
+                    <span>{t.meta}</span>
                   </div>
                 </div>
 
                 <div className="p-3 bg-muted/40 rounded-xl text-xs text-muted-foreground space-y-1.5 border">
-                  <p className="font-semibold text-foreground">How PDFPixels Redaction Works:</p>
+                  <p className="font-semibold text-foreground">{t.howTitle}</p>
                   <p>
-                    Redacted PDFs are rebuilt as image pages at 150 DPI. Covered text, interactive fields, and original hidden data are removed. Text in the output is no longer selectable.
+                    {t.howBody}
                   </p>
                 </div>
 
                 {/* Active Page Redaction List */}
                 {currentPageRedactions.length === 0 ? (
-                  <div className="text-center py-6 border border-dashed rounded-xl space-y-2">
+                  <div className="text-center py-6 border border-dashed border-input bg-sunken rounded-xl space-y-2">
                     <EyeOff className="w-8 h-8 text-muted-foreground/40 mx-auto" />
-                    <p className="text-xs text-muted-foreground">No redactions on Page {currentPage}</p>
-                    <Button size="sm" variant="secondary" onClick={addRedactionBox} className="text-xs gap-1.5">
-                      <Plus className="w-3.5 h-3.5" /> Place Redaction Box
+                    <p className="text-xs text-muted-foreground">{t.fmt('empty', { n: currentPage })}</p>
+                    <Button size="sm" variant="secondary" disabled={Boolean(loadError)} onClick={addRedactionBox} className="text-xs gap-1.5">
+                      <Plus className="w-3.5 h-3.5" /> {t.place}
                     </Button>
                   </div>
                 ) : (
@@ -488,35 +556,36 @@ export function PDFRedactWorkspace() {
                     {currentPageRedactions.map((box, idx) => (
                       <div key={box.id} className="p-3 border rounded-xl bg-card space-y-2 text-xs">
                         <div className="flex items-center justify-between">
-                          <span className="font-semibold">Redaction #{idx + 1}</span>
+                          <span className="font-semibold">{t.fmt('item', { n: idx + 1 })}</span>
                           <Button
                             size="sm"
                             variant="ghost"
                             className="h-6 w-6 p-0 text-destructive hover:bg-destructive/10"
                             onClick={() => removeRedactionBox(box.id)}
+                            aria-label={t.fmt('removeBox', { n: idx + 1 })}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </Button>
                         </div>
                         <div className="grid grid-cols-2 gap-3 pt-1">
                           <div>
-                            <span className="text-[10px] text-muted-foreground">Width: {box.width}pt</span>
+                            <span className="text-[10px] text-muted-foreground">{common.width}: {box.width}pt</span>
                             <Slider
                               value={[box.width]}
-                              min={30}
+                              min={12}
                               max={pageWidth}
-                              step={10}
-                              onValueChange={([v]) => updateRedactionBox(box.id, { width: v })}
+                              step={2}
+                              onValueChange={([v]) => updateRedactionBox(box.id, { width: v, x: Math.max(0, Math.min(box.x, pageWidth - v)) })}
                             />
                           </div>
                           <div>
-                            <span className="text-[10px] text-muted-foreground">Height: {box.height}pt</span>
+                            <span className="text-[10px] text-muted-foreground">{common.height}: {box.height}pt</span>
                             <Slider
                               value={[box.height]}
-                              min={15}
-                              max={150}
-                              step={5}
-                              onValueChange={([v]) => updateRedactionBox(box.id, { height: v })}
+                              min={8}
+                              max={Math.max(150, Math.round(pageHeight))}
+                              step={2}
+                              onValueChange={([v]) => updateRedactionBox(box.id, { height: v, y: Math.max(0, Math.min(box.y, pageHeight - v)) })}
                             />
                           </div>
                         </div>
@@ -528,11 +597,11 @@ export function PDFRedactWorkspace() {
                 <div className="space-y-2 pt-2">
                   <Button
                     type="button"
-                    disabled={isProcessing || redactions.length === 0}
+                    disabled={isProcessing || Boolean(loadError) || redactions.length === 0}
                     className="w-full rounded-xl font-semibold gap-2"
                     onClick={handleApplyRedactions}
                   >
-                    <EyeOff className="w-4 h-4" /> {isProcessing ? 'Securing & Redacting...' : 'Apply Redactions & Download'}
+                    <EyeOff className="w-4 h-4" /> {isProcessing ? t.applying : t.apply}
                   </Button>
                   <Button
                     type="button"
@@ -541,35 +610,37 @@ export function PDFRedactWorkspace() {
                     className="w-full text-xs text-muted-foreground"
                     onClick={handleReset}
                   >
-                    <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> Start Over
+                    <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> {common.startOver}
                   </Button>
                 </div>
               </div>
 
               {resultUrl && (
                 <motion.div
+                  id="tool-result-card"
+                  style={{ scrollMarginTop: 96 }}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="bg-primary/5 border border-primary/20 rounded-2xl p-6 text-center space-y-4"
+                  className="result-panel-premium rounded-2xl p-6 text-center space-y-4"
                 >
-                  <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto">
+                  <div className="icon-tile-solid tile-emerald w-12 h-12 rounded-[14px] flex items-center justify-center mx-auto">
                     <Check className="w-6 h-6" />
                   </div>
                   <div>
-                    <h4 className="font-semibold text-base">Redaction Completed!</h4>
+                    <h4 className="font-semibold text-base">{t.doneTitle}</h4>
                     <p className="text-xs text-muted-foreground mt-1">
-                      Blackout boxes are permanently applied. All pages become images with no selectable text.
+                      {t.doneBody}
                     </p>
                   </div>
                   <Button onClick={handleDownload} className="w-full font-semibold gap-2 rounded-xl">
-                    <Download className="w-4 h-4" /> Download Redacted PDF
+                    <Download className="w-4 h-4" /> {t.download}
                   </Button>
                   <PostDownloadPanel
                     refreshKey={resultUrl}
                     originalSize={uploadedFile?.size}
                     processedSize={redactedSize}
                     formatLabel="PDF"
-                    dpiLabel="150 DPI Raster"
+                    dpiLabel={locale === 'en' ? '300 DPI Raster' : '300 DPI'}
                     fileName={resultFileName}
                   />
                 </motion.div>

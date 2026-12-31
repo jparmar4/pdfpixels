@@ -51,8 +51,8 @@ export function ToolResultBar({
       {downloadUrl ? (
         <div className="space-y-4">
           {/* Primary Download CTA always sits first above the sponsored slot for zero-misclick UX */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Button asChild className="btn-premium h-12 w-full sm:w-auto sm:min-w-[200px] rounded-2xl font-bold">
+          <div className="result-panel-premium flex flex-col gap-3 rounded-2xl p-3 sm:flex-row sm:items-center">
+            <Button asChild className="btn-premium h-12 w-full sm:w-auto sm:min-w-[200px] rounded-xl text-[15px] font-semibold">
               <a
                 href={downloadUrl}
                 download={downloadName || true}

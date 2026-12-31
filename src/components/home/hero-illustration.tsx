@@ -1,53 +1,116 @@
+import { Check, FileImage, FileText, Minimize2, ShieldCheck } from 'lucide-react';
+
+/**
+ * Decorative, CSS + SVG only composition for the homepage hero.
+ * Fixed 480x440 canvas, scaled down on narrower desktop columns.
+ */
 export function HeroIllustration() {
   return (
-    <div className="hero-scene-3d relative mx-auto hidden h-[340px] w-full max-w-[480px] lg:block" aria-hidden="true">
-      <div className="absolute inset-0 rounded-[2.5rem] bg-[radial-gradient(circle_at_68%_34%,rgba(37,99,235,0.22),transparent_58%)]" />
-      <div className="absolute left-[18%] right-[12%] bottom-6 h-10 rounded-[100%] bg-[radial-gradient(ellipse,rgba(15,23,42,0.18),transparent_72%)] blur-md" />
+    <div
+      className="hero-scene-3d pointer-events-none relative mx-auto hidden h-[440px] w-[480px] select-none justify-self-center lg:block lg:max-xl:-mx-12 lg:max-xl:scale-[0.8] xl:scale-[1.06]"
+      aria-hidden="true"
+    >
+      <div className="hero-scene-glow" />
+      <div className="hero-scene-floor" />
+      <div className="hero-scene-ring left-1/2 top-1/2 h-[400px] w-[400px] -translate-x-1/2 -translate-y-1/2" />
+      <div className="hero-scene-ring left-1/2 top-1/2 h-[290px] w-[290px] -translate-x-1/2 -translate-y-1/2 border-dashed" />
+      <div className="hero-scene-contact" />
 
-      <div
-        className="hero-card-3d absolute left-4 top-8 w-[178px] rounded-[1.45rem] border border-white/80 bg-white p-4 dark:border-white/10 dark:bg-card"
-        style={{ transform: 'rotateX(12deg) rotateY(-18deg) rotateZ(-8deg) translateZ(24px)' }}
-      >
-        <div className="icon-tile-3d mb-3 flex h-[76px] items-center justify-center rounded-2xl bg-[linear-gradient(145deg,#60a5fa,#1d4ed8_58%,#1e3a8a)] text-white">
-          <span className="text-lg font-extrabold tracking-wide">PDF</span>
+      {/* Back sheet */}
+      <div className="hero-card-3d left-[92px] top-[70px] h-[270px] w-[210px] -rotate-[13deg] rounded-[22px] opacity-90" />
+
+      {/* Main document */}
+      <div className="hero-card-3d left-[104px] top-[52px] flex h-[290px] w-[222px] -rotate-[5deg] flex-col rounded-[22px] p-5">
+        <div className="flex items-center gap-3">
+          <div className="icon-tile-solid tile-blue flex h-11 w-11 items-center justify-center rounded-[13px]">
+            <FileText className="h-5 w-5" strokeWidth={2.2} />
+          </div>
+          <div className="flex-1 space-y-2">
+            <div className="font-display text-[15px] font-bold leading-none tracking-wide text-foreground">PDF</div>
+            <div className="hero-scene-bar w-3/4" />
+          </div>
         </div>
-        <div className="space-y-1.5">
-          <div className="h-1.5 rounded-full bg-slate-200 dark:bg-white/15" />
-          <div className="h-1.5 w-4/5 rounded-full bg-slate-200 dark:bg-white/15" />
-          <div className="h-1.5 w-3/5 rounded-full bg-slate-200 dark:bg-white/15" />
+
+        <div className="mt-6 space-y-2.5">
+          <div className="hero-scene-bar hero-scene-bar-strong w-2/3" />
+          <div className="hero-scene-bar" />
+          <div className="hero-scene-bar w-[88%]" />
+          <div className="hero-scene-bar w-[72%]" />
+        </div>
+
+        <div className="mt-auto flex h-[78px] items-end gap-2 rounded-xl bg-sunken p-3 shadow-[inset_0_0_0_1px_var(--border)]">
+          {[38, 62, 48, 84, 66, 100].map((height, index) => (
+            <div
+              key={height}
+              className="flex-1 rounded-[4px] bg-[linear-gradient(180deg,#5b8af5,#2456dc)]"
+              style={{ height: `${height}%`, opacity: 0.45 + index * 0.11 }}
+            />
+          ))}
         </div>
       </div>
 
-      <svg className="absolute left-[188px] top-[112px] h-14 w-20 text-[#2563eb]" viewBox="0 0 96 64" fill="none">
-        <path d="M4 18c28-16 52-8 84 18" stroke="currentColor" strokeWidth="2" strokeDasharray="5 6" strokeLinecap="round" />
-        <path d="M78 28l12 10-14 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-
-      <div
-        className="hero-card-3d absolute right-2 top-[108px] w-[184px] rounded-[1.45rem] border border-white/80 bg-white p-4 dark:border-white/10 dark:bg-card"
-        style={{ transform: 'rotateX(10deg) rotateY(16deg) rotateZ(7deg) translateZ(42px)' }}
-      >
-        <div className="mb-3 flex h-[100px] items-end justify-center overflow-hidden rounded-2xl bg-gradient-to-b from-sky-50 to-blue-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] dark:from-sky-950/40 dark:to-blue-950/30">
-          <svg viewBox="0 0 120 72" className="h-[72px] w-28 text-[#2563eb]">
-            <circle cx="86" cy="18" r="8" fill="currentColor" opacity="0.35" />
-            <path d="M8 58 L38 28 L58 46 L78 22 L112 58 Z" fill="currentColor" opacity="0.85" />
-          </svg>
-        </div>
-        <div className="space-y-1.5">
-          <div className="h-1.5 rounded-full bg-slate-200 dark:bg-white/15" />
-          <div className="h-1.5 w-2/3 rounded-full bg-slate-200 dark:bg-white/15" />
+      {/* Image card */}
+      <div className="hero-scene-float absolute left-[262px] top-[168px]">
+        <div className="hero-card-3d relative w-[188px] rotate-[6deg] rounded-[20px] p-3">
+          <div className="hero-scene-photo relative h-[118px] overflow-hidden rounded-[12px]">
+            <svg viewBox="0 0 164 118" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <linearGradient id="hero-peak-back" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#7fa8f7" />
+                  <stop offset="1" stopColor="#4a7cf2" />
+                </linearGradient>
+                <linearGradient id="hero-peak-front" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="#2f63ea" />
+                  <stop offset="1" stopColor="#1a3a9e" />
+                </linearGradient>
+                <radialGradient id="hero-sun" cx="0.35" cy="0.3" r="0.8">
+                  <stop offset="0" stopColor="#fff3c4" />
+                  <stop offset="1" stopColor="#f5a524" />
+                </radialGradient>
+              </defs>
+              <circle cx="122" cy="32" r="13" fill="url(#hero-sun)" />
+              <path d="M-4 120 L52 52 Q58 45 64 52 L104 98 L128 72 Q133 67 138 72 L170 104 L170 120 Z" fill="url(#hero-peak-back)" />
+              <path d="M-4 120 L-4 104 L30 80 Q35 76 40 80 L70 102 L98 70 Q103 65 108 70 L150 120 Z" fill="url(#hero-peak-front)" />
+              <path d="M98 70 Q103 65 108 70 L150 120 L118 120 Z" fill="#0f2470" opacity="0.35" />
+            </svg>
+          </div>
+          <div className="flex items-center gap-2.5 px-1 pb-1 pt-3">
+            <span className="icon-tile-solid tile-sky flex h-7 w-7 items-center justify-center rounded-lg">
+              <FileImage className="h-3.5 w-3.5" strokeWidth={2.4} />
+            </span>
+            <span className="font-display text-[12px] font-bold tracking-wider text-foreground">IMG</span>
+            <span className="hero-scene-bar ml-auto w-14" />
+          </div>
         </div>
       </div>
 
-      <div
-        className="hero-card-3d absolute left-[156px] top-[22px] w-[86px] rounded-2xl border border-white/80 bg-white/95 p-2.5 dark:border-white/10 dark:bg-card"
-        style={{ transform: 'rotateX(16deg) rotateY(-8deg) translateZ(64px)' }}
-      >
-        <div className="icon-tile-3d flex h-10 items-center justify-center rounded-xl bg-[linear-gradient(145deg,#38bdf8,#2563eb)] text-white">
-          <span className="text-[10px] font-extrabold tracking-[0.14em]">IMG</span>
+      {/* Progress chip */}
+      <div className="hero-scene-float absolute left-[28px] top-[268px] [animation-delay:-2.5s]">
+        <div className="hero-card-3d relative flex w-[176px] -rotate-[3deg] items-center gap-3 rounded-2xl p-3">
+          <span className="icon-tile-solid tile-emerald flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px]">
+            <Minimize2 className="h-4 w-4" strokeWidth={2.4} />
+          </span>
+          <span className="flex-1 space-y-2">
+            <span className="hero-scene-bar hero-scene-bar-strong block w-3/4" />
+            <span className="hero-scene-bar block overflow-hidden">
+              <span className="block h-full w-[72%] rounded-full bg-[linear-gradient(90deg,#10b981,#0d9488)]" />
+            </span>
+          </span>
         </div>
-        <div className="mt-2 h-1 rounded-full bg-slate-200 dark:bg-white/15" />
-        <div className="mt-1 h-1 w-2/3 rounded-full bg-slate-200 dark:bg-white/15" />
+      </div>
+
+      {/* Floating accents */}
+      <div className="hero-scene-float absolute left-[338px] top-[58px] [animation-delay:-4s]">
+        <div className="icon-tile-solid tile-indigo flex h-16 w-16 rotate-[10deg] items-center justify-center rounded-[20px]">
+          <ShieldCheck className="h-8 w-8" strokeWidth={2} />
+        </div>
+      </div>
+      <div className="hero-scene-float absolute left-[52px] top-[92px] [animation-delay:-1.2s]">
+        <div className="hero-card-3d relative flex h-12 w-12 -rotate-[10deg] items-center justify-center rounded-2xl">
+          <span className="icon-tile-solid tile-emerald flex h-7 w-7 items-center justify-center rounded-full">
+            <Check className="h-4 w-4" strokeWidth={3} />
+          </span>
+        </div>
       </div>
     </div>
   );

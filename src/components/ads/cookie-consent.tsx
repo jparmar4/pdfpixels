@@ -2,6 +2,9 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { localeFromPathname } from '@/lib/ui-locale';
+import { getCookieCopy } from '@/lib/locale-cookie-ui';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -10,7 +13,6 @@ import { useAppStore } from '@/store/app-store';
 import {
   AD_PROVIDER,
   COOKIE_CONSENT_EVENT,
-  cookieConfig,
   saveConsent,
   clearConsent,
   getConsent,
@@ -25,6 +27,7 @@ export const COOKIE_BANNER_VISIBILITY_EVENT = 'pp-cookie-banner-visibility';
 const SESSION_DISMISS_KEY = 'pp-cookie-banner-dismissed';
 
 export function CookieConsentBanner() {
+  const t = getCookieCopy(localeFromPathname(usePathname()));
   const [isVisible, setIsVisible] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [isCompactViewport, setIsCompactViewport] = useState(false);
@@ -139,7 +142,7 @@ export function CookieConsentBanner() {
     <div
       role="dialog"
       aria-modal="false"
-      aria-label="Cookie preferences"
+      aria-label={t.title}
       aria-live="polite"
       className="fixed bottom-3 left-3 right-3 sm:right-auto z-50 sm:max-w-[360px] animate-in fade-in slide-in-from-bottom-4 duration-300"
     >
@@ -153,38 +156,38 @@ export function CookieConsentBanner() {
                   <Cookie className="w-3.5 h-3.5 text-primary" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-xs leading-tight mb-0.5">Cookie Preferences</h3>
+                  <h3 className="font-semibold text-xs leading-tight mb-0.5">{t.title}</h3>
                   <p className="text-[11px] leading-snug text-muted-foreground">
                     {adsEnabled
-                      ? 'Optional analytics & ad cookies keep our tools free. '
-                      : 'Optional analytics help improve tool reliability. '}
+                      ? `${t.ads} `
+                      : `${t.noAds} `}
                     <Link href="/privacy" className="underline hover:text-foreground">
-                      Privacy
+                      {t.privacy}
                     </Link>
                     {' · '}
                     <Link href="/terms" className="underline hover:text-foreground">
-                      Terms
+                      {t.terms}
                     </Link>
                   </p>
                 </div>
                 <button
                   onClick={handleDismissForSession}
                   className="rounded-full p-0.5 text-muted-foreground transition-all hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                  aria-label="Dismiss cookie notice for this session"
+                  aria-label={t.dismiss}
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center justify-end gap-1.5">
+              <div className="flex flex-wrap items-center justify-end gap-1.5">
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={handleEssentialOnly}
                   className="h-7 px-2 text-[11px]"
                 >
-                  Essential Only
+                  {t.essential}
                 </Button>
                 <Button
                   variant="outline"
@@ -193,14 +196,14 @@ export function CookieConsentBanner() {
                   className="h-7 px-2 text-[11px]"
                 >
                   <Settings className="w-3 h-3 mr-1" />
-                  Preferences
+                  {t.prefs}
                 </Button>
                 <Button
                   size="sm"
                   onClick={handleAcceptAll}
                   className="h-7 px-2.5 text-[11px]"
                 >
-                  Accept All
+                  {t.accept}
                 </Button>
               </div>
             </div>
@@ -212,15 +215,15 @@ export function CookieConsentBanner() {
                   <Settings className="w-5 h-5 text-primary" />
                 </div>
                 <div className="flex-1">
-                  <h3 className="font-semibold text-lg">Cookie Settings</h3>
+                  <h3 className="font-semibold text-lg">{t.settings}</h3>
                   <p className="text-sm text-muted-foreground">
-                    Choose which cookies you want to accept
+                    {t.choose}
                   </p>
                 </div>
                 <button
                   onClick={() => setShowSettings(false)}
                   className="rounded-full p-1.5 text-muted-foreground transition-all hover:scale-110 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                  aria-label="Back"
+                  aria-label={t.back}
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -235,17 +238,17 @@ export function CookieConsentBanner() {
                     checked
                     disabled
                     className="mt-0.5"
-                    aria-label="Necessary cookies (required)"
+                    aria-label={`${t.n1} (${t.required})`}
                   />
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
                       <label htmlFor="necessary" className="font-medium text-sm">
-                        {cookieConfig.categories.necessary.name}
+                        {t.n1}
                       </label>
-                      <span className="text-xs bg-muted px-2 py-0.5 rounded">Required</span>
+                      <span className="text-xs bg-muted px-2 py-0.5 rounded">{t.required}</span>
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
-                      {cookieConfig.categories.necessary.description}
+                      {t.n1b}
                     </p>
                   </div>
                 </div>
@@ -262,10 +265,10 @@ export function CookieConsentBanner() {
                   />
                   <div className="flex-1">
                     <label htmlFor="analytics" className="font-medium text-sm cursor-pointer">
-                      {cookieConfig.categories.analytics.name}
+                      {t.n2}
                     </label>
                     <p className="text-xs text-muted-foreground mt-1">
-                      {cookieConfig.categories.analytics.description}
+                      {t.n2b}
                     </p>
                   </div>
                 </div>
@@ -283,10 +286,10 @@ export function CookieConsentBanner() {
                     />
                     <div className="flex-1">
                       <label htmlFor="advertising" className="font-medium text-sm cursor-pointer">
-                        {cookieConfig.categories.advertising.name}
+                        {t.n3}
                       </label>
                       <p className="text-xs text-muted-foreground mt-1">
-                        {cookieConfig.categories.advertising.description}
+                        {t.n3b}
                       </p>
                     </div>
                   </div>
@@ -300,17 +303,17 @@ export function CookieConsentBanner() {
                   size="sm"
                   onClick={handleEssentialOnly}
                 >
-                  Essential Only
+                  {t.essential}
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setShowSettings(false)}
                 >
-                  Back
+                  {t.back}
                 </Button>
                 <Button size="sm" onClick={handleSavePreferences}>
-                  Save Preferences
+                  {t.save}
                 </Button>
               </div>
             </div>

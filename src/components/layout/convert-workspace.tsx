@@ -14,10 +14,15 @@ import {
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useActiveTool } from '@/hooks/use-active-tool';
+import { getFeatureCopy } from '@/lib/locale-tool-features-ui';
+import { getConvertDictionary } from '@/lib/locale-convert-ui';
+import { getPdfPagesCopy, parsePageRangeInput } from '@/lib/locale-pdf-pages-ui';
+import { resolveDictionaryLocale } from '@/lib/locale-ui';
 import { platformLimits } from '@/lib/limits';
 import { FileUpload } from './file-upload';
 import { CompareHoldPreview } from './compare-hold-preview';
@@ -32,14 +37,14 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-const formatInfo = {
-  jpg: { name: 'JPG/JPEG', description: 'Best for photos and broad compatibility.' },
-  png: { name: 'PNG', description: 'Best for graphics and transparency.' },
-  webp: { name: 'WebP', description: 'Modern web format with efficient compression.' },
-  avif: { name: 'AVIF', description: 'Next-generation format with excellent compression.' },
-};
+const formatNames = {
+  jpg: 'JPG/JPEG',
+  png: 'PNG',
+  webp: 'WebP',
+  avif: 'AVIF',
+} as const;
 
-type OutputFormat = keyof typeof formatInfo;
+type OutputFormat = keyof typeof formatNames;
 const PDF_OUTPUT_FORMATS: OutputFormat[] = ['jpg', 'png', 'webp'];
 
 function getTargetFormat(toolId: string): OutputFormat | null {
@@ -56,7 +61,21 @@ function formatBytes(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-function ComparisonSlider({ before, after }: { before: string; after: string }) {
+function ComparisonSlider({
+  before,
+  after,
+  beforeLabel,
+  afterLabel,
+  previewAlt,
+  originalAlt,
+}: {
+  before: string;
+  after: string;
+  beforeLabel: string;
+  afterLabel: string;
+  previewAlt: string;
+  originalAlt: string;
+}) {
   const [sliderPos, setSliderPos] = useState(50);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -77,9 +96,9 @@ function ComparisonSlider({ before, after }: { before: string; after: string }) 
       onMouseMove={handleMove}
       onTouchMove={handleMove}
     >
-      <img src={after} alt="Converted result preview" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain" />
+      <img src={after} alt={previewAlt} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain" />
       <div className="absolute inset-0 overflow-hidden" style={{ width: `${safeSliderPos}%`, borderRight: '2px solid white' }}>
-        <img src={before} alt="Original upload preview" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full max-w-none object-contain" style={{ width: `${10000 / safeSliderPos}%` }} />
+        <img src={before} alt={originalAlt} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full max-w-none object-contain" style={{ width: `${10000 / safeSliderPos}%` }} />
       </div>
       <div className="absolute inset-y-0 z-10 w-0.5 bg-white shadow-[0_0_10px_rgba(0,0,0,0.4)]" style={{ left: `${safeSliderPos}%` }}>
         <div className="absolute left-1/2 top-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-lg">
@@ -87,10 +106,10 @@ function ComparisonSlider({ before, after }: { before: string; after: string }) 
         </div>
       </div>
       <div className="absolute bottom-4 left-4 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white opacity-0 transition-opacity group-hover:opacity-100">
-        Before
+        {beforeLabel}
       </div>
       <div className="absolute bottom-4 right-4 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white opacity-0 transition-opacity group-hover:opacity-100">
-        After
+        {afterLabel}
       </div>
     </div>
   );
@@ -98,9 +117,23 @@ function ComparisonSlider({ before, after }: { before: string; after: string }) 
 
 export function ConvertWorkspace() {
   const { activeTool, uploadedFile, processedImage, isProcessing, reset, setIsProcessing, setProcessedImage, setProgress } = useActiveTool();
+  const locale = resolveDictionaryLocale(activeTool?.locale);
+  const copy = getConvertDictionary(locale);
+  const pagesCopy = getPdfPagesCopy(locale);
+  const isPdfTool = activeTool?.id === 'pdf-to-image' || activeTool?.id === 'pdf-to-png';
+  const formatInfo = {
+    jpg: { name: formatNames.jpg, description: copy.jpgDesc },
+    png: { name: formatNames.png, description: isPdfTool ? pagesCopy.pngDesc : copy.pngDesc },
+    webp: { name: formatNames.webp, description: copy.webpDesc },
+    avif: { name: formatNames.avif, description: copy.avifDesc },
+  };
+  const toolHref = (slug: string) => (locale === 'en' ? `/tools/${slug}` : `/${locale}/tools/${slug}`);
   const lockedFormat = activeTool ? getTargetFormat(activeTool.id) : null;
   const [outputFormat, setOutputFormat] = useState<OutputFormat>(lockedFormat || 'jpg');
-  const [quality, setQuality] = useState(92);
+  const [quality, setQuality] = useState(95);
+  const [background, setBackground] = useState('#ffffff');
+  const featureCopy = getFeatureCopy(locale);
+  const canPickBackground = outputFormat === 'jpg' && ['png-to-jpg', 'webp-to-jpg', 'svg-to-jpg', 'avif-to-jpg'].includes(activeTool?.id ?? '');
   const [viewMode, setViewMode] = useState<'preview' | 'compare'>('preview');
   const [processingStats, setProcessingStats] = useState<{ originalSize: number; processedSize: number; savedPercent: number } | null>(null);
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
@@ -152,16 +185,28 @@ export function ConvertWorkspace() {
   }, [activeTool?.id]);
 
   const isPdfToImage = activeTool?.id === 'pdf-to-image' || activeTool?.id === 'pdf-to-png';
-  const [dpi, setDpi] = useState(150);
+  const [dpi, setDpi] = useState(300);
   const [pdfPageCount, setPdfPageCount] = useState(0);
   const [convertedPageCount, setConvertedPageCount] = useState(0);
   const [pdfConvertTruncated, setPdfConvertTruncated] = useState(false);
+  const [pageRange, setPageRange] = useState('');
+  const [pdfResult, setPdfResult] = useState<{ dpi: number; requestedDpi: number; firstPage: number; format: OutputFormat } | null>(null);
+  const maxPdfPages = platformLimits.pdf.pdfToImage.maxPagesPerRun;
+  const parsedRange = useMemo(() => parsePageRangeInput(pageRange, pdfPageCount), [pageRange, pdfPageCount]);
+  const pageRangeError = parsedRange.ok
+    ? ''
+    : parsedRange.reason === 'range'
+      ? pagesCopy.fmt('outOfRange', { n: pdfPageCount })
+      : pagesCopy.invalid;
+  const resultDpi = pdfResult?.dpi ?? dpi;
+  const resultFormat = pdfResult?.format ?? outputFormat;
   const availableFormats = useMemo(
     () => (isPdfToImage ? PDF_OUTPUT_FORMATS : (Object.keys(formatInfo) as OutputFormat[])),
     [isPdfToImage],
   );
 
   useEffect(() => {
+    setPageRange('');
     if (!isPdfToImage || !uploadedFile) {
       setPdfPageCount(0);
       return;
@@ -193,24 +238,31 @@ export function ConvertWorkspace() {
     if (processedImage?.startsWith('blob:')) URL.revokeObjectURL(processedImage);
   }, [downloadUrl, processedImage]);
 
-  useEffect(() => {
-    return () => {
-      revokeBlobUrls();
-    };
-  }, [revokeBlobUrls]);
+  // Separate effects: a shared cleanup would revoke the ZIP when the preview arrives later.
+  useEffect(() => () => {
+    if (downloadUrl?.startsWith('blob:')) URL.revokeObjectURL(downloadUrl);
+  }, [downloadUrl]);
+  useEffect(() => () => {
+    if (processedImage?.startsWith('blob:')) URL.revokeObjectURL(processedImage);
+  }, [processedImage]);
 
   const handleProcess = useCallback(async () => {
     if (isProcessing || inFlightRef.current) return;
     if (!uploadedFile) {
-      toast.error(isPdfToImage ? 'Please upload a PDF first' : 'Please upload an image first');
+      toast.error(isPdfToImage ? copy.uploadPdfFirst : copy.uploadImageFirst);
       return;
     }
     if (uploadedFile.size === 0) {
-      toast.error('This file is empty. Please choose a valid file.');
+      toast.error(copy.emptyFile);
       return;
     }
     if (uploadedFile.size > (isPdfToImage ? 50 * 1024 * 1024 : 25 * 1024 * 1024)) {
-      toast.error(`File too large. Maximum size is ${isPdfToImage ? 50 : 25} MB.`);
+      toast.error(copy.fileTooLarge(isPdfToImage ? 50 : 25));
+      return;
+    }
+
+    if (isPdfToImage && !parsedRange.ok) {
+      toast.error(pageRangeError);
       return;
     }
 
@@ -226,11 +278,12 @@ export function ConvertWorkspace() {
     formData.append(isPdfToImage ? 'file' : 'image', uploadedFile);
     formData.append('format', safeFormat);
     formData.append('quality', quality.toString());
+    if (canPickBackground) formData.append('background', background);
 
     // PDF-to-image uses a different API endpoint
     if (isPdfToImage) {
       formData.append('dpi', dpi.toString());
-      formData.append('pages', 'all');
+      formData.append('pages', parsedRange.ok ? parsedRange.param : 'all');
     }
 
     const controller = new AbortController();
@@ -246,7 +299,7 @@ export function ConvertWorkspace() {
           processedSize: data.processedSize,
           savedPercent: data.savedPercent,
         });
-        toast.success(`Image converted to ${formatInfo[safeFormat].name}.`);
+        toast.success(copy.readyIn(formatInfo[safeFormat].name));
       } else {
         const { fetchWithUploadProgress } = await import('@/lib/upload-with-progress');
         const response = await fetchWithUploadProgress('/api/pdf/to-image', formData, setProgress, controller.signal);
@@ -254,7 +307,7 @@ export function ConvertWorkspace() {
         setProgress(100);
 
         if (!response.ok) {
-          let message = 'Processing failed';
+          let message = copy.convertPdfFailed;
           try {
             const errorJson = await response.json();
             message = errorJson?.error || message;
@@ -268,21 +321,28 @@ export function ConvertWorkspace() {
         if (contentType.includes('application/zip')) {
           const JSZip = (await import('jszip')).default;
           const blob = await response.blob();
-          const zipUrl = URL.createObjectURL(blob);
-          setDownloadUrl(zipUrl);
-
           const zip = new JSZip();
           const unzipped = await zip.loadAsync(blob);
           const files = Object.values(unzipped.files).filter(f => !f.dir);
 
           if (files.length > 0) {
+            // A single page downloads as the image itself; several come as a ZIP.
+            if (files.length > 1) setDownloadUrl(URL.createObjectURL(blob));
             const firstFile = files[0];
-            const firstBlob = await firstFile.async('blob');
+            const firstBlob = new Blob([await firstFile.async('arraybuffer')], {
+              type: safeFormat === 'jpg' ? 'image/jpeg' : `image/${safeFormat}`,
+            });
             const previewUrl = URL.createObjectURL(firstBlob);
             setProcessedImage(previewUrl);
+            setPdfResult({
+              dpi: Number(response.headers.get('x-dpi')) || dpi,
+              requestedDpi: Number(response.headers.get('x-requested-dpi')) || dpi,
+              firstPage: Number(firstFile.name.match(/(\d+)/)?.[1]) || 1,
+              format: safeFormat,
+            });
             setProcessingStats({
               originalSize: uploadedFile.size,
-              processedSize: blob.size,
+              processedSize: files.length > 1 ? blob.size : firstBlob.size,
               savedPercent: 0,
             });
             setViewMode('preview');
@@ -291,15 +351,15 @@ export function ConvertWorkspace() {
             setConvertedPageCount(convertedPages);
             setPdfConvertTruncated(truncated);
             if (truncated) {
-              toast.warning(`Converted the first ${convertedPages} pages. This tool exports up to ${platformLimits.pdf.pdfToImage.maxPagesPerRun} pages per run.`);
+              toast.warning(pagesCopy.fmt('truncated', { n: convertedPages }));
             } else {
-              toast.success(`Converted ${convertedPages} page(s) to ${formatInfo[safeFormat].name}.`);
+              toast.success(copy.exportedAs(formatInfo[safeFormat].name, convertedPages > 1));
             }
             requestAnimationFrame(() => {
               document.getElementById('pdf-to-image-result')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             });
           } else {
-            throw new Error('No images found in the response.');
+            throw new Error(copy.noImages);
           }
         } else {
           // Fallback if not zip
@@ -312,26 +372,26 @@ export function ConvertWorkspace() {
               processedSize: data.images[0].size || 0,
               savedPercent: 0,
             });
-            toast.success(`Converted ${data.convertedPages || data.images.length} page(s) to images.`);
+            toast.success(copy.exportedAs(formatInfo[safeFormat].name, (data.convertedPages || data.images.length) > 1));
             requestAnimationFrame(() => {
               document.getElementById('pdf-to-image-result')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             });
           } else {
-            throw new Error('No pages could be converted from the PDF.');
+            throw new Error(copy.noPages);
           }
         }
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') {
-        toast.info('Conversion cancelled.');
+        toast.info(copy.cancelled);
         return;
       }
-      toast.error(error instanceof Error ? error.message : (isPdfToImage ? 'Failed to convert PDF. Please try again.' : 'Failed to convert image. Please try again.'));
+      toast.error(error instanceof Error ? error.message : (isPdfToImage ? copy.convertPdfFailed : copy.convertImageFailed));
     } finally {
       inFlightRef.current = null;
       setIsProcessing(false);
     }
-  }, [isPdfToImage, isProcessing, outputFormat, quality, dpi, revokeBlobUrls, setIsProcessing, setProcessedImage, setProgress, uploadedFile]);
+  }, [copy, pagesCopy, parsedRange, pageRangeError, formatInfo, isPdfToImage, isProcessing, outputFormat, quality, background, canPickBackground, dpi, revokeBlobUrls, setIsProcessing, setProcessedImage, setProgress, uploadedFile]);
 
   const handleDownload = useCallback(() => {
     if (!processedImage && !downloadUrl) return;
@@ -340,20 +400,24 @@ export function ConvertWorkspace() {
     const link = document.createElement('a');
     link.href = downloadUrl || processedImage || '';
     link.download = isPdfToImage
-      ? `${base}-pages.zip`
+      ? downloadUrl
+        ? `${base}-pages.zip`
+        : `${base}-page-${pdfResult?.firstPage ?? 1}.${resultFormat}`
       : `${base}.${outputFormat === 'jpg' ? 'jpg' : outputFormat}`;
     document.body.appendChild(link);
     link.click();
     link.remove();
-    toast.success('Download started');
-  }, [outputFormat, processedImage, downloadUrl, isPdfToImage, uploadedFile]);
+    toast.success(copy.downloadStarted);
+  }, [copy.downloadStarted, outputFormat, processedImage, downloadUrl, isPdfToImage, uploadedFile, pdfResult, resultFormat]);
 
   const handleReset = useCallback(() => {
     revokeBlobUrls();
     reset();
     setOutputFormat(lockedFormat || (isPdfToImage ? 'jpg' : 'jpg'));
-    setQuality(isPdfToImage ? 90 : 92);
-    setDpi(150);
+    setQuality(isPdfToImage ? 95 : 92);
+    setDpi(300);
+    setPageRange('');
+    setPdfResult(null);
     setProcessingStats(null);
     setViewMode('preview');
     setDownloadUrl(null);
@@ -373,11 +437,11 @@ export function ConvertWorkspace() {
               <TabsList className="h-9 bg-transparent">
                 <TabsTrigger value="preview" className="gap-1.5 rounded-full px-3 text-xs">
                   <Eye className="h-3.5 w-3.5" />
-                  Preview
+                  {copy.preview}
                 </TabsTrigger>
                 <TabsTrigger value="compare" className="gap-1.5 rounded-full px-3 text-xs">
                   <Split className="h-3.5 w-3.5" />
-                  Compare
+                  {copy.compare}
                 </TabsTrigger>
               </TabsList>
             </Tabs>
@@ -385,8 +449,8 @@ export function ConvertWorkspace() {
         ) : null}
       </ToolPageHeader>
 
-      <div className="grid gap-8 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           <FileUpload
             accept={
               activeTool.id.includes('pdf-to')
@@ -398,8 +462,8 @@ export function ConvertWorkspace() {
           <ToolLimitNotice
             limits={
               isPdfToImage
-                ? ['PDF only · max 50 MB', `Up to ${platformLimits.pdf.pdfToImage.maxPagesPerRun} pages per conversion`, 'ZIP download for multi-page', 'JPG / PNG / WebP']
-                : ['Image input only', 'Quality affects size & fidelity', 'Pick format for your use case']
+                ? [copy.limitPdf, copy.limitPages(platformLimits.pdf.pdfToImage.maxPagesPerRun), copy.limitZip, copy.limitFormats]
+                : [copy.limitImage, copy.limitQuality, copy.limitUseCase]
             }
           />
 
@@ -410,7 +474,7 @@ export function ConvertWorkspace() {
                   <span className="font-medium truncate max-w-[60%]">{uploadedFile.name}</span>
                   <span className="text-muted-foreground text-xs">
                     {formatBytes(uploadedFile.size)}
-                    {pdfPageCount > 0 ? ` · ${pdfPageCount} page${pdfPageCount === 1 ? '' : 's'}` : ''}
+                    {pdfPageCount > 0 ? ` · ${copy.pages(pdfPageCount)}` : ''}
                   </span>
                 </div>
               ) : null}
@@ -419,19 +483,19 @@ export function ConvertWorkspace() {
                   <div className="mb-2 flex h-20 w-20 items-center justify-center rounded-[1.35rem] bg-muted text-lg font-bold text-muted-foreground">
                     {sourceFormat}
                   </div>
-                  <p className="text-sm font-medium text-muted-foreground">Source</p>
+                  <p className="text-sm font-medium text-muted-foreground">{copy.source}</p>
                 </div>
                 <div className="flex flex-col items-center gap-2">
                   <motion.div animate={{ x: [0, 10, 0] }} transition={{ duration: 1.5, repeat: Infinity }}>
                     <ArrowLeftRight className="h-8 w-8 text-primary" />
                   </motion.div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">{isProcessing ? 'Converting' : 'Ready'}</p>
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">{isProcessing ? copy.converting : copy.ready}</p>
                 </div>
                 <div>
                   <div className="mb-2 flex h-20 w-20 items-center justify-center rounded-[1.35rem] border border-primary/20 bg-primary/10 text-lg font-bold text-primary">
                     {formatInfo[outputFormat].name.split('/')[0]}
                   </div>
-                  <p className="text-sm font-medium text-muted-foreground">Target</p>
+                  <p className="text-sm font-medium text-muted-foreground">{copy.target}</p>
                 </div>
               </div>
             </motion.div>
@@ -449,19 +513,19 @@ export function ConvertWorkspace() {
                   <div className="flex items-center gap-2">
                     <ImageIcon className="h-4 w-4 text-primary" />
                     <h3 className="font-semibold text-foreground">
-                      {isPdfToImage ? 'Page preview' : 'Processed preview'}
+                      {isPdfToImage ? copy.pagePreview : copy.processedPreview}
                     </h3>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {isPdfToImage && convertedPageCount > 0 ? (
                       <Badge variant="secondary">
-                        {convertedPageCount} page{convertedPageCount === 1 ? '' : 's'}
+                        {copy.pages(convertedPageCount)}
                       </Badge>
                     ) : null}
                     {processingStats ? (
                       <>
                         <Badge variant="outline" className="border-primary/20 text-primary">
-                          {processingStats.savedPercent > 0 ? `Saved ${processingStats.savedPercent}%` : formatInfo[outputFormat].name}
+                          {processingStats.savedPercent > 0 ? copy.saved(processingStats.savedPercent) : formatInfo[isPdfToImage ? resultFormat : outputFormat].name}
                         </Badge>
                         {processingStats.processedSize > 0 ? (
                           <Badge variant="secondary">{formatBytes(processingStats.processedSize)}</Badge>
@@ -473,63 +537,68 @@ export function ConvertWorkspace() {
 
                 <div className="p-4">
                   {viewMode === 'compare' && objectUrl && !isPdfToImage ? (
-                    <ComparisonSlider before={objectUrl} after={processedImage} />
+                    <ComparisonSlider before={objectUrl} after={processedImage} beforeLabel={copy.before} afterLabel={copy.after} previewAlt={copy.previewAlt} originalAlt={copy.originalPreview} />
                   ) : (
                     <CompareHoldPreview
                       processedSrc={processedImage}
                       originalSrc={!isPdfToImage ? objectUrl : null}
-                      alt="Converted result preview"
+                      alt={copy.previewAlt}
                       containerClassName="aspect-video bg-muted/25"
                     />
                   )}
                 </div>
                 {isPdfToImage && convertedPageCount > 1 ? (
                   <p className="border-t border-border/40 px-5 py-2.5 text-xs text-muted-foreground">
-                    Preview shows page 1. Download the ZIP for all {convertedPageCount} pages.
+                    {pagesCopy.fmt('preview', { page: pdfResult?.firstPage ?? 1, n: convertedPageCount })}
                   </p>
                 ) : null}
                 {isPdfToImage && pdfConvertTruncated ? (
                   <p className="border-t border-amber-500/20 bg-amber-500/10 px-5 py-2.5 text-xs font-medium text-amber-800 dark:text-amber-200">
-                    Only the first {convertedPageCount} pages were converted. Split the PDF and convert the remaining pages in another run.
+                    {pagesCopy.fmt('truncated', { n: convertedPageCount })}
+                  </p>
+                ) : null}
+                {isPdfToImage && pdfResult && pdfResult.dpi < pdfResult.requestedDpi ? (
+                  <p className="border-t border-amber-500/20 bg-amber-500/10 px-5 py-2.5 text-xs font-medium text-amber-800 dark:text-amber-200">
+                    {pagesCopy.fmt('reducedDpi', { dpi: pdfResult.dpi, requested: pdfResult.requestedDpi })}
                   </p>
                 ) : null}
               </div>
 
               <ResultCard
-                title={isPdfToImage ? 'PDF converted to images' : 'Conversion complete'}
+                title={isPdfToImage ? copy.pdfConverted : copy.conversionComplete}
                 description={
                   isPdfToImage
-                    ? `Pages exported as ${formatInfo[outputFormat].name}${convertedPageCount > 1 ? ' in a ZIP archive' : ''}.`
-                    : `Your file is ready in ${formatInfo[outputFormat].name}.`
+                    ? copy.exportedAs(formatInfo[resultFormat].name, convertedPageCount > 1)
+                    : copy.readyIn(formatInfo[outputFormat].name)
                 }
                 onDownload={handleDownload}
                 downloadLabel={
                   isPdfToImage && (downloadUrl || convertedPageCount > 1)
-                    ? 'Download ZIP of images'
-                    : 'Download converted file'
+                    ? copy.downloadZip
+                    : copy.downloadConverted
                 }
                 primaryMeta={
                   isPdfToImage
-                    ? `${convertedPageCount || pdfPageCount || '—'} page(s) · ${dpi} DPI · ${formatInfo[outputFormat].name}`
+                    ? copy.pageMeta(String(convertedPageCount || pdfPageCount || '—'), resultDpi, formatInfo[resultFormat].name)
                     : processingStats
-                      ? `${formatBytes(processingStats.originalSize)} to ${formatBytes(processingStats.processedSize)}`
+                      ? `${formatBytes(processingStats.originalSize)} → ${formatBytes(processingStats.processedSize)}`
                       : formatInfo[outputFormat].name
                 }
                 originalSize={processingStats?.originalSize ?? uploadedFile?.size}
                 processedSize={processingStats?.processedSize}
                 savedPercent={processingStats?.savedPercent}
-                formatLabel={isPdfToImage && (downloadUrl || convertedPageCount > 1) ? `${formatInfo[outputFormat].name} ZIP` : formatInfo[outputFormat].name}
-                dpiLabel={isPdfToImage ? `${dpi} DPI` : undefined}
+                formatLabel={isPdfToImage && (downloadUrl || convertedPageCount > 1) ? `${formatInfo[resultFormat].name} ZIP` : formatInfo[isPdfToImage ? resultFormat : outputFormat].name}
+                dpiLabel={isPdfToImage ? `${resultDpi} DPI` : undefined}
                 resultUrl={downloadUrl || processedImage}
                 nextActions={
                   isPdfToImage
                     ? [
-                        { label: 'Compress PDF', href: '/tools/compress-pdf' },
-                        { label: 'Merge PDF', href: '/tools/merge-pdf' },
+                        { label: copy.compressPdf, href: toolHref('compress-pdf') },
+                        { label: copy.mergePdf, href: toolHref('merge-pdf') },
                       ]
                     : [
-                        { label: 'Compress image', href: '/tools/compress-image' },
-                        { label: 'Resize image', href: '/tools/resize-image' },
+                        { label: copy.compressImage, href: toolHref('compress-image') },
+                        { label: copy.resizeImage, href: toolHref('resize-image') },
                       ]
                 }
               />
@@ -544,14 +613,14 @@ export function ConvertWorkspace() {
                 <Settings2 className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="font-bold text-foreground">Conversion settings</h3>
-                <p className="text-sm text-muted-foreground">Tune format and quality before export.</p>
+                <h3 className="font-bold text-foreground">{copy.settings}</h3>
+                <p className="text-sm text-muted-foreground">{copy.settingsHint}</p>
               </div>
             </div>
 
             <div className="space-y-6">
               <div className="space-y-2">
-                <Label id="outputFormat">Output format</Label>
+                <Label id="outputFormat">{copy.outputFormat}</Label>
                 <Select aria-labelledby="outputFormat" value={outputFormat} onValueChange={(value) => setOutputFormat(value as OutputFormat)} disabled={Boolean(lockedFormat)}>
                   <SelectTrigger>
                     <SelectValue />
@@ -566,24 +635,65 @@ export function ConvertWorkspace() {
                 </Select>
                 <p className="text-xs leading-5 text-muted-foreground">
                   {lockedFormat
-                    ? `Output format fixed to ${formatInfo[lockedFormat].name}.`
+                    ? copy.formatFixed(formatInfo[lockedFormat].name)
                     : isPdfToImage
-                      ? 'PDF pages export as JPG, PNG, or WebP.'
+                      ? copy.pdfExportHint
                       : formatInfo[outputFormat].description}
                 </p>
               </div>
 
+              {/* PDF pages export as lossless PNG, so the quality slider has no effect there. */}
+              {!(isPdfToImage && outputFormat === 'png') ? (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="quality">{outputFormat === 'png' ? 'Compression level' : 'Quality'}</Label>
+                  <Label htmlFor="quality">{outputFormat === 'png' ? copy.compressionLevel : copy.quality}</Label>
                   <span className="text-sm font-mono text-primary">{quality}%</span>
                 </div>
-                <Slider id="quality" value={[quality]} onValueChange={([value]) => setQuality(value)} min={10} max={100} step={5} />
+                <Slider id="quality" aria-label={outputFormat === 'png' ? copy.compressionLevel : copy.quality} value={[isPdfToImage ? Math.max(30, quality) : quality]} onValueChange={([value]) => setQuality(value)} min={isPdfToImage ? 30 : 10} max={100} step={5} />
                 <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>Smaller file</span>
-                  <span>Higher fidelity</span>
+                  <span>{copy.smallerFile}</span>
+                  <span>{copy.higherFidelity}</span>
                 </div>
               </div>
+              ) : null}
+
+              {canPickBackground ? (
+                <div className="space-y-2">
+                  <Label htmlFor="convert-bg">{featureCopy.bgColor}</Label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {['#ffffff', '#000000', '#f3f4f6', '#2563eb'].map((c) => (
+                      <button key={c} type="button" aria-label={`${featureCopy.bgColor} ${c}`} aria-pressed={background === c} onClick={() => setBackground(c)}
+                        className={`h-8 w-8 rounded-full border-2 ${background === c ? 'border-primary ring-2 ring-primary/30' : 'border-border'}`} style={{ background: c }} />
+                    ))}
+                    <input id="convert-bg" type="color" value={background} onChange={(e) => setBackground(e.target.value)} className="h-8 w-10 cursor-pointer rounded border border-border" />
+                    <span className="font-mono text-xs text-muted-foreground">{background}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{featureCopy.bgHint}</p>
+                </div>
+              ) : null}
+
+              {isPdfToImage ? (
+                <div className="space-y-2">
+                  <Label htmlFor="pdf-page-range">{pagesCopy.label}</Label>
+                  <Input
+                    id="pdf-page-range"
+                    value={pageRange}
+                    onChange={(event) => setPageRange(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') void handleProcess();
+                    }}
+                    placeholder={pagesCopy.placeholder}
+                    maxLength={200}
+                    autoComplete="off"
+                    disabled={isProcessing}
+                    aria-invalid={Boolean(pageRangeError)}
+                    aria-describedby="pdf-page-range-hint"
+                  />
+                  <p id="pdf-page-range-hint" aria-live="polite" className={`text-xs leading-5 ${pageRangeError ? 'text-destructive' : 'text-muted-foreground'}`}>
+                    {pageRangeError || (parsedRange.ok && parsedRange.count > maxPdfPages ? pagesCopy.fmt('tooMany', { max: maxPdfPages }) : pagesCopy.hint)}
+                  </p>
+                </div>
+              ) : null}
 
               {!lockedFormat ? (
                 <div className="space-y-2">
@@ -593,6 +703,7 @@ export function ConvertWorkspace() {
                       <button
                         key={key}
                         type="button"
+                        aria-pressed={outputFormat === key}
                         onClick={() => setOutputFormat(key)}
                         className={`w-full rounded-2xl border p-3 text-left transition-colors ${outputFormat === key
                           ? 'border-primary/30 bg-primary/6'
@@ -601,7 +712,7 @@ export function ConvertWorkspace() {
                       >
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-sm font-semibold text-foreground">{info.name}</span>
-                          {outputFormat === key ? <Badge variant="secondary">Selected</Badge> : null}
+                          {outputFormat === key ? <Badge variant="secondary">{copy.selected}</Badge> : null}
                         </div>
                         <p className="mt-1 text-sm leading-6 text-muted-foreground">{info.description}</p>
                       </button>
@@ -612,17 +723,18 @@ export function ConvertWorkspace() {
 
               {isPdfToImage ? (
                 <div className="space-y-2">
-                  <Label id="resolution-dpi">Resolution (DPI)</Label>
+                  <Label id="resolution-dpi">{copy.resolution}</Label>
                   <div role="group" aria-labelledby="resolution-dpi" className="grid grid-cols-2 gap-2">
                     {[
-                      { v: 72, label: '72', hint: 'Fast' },
-                      { v: 150, label: '150', hint: 'Balanced' },
-                      { v: 200, label: '200', hint: 'Sharp' },
-                      { v: 300, label: '300', hint: 'Print' },
+                      { v: 72, label: '72', hint: copy.dpiFast },
+                      { v: 150, label: '150', hint: copy.dpiBalanced },
+                      { v: 200, label: '200', hint: copy.dpiSharp },
+                      { v: 300, label: '300', hint: copy.dpiPrint },
                     ].map((item) => (
                       <button
                         key={item.v}
                         type="button"
+                        aria-pressed={dpi === item.v}
                         onClick={() => setDpi(item.v)}
                         className={`rounded-xl border p-2.5 text-left transition-colors ${
                           dpi === item.v
@@ -636,40 +748,40 @@ export function ConvertWorkspace() {
                     ))}
                   </div>
                   <p className="text-xs leading-5 text-muted-foreground">
-                    Higher DPI = more detail and larger files. Max {platformLimits.pdf.pdfToImage.maxPagesPerRun} pages per run.
+                    {copy.dpiHint(platformLimits.pdf.pdfToImage.maxPagesPerRun)}
                   </p>
                 </div>
               ) : null}
 
-              <Button className="btn-premium h-12 w-full rounded-2xl" onClick={handleProcess} disabled={!uploadedFile || isProcessing}>
+              <Button className="btn-premium h-12 w-full rounded-2xl" onClick={handleProcess} disabled={!uploadedFile || isProcessing || (isPdfToImage && !parsedRange.ok)}>
                 {isProcessing ? (
                   <>
                     <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: 'linear' }} className="mr-2 h-4 w-4 rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground" />
-                    {isPdfToImage ? 'Converting PDF…' : 'Converting…'}
+                    {isPdfToImage ? copy.convertingPdf : copy.convertingImage}
                   </>
                 ) : (
                   <>
                     <Zap className="mr-2 h-4 w-4" />
                     {isPdfToImage
-                      ? `Convert to ${formatInfo[outputFormat].name.split('/')[0]}${pdfPageCount > 0 ? ` (${Math.min(pdfPageCount, 10)} pg)` : ''}`
-                      : 'Convert image'}
+                      ? copy.convertTo(formatInfo[outputFormat].name.split('/')[0], parsedRange.ok && parsedRange.count > 0 ? Math.min(parsedRange.count, maxPdfPages) : undefined)
+                      : copy.convertImage}
                   </>
                 )}
               </Button>
 
               <Button variant="outline" className="h-11 w-full rounded-2xl" onClick={handleReset}>
                 <RotateCcw className="mr-2 h-4 w-4" />
-                Start over
+                {copy.startOver}
               </Button>
             </div>
           </div>
 
           <div className="rounded-[1.75rem] border border-border/60 bg-card/75 p-5 shadow-soft backdrop-blur-sm">
-            <h4 className="font-bold text-foreground">Format guide</h4>
+            <h4 className="font-bold text-foreground">{copy.formatGuide}</h4>
             <ul className="mt-3 space-y-2 text-sm leading-6 text-muted-foreground">
-              <li><strong>JPG:</strong> photos, websites, and compatibility-first output.</li>
-              <li><strong>PNG:</strong> logos, UI assets, and transparency.</li>
-              <li><strong>WebP / AVIF:</strong> modern delivery when file size matters most.</li>
+              <li><strong>JPG:</strong> {copy.guideJpg}</li>
+              <li><strong>PNG:</strong> {isPdfToImage ? pagesCopy.pngGuide : copy.guidePng}</li>
+              <li><strong>{isPdfToImage ? 'WebP' : 'WebP / AVIF'}:</strong> {copy.guideWebp}</li>
             </ul>
           </div>
         </div>

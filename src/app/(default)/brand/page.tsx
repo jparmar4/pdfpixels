@@ -148,7 +148,7 @@ export default function BrandPage() {
               <Link href="/research/pdf-size-limits-2026" className="font-semibold text-primary hover:underline">
                 Email &amp; Portal File Size Limits Reference (2026)
               </Link>
-              {' '}— Gmail (25 MB), Outlook.com (~20 MB), corporate M365 (~10 MB), and strict 100 KB–1 MB government forms.
+              {' '}— Gmail and Outlook.com (25 MB), USCIS (12 MB), and IRCC (4–5 MB).
             </li>
           </ul>
         </section>

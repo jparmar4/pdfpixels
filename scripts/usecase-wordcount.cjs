@@ -53,5 +53,5 @@ function evalOverviewOnly(objSrc) {
   return total;
 }
 
-audit('src/lib/use-cases.ts', 'useCasePages', 'USE-CASES');
+audit('src/lib/use-cases.ts', 'allUseCasePages', 'USE-CASES');
 audit('src/lib/comparisons.ts', 'comparisonPages', 'COMPARISONS');

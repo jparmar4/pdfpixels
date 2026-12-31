@@ -1,3 +1,5 @@
+import { CONSOLIDATED_PAGES } from '@/lib/consolidated-pages';
+
 export type UseCasePage = {
   slug: string;
   title: string;
@@ -13,7 +15,7 @@ export type UseCasePage = {
   faqs: { question: string; answer: string }[];
 };
 
-export const useCasePages: UseCasePage[] = [
+const allUseCasePages: UseCasePage[] = [
   {
     slug: 'compress-image-to-20kb',
     title: 'Compress Image to 20KB Online Free',
@@ -112,63 +114,65 @@ export const useCasePages: UseCasePage[] = [
   },
   {
     slug: 'resize-image-for-passport',
-    title: 'Resize Image for Passport Photo',
-    description: 'Create passport-size photos in the correct dimensions (2x2 inch, 35x45 mm, and more).',
+    title: 'Passport Photo Rules: Check Before You Resize',
+    description: 'Compare official passport photo requirements and learn when you may resize a photo yourself and when the authority forbids editing.',
     targetToolSlug: 'passport-size-photo',
     intent: 'resize image for passport photo',
-    overview:
-      'Passport and visa photos fail rejections for size, head position, and background more often than for "quality" alone. US passports commonly need a 2×2 inch photo; many countries use 35×45 mm. Lighting should be even, the face centered, and the background plain (often light). PdfPixels Passport Photo tools help crop to official proportions so you can print or upload without visiting a studio for a first draft. Always double-check the latest rules for your country before submitting.',
+    overview: 'Passport photo rules differ more than most people expect, and several authorities restrict editing. The UK asks for an uncropped, unaltered digital photo. Australia recommends a professional provider and advises against online services and apps. Canada requires a commercial photographer for PR card photos. Check your issuing authority’s rules before resizing anything, and use a resizing tool only for applications that allow it.',
     whoItsFor: [
-      'Travelers preparing passport or visa applications',
-      'Users renewing IDs that need standard photo sizes',
-      'Anyone who wants a print-ready passport crop at home',
+      'Travelers checking photo requirements',
+      'Applicants preparing photos for forms that permit self-made images',
     ],
     steps: [
-      { title: 'Take or choose a compliant photo', description: 'Face the camera, keep a neutral expression if required, and use a plain light background.' },
-      { title: 'Open Passport Size Photo', description: 'Upload the portrait and pick the size that matches your document (for example 2×2 in or 35×45 mm).' },
-      { title: 'Align the face in the crop', description: 'Keep eyes at the recommended height and leave space above the head per guidelines.' },
-      { title: 'Export and verify', description: 'Download the result and compare against your embassy or passport office checklist.' },
+      { title: 'Find the official rules', description: 'Look up the photo page on the issuing government’s website.' },
+      { title: 'Check whether editing is allowed', description: 'Some authorities reject cropped, retouched, or background-replaced photos.' },
+      { title: 'Resize only if permitted', description: 'Choose the required size in Passport Photo Maker or enter it manually.' },
+      { title: 'Compare against the checklist', description: 'Verify dimensions, head size, background, and file size.' },
     ],
     tips: [
-      'Do not wear hats or heavy filters unless your country’s rules allow them.',
-      'Print at the correct DPI (often 300 DPI) if you need a paper photo.',
+      'Never apply filters or retouching to an identity photo.',
+      'Keep the original file in case you need to start over.',
     ],
     pitfalls: [
-      { problem: 'Photo rejected for background', solution: 'Retake against a plain wall or use a tool that can clean the background, then re-crop.' },
-      { problem: 'Face too small in frame', solution: 'Move closer or crop tighter so the head occupies the required portion of the frame.' },
+      { problem: 'The background is uneven', solution: 'Retake the photo against a plain wall. Replacing the background digitally can lead to rejection.' },
+      { problem: 'The face is too small', solution: 'Move the camera closer and retake, unless cropping is allowed.' },
     ],
     faqs: [
-      { question: 'Is a home-printed passport photo accepted?', answer: 'Many countries accept home prints if size and quality rules are met. Confirm with the issuing authority.' },
+      { question: 'Can I crop my own UK passport photo?', answer: 'No. GOV.UK says not to crop a photo taken on your own device, because it will be cropped for you.' },
+      { question: 'Is 35 × 45 mm accepted everywhere?', answer: 'No. Australia, for example, accepts 35–40 mm by 45–50 mm, and other countries use different sizes.' },
     ],
   },
   {
     slug: 'resize-image-for-instagram',
-    title: 'Resize Image for Instagram Post and Story',
-    description: 'Set exact Instagram dimensions for feed, story, and reel covers in one click.',
+    title: 'Instagram Image Resizer: Post & Story Sizes',
+    description: 'Resize photos for Instagram to 1080x1080, 1080x1350, or 1080x1920 pixels. Use the built-in post and story presets or enter your own size.',
     targetToolSlug: 'resize-image',
-    intent: 'resize image for instagram',
-    overview:
-      'Instagram crops aggressively. A landscape photo posted as a square can cut off important edges; a story needs a tall 9:16 frame. Common targets include 1080×1080 for feed posts, 1080×1350 for portrait posts, and 1080×1920 for stories and reels covers. Resizing before upload keeps control in your hands instead of letting the app guess. PdfPixels Resize Image supports pixel-accurate dimensions so brands and creators can stay consistent across posts.',
+    intent: 'instagram image resizer resize photo for instagram',
+    overview: 'Instagram displays feed photos at up to 1080 pixels wide and crops anything outside its supported shapes. Resizing before you post lets you choose the framing yourself. Use 1080 × 1080 for a square post, 1080 × 1350 for a 4:5 portrait post, 1080 × 566 for landscape, and 1080 × 1920 for stories and reels. PdfPixels Resize Image has one-click presets for square posts and stories, and you can type any other size.',
     whoItsFor: [
-      'Content creators preparing feed and story assets',
-      'Small businesses standardizing brand images',
+      'Content creators preparing feed and story images',
+      'Small businesses keeping a consistent grid',
       'Designers exporting social-ready sizes quickly',
     ],
     steps: [
-      { title: 'Pick the placement', description: 'Decide whether the image is for feed square, portrait, or story/reel.' },
-      { title: 'Upload and set pixels', description: 'Enter 1080×1080, 1080×1350, or 1080×1920 as needed.' },
-      { title: 'Lock aspect ratio when scaling', description: 'Avoid stretching logos or faces; crop first if composition matters.' },
-      { title: 'Export and post', description: 'Download and upload to Instagram or your scheduler.' },
+      { title: 'Pick the placement', description: 'Square post 1080 × 1080, portrait post 1080 × 1350, landscape 1080 × 566, or story 1080 × 1920.' },
+      { title: 'Upload your photo', description: 'Open Resize Image and choose a JPG, PNG, WebP, or HEIC file.' },
+      { title: 'Choose a preset or enter pixels', description: 'Select the Instagram post or story preset, or type 1080 × 1350 for portrait.' },
+      { title: 'Pick a fit and download', description: '“Crop to fill” trims the edges. “Fit inside” keeps the whole photo and adds padding.' },
     ],
     tips: [
-      'Keep critical text inside a safe margin — Instagram UI overlays the edges on stories.',
-      'Compress after resize if upload is slow, but do not crush quality for brand photos.',
+      'Keep text and faces away from the top and bottom of stories, where Instagram places its controls.',
+      'Crop first with Square Image Cropper or Crop Image if you want exact control over framing.',
+      'Export photos as JPG for a smaller upload.',
     ],
     pitfalls: [
-      { problem: 'Image looks stretched', solution: 'Unlock only when you intentionally change aspect ratio; otherwise crop then scale.' },
+      { problem: 'The image looks stretched', solution: 'You likely chose “Stretch to exact size.” Switch to “Crop to fill” or “Fit inside.”' },
+      { problem: 'Part of the subject is cut off', solution: 'Crop closer to the target shape first, or choose “Fit inside” to keep the full image.' },
     ],
     faqs: [
-      { question: 'Do I need 1080px exactly?', answer: 'It is the common export size. Larger can work, but consistent 1080-based sizes are easiest to manage.' },
+      { question: 'What size should an Instagram post be?', answer: '1080 × 1080 pixels for square and 1080 × 1350 pixels for 4:5 portrait are the most common choices.' },
+      { question: 'What size is an Instagram story?', answer: '1080 × 1920 pixels, a 9:16 ratio. The same size works for reels covers.' },
+      { question: 'Can I fit a whole photo without cropping?', answer: 'Yes. Choose “Fit inside” to keep the entire photo inside the frame.' },
     ],
   },
   {
@@ -291,22 +295,21 @@ export const useCasePages: UseCasePage[] = [
   },
   {
     slug: 'compress-pdf-for-email',
-    title: 'Compress PDF for Email Attachment',
-    description: 'Reduce PDF size for Gmail, Outlook, and portal upload limits without losing readability.',
+    title: 'PDF Too Large to Email? Attachment Limits and Fixes',
+    description: 'Check the attachment limits for Gmail, Outlook.com, and Yahoo, then compress, split, or share a link to send an oversized PDF.',
     targetToolSlug: 'compress-pdf',
     intent: 'compress pdf for email',
-    overview:
-      'This is the "attachment too large" rescue ladder, with exact numbers: Gmail caps the entire message around 25MB (aim under 20MB), Outlook.com around 20MB, and many corporate servers and portals enforce 5–10MB or even 1–5MB caps. Scanned PDFs balloon because every page is a high-resolution image. Step one is compression that keeps text readable; if the file is still over the cap, step two is splitting out only the pages the recipient needs; step three is a share link instead of an attachment. PdfPixels Compress PDF is tuned for step one of this email-and-portal workflow.',
+    overview: 'Gmail, Outlook.com, and Yahoo Mail each allow about 25 MB of attachments per message. Work and school accounts can differ because administrators set their own limits. If your PDF is too big, compress it first. If it still does not fit, send only the pages needed or share a cloud link.',
     whoItsFor: [
-      'Anyone whose PDF bounced with "attachment too large" on Gmail or Outlook',
+      'Anyone whose email bounced because the attachment was too large',
       'HR and admissions teams receiving application packets with strict caps',
       'Users submitting scanned PDFs to portals with 1–5MB limits',
     ],
     steps: [
-      { title: 'Upload the oversized PDF', description: 'Open Compress PDF and add the file that failed to send.' },
-      { title: 'Choose a stronger compression if needed', description: 'Start moderate; increase compression if the file is still over your limit.' },
-      { title: 'Spot-check text and images', description: 'Open the result and ensure critical pages remain legible.' },
-      { title: 'Attach and send', description: 'Use the smaller file in Gmail, Outlook, or your portal.' },
+      { title: 'Check the limit', description: 'Use the table on this page, and remember the recipient’s limit matters too.' },
+      { title: 'Compress', description: 'Open Compress PDF and try Recommended.' },
+      { title: 'Check the result', description: 'Make sure text and images are still clear.' },
+      { title: 'Send or share', description: 'Attach the smaller file, or use a cloud link if it is still too large.' },
     ],
     tips: [
       'For scanned homework or IDs, slightly lower scan DPI next time (200–300) prevents huge originals.',
@@ -316,8 +319,8 @@ export const useCasePages: UseCasePage[] = [
       { problem: 'Text becomes hard to read', solution: 'Use a lighter compression level or compress only image-heavy sections by splitting first.' },
     ],
     faqs: [
-      { question: 'What size should I aim for?', answer: 'Stay under your provider or portal limit with headroom (for example under 20MB for Gmail, or under 1MB when a form requires it).' },
-      { question: 'Should I use this guide or go straight to the Compress PDF tool?', answer: 'If an email bounced or a portal rejected your file, follow this guide — the cap numbers and compress-then-split ladder above save trial and error. If you already know your target size, go straight to the Compress PDF tool.' },
+      { question: 'What is the maximum attachment size for Gmail?', answer: '25 MB in total for personal accounts. Above that, Gmail inserts a Google Drive link.' },
+      { question: 'What is the Outlook.com attachment limit?', answer: 'Microsoft lists 25 MB for Outlook.com. Files shared through OneDrive can be up to 2 GB.' },
     ],
   },
   {
@@ -468,56 +471,62 @@ export const useCasePages: UseCasePage[] = [
   },
   {
     slug: 'resize-image-to-kb',
-    title: 'Resize Image to Specific KB',
-    description: 'Resize and compress your image to an exact KB size requirement.',
+    title: 'What "Resize Image to KB" Means and How to Do It',
+    description: '“Resize to KB” means reducing file size. Learn how KB differs from pixels and how to meet both limits on an upload form.',
     targetToolSlug: 'compress-image',
     intent: 'resize image to kb',
-    overview:
-      'People say "resize to KB" when they mean "make the file weigh X kilobytes," not just change width and height. True KB targeting is compression (and sometimes dimension reduction) until the byte size matches. PdfPixels Compress Image is the right tool: set the KB target and let the engine balance quality and size. Pair with Resize Image when a form also demands exact pixel or print dimensions.',
+    overview: 'When a form asks you to “resize an image to 100 KB,” it means the file size, not the dimensions. File size depends on the number of pixels, the format, and how strongly the image is compressed. Compress Image adjusts compression to approach a KB target. If the form also specifies dimensions, set those first in Resize Image.',
     whoItsFor: [
       'Anyone filling forms that list a maximum KB size',
       'Users who tried only changing width/height and still failed the limit',
     ],
     steps: [
-      { title: 'Note the exact limit', description: 'Read whether the form says max 50KB, 100KB, or another value.' },
-      { title: 'Compress to that target', description: 'Enter the number in Compress Image.' },
-      { title: 'Also match dimensions if required', description: 'Use Resize Image when the form lists pixels or inches too.' },
+      { title: 'Read every requirement', description: 'Note the maximum KB, any minimum KB, the format, and the dimensions.' },
+      { title: 'Set dimensions first', description: 'Crop and resize to the required pixels.' },
+      { title: 'Compress to the target', description: 'Enter a value slightly under the maximum.' },
+      { title: 'Check the file', description: 'Confirm the final size and that the image is still clear.' },
     ],
     tips: [
-      'Dimensions and file size are related but not the same — you often need both tools.',
+      'Some systems count 1 KB as 1,000 bytes and others as 1,024, so leave a small margin.',
+      'Use JPG for photos. PNG photos are much larger.',
+      'If the file is below a minimum, use Increase Image Size in KB.',
     ],
     pitfalls: [
       { problem: 'Resized pixels but file still too big', solution: 'You changed resolution only; run KB compression next.' },
     ],
     faqs: [
-      { question: 'Why did my 500px image stay 2MB?', answer: 'It may be an uncompressed format or high bit depth. Compression, not just width, reduces KB.' },
+      { question: 'Does reducing pixels reduce KB?', answer: 'Usually, but not predictably. Use a KB target when you must land under a specific number.' },
+      { question: 'Why is a small image still large in KB?', answer: 'PNG and lightly compressed files store much more data per pixel than a typical JPG.' },
     ],
   },
   {
     slug: 'resize-image-in-cm',
-    title: 'Resize Image in CM Online',
-    description: 'Easily resize your photo in centimeters for printing or documents.',
+    title: 'Resize Image in CM: Convert Centimeters to Pixels',
+    description: 'Resize a photo to exact centimeters for print. See the pixel sizes for 3.5x4.5, 10x15, and A4 at 300 and 150 DPI.',
     targetToolSlug: 'resize-image',
     intent: 'resize image in cm',
-    overview:
-      'Print sizes are specified in centimeters or inches, not raw pixels. A 10×15 cm photo at 300 DPI needs a different pixel count than the same print at 150 DPI. When you resize in cm, always consider DPI for print sharpness. PdfPixels Resize Image supports cm/mm/inch style workflows so school forms, lab prints, and document photos land at the right physical size.',
+    overview: 'An image has no fixed size in centimeters until you choose a print resolution. To convert, divide centimeters by 2.54 to get inches, then multiply by the DPI. A 10 × 15 cm print at 300 DPI needs 1181 × 1772 pixels. Resize Image does this math for you and stores the DPI in the file.',
     whoItsFor: [
       'Users preparing photos for print labs',
       'Students submitting documents with cm photo requirements',
     ],
     steps: [
-      { title: 'Confirm print size and DPI', description: 'Example: 3.5×4.5 cm at 300 DPI for some ID photos.' },
-      { title: 'Upload and choose cm units', description: 'Enter width and height in centimeters.' },
-      { title: 'Export and print-test', description: 'Print one copy to verify size before submitting many copies.' },
+      { title: 'Find the required size and DPI', description: 'Use 300 DPI for prints unless you were given another value.' },
+      { title: 'Enter centimeters', description: 'In Resize Image, choose cm, pick the DPI, and type the width and height. For millimeters, divide by 10.' },
+      { title: 'Choose a fit', description: '“Crop to fill” avoids distortion. “Fit inside” keeps the whole image.' },
+      { title: 'Download and test', description: 'Print at actual size, with scaling turned off.' },
     ],
     tips: [
-      '300 DPI is a solid default for small photo prints; large posters can use lower DPI.',
+      'Enlarging a small image to more pixels does not add detail.',
+      'If a form also sets a KB limit, compress after resizing.',
     ],
     pitfalls: [
       { problem: 'Print came out tiny', solution: 'You may have set pixels equal to cm numbers. Use real cm units with proper DPI.' },
     ],
     faqs: [
-      { question: 'Can I resize in cm for on-screen use only?', answer: 'Screens care about pixels. Use cm when the destination is print or a form that specifies physical size.' },
+      { question: 'How many pixels is 3.5 × 4.5 cm?', answer: '413 × 531 pixels at 300 DPI, or 207 × 266 at 150 DPI.' },
+      { question: 'How do I convert cm to pixels?', answer: 'Divide the centimeters by 2.54 and multiply by the DPI.' },
+      { question: 'Can I resize in millimeters?', answer: 'Yes, by entering the value in centimeters. 35 mm is 3.5 cm.' },
     ],
   },
   {
@@ -550,12 +559,11 @@ export const useCasePages: UseCasePage[] = [
   },
   {
     slug: 'reduce-photo-size-for-email',
-    title: 'Reduce Photo Size for Email',
-    description: 'Shrink photo file sizes to attach them to emails easily without limits.',
+    title: 'Reduce Photo & Image Size for Email',
+    description: 'Shrink photos and images so they fit Gmail and Outlook attachment limits. Resize to a sensible width and compress to a target file size.',
     targetToolSlug: 'compress-image',
     intent: 'reduce photo size for email',
-    overview:
-      'Modern phone photos are several megabytes each. A handful of originals can exceed email limits or clog inboxes. For email, you rarely need full camera resolution — a 1280–1920px wide JPEG at moderate quality is usually enough to view on phones and desktops. Budget by message, not by photo: Gmail caps a message around 25MB of attachments and Outlook.com around 20MB, so ten 2MB photos fit — thirty do not. Compress Image on PdfPixels reduces weight quickly; resize first if you are sending many pictures, and consider a shared album link when the set runs into dozens of photos.',
+    overview: 'Modern phone photos are several megabytes each. A handful of originals can exceed email limits or clog inboxes. For email, you rarely need full camera resolution — a 1280–1920px wide JPEG at moderate quality is usually enough to view on phones and desktops. Budget by message, not by photo: Gmail and Outlook.com each allow 25MB of attachments, so ten 2MB photos fit and twenty do not. Compress Image on PdfPixels reduces weight quickly; resize first if you are sending many pictures, and consider a shared album link when the set runs into dozens of photos.',
     whoItsFor: [
       'Families sharing event photos by email',
       'Workers sending site or receipt photos to colleagues',
@@ -565,9 +573,7 @@ export const useCasePages: UseCasePage[] = [
       { title: 'Compress or resize', description: 'Target a few hundred KB per photo for smooth sending.' },
       { title: 'Attach and send a test', description: 'Send to yourself first if the photos are critical.' },
     ],
-    tips: [
-      'For dozens of photos, a shared album link may be better than email attachments.',
-    ],
+    tips: ['For dozens of photos, a shared album link may be better than email attachments.'],
     pitfalls: [
       { problem: 'Email still rejects', solution: 'Check total message size, not just one file; compress further or split across messages.' },
     ],
@@ -796,7 +802,7 @@ export const useCasePages: UseCasePage[] = [
       { title: 'Upload the scanned PDF', description: 'Drop in a file whose text cannot be selected normally.' },
       { title: 'Run recognition', description: 'Pages are rendered at high resolution and read by the OCR engine.' },
       { title: 'Review the output', description: 'Skim for errors, especially on noisy or handwritten pages.' },
-      { title: 'Copy or download', description: 'Save the text as a .txt file or paste it where you need it.' },
+      { title: 'Download the searchable PDF', description: 'Save the PDF with its new selectable text layer, or copy the recognized text.' },
     ],
     tips: [
       'If the PDF already has selectable text, use PDF to Text instead — it is instant and perfectly accurate.',
@@ -805,29 +811,28 @@ export const useCasePages: UseCasePage[] = [
     ],
     pitfalls: [
       { problem: 'Recognized text is garbled', solution: 'Low resolution or skew is the usual cause — re-scan at higher quality rather than re-running OCR on the same image.' },
-      { problem: 'Non-English characters are missing', solution: 'Recognition currently runs with English language data; other scripts will not convert reliably.' },
+      { problem: 'Non-English characters are missing', solution: 'Pick the matching document language before running OCR. Mixed-language pages still need a proofread.' },
     ],
     faqs: [
-      { question: 'Does OCR change my original PDF?', answer: 'No — the tool reads the file and returns recognized text. Your original PDF stays untouched on your device.' },
+      { question: 'Does OCR change my original PDF?', answer: 'The downloaded PDF keeps the original page appearance and adds an invisible text layer. Your uploaded original is not overwritten on your device.' },
       { question: 'Can OCR read handwriting?', answer: 'Neat printing sometimes works; cursive handwriting generally does not. Expect to proofread heavily and consider manual transcription for handwriting.' },
     ],
   },
   {
     slug: 'split-pdf-by-size-for-email',
-    title: 'Split a PDF by Size So It Fits Email and Upload Limits',
-    description: 'Divide an oversized PDF into parts that each stay under Gmail, Outlook, or portal size caps — automatically.',
+    title: 'Split a PDF by File Size for Upload Limits',
+    description: 'Automatically divide an oversized PDF into parts that each stay under a portal or email size cap, with no loss of quality.',
     targetToolSlug: 'split-pdf-by-size',
     intent: 'split pdf by size',
-    overview:
-      'Compression alone cannot always solve a size cap: a 60MB scan squeezed below 10MB turns to mush, and some portals cap uploads at 5MB or less no matter what the document contains. Splitting by size takes a different route — the document stays at full quality, but is divided into consecutive parts (pages 1–40, 41–78, and so on) that each fit the limit you choose. Recipients read part one, then part two; nothing is lost and nothing is degraded. It is the honest fix when quality matters more than a single attachment.',
+    overview: 'Compression alone cannot always solve a size cap: a 60MB scan squeezed below 10MB turns to mush, and some portals cap uploads at 5MB or less no matter what the document contains. Splitting by size takes a different route — the document stays at full quality, but is divided into consecutive parts (pages 1–40, 41–78, and so on) that each fit the limit you choose. Recipients read part one, then part two; nothing is lost and nothing is degraded. It is the honest fix when quality matters more than a single attachment.',
     whoItsFor: [
-      'Anyone stuck under Gmail’s 25MB or Outlook’s 20MB cap',
+      'Anyone stuck under the 25MB Gmail or Outlook.com cap',
       'Applicants whose single-file portal limits defeat compression',
       'Teams sharing long, high-quality scans internally',
     ],
     steps: [
       { title: 'Upload the large PDF', description: 'Drop in the file that is too big to send whole.' },
-      { title: 'Pick a size limit', description: 'Choose 25MB for Gmail, 20MB for Outlook, or the portal’s stated cap.' },
+      { title: 'Pick a size limit', description: 'Choose a size below your email or portal limit.' },
       { title: 'Split', description: 'Parts are built in page order, each measured against the real saved file size.' },
       { title: 'Send the parts in order', description: 'Download the ZIP and attach part-1, part-2, … in sequence.' },
     ],
@@ -979,35 +984,35 @@ export const useCasePages: UseCasePage[] = [
   },
   {
     slug: 'compress-pdf-for-uscis-upload',
-    title: 'Compress PDF for USCIS Online Filing (Under 6MB / 12MB Limit)',
-    description: 'Compress immigration petitions, passports, marriage certificates, and tax filings to meet strict USCIS online upload ceilings while preserving text sharpness.',
+    title: 'USCIS File Size Limit: Compress a PDF Under 12MB',
+    description: 'USCIS online filing accepts evidence files up to 12MB. See the accepted formats and how to shrink a PDF while keeping it readable.',
     targetToolSlug: 'compress-pdf',
     intent: 'compress pdf for uscis upload',
-    overview:
-      'United States Citizenship and Immigration Services (USCIS) enforces strict upload size caps (typically 6MB for photos/scans and 12MB for multi-page document packets on myUSCIS online accounts). When filing Form N-400 (Naturalization), I-130 (Petition for Alien Relative), I-485 (Adjustment of Status), or I-765 (Employment Authorization), oversized scans are rejected immediately by the portal. PdfPixels Compress PDF enables US immigration filers and attorneys to shrink evidence bundles under official USCIS thresholds while maintaining the 300 DPI text clarity demanded by immigration adjudicators.',
+    overview: 'USCIS says evidence files uploaded during online filing must not be larger than 12 MB. Files generally need to be PDF or JPG, and they cannot be encrypted or password-protected. Most digital documents fit easily, but color scans and phone photos of multi-page records can go over. Compressing the PDF, or splitting it where the form allows several files, usually solves that.',
     whoItsFor: [
-      'USCIS petitioners and green card applicants filing forms online via myUSCIS',
-      'Immigration attorneys, paralegals, and legal clinics preparing Form N-400 and I-130 exhibit packets',
-      'Spousal and employment visa applicants uploading multi-year tax transcripts, bank statements, and photo albums',
+      'Applicants uploading evidence through a USCIS online account',
+      'Family members helping prepare supporting documents',
+      'Paralegals and legal clinics assembling filings',
     ],
     steps: [
-      { title: 'Upload USCIS evidence PDF', description: 'Drag and drop your supporting evidence scan, tax return, or translation certificate.' },
-      { title: 'Select Recommended or Custom Target', description: 'Choose our Recommended preset (optimizes for under 6MB) or enter an exact KB target.' },
-      { title: 'Verify text and seal legibility', description: 'Review the preview to ensure notary stamps, embossed seals, and passport numbers remain crisp.' },
-      { title: 'Download and upload to myUSCIS', description: 'Download your certified, portal-compliant PDF and submit directly to your USCIS portal.' },
+      { title: 'Remove any password', description: 'USCIS does not accept encrypted files. Unlock protected PDFs such as bank statements first.' },
+      { title: 'Compress the PDF', description: 'Open Compress PDF and start with Recommended, or enter a target a little under the limit.' },
+      { title: 'Check readability', description: 'Zoom in on names, dates, stamps, and signatures. USCIS requires all text to be readable.' },
+      { title: 'Upload', description: 'Attach the file in the evidence step of your USCIS form.' },
     ],
     tips: [
-      'USCIS requires all evidence to be English or accompanied by a certified English translation; compress both into a single document before uploading.',
-      'Do not compress below 150 DPI for foreign civil certificates containing fine micro-text or watermarks.',
-      'If your document has many color photos, choose our High or Recommended compression to strip redundant image metadata without compromising clarity.',
+      'For foreign-language documents, include the original, a certified English translation, and the translator’s certificate.',
+      'Download statements and tax records directly as PDFs when you can. They are smaller and sharper than scans.',
+      'If one long scan will not fit, split it into parts where the form accepts multiple files.',
     ],
     pitfalls: [
-      { problem: 'myUSCIS portal throws error "File size exceeds maximum allowed"', solution: 'Check file size before upload; ensure the total bundle is under 6MB (or 12MB depending on form type) and re-compress if necessary.' },
-      { problem: 'Notary seals or signatures look pixelated after extreme compression', solution: 'Use Recommended compression rather than Extreme, or flatten vector streams first to preserve linework.' },
+      { problem: 'The upload is rejected even though it is under 12 MB', solution: 'Check that the file is a PDF or JPG and has no password.' },
+      { problem: 'Stamps or small print look blurry', solution: 'Use a lighter compression level, or split the document instead of compressing harder.' },
     ],
     faqs: [
-      { question: 'What is the maximum file size for USCIS online uploads?', answer: 'Most USCIS online forms enforce a 6MB limit per file, while certain multi-page exhibit slots allow up to 12MB. Keeping files between 2MB and 5MB guarantees reliable submission.' },
-      { question: 'Will USCIS reject a compressed PDF?', answer: 'No, provided the text, dates, official seals, and signatures remain clearly readable and searchable. PdfPixels optimizes image downsampling without blurring text.' },
+      { question: 'What is the USCIS file size limit for online filing?', answer: '12 MB per file, according to USCIS guidance on filing forms online.' },
+      { question: 'Which file types does USCIS accept?', answer: 'Generally PDF, JPG, and JPEG. Some forms also accept TIF or TIFF.' },
+      { question: 'Can I upload a compressed PDF to USCIS?', answer: 'USCIS guidance does not prohibit compression. It requires that images are clear and all text is readable.' },
     ],
   },
   {
@@ -1049,8 +1054,7 @@ export const useCasePages: UseCasePage[] = [
     description: 'Merge multiple monthly checking and savings account statements into a single, chronological PDF packet for mortgage lenders and underwriter review.',
     targetToolSlug: 'merge-pdf',
     intent: 'combine bank statements into one pdf for mortgage',
-    overview:
-      'When applying for a home mortgage (Fannie Mae, Freddie Mac, FHA, VA, or conventional loan in the US, UK, Canada, or Australia), loan underwriters require 2 to 6 consecutive months of complete checking, savings, and investment statements. Submitting dozens of loose PDFs or screenshot files delays loan approval and frustrates loan officers. PdfPixels Merge PDF enables borrowers and brokers to combine multi-month statements into a single chronological PDF binder, verify page order, and ensure every page from cover to reconciliation is intact.',
+    overview: 'Mortgage lenders ask for recent bank statements to verify your funds. Under Fannie Mae’s guidelines, that means the most recent two months for a purchase and one month for a refinance. If your lender wants them as one file, you can merge the PDFs in your browser. Some lenders prefer the original files, so ask first.',
     whoItsFor: [
       'Home buyers preparing document packages for mortgage loan officers and underwriters',
       'Mortgage brokers and loan processors organizing borrower documentation packages',
@@ -1059,21 +1063,21 @@ export const useCasePages: UseCasePage[] = [
     steps: [
       { title: 'Gather monthly statement PDFs', description: 'Download official digital PDFs directly from your online banking portal for each consecutive month.' },
       { title: 'Upload to PdfPixels Merge PDF', description: 'Drag and drop all monthly bank statement files into the browser workspace.' },
-      { title: 'Arrange in chronological order', description: 'Reorder files from earliest to most recent month so the underwriter can trace funds seamlessly.' },
+      { title: 'Arrange in chronological order', description: 'Put the statements in the order your lender prefers.' },
       { title: 'Merge and download single packet', description: 'Download your unified statement packet ready for email or upload to the lender portal.' },
     ],
     tips: [
-      'Lenders require ALL pages of each statement, even blank or disclosure pages (e.g., "Page 4 of 4 intentionally left blank"); never delete trailing pages.',
-      'Place checking accounts first, followed by savings and investment accounts for each consecutive monthly period.',
-      'If your combined packet exceeds the lender upload limit (e.g., 25MB), use PdfPixels Compress PDF immediately afterward.',
+      'Include every page of each statement.',
+      'Download statements directly from your bank rather than taking screenshots.',
+      'Keep the original files in case the lender asks for them.',
     ],
     pitfalls: [
       { problem: 'Underwriter rejects packet due to missing pages', solution: 'Ensure all pages from "Page 1 of X" through "Page X of X" are included for every calendar statement.' },
-      { problem: 'Statements are out of chronological order', solution: 'Use our drag-and-drop file reordering grid before clicking Merge to ensure correct statement sequence.' },
+      { problem: 'Statements are out of chronological order', solution: 'Reorder the files in Merge PDF and merge again.' },
     ],
     faqs: [
-      { question: 'Can mortgage underwriters tell if a statement was merged?', answer: 'Merging simply compiles standard PDF streams into a continuous document. The underlying bank data, transaction dates, and running balances remain 100% original and untampered.' },
-      { question: 'Is it safe to upload personal bank statements to PdfPixels?', answer: 'Yes. All file merging takes place client-side in your local browser memory using WebAssembly. Your banking records never touch third-party servers.' },
+      { question: 'How many months of bank statements do I need for a mortgage?', answer: 'For loans following Fannie Mae rules, two months for a purchase and one for a refinance. Other lenders and loan types vary.' },
+      { question: 'Are my statements uploaded when I merge them?', answer: 'No. Merge PDF combines the files in your browser.' },
     ],
   },
   {
@@ -1144,35 +1148,35 @@ export const useCasePages: UseCasePage[] = [
   },
   {
     slug: 'compress-image-for-linkedin',
-    title: 'Compress Image for LinkedIn Profile & Posts (Free)',
-    description: 'Optimize profile photos and banner images for LinkedIn upload — reduce file size without losing the sharpness recruiters notice.',
+    title: 'LinkedIn Photo Size Requirements and Upload Fixes',
+    description: 'LinkedIn profile photos must be JPG or PNG, up to 8MB, and at least 400x400 pixels. Background photos work best at 1584x396.',
     targetToolSlug: 'compress-image',
     intent: 'compress image for linkedin',
-    overview:
-      'LinkedIn caps profile photos at 8MB and banner images at 8MB, but large files slow page loads and can appear pixelated when LinkedIn re-encodes them on their servers. The platform applies its own compression algorithm after upload, so starting with a bloated 5MB phone photo means LinkedIn compresses an already mediocre file, producing a muddy profile picture that undermines your professional brand. The practical strategy is to pre-compress your image to roughly 200–500KB at the correct dimensions before uploading — this gives LinkedIn a clean, well-optimized source to work with. PdfPixels Compress Image handles JPEG, PNG, and WebP in your browser with no cloud upload of your personal photo. Professionals, recruiters, and B2B marketers who rely on LinkedIn for pipeline and personal brand will notice the difference in sharpness immediately.',
+    overview: 'LinkedIn accepts profile and background photos in JPG or PNG up to 8 MB. A profile photo must be at least 400 × 400 pixels, and the recommended background size is 1584 × 396. Most photos already meet these rules. You only need to compress or convert when a file is over 8 MB or in a format LinkedIn does not accept, such as HEIC or WebP.',
     whoItsFor: [
-      'Professionals and executives optimizing LinkedIn profile photos for recruiter visibility',
-      'Recruiters and HR managers maintaining sharp, brand-consistent LinkedIn presence',
-      'B2B marketers and agency owners managing LinkedIn company page banner images',
+      'Anyone whose LinkedIn photo will not upload',
+      'People updating a profile or background image',
+      'Teams preparing consistent headshots',
     ],
     steps: [
-      { title: 'Resize to LinkedIn recommended dimensions first', description: 'Profile photos should be 400×400px minimum; banners 1584×396px. Use PdfPixels Resize Image to set exact dimensions before compressing.' },
-      { title: 'Upload to Compress Image', description: 'Drop your JPEG, PNG, or WebP into the PdfPixels Compress Image tool.' },
-      { title: 'Target 200–400KB for profile photos', description: 'Set the output target to around 250KB for headshots — this leaves plenty of headroom for LinkedIn\'s own resampling without double-degrading quality.' },
-      { title: 'Upload directly to LinkedIn', description: 'Go to your LinkedIn profile, click the photo icon, and upload your compressed image. Expect noticeably sharper results compared to uploading a raw phone photo.' },
+      { title: 'Check the format', description: 'Convert HEIC or WebP images to JPG.' },
+      { title: 'Check the dimensions', description: 'Use at least 400 × 400 pixels for a profile photo and 1584 × 396 for a background. Resize Image has a LinkedIn banner preset.' },
+      { title: 'Compress only if needed', description: 'If the file is over 8 MB, set a target below that in Compress Image.' },
+      { title: 'Upload and adjust', description: 'LinkedIn lets you reposition the crop after uploading.' },
     ],
     tips: [
-      'Use a plain or blurred background in your profile photo — busy backgrounds compress poorly and look noisy at small display sizes.',
-      'Save profile photos as JPEG for best compression; use PNG only if you need transparency (rare for LinkedIn headshots).',
-      'For banner images, keep text away from the edges — LinkedIn crops banner images differently on mobile and desktop, and edge text often gets cut off.',
+      'There is no benefit to compressing a photo that is already under 8 MB.',
+      'Keep important banner content away from the area covered by your profile photo.',
+      'LinkedIn suggests choosing a photo that needs little cropping.',
     ],
     pitfalls: [
-      { problem: 'Profile photo looks blurry after LinkedIn upload', solution: 'You likely uploaded a very small pixel resolution. Ensure the photo is at least 400×400px before compressing to avoid LinkedIn upscaling a tiny image.' },
-      { problem: 'Banner image appears stretched or cropped incorrectly', solution: 'LinkedIn banners display at 1584×396px on desktop but crop differently on mobile. Use the exact recommended pixel size and preview on both devices after upload.' },
+      { problem: 'The photo still will not upload', solution: 'LinkedIn recommends trying a different browser or compressing the file.' },
+      { problem: 'The photo looks blurry', solution: 'Start from a larger original. Enlarging a small image will not add detail.' },
     ],
     faqs: [
-      { question: 'What is the ideal LinkedIn profile photo file size?', answer: 'Aim for 200–400KB at 400×400px or larger. This gives LinkedIn a high-quality source image while keeping upload fast and preventing excessive platform re-compression.' },
-      { question: 'Does compressing my LinkedIn photo affect my profile ranking?', answer: 'LinkedIn does not rank profiles based on photo file size, but a sharp, professional headshot increases profile click-through rates and recruiter engagement significantly.' },
+      { question: 'What is the maximum LinkedIn profile photo size?', answer: '8 MB, in JPG or PNG format.' },
+      { question: 'What size should a LinkedIn banner be?', answer: 'LinkedIn recommends 1584 × 396 pixels for a profile background photo.' },
+      { question: 'Can I use a GIF on my LinkedIn profile?', answer: 'No. LinkedIn does not support GIFs for profile photos.' },
     ],
   },
   {
@@ -1229,7 +1233,7 @@ export const useCasePages: UseCasePage[] = [
     ],
     tips: [
       'Shoot products on a surface that contrasts sharply with the item — a white cup on a white table is harder for AI to separate than a white cup on a dark wood surface.',
-      'For jewelry and items with fine detail (fur, lace, mesh), zoom in on the downloaded PNG and use a free tool like remove.bg\'s manual editor for hairline edge cleanup if needed.',
+      'For jewelry and items with fine detail (fur, lace, mesh), zoom in on the downloaded PNG and clean up hairline edges in an image editor if needed.',
       'Amazon allows TIFF and PNG in addition to JPEG for main images — transparent PNGs are accepted and let Amazon\'s system composite backgrounds for different storefronts.',
     ],
     pitfalls: [
@@ -1276,35 +1280,36 @@ export const useCasePages: UseCasePage[] = [
   },
   {
     slug: 'compress-pdf-for-google-classroom',
-    title: 'Compress PDF for Google Classroom — Under 10MB Upload Limit Free',
-    description: 'Reduce your PDF below Google Classroom\'s 10MB per-file upload limit — free, in your browser, no login required.',
+    title: 'Google Classroom File Size Limit: Compress a PDF',
+    description: 'Google Classroom stores attachments in Google Drive, so there is no small per-file cap. Learn what limits apply and how to shrink a large PDF.',
     targetToolSlug: 'compress-pdf',
-    intent: 'compress pdf for google classroom upload limit',
-    overview:
-      'Google Classroom enforces a 10MB file size limit per attachment, which catches students and teachers off guard when sharing scanned worksheets, lecture slides, or research papers. A single scan of a 20-page handout using a phone camera can easily exceed 15–20MB before any compression. PdfPixels Compress PDF shrinks your PDF directly in the browser using smart image downsampling and metadata removal — no cloud upload, no account needed. In under 30 seconds you can have a submission-ready PDF that passes Google Classroom\'s upload check on the first try.',
+    intent: 'google classroom file size limit compress pdf',
+    overview: 'Google Classroom does not set a small upload cap such as 10 MB for PDF attachments. Files you attach are stored in Google Drive, which accepts individual files far larger than any school assignment. In practice, uploads fail or stall because of a full Drive storage quota, a school storage limit, a slow connection, or a teacher who asked for smaller files. Compressing a scanned PDF makes it quicker to upload and easier for classmates and teachers to open on a phone or Chromebook.',
     whoItsFor: [
-      'Students uploading assignment PDFs that exceed Google Classroom\'s 10MB attachment limit',
-      'Teachers sharing lecture slides, handouts, or scanned worksheets with their class',
-      'Parents and tutors helping students prepare digital submissions for online classes',
+      'Students whose scanned assignment is slow to upload or fails to attach',
+      'Teachers sharing slide decks and scanned worksheets with a class',
+      'Parents and tutors helping prepare digital submissions',
     ],
     steps: [
-      { title: 'Open PdfPixels Compress PDF', description: 'Go to PdfPixels Compress PDF in your browser — no account, no software download required.' },
-      { title: 'Upload your PDF', description: 'Drag your PDF into the tool or click to browse. The tool shows you the current file size immediately.' },
-      { title: 'Choose compression level', description: 'Select "Strong" or "Maximum" compression to hit under 10MB. The preview shows the estimated output size before you compress.' },
-      { title: 'Download and upload to Google Classroom', description: 'Download the compressed PDF and attach it to your Google Classroom assignment — it should now pass the upload limit.' },
+      { title: 'Check what is blocking the upload', description: 'Look at your Google Drive storage and any size guidance from your teacher or school.' },
+      { title: 'Open Compress PDF', description: 'Upload the PDF. The tool accepts files up to 50 MB.' },
+      { title: 'Choose a compression level', description: 'Start with Recommended. Use Smallest size only if the file is still too heavy.' },
+      { title: 'Download and attach', description: 'Check that text and diagrams are readable, then attach the smaller PDF in Classroom.' },
     ],
     tips: [
-      'If your PDF is a scanned document, "Strong" compression reduces image DPI significantly — choose "Balanced" if the text needs to stay crisp for reading.',
-      'Google Classroom\'s limit applies per file, not per assignment — if you have multiple attachments, compress each one separately.',
-      'After compressing, open the PDF in your browser\'s PDF viewer and zoom to 100% to verify that all text and diagrams remain readable before submitting.',
+      'For handwritten work, Recommended usually keeps writing readable.',
+      'If the PDF is over 50 MB, split it into parts first.',
+      'Ask your teacher before splitting an assignment into several attachments.',
     ],
     pitfalls: [
-      { problem: 'Compressed PDF still over 10MB', solution: 'Switch to "Maximum" compression level, which aggressively reduces embedded image resolution. If the PDF is still too large, try splitting it into two parts using PdfPixels Split PDF.' },
-      { problem: 'Text looks blurry after compression', solution: 'PDFs with scanned pages at low original DPI will degrade further under strong compression. Re-scan at 200 DPI minimum, or use "Balanced" compression to preserve legibility.' },
+      { problem: 'The upload still fails after compressing', solution: 'Your Drive storage may be full, or your school may restrict uploads. Free up space or contact your school administrator.' },
+      { problem: 'Handwriting looks blurry', solution: 'Use Recommended or High quality, or rescan the pages in better light.' },
     ],
     faqs: [
-      { question: 'What is Google Classroom\'s file size limit?', answer: 'Google Classroom allows attachments up to 10MB per file. If you need to share larger files, consider uploading to Google Drive and sharing the link instead — Drive files have a 5TB limit.' },
-      { question: 'Does compressing a PDF affect its readability in Google Classroom?', answer: 'For text-based PDFs (created from Word or PowerPoint), compression has minimal visual impact. For scanned PDFs, "Balanced" compression at 150 DPI is usually sufficient for on-screen reading in Classroom while staying well under 10MB.' },
+      { question: 'What is the Google Classroom file size limit?', answer: 'Classroom attachments are stored in Google Drive, so Drive limits apply. Drive accepts files up to 5 TB, but your available storage and your school’s policies are the limits you are more likely to hit.' },
+      { question: 'Does Google Classroom have a 10 MB limit?', answer: 'No. That figure is often repeated online, but Classroom does not impose a general 10 MB cap on PDF attachments. A teacher or school may still ask for smaller files.' },
+      { question: 'Why compress a PDF for Classroom at all?', answer: 'Smaller PDFs upload faster on weak connections, open quicker on phones and Chromebooks, and use less storage.' },
+      { question: 'Is my PDF processed in the browser?', answer: 'No. Compress PDF processes the file on our server over HTTPS and deletes temporary files afterward.' },
     ],
   },
   {
@@ -1379,8 +1384,7 @@ export const useCasePages: UseCasePage[] = [
     description: 'Compress your photos before sending on WhatsApp to preserve quality — and send as a document to skip WhatsApp\'s auto-compression entirely.',
     targetToolSlug: 'compress-image',
     intent: 'compress image for whatsapp without quality loss',
-    overview:
-      'WhatsApp automatically compresses photos sent as "Photos" — typically reducing a 4K smartphone photo to under 100KB, which causes significant quality loss, color washing, and detail blur. The trick most users don\'t know: WhatsApp does not compress images sent as "Documents" — the file is delivered exactly as uploaded. The optimal workflow is to compress your photo to a reasonable size first (300–600KB) using a tool like PdfPixels Compress Image, then send it via WhatsApp as a document (not a photo). The recipient gets near-original quality at a fraction of the raw file size, and neither device burns through mobile data transmitting a 10MB camera RAW.',
+    overview: 'WhatsApp automatically compresses photos sent as "Photos", which can soften detail. A common workaround: WhatsApp does not compress images sent as "Documents" — the file is delivered exactly as uploaded. The optimal workflow is to compress your photo to a reasonable size first (300–600KB) using a tool like PdfPixels Compress Image, then send it via WhatsApp as a document (not a photo). The recipient gets near-original quality at a fraction of the raw file size. WhatsApp also offers an HD option for photos, which is often enough.',
     whoItsFor: [
       'Anyone wanting to share high-quality photos via WhatsApp without the app degrading them to blurry, washed-out images',
       'Photographers sharing client preview photos through WhatsApp and needing to preserve color accuracy and detail',
@@ -1402,41 +1406,42 @@ export const useCasePages: UseCasePage[] = [
       { problem: 'Image still looks low quality after compressing and sending as document', solution: 'Check the original photo resolution — if the source image was already low resolution (under 1MP), there\'s no quality to preserve. Also verify you selected "Document" not "Photo" in WhatsApp\'s attachment menu.' },
     ],
     faqs: [
-      { question: 'Why does WhatsApp compress photos?', answer: 'WhatsApp compresses photos sent through the "Photos/Gallery" sharing method to reduce data usage for users on limited mobile data plans. The compression is automatic and aggressive — reducing megapixels and applying heavy JPEG compression. Sending as a "Document" bypasses this compression system entirely.' },
-      { question: 'What file size should I target for WhatsApp photos?', answer: 'For sending as a document, aim for 300–600KB. This loads quickly even on slow 3G connections (under 2 seconds), displays sharply on modern phone screens, and preserves enough quality for most photography needs. For professional photography previews, 1–2MB is acceptable.' },
+      { question: 'Why does WhatsApp compress photos?', answer: 'WhatsApp compresses photos to save data and speed up sending. Sending the image as a document generally delivers the original file.' },
+      { question: 'What file size should I target for WhatsApp photos?', answer: 'There is no official target. A few hundred KB is a reasonable starting point for casual sharing; go higher if detail matters.' },
     ],
   },
   {
     slug: 'pdf-to-word-free-online',
-    title: 'Convert PDF to Word Free Online — Editable DOCX Without Adobe Acrobat',
-    description: 'Turn any PDF into a fully editable Word document free online — works on text PDFs and scanned documents.',
+    title: 'Convert PDF to Editable DOCX Without Acrobat',
+    description: 'Three free ways to turn a PDF into an editable DOCX: an online converter, Microsoft Word, and Google Docs. See which suits your file and what to expect.',
     targetToolSlug: 'pdf-to-word',
-    intent: 'convert pdf to word free online editable',
-    overview:
-      'Office workers who only have a PDF version of a document they need to edit, students retyping text from a PDF they can\'t select, and job applicants trying to customize a PDF resume all need the same thing: an editable Word document from a PDF they can\'t otherwise modify. Adobe Acrobat Pro offers PDF-to-Word conversion but costs $19.99/month. PdfPixels PDF to Word converts your PDF to an editable DOCX file on the server, then deletes the temporary upload after processing. No software install, account, or watermark is required. Both standard text PDFs and scanned PDFs with OCR (optical character recognition) are supported.',
+    intent: 'convert pdf to docx free without adobe acrobat',
+    overview: 'You do not need Adobe Acrobat to get an editable DOCX from a PDF. There are three common free routes. An online converter such as PdfPixels PDF to Word works in any browser. Desktop Microsoft Word can open a PDF directly and convert it. Google Drive can open a PDF with Google Docs, which you then download as DOCX. All three work best on PDFs that were created from a text document. Scans need OCR, and complex layouts usually need some cleanup.',
     whoItsFor: [
-      'Office workers and employees needing to edit or update a PDF document they only have in PDF format',
-      'Students who receive PDF lecture notes or research papers and want to annotate, edit, or reformat them in Word',
-      'Job seekers converting a PDF resume to DOCX to update it or tailor it for a specific application',
+      'People who need to edit a document they only have as a PDF',
+      'Students reworking notes or handouts',
+      'Job seekers updating an old PDF resume',
     ],
     steps: [
-      { title: 'Open PdfPixels PDF to Word', description: 'Visit PdfPixels PDF to Word in your browser — no Adobe Acrobat needed, no software download.' },
-      { title: 'Upload your PDF', description: 'Drag your PDF into the tool. Both text-based PDFs and scanned image PDFs are accepted.' },
-      { title: 'Convert to DOCX', description: 'Click "Convert to Word". For text PDFs, conversion is instant. Scanned PDFs may take a moment longer as OCR processes the page images.' },
-      { title: 'Download and edit your Word file', description: 'Download the DOCX file and open it in Microsoft Word, Google Docs, or LibreOffice. Edit, reformat, and save normally.' },
+      { title: 'Check whether the text is selectable', description: 'Try highlighting a sentence. If you cannot, the PDF is a scan and will need OCR.' },
+      { title: 'Pick a method', description: 'Use an online converter for a quick result, File > Open in desktop Word if you have it, or Open with > Google Docs in Google Drive.' },
+      { title: 'Convert to DOCX', description: 'In PdfPixels, upload a PDF up to 50 MB and start the conversion. Scanned PDFs go through OCR for up to 10 pages.' },
+      { title: 'Review and tidy up', description: 'Open the DOCX in Word, Google Docs, or LibreOffice and check headings, tables, and spelling.' },
     ],
     tips: [
-      'Text-based PDFs (created from Word, Excel, or PowerPoint) produce near-perfect Word conversions with accurate formatting, fonts, and layout. Scanned PDFs depend on scan quality — 300 DPI scans produce excellent OCR results.',
-      'Complex layouts with columns, tables, and floating text boxes may need minor reformatting after conversion — PDFs use absolute positioning, while Word uses flow-based layouts.',
-      'After converting, run a quick spell-check in Word to catch any OCR errors in scanned documents before distributing the edited version.',
+      'Simple one-column documents convert most cleanly.',
+      'For scans, start from a sharp, straight page. OCR accuracy drops quickly on blurry scans.',
+      'If you only need a small change, editing the PDF directly can be faster than converting.',
     ],
     pitfalls: [
-      { problem: 'Converted Word document has jumbled text order', solution: 'Multi-column PDFs or documents with text boxes can confuse the layout parser. In Word, use "View > Draft" mode to see text in reading order, then manually restructure columns if needed.' },
-      { problem: 'Scanned PDF produces garbled or missing text', solution: 'The scan quality is too low for accurate OCR. Re-scan the original document at 300 DPI minimum with good lighting, or use a dedicated OCR tool to pre-process the scan before converting.' },
+      { problem: 'Text from columns comes out in the wrong order', solution: 'Multi-column layouts are hard to convert. Rearrange those sections by hand, or extract just the pages you need first.' },
+      { problem: 'The converted scan has mistakes', solution: 'Rescan in good light or straighten the pages with Deskew PDF before converting.' },
     ],
     faqs: [
-      { question: 'Can I convert a password-protected PDF to Word?', answer: 'You need to remove the password first using PdfPixels Unlock PDF before converting. If you don\'t have the password, the file cannot be processed.' },
-      { question: 'Does the PDF to Word converter work on scanned documents?', answer: 'Yes. PdfPixels uses OCR (Optical Character Recognition) to extract text from scanned page images. Quality of the output depends on the scan resolution and clarity — clean 300 DPI scans produce very accurate Word documents, while low-resolution or blurry scans produce less accurate results.' },
+      { question: 'Is DOCX the same as a Word file?', answer: 'DOCX is the standard Word format used since Word 2007. It also opens in Google Docs, LibreOffice, and Pages.' },
+      { question: 'Can Microsoft Word convert a PDF by itself?', answer: 'Yes. Desktop Word can open a PDF and convert it to an editable document, though the layout may change.' },
+      { question: 'Can I convert a scanned PDF to DOCX?', answer: 'Yes. PdfPixels runs OCR on up to 10 pages of a scanned PDF. For longer scans, split the file first.' },
+      { question: 'Can I convert a password-protected PDF?', answer: 'Remove the password first with Unlock PDF.' },
     ],
   },
   {
@@ -1445,23 +1450,20 @@ export const useCasePages: UseCasePage[] = [
     description: 'Create a compliant US passport photo free online — exact 2×2 inch (600×600px at 300 DPI) dimensions per State Department requirements.',
     targetToolSlug: 'passport-size-photo',
     intent: 'resize image to us passport photo size 2x2 inch free',
-    overview:
-      'The US State Department has precise, non-negotiable specifications for passport photos: exactly 2×2 inches (51×51mm) with the head filling 50–69% of the frame measured from the bottom of the chin to the top of the head. At 300 DPI (the standard for photo printing), this means a digital image of exactly 600×600 pixels. Getting this wrong — even slightly off dimensions or head size — results in your application being rejected and delayed by weeks. PdfPixels Passport Size Photo tool resizes your photo to the exact US passport specification in seconds, with a free grid overlay to help you verify head positioning before downloading.',
+    overview: 'A printed US passport photo must be 2 × 2 inches (51 × 51 mm), with the head measuring 1 to 1⅜ inches from chin to top of head. At 300 DPI that works out to 600 × 600 pixels. The State Department does not allow photos altered with filters or editing software, and its online renewal system has its own upload rules, so check travel.state.gov before preparing a file yourself.',
     whoItsFor: [
-      'US citizens applying for a new passport or passport renewal and needing a compliant digital photo',
-      'US visa applicants who need a passport-format photo for embassy or consulate submissions',
-      'Global Entry, TSA PreCheck, and NEXUS applicants needing a compliant 2×2 inch photo for trusted traveler program enrollment',
+      'People preparing a printed 2 × 2 inch photo',
+      'US visa applicants checking digital photo dimensions',
     ],
     steps: [
-      { title: 'Take or prepare your photo', description: 'Use a plain white or off-white background. Face directly at the camera with a neutral expression. Ensure your full face and top of shoulders are visible. Natural daylight or bright indoor lighting works best.' },
-      { title: 'Upload to PdfPixels Passport Size Photo', description: 'Go to PdfPixels Passport Size Photo and upload your photo. The tool accepts JPEG and PNG files.' },
-      { title: 'Crop and position your head', description: 'Use the crop tool to center your face. Ensure your head (chin to crown) fills approximately 60% of the frame height — this is within the State Department\'s 50–69% requirement.' },
-      { title: 'Download your 600×600px photo', description: 'Download the resized photo at 600×600px (2×2 inches at 300 DPI). This file is ready for online passport applications or can be printed at any pharmacy photo counter (specify 2×2 inch print size).' },
+      { title: 'Take a suitable photo', description: 'Use a plain white or off-white background and even lighting, and remove glasses.' },
+      { title: 'Frame the head', description: 'Crop so the head fills roughly 50–69% of the height. Crop Image with a 1:1 ratio helps here.' },
+      { title: 'Resize to 2 × 2 inches', description: 'Choose the 2 × 2 inch preset in Passport Photo Maker.' },
+      { title: 'Verify', description: 'Compare the result with the official checklist on travel.state.gov.' },
     ],
     tips: [
-      'The head size requirement (50–69% of frame) is strictly enforced — a head that\'s too small or too large is the most common reason passport photos are rejected. Use the grid overlay to measure carefully.',
-      'Wear everyday clothing — no hats, headscarves (except for religious reasons), or glasses. Open eyes looking directly at the camera are required. Smiling is allowed but a neutral expression photographs better.',
-      'For online applications (such as the State Department\'s Online Passport Renewal system), submit the digital 600×600px JPEG. For in-person applications, take the 600×600px file to a pharmacy or print shop and specify a 2×2 inch print.',
+      'Do not use filters, retouching, or background replacement.',
+      'For online passport renewal, follow the photo instructions in the application itself.',
     ],
     pitfalls: [
       { problem: 'Passport application rejected: photo does not meet requirements', solution: 'The most common rejections are: head too large or small (outside 50–69% range), background not plain white, eyes obscured by glasses or glare, or photo printed at wrong size. Re-check all requirements on travel.state.gov before resubmitting.' },
@@ -1469,39 +1471,40 @@ export const useCasePages: UseCasePage[] = [
     ],
     faqs: [
       { question: 'What are the exact US passport photo requirements?', answer: 'US State Department requirements: 2×2 inches (51×51mm) at 300 DPI = 600×600 pixels. Head must be 1–1⅜ inches tall (50–69% of frame). Plain white or off-white background. Taken within the last 6 months. Color photo. No glasses, no headwear (except religious). Neutral expression, eyes open and looking at camera. See travel.state.gov for the complete official specification.' },
-      { question: 'Can I use this photo for other US government IDs?', answer: 'The 2×2 inch (600×600px) format is also accepted for US visas, Global Entry, NEXUS, SENTRI, and most US government ID applications. For driver\'s licenses and state IDs, requirements vary by state — check your state DMV for specific dimensions.' },
+      { question: 'Can I use the same photo for Global Entry?', answer: 'Trusted Traveler Programs generally take your photo at enrollment, so check the program’s instructions first.' },
     ],
   },
   {
     slug: 'split-pdf-for-email',
-    title: 'Split PDF Into Smaller Parts to Email Free — Beat Gmail & Outlook Size Limits',
-    description: 'Split large PDF files into smaller parts to send by email. Bypass Gmail 25MB and Outlook 20MB attachment limits for free.',
+    title: 'How to Split a PDF by Page Range to Email It',
+    description: 'Split a long PDF into chapters or page ranges and email each part separately to stay under Gmail and Outlook attachment limits.',
     targetToolSlug: 'split-pdf',
     intent: 'split pdf into smaller parts to send by email',
-    overview: 'Email attachment limits catch people off guard every day: Gmail caps attachments at 25MB, Outlook at 20MB, and many corporate mail servers reject messages over 10MB. A 40-page quarterly report, a full portfolio PDF, or a scanned contract can easily blow past these limits before you hit send. PdfPixels Split PDF lets you divide a large document into logical segments — Part 1 of 2, Part 2 of 2 — each well within email limits. The recipient gets the complete content without file-sharing links, signups, or cloud storage accounts.',
+    overview: 'Gmail and Outlook.com each allow 25 MB of attachments per message. That limit covers every attachment in the message combined. When a long report, portfolio, or contract is too big, you can split it at natural breaks, such as chapters or appendices, and send each part in its own email. Splitting by page range lets you choose exactly where each part ends. If you would rather have the tool decide the breaks for you, use Split PDF by Size.',
     whoItsFor: [
-      'Office workers emailing large reports, contracts, or proposals that exceed corporate email attachment limits',
-      'Freelancers sending multi-chapter portfolios or client deliverables that are too large for a single email',
-      'Students emailing large scanned assignment PDFs to professors or submission portals with tight size caps',
+      'People emailing long reports or contracts that exceed attachment limits',
+      'Freelancers sending multi-chapter portfolios to clients',
+      'Students emailing large scanned assignments',
     ],
     steps: [
-      { title: 'Check your PDF size', description: 'Right-click the file and view Properties (Windows) or Get Info (Mac). If it is over 20MB, split it before attaching to email.' },
-      { title: 'Open PdfPixels Split PDF', description: 'Go to PdfPixels Split PDF and upload your document. Choose the split mode: by page range (pages 1-20 and 21-40) or into equal parts.' },
-      { title: 'Download the parts', description: 'Download each PDF part. Name them clearly: Report-Q3-Part-1-of-2.pdf and Report-Q3-Part-2-of-2.pdf so the recipient knows the order.' },
-      { title: 'Send both parts in one email', description: 'Attach both parts to a single email with a note explaining the split. Most email clients allow multiple attachments as long as the total size stays under the limit.' },
+      { title: 'Check the file size', description: 'Look at the file properties. For a 40 MB PDF with 40 similar pages, four parts of 10 pages will be about 10 MB each.' },
+      { title: 'Choose a page range', description: 'Open Split PDF, upload the file, and enter the range for the first part, such as 1-10.' },
+      { title: 'Repeat for the other parts', description: 'Extract each remaining range and name the files in order, like Report-Part-1-of-4.pdf.' },
+      { title: 'Send each part in a separate email', description: 'Put "1 of 4" in the subject line. Attaching every part to one email brings back the same total size.' },
     ],
     tips: [
-      'Name your split files with Part-1-of-2 in the filename so recipients know immediately there are multiple files and the order to open them.',
-      'If the recipient has Google Drive or Dropbox, consider uploading the full PDF there and sharing a link instead — this avoids the multiple-attachment workflow.',
-      'Split by logical sections rather than arbitrary page counts: chapters, quarterly sections, or project phases make each part independently useful.',
+      'Split at chapter or section breaks so each part makes sense on its own.',
+      'Aim a little below the stated limit, because some mail servers count encoding overhead.',
+      'If the recipient accepts links, sharing one cloud link is often simpler.',
     ],
     pitfalls: [
-      { problem: 'Total email size still exceeds limit after splitting', solution: 'Some corporate email servers count total message size including headers and base64 encoding (adds ~33% overhead). Compress each part using PdfPixels Compress PDF, or split into three parts.' },
-      { problem: 'Recipient receives parts out of order or misses one', solution: 'Always put the total part count in the filename (Part-1-of-2) and mention in the email body how many files are attached.' },
+      { problem: 'One part is still too large', solution: 'Pages with photos are heavier than text pages. Use a shorter range for that section or compress that part.' },
+      { problem: 'The recipient misses a part', solution: 'Number every subject line and say in the first email how many parts are coming.' },
     ],
     faqs: [
-      { question: 'What is the Gmail attachment size limit?', answer: 'Gmail limits individual email attachments to 25MB. For files larger than 25MB, Gmail automatically prompts you to insert a Google Drive link instead. The 25MB limit applies to the total message size including all attachments combined.' },
-      { question: 'Can I split a password-protected PDF?', answer: 'You need to unlock the PDF before splitting. Use PdfPixels Unlock PDF to remove the password first, then split the unlocked version into parts.' },
+      { question: 'Can I attach all the split parts to one email?', answer: 'Not if their combined size is over the limit. Gmail and Outlook count all attachments in a message together, so send the parts separately.' },
+      { question: 'What is the Gmail attachment limit?', answer: '25 MB in total per message for personal accounts. Above that, Gmail offers to insert a Google Drive link.' },
+      { question: 'Can I split a password-protected PDF?', answer: 'Unlock it first with Unlock PDF, then split the unlocked copy.' },
     ],
   },
   {
@@ -1574,7 +1577,7 @@ export const useCasePages: UseCasePage[] = [
     description: 'Reduce image file size for email attachments. Get photos under 1MB for Gmail, Outlook, and corporate mail servers without visible quality loss.',
     targetToolSlug: 'compress-image',
     intent: 'reduce image size for email attachment free',
-    overview: 'Modern smartphone cameras produce 8-24MB images by default — and while that detail is great for printing, it is overkill for email. Corporate mail servers often block messages with attachments over 10MB, Gmail warns at 25MB, and Outlook caps at 20MB. Even within those limits, large image attachments are inconsiderate to recipients on mobile data plans. PdfPixels Compress Image reduces a 6MB phone photo to under 1MB while keeping it sharp enough for any screen — so your email sends instantly and opens cleanly on any device.',
+    overview: 'Modern smartphone cameras produce 8-24MB images by default — and while that detail is great for printing, it is overkill for email. Corporate mail servers often block messages with attachments over 10MB, and Gmail and Outlook.com each allow 25MB. Even within those limits, large image attachments are inconsiderate to recipients on mobile data plans. PdfPixels Compress Image reduces a 6MB phone photo to under 1MB while keeping it sharp enough for any screen — so your email sends instantly and opens cleanly on any device.',
     whoItsFor: [
       'Anyone who needs to email photos to colleagues, clients, or family and wants them to arrive without hitting size limits',
       'Real estate agents emailing property photos to clients where each image is a 5-10MB smartphone shot',
@@ -1596,7 +1599,7 @@ export const useCasePages: UseCasePage[] = [
       { problem: 'Email is rejected even after compressing the image', solution: 'Some mail servers reject based on total message size (body + all attachments). Check if other attachments are in the email, or use a Google Drive or Dropbox link for very large files.' },
     ],
     faqs: [
-      { question: 'What is the email attachment size limit for Gmail, Outlook, and Yahoo?', answer: 'Gmail allows up to 25MB total per email (all attachments combined). Outlook.com allows 20MB. Yahoo Mail allows 25MB. Corporate Exchange servers vary — commonly 10-25MB. When in doubt, compress images to under 1MB each and keep total attachments under 10MB.' },
+      { question: 'What is the email attachment size limit for Gmail, Outlook, and Yahoo?', answer: 'Gmail allows up to 25MB total per email (all attachments combined). Outlook.com also allows 25MB. Yahoo Mail allows 25MB. Corporate Exchange servers vary — commonly 10-25MB. When in doubt, compress images to under 1MB each and keep total attachments under 10MB.' },
       { question: 'Does compressing an image for email affect how it prints?', answer: 'At 70-80% JPEG quality, printed images at standard 4x6 inch size look excellent. If the recipient needs to print at larger sizes (A3 or poster), provide the original high-resolution file via cloud storage instead.' },
     ],
   },
@@ -1606,7 +1609,7 @@ export const useCasePages: UseCasePage[] = [
     description: 'Convert scanned PDFs to searchable text using OCR. Find text with Ctrl+F, copy content, and make archived documents fully searchable — free online.',
     targetToolSlug: 'ocr-pdf',
     intent: 'make scanned pdf searchable free online ocr',
-    overview: 'A scanned PDF is essentially a photograph of a document — it looks right but contains no selectable text. You cannot Ctrl+F to find a clause, copy a paragraph, or have a screen reader process it. OCR (Optical Character Recognition) solves this by analyzing the page image and adding an invisible text layer underneath — the document looks identical but now behaves like a native text PDF. PdfPixels OCR PDF runs this process in the browser, making your scanned contracts, archived invoices, research papers, and government documents fully searchable and copyable in seconds.',
+    overview: 'A scanned PDF is essentially a photograph of a document — it looks right but contains no selectable text. You cannot Ctrl+F to find a clause, copy a paragraph, or have a screen reader process it. OCR (Optical Character Recognition) solves this by analyzing the page image and adding an invisible text layer underneath — the document looks identical but now behaves like a native text PDF. PdfPixels OCR PDF runs this process on the server, then returns a searchable PDF so scanned contracts, archived invoices, research papers, and government documents become searchable and copyable.',
     whoItsFor: [
       'Lawyers and paralegals who receive scanned court filings, contracts, or discovery documents and need to search for specific clauses',
       'HR and finance teams digitizing paper records (employment agreements, invoices, receipts) and needing to search them later',
@@ -1621,7 +1624,7 @@ export const useCasePages: UseCasePage[] = [
     tips: [
       'OCR accuracy depends heavily on scan quality. Documents scanned at 300 DPI or higher with good contrast produce near-perfect text recognition. Low-resolution scans produce more errors.',
       'After making a PDF searchable, consider compressing it with PdfPixels Compress PDF — OCR adds a text layer that can slightly increase file size.',
-      'For documents with mixed content (some pages scanned, some already text), OCR is applied only to image-based pages — the existing text layer on digital pages is preserved.',
+      'Pages that already have a real text layer are kept. Image-only pages in the same PDF are recognized. Turn on Force OCR to re-read every page from the image.',
     ],
     pitfalls: [
       { problem: 'OCR text is garbled or contains many errors', solution: 'The original scan is likely low quality: under 200 DPI, skewed, or poorly lit. Re-scan the document at 300 DPI minimum on a flatbed scanner with good lighting.' },
@@ -1629,7 +1632,7 @@ export const useCasePages: UseCasePage[] = [
     ],
     faqs: [
       { question: 'Does OCR change how the PDF looks?', answer: 'No. The text layer added by OCR is invisible — it sits behind the scan image. The document looks exactly the same as the original, but you can now search, select, and copy the text as if it were a native digital PDF.' },
-      { question: 'What languages does the OCR support?', answer: 'PdfPixels OCR PDF supports English, Spanish, French, German, Portuguese, Italian, Dutch, and several other major languages. OCR works best on printed text — handwriting recognition has lower accuracy.' },
+      { question: 'What languages does the OCR support?', answer: 'PdfPixels OCR PDF supports English, German, French, Spanish, Portuguese, Italian, Dutch, Japanese, Chinese, Korean, Arabic, Hindi, and Russian. OCR works best on printed text — handwriting recognition has lower accuracy.' },
     ],
   },
   {
@@ -1786,32 +1789,31 @@ export const useCasePages: UseCasePage[] = [
   },
   {
     slug: 'cmyk-pdf-for-amazon-kdp-print',
-    title: 'Convert RGB PDF to CMYK for Amazon KDP & Commercial Offset Printing',
-    description: 'Convert RGB PDF interiors and book covers into true CMYK color space for Amazon KDP, IngramSpark, and commercial print shops free online.',
+    title: 'RGB to CMYK for Amazon KDP Covers',
+    description: 'Amazon KDP recommends CMYK images for paperback covers. See its color, resolution, and file size guidelines and how to convert a PDF.',
     targetToolSlug: 'cmyk-pdf-converter',
     intent: 'convert rgb pdf to cmyk for amazon kdp and printing',
-    overview: 'Self-published authors, graphic designers, and agencies routinely hit preflight warnings from Amazon KDP, IngramSpark, and local print shops when uploading RGB PDFs exported from Canva, Word, or Google Docs. Converting RGB to CMYK ensures rich blacks, accurate brand colors, and reliable offset press separation without buying an Adobe Creative Cloud license.',
+    overview: 'Amazon KDP’s cover guidelines say images should be in CMYK and advise against mixing color spaces in one file. KDP also asks for images of at least 300 DPI, embedded fonts, and flattened transparencies, and discourages embedded color profiles. Converting an RGB PDF to CMYK lets you preview likely color shifts before you order a proof.',
     whoItsFor: [
-      'Self-published authors preparing paperback covers and interior PDFs for Amazon KDP and IngramSpark',
-      'Designers and agencies exporting Canva or Figma RGB PDFs for commercial brochures, flyers, and packaging',
-      'Print buyers needing fast prepress RGB-to-CMYK conversion before sending files to a print vendor',
+      'Self-published authors preparing a paperback cover',
+      'Designers delivering cover files to KDP authors',
     ],
     steps: [
-      { title: 'Upload your RGB PDF', description: 'Select your brochure, book cover, or flyer PDF (up to 50MB).' },
-      { title: 'Convert color space to CMYK', description: 'Apply ICC-calibrated RGB-to-CMYK separation tailored for commercial print output.' },
-      { title: 'Download your print-ready CMYK PDF', description: 'Verify margins, bleed, and color appearance in your prepress viewer before submitting to KDP or your printer.' },
+      { title: 'Finish the layout first', description: 'Set trim size, bleed, and fonts in your design app.' },
+      { title: 'Convert to CMYK', description: 'Upload a PDF up to 50 MB to the CMYK PDF Converter.' },
+      { title: 'Review and proof', description: 'Check colors, then order a printed proof from KDP.' },
     ],
     tips: [
-      'Avoid ultra-bright neon RGB blues and greens in source designs — they naturally shift slightly softer in CMYK ink gamut.',
-      'Combine with Resize PDF or Flatten PDF if your print vendor requires exact trim dimensions and flattened transparencies.',
+      'KDP recommends keeping cover files at 40 MB or less.',
+      'Avoid very bright RGB blues and greens, which CMYK inks cannot reproduce.',
     ],
     pitfalls: [
-      { problem: 'Colors look slightly muted compared to a backlit screen', solution: 'CMYK reflects physical ink on paper rather than glowing RGB pixels; always expect slightly softer saturation in print.' },
-      { problem: 'Missing bleed margins', solution: 'Add 0.125 in (3mm) bleed in your original layout before running CMYK conversion.' },
+      { problem: 'Colors look duller after conversion', solution: 'That reflects the narrower range of print inks. Adjust the colors in your source design.' },
+      { problem: 'The file is over 50 MB', solution: 'This converter accepts up to 50 MB. Export a CMYK PDF directly from your design app instead.' },
     ],
     faqs: [
-      { question: 'Does Amazon KDP require CMYK PDFs?', answer: 'KDP accepts RGB and converts it, but supplying a properly converted CMYK PDF prevents unexpected color shifts on covers and color interiors.' },
-      { question: 'Can I convert Canva PDFs to CMYK for free?', answer: 'Yes. Export your design from Canva as PDF Print, then run it through PdfPixels CMYK PDF Converter to convert to CMYK without Canva Pro.' },
+      { question: 'Does Amazon KDP require CMYK?', answer: 'KDP’s cover guidance says images should be in CMYK and recommends against mixing color spaces.' },
+      { question: 'Should I embed a color profile?', answer: 'KDP does not recommend it and removes color profiles automatically before publishing.' },
     ],
   },
   {
@@ -2068,7 +2070,7 @@ export const useCasePages: UseCasePage[] = [
     ],
     faqs: [
       { question: 'Is the Amazon FBA thermal label converter completely free?', answer: 'Yes. You can split unlimited 30-up FNSKU sheets and FBA box labels locally in your browser with no monthly subscription.' },
-      { question: 'Does it work offline in a warehouse prep center?', answer: 'Yes. Because slicing runs 100% client-side in your browser, your SKU labels never upload to any external server.' },
+      { question: 'Does it work offline in a warehouse prep center?', answer: 'Yes, once your file is open. Slicing runs in your browser, so your SKU labels are never uploaded. You need a connection to load the page.' },
     ],
   },
   {
@@ -2085,7 +2087,7 @@ export const useCasePages: UseCasePage[] = [
       'CPAs, bookkeepers, and accounts payable teams collecting flattened, tamper-resistant vendor tax forms',
     ],
     steps: [
-      { title: 'Load your official IRS W-9 or W-8BEN PDF', description: 'Open your downloaded official IRS PDF directly inside local browser memory (works even in Airplane Mode).' },
+      { title: 'Load your official IRS W-9 or W-8BEN PDF', description: 'Open your downloaded official IRS PDF in your browser. Once it is open, the tool keeps working offline.' },
       { title: 'Fill taxpayer name, business entity, and TIN/EIN', description: 'Enter legal name, federal tax classification, address, and SSN/EIN cleanly in standard fields.' },
       { title: 'Apply electronic signature and UTC date', description: 'Draw or type your signature on the Part II Certification line with automatic date stamping.' },
       { title: 'Flatten to read-only PDF and download', description: 'Flatten all interactive form fields into locked page content before emailing to your client.' },
@@ -2096,7 +2098,7 @@ export const useCasePages: UseCasePage[] = [
     ],
     pitfalls: [
       { problem: 'Client opens W-9 in Apple Preview and sees empty boxes', solution: 'Unflattened AcroForm data often fails to render in certain PDF viewers; flattening locks every typed value permanently.' },
-      { problem: 'Accidentally exposing SSN to cloud storage servers', solution: 'Use PdfPixels 100% client-side local mode — verify zero network uploads by testing offline.' },
+      { problem: 'Accidentally exposing SSN to cloud storage servers', solution: 'Use the PdfPixels tool, which fills the form in your browser without uploading it.' },
     ],
     faqs: [
       { question: 'Does my SSN or EIN ever get uploaded when filling Form W-9 on PdfPixels?', answer: 'No. Filling, signing, and flattening execute 100% locally inside your browser tab memory with zero server upload.' },
@@ -2105,12 +2107,12 @@ export const useCasePages: UseCasePage[] = [
   },
   {
     slug: 'assemble-uscis-i130-i485-evidence-packet-under-24mb',
-    title: 'Build a USCIS I-130, I-485 & H-1B Evidence Packet PDF Under 24 MB',
-    description: 'Merge photos, scans, and supporting documents into a USCIS-ready US Letter PDF packet with automatic Table of Contents, Exhibit tabs, and <24 MB splitting.',
+    title: 'Build a USCIS I-130, I-485 & H-1B Evidence Packet PDF Under 12 MB',
+    description: 'Merge photos, scans, and supporting documents into a USCIS-ready US Letter PDF packet with automatic Table of Contents, Exhibit tabs, and <12 MB splitting.',
     targetToolSlug: 'uscis-pdf-packet-merger',
-    intent: 'assemble uscis i130 i485 evidence packet pdf with exhibit tabs under 24mb',
+    intent: 'assemble uscis i130 i485 evidence packet pdf with exhibit tabs under 12mb',
     overview:
-      'USCIS online filing portals enforce strict upload size caps (typically 6 MB to 12 MB per individual file and 24 MB packet budgets) and expect organized, legible US Letter evidence bundles for Forms I-130, I-485, I-140, N-400, and H-1B RFEs. Combining iPhone HEIC photos, scanned birth certificates, tax transcripts, and joint lease PDFs manually takes hours. PdfPixels assembles your entire USCIS evidence packet in the browser: converts images, normalizes pages to US Letter, stamps Exhibit A/B/C headers, generates a Table of Contents, and splits oversized packets cleanly under portal limits.',
+      'USCIS online filing portals enforce strict upload size caps (12 MB per file) and expect organized, legible US Letter evidence bundles for Forms I-130, I-485, I-140, N-400, and H-1B RFEs. Combining phone photos, scanned birth certificates, tax transcripts, and joint lease PDFs manually takes hours. PdfPixels assembles your entire USCIS evidence packet in the browser: converts images, normalizes pages to US Letter, stamps Exhibit A/B/C headers, generates a Table of Contents, and splits oversized packets cleanly under portal limits.',
     whoItsFor: [
       'Immigration attorneys, paralegals, and law clinics assembling I-130, I-485, I-140, EB-1/EB-2 NIW, and RFE packets',
       'Self-filing applicants preparing marriage bona fides, naturalization (N-400), and visa supporting evidence',
@@ -2118,8 +2120,8 @@ export const useCasePages: UseCasePage[] = [
     ],
     steps: [
       { title: 'Add supporting PDFs and evidence photos', description: 'Drop birth certificates, tax transcripts, leases, and JPG/PNG evidence photos into the USCIS Packet Builder.' },
-      { title: 'Label exhibits and reorder sections', description: 'Drag files into petition order and assign automatic Exhibit A, B, C labels with a generated Table of Contents.' },
-      { title: 'Normalize to US Letter and set size cap', description: 'Standardize mixed page dimensions to 8.5x11 US Letter and select your target portal size ceiling (e.g., 12 MB or 24 MB).' },
+      { title: 'Label exhibits and reorder sections', description: 'Move files into petition order and assign automatic Exhibit A, B, C labels with a generated Table of Contents.' },
+      { title: 'Normalize to US Letter and set size cap', description: 'Standardize mixed page dimensions to 8.5x11 US Letter and keep the 12 MB split limit.' },
       { title: 'Download your organized USCIS packet', description: 'Export a single upload-ready PDF (or cleanly numbered Part 1 / Part 2 files if splitting is required).' },
     ],
     tips: [
@@ -2127,7 +2129,7 @@ export const useCasePages: UseCasePage[] = [
       'Keep scanned tax transcripts and civil records at 150-200 DPI grayscale to stay well below portal MB limits while preserving crisp stamps.',
     ],
     pitfalls: [
-      { problem: 'USCIS online portal rejects upload for exceeding file size', solution: 'Use the built-in portal size cap or chain your output into Compress PDF to stay safely under 6 MB / 12 MB / 24 MB limits.' },
+      { problem: 'USCIS online portal rejects upload for exceeding file size', solution: 'Use the built-in portal size cap or chain your output into Compress PDF to stay under the 12 MB limit.' },
       { problem: 'Mixed portrait photos and A4 scans create messy exhibit binders', solution: 'Enable US Letter normalization so every exhibit page aligns cleanly for officer review.' },
     ],
     faqs: [
@@ -2169,71 +2171,73 @@ export const useCasePages: UseCasePage[] = [
   },
   {
     slug: 'compress-pdf-for-ircc-canada-2mb',
-    title: 'Compress PDF Under 2MB for IRCC Canada PR & Visa Portals',
-    description: 'Shrink Express Entry, work permit, and IRCC immigration PDF documents cleanly below Canada’s 2MB/4MB portal upload limits without blurring stamps.',
-    targetToolSlug: 'compress-pdf-to-2mb',
-    intent: 'compress pdf under 2mb for ircc canada pr study permit work permit portal',
-    overview:
-      'Canada’s IRCC portal (Express Entry, Study Permit, Work Permit, Spousal Sponsorship) frequently rejects uploaded police certificates, civil records, and IMM 5645 packages when a single file exceeds 2 MB or 4 MB. Re-scanning at low resolution often blurs official notary stamps or passport numbers. Using PdfPixels 2 MB portal compression targets image streams cleanly while keeping crisp vector text, signatures, and stamps legible.',
+    title: 'IRCC File Size Limit: Compress a PDF to 4MB or 5MB',
+    description: 'IRCC accepts files up to 4MB or 5MB depending on the account. Check the limit and formats for your portal and shrink your PDF to fit.',
+    targetToolSlug: 'compress-pdf',
+    intent: 'ircc file size limit compress pdf 4mb 5mb',
+    overview: 'Immigration, Refugees and Citizenship Canada (IRCC) limits each uploaded file to 4 MB or 5 MB, depending on which online account you use. The IRCC secure account and the Permanent Residence Portal allow 4 MB, and the IRCC Portal allows 5 MB. PDF is accepted everywhere. Check which account you are using before you compress, so you do not reduce quality more than necessary.',
     whoItsFor: [
-      'Express Entry, PNP, Study Permit, and Work Permit applicants uploading supporting packets to IRCC',
-      'Canadian RCICs and immigration law offices preparing client portal bundles under 2 MB and 4 MB',
-      'Students submitting transcripts, LOA letters, and financial proofs from phones or scanners',
+      'Permanent residence, study permit, and work permit applicants',
+      'Citizenship applicants uploading supporting documents',
+      'Representatives preparing client files',
     ],
     steps: [
-      { title: 'Merge required documents into one file', description: 'If IRCC asks for all pages of a category in one PDF, combine them first via Merge PDF.' },
-      { title: 'Open Compress PDF to 2 MB', description: 'Upload your document package (up to 50 MB) into the dedicated 2 MB preset compressor.' },
-      { title: 'Inspect final file size and legibility', description: 'Verify the output sits safely under 2 MB (aim around 1.8 MB for headroom) and zoom into stamps and dates.' },
-      { title: 'Download and upload to IRCC', description: 'Save the unencrypted, unlocked PDF and upload directly to your IRCC document checklist slot.' },
+      { title: 'Find your limit', description: 'Look up your account type in the table on this page.' },
+      { title: 'Combine pages if required', description: 'If a checklist item expects one file, merge the pages first with Merge PDF.' },
+      { title: 'Set a target', description: 'In Compress PDF, enter a target slightly below the limit, for example 3800 KB for a 4 MB slot.' },
+      { title: 'Review and upload', description: 'Confirm that names, dates, and stamps are legible before uploading.' },
     ],
     tips: [
-      'Never add a password to IRCC PDFs — encrypted files trigger immediate portal upload errors.',
-      'If a 40+ page combined history still exceeds 2 MB cleanly, split supporting exhibits where the portal allows multiple files.',
+      'The IRCC secure account lists .doc but not .docx, so convert Word files to PDF to be safe.',
+      'iPhone HEIC photos are not on the accepted lists. Convert them to JPG or PDF.',
+      'Ask for digital copies of transcripts and bank letters when possible.',
     ],
     pitfalls: [
-      { problem: 'Passport stamps become unreadable after heavy compression', solution: 'Keep source scans around 150–200 DPI instead of 600 DPI before compressing so fewer aggressive artifacts appear.' },
-      { problem: 'Portal still errors on 1.99 MB edge cases', solution: 'Choose Recommended/Smallest mode or aim slightly below 1.85 MB for binary/decimal MB rounding.' },
+      { problem: 'A long scan is still too large', solution: 'Remove blank pages or convert color scans to grayscale, then compress again.' },
+      { problem: 'The file is rejected right at the limit', solution: 'Leave some margin below the stated maximum.' },
     ],
     faqs: [
-      { question: 'Does PdfPixels leave a watermark on IRCC immigration documents?', answer: 'No. Compressed PDFs are 100% watermark-free and free to download without creating an account.' },
-      { question: 'Are temporary immigration documents removed after compression?', answer: 'Yes. Transfers use TLS 1.3 encryption and server worker temp files purge automatically within 60 minutes.' },
+      { question: 'What is the IRCC upload file size limit?', answer: '4 MB per file for the IRCC secure account, Permanent Residence Portal, online citizenship application, and asylum portal. 5 MB for the IRCC Portal.' },
+      { question: 'Does IRCC have a 2 MB limit?', answer: 'IRCC’s Help Centre currently lists 4 MB and 5 MB limits. If your upload screen shows a different number, follow that one.' },
+      { question: 'Is my document stored after compression?', answer: 'No. Compression runs on our server and temporary files are deleted afterward.' },
     ],
   },
   {
     slug: 'compress-pdf-under-5mb-for-ukvi-visa',
-    title: 'Compress PDF Under 5MB for UKVI & GOV.UK Visa Uploads',
-    description: 'Optimize UK visa supporting evidence, tenancy agreements, and bank statement bundles under GOV.UK / UKVI 5MB file caps with readable text.',
-    targetToolSlug: 'compress-pdf-to-5mb',
-    intent: 'compress pdf under 5mb for ukvi gov uk tls contact vfs global portal',
-    overview:
-      'UK Visas and Immigration (UKVI), TLScontact, and VFS Global upload portals enforce per-file size caps — commonly 5 MB per supporting PDF document (and stricter caps on partner portals). Full-color phone scans of tenancy contracts, P60s, payslips, and CoS letters quickly balloon to 15–30 MB. PdfPixels targets under 5 MB compression cleanly so every page stays clear for entry clearance officers.',
+    title: 'UK Visa Document Upload: File Types and Size',
+    description: 'Which file types UK visa self-upload accepts, how to prepare scans and photos, and what to do when a document is too large to upload.',
+    targetToolSlug: 'compress-pdf',
+    intent: 'uk visa document upload file size format',
+    overview: 'If you prove your identity with the UK Immigration: ID Check app, you upload evidence through GOV.UK’s self-upload service. Scans can be PDF, PNG, JPG, or JPEG, and photos must be PNG, JPG, or JPEG. The official guidance does not publish a file size limit, so check the limit shown on your upload screen. Applicants who attend a visa application centre upload through a commercial partner instead, and those sites set their own rules.',
     whoItsFor: [
-      'Skilled Worker, Student, Family, and ILR applicants preparing UKVI supporting PDFs',
-      'HR sponsors and legal teams optimizing compliance bundles for VFS Global or TLScontact uploads',
-      'Homebuyers and tenants submitting ID and proof-of-address packs to UK portals',
+      'People applying for a UK visa or permission to stay',
+      'Family members helping gather evidence',
+      'Advisers preparing client documents',
     ],
     steps: [
-      { title: 'Gather your supporting PDF bundle', description: 'Keep scanned contracts, P60s, or payslips inside a single unencrypted PDF under 50 MB.' },
-      { title: 'Select the 5 MB target preset', description: 'Drop the file into Compress PDF to 5 MB and run optimization.' },
-      { title: 'Check text & account numbers', description: 'Verify sort codes, dates, and signatures look sharp in your browser preview before uploading.' },
-      { title: 'Upload to UKVI / TLScontact / VFS', description: 'Download and attach the streamlined PDF to the appropriate portal evidence category.' },
+      { title: 'Check your route', description: 'Self-upload on GOV.UK is for ID Check app users. Otherwise use the partner site named in your application.' },
+      { title: 'Prepare each document', description: 'Make sure the whole document is visible and in focus. Turn off the flash for laminated pages.' },
+      { title: 'Convert and shrink if needed', description: 'Convert HEIC photos to JPG. If a PDF is over the limit shown, set a target in Compress PDF.' },
+      { title: 'Upload and review', description: 'Give files descriptive names and check everything, because you cannot add evidence after submitting.' },
     ],
     tips: [
-      'Convert iPhone HEIC document photos to PDF first, then compress to 5 MB cleanly.',
-      'Check if UKVI requires unencrypted PDFs — unlock any password-protected bank statements first via Unlock PDF.',
+      'You may be asked to upload the same evidence more than once.',
+      'Remove passwords from bank statements before uploading.',
+      'Download statements from your bank as PDFs rather than photographing them.',
     ],
     pitfalls: [
-      { problem: 'Portal rejects password-protected UK bank statements', solution: 'Run Unlock PDF with your statement password before compressing to 5 MB.' },
-      { problem: '60-page tenancy bundle still sits over 5 MB', solution: 'Split the document into two compliant <5 MB parts with Split PDF by Size if the portal accepts multi-file evidence.' },
+      { problem: 'An iPhone photo will not upload', solution: 'It is probably HEIC. Convert it to JPG first.' },
+      { problem: 'The file is too large', solution: 'Compress it to just under the limit on screen, or split it if multiple files are allowed.' },
     ],
     faqs: [
-      { question: 'Will vector bank statements lose sharpness when compressed under 5 MB?', answer: 'No. Image streams inside the PDF are downsampled safely while vector text remains crisp and readable.' },
-      { question: 'Can I compress UK visa documents on an iPhone or Mac?', answer: 'Yes. PdfPixels runs smoothly in Safari, Chrome, and Edge on both mobile and desktop.' },
+      { question: 'What is the file size limit for UK visa uploads?', answer: 'GOV.UK’s self-upload guidance does not specify one. Use the limit displayed in your application or on the partner upload site.' },
+      { question: 'Which file formats can I upload?', answer: 'On the GOV.UK self-upload service: PDF, PNG, JPG, or JPEG for scans, and PNG, JPG, or JPEG for photos.' },
+      { question: 'Can I add documents after submitting?', answer: 'Not through self-upload. GOV.UK says you cannot upload other evidence after you submit.' },
     ],
   },
   {
     slug: 'convert-pdf-to-word-without-losing-formatting',
-    title: 'Convert PDF to Editable Word (.docx) Keeping Clean Layout',
+    title: 'How to Keep Formatting When Converting PDF to Word',
     description: 'Turn locked PDF contracts, CVs, and reports into editable Microsoft Word (.docx) files while preserving clean paragraphs and headings without manual retyping.',
     targetToolSlug: 'pdf-to-word',
     intent: 'convert pdf to word docx without losing formatting free online',
@@ -2298,21 +2302,20 @@ export const useCasePages: UseCasePage[] = [
   {
     slug: 'upscale-pdf-quality-online-free',
     title: 'Upscale PDF Resolution & Enhance Blurry Scans Online Free',
-    description: 'Sharpen blurry PDF pages, increase scan clarity 2x with AI upscaling, and re-export crisp high-DPI printable PDFs free without watermark.',
-    targetToolSlug: 'upscale-image',
-    intent: 'upscale pdf quality enhancer ai free increase scanned pdf resolution',
+    description: 'Learn how to sharpen blurry scanned PDF pages, raise their resolution in your browser, and save a clearer PDF for reading or printing.',
+    targetToolSlug: 'upscale-pdf',
+    intent: 'upscale pdf quality enhancer free increase scanned pdf resolution',
     overview:
-      'Scanned contracts, photographed notes, and heavily downsampled PDF handouts often arrive blurry or pixelated when zoomed or printed. Because PDFs store embedded raster images inside pages, true PDF quality enhancement works by exporting blurry pages to PNG/JPG, enhancing sharpness and doubling pixel dimensions via AI Upscale Image (or Increase Image Quality), and saving the crisp enhanced pages back into a clean PDF via Image to PDF — completely free without watermarks or software subscriptions.',
+      'Scanned contracts, photographed notes, and heavily downsampled PDF handouts often arrive blurry or pixelated when zoomed or printed. Upscale PDF renders each page at a higher resolution, optionally sharpens soft edges, and rebuilds a new PDF in your browser. For a single photo, use Upscale Image instead.',
     whoItsFor: [
       'Students and researchers cleaning up photographed textbook scans and low-DPI handouts before printing',
       'Legal, tax, and real estate teams sharpening illegible faint receipts, signatures, and faxed forms',
       'Designers and job seekers restoring low-resolution Canva or screenshot PDFs back to clean sharpness',
     ],
     steps: [
-      { title: 'Extract blurry pages as PNG or JPG', description: 'Convert your low-resolution PDF pages into clean images with PDF to PNG so embedded page textures can be sharpened cleanly.' },
-      { title: 'Upscale & enhance sharpness 2x with AI', description: 'Drop each page into AI Upscale Image (or Increase Image Quality) to sharpen text edges, remove compression noise, and double pixel clarity.' },
-      { title: 'Adjust print DPI if needed', description: 'Optional: set 300 DPI metadata via Convert DPI if a print shop or compliance portal verifies embedded print resolution.' },
-      { title: 'Combine enhanced pages back into a crisp PDF', description: 'Assemble your sharpened PNGs into a clean, print-ready document with Image to PDF — then compress lightly if under a portal MB limit.' },
+      { title: 'Open Upscale PDF', description: 'Upload the blurry or low-resolution PDF. The tool works best on scans and image-based pages.' },
+      { title: 'Choose 1.5×, 2×, or 3×', description: 'Preview the current page, optionally sharpen soft edges, then export the rebuilt PDF.' },
+      { title: 'Compress if a portal has a size cap', description: 'Upscaling increases file size. Run Compress PDF afterward if email or a form has a megabyte limit.' },
     ],
     tips: [
       'Use PNG rather than low-quality JPG between steps so you do not introduce new JPEG compression halos around sharpened text.',
@@ -2323,8 +2326,13 @@ export const useCasePages: UseCasePage[] = [
       { problem: 'Extremely tiny 100px screenshots cannot invent missing microscopic text', solution: 'Start from the highest original scan source available before running AI upscaling for authentic legible edges.' },
     ],
     faqs: [
-      { question: 'Is PdfPixels PDF upscaler completely free without watermarks?', answer: 'Yes. Every step in the workflow (PDF to PNG, AI Upscale Image, Increase Image Quality, Image to PDF) runs free without signup or watermarks.' },
-      { question: 'Can AI upscaling make blurry scanned PDF text readable again?', answer: 'Yes. AI sharpening improves contrast and removes JPEG compression noise around pixelated characters and borders, making scans much cleaner on screen and in print.' },
+      { question: 'Is PdfPixels PDF upscaler completely free without watermarks?', answer: 'Yes. Upscale PDF runs free in your browser without signup or watermarks.' },
+      { question: 'Can upscaling make blurry scanned PDF text readable again?', answer: 'Higher resolution and sharpening can make soft scans easier to read. Extremely tiny or damaged text still needs a better original scan.' },
     ],
   },
 ];
+
+/** Live use-case pages. Consolidated duplicates redirect elsewhere and are left out. */
+export const useCasePages: UseCasePage[] = allUseCasePages.filter(
+  (page) => !CONSOLIDATED_PAGES[`/use-cases/${page.slug}`],
+);

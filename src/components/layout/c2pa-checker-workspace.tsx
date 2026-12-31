@@ -84,19 +84,19 @@ export function C2paCheckerWorkspace() {
         title={activeTool?.name || 'C2PA & AI Content Credentials Checker'}
         description={
           activeTool?.description ||
-          'Inspect JUMBF C2PA Content Credentials manifests, IPTC Digital Source Type AI flags, and SynthID / Adobe Firefly / Midjourney / DALL-E origin metadata 100% locally in your browser.'
+          'Look for C2PA Content Credentials, IPTC AI tags and AI generator names in file metadata, in your browser.'
         }
         icon={<Fingerprint className="h-7 w-7 text-white" />}
         onReset={handleReset}
       />
 
-      <PrivateModeBadge description="Zero-Upload Provenance Audit: Binary JPEG APP11 JUMBF, PNG caBX, XMP/IPTC, and AI watermark inspection runs directly on local memory bytes." />
+      <PrivateModeBadge description="Files are inspected in your browser and are not uploaded." />
 
       <ToolLimitNotice
         limits={[
           'Supports JPG, PNG, WebP, AVIF, HEIC, and PDF up to 50 MB',
-          'Parses JUMBF (jumb/c2pa), IPTC DigitalSourceType & AI generator signatures',
-          '100% client-side byte inspection — works completely offline',
+          'Finds C2PA, IPTC and AI generator metadata. Signatures are not validated.',
+          'Does not detect invisible watermarks such as SynthID',
         ]}
       />
 
@@ -120,10 +120,10 @@ export function C2paCheckerWorkspace() {
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  {report.hasJumbf || report.hasC2paClaim ? (
-                    <ShieldCheck className="w-5 h-5 text-emerald-600" />
-                  ) : report.hasIptcAiTag || report.hasGeneratorMarker ? (
+                  {report.hasIptcAiTag || report.hasGeneratorMarker ? (
                     <ShieldAlert className="w-5 h-5 text-amber-600" />
+                  ) : report.hasC2paClaim ? (
+                    <ShieldCheck className="w-5 h-5 text-emerald-600" />
                   ) : (
                     <AlertTriangle className="w-5 h-5 text-muted-foreground" />
                   )}
@@ -165,9 +165,9 @@ export function C2paCheckerWorkspace() {
                 </span>
               </div>
               <div className="rounded-xl border bg-background/70 p-3">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground block">SynthID / Firefly / AI</span>
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground block">AI Generator Name</span>
                 <span className={`font-bold mt-1 block ${report.hasGeneratorMarker ? 'text-amber-600' : 'text-muted-foreground'}`}>
-                  {report.hasGeneratorMarker ? 'Signature Matched' : 'None Matched'}
+                  {report.hasGeneratorMarker ? 'Found' : 'None Matched'}
                 </span>
               </div>
             </div>
@@ -189,7 +189,7 @@ export function C2paCheckerWorkspace() {
                     </div>
                     <CheckCircle2
                       className={`w-4 h-4 shrink-0 mt-0.5 ${
-                        item.severity === 'verified'
+                        item.severity === 'detected'
                           ? 'text-emerald-600'
                           : item.severity === 'ai-flagged'
                             ? 'text-amber-600'
@@ -201,7 +201,7 @@ export function C2paCheckerWorkspace() {
               </div>
             ) : (
               <p className="text-xs text-muted-foreground">
-                No C2PA JUMBF boxes, IPTC DigitalSourceType tags, or generative AI software markers were detected in this file. Note that social media platforms often strip EXIF/C2PA segments upon re-encoding.
+                No C2PA JUMBF boxes, IPTC DigitalSourceType tags, or generative AI software markers were detected in this file. Note that social media platforms often strip EXIF/C2PA segments upon re-encoding. Missing metadata does not prove an image is real.
               </p>
             )}
 

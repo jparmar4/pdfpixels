@@ -11,6 +11,11 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { useActiveTool } from '@/hooks/use-active-tool';
+import { getBankColumns, parseEditedAmount } from '@/lib/bank-statement-locale';
+import { getBankCopy } from '@/lib/locale-bank-ui';
+import { toBcp47 } from '@/lib/locale-table';
+import { resolveDictionaryLocale } from '@/lib/locale-ui';
 
 export interface ReconciliationRow {
   date: string;
@@ -21,10 +26,7 @@ export interface ReconciliationRow {
 }
 
 export function parseMoney(raw: string | undefined): number {
-  if (!raw) return 0;
-  const cleaned = raw.replace(/[^0-9.-]/g, '');
-  const n = Number.parseFloat(cleaned);
-  return Number.isFinite(n) ? n : 0;
+  return parseEditedAmount(raw) ?? 0;
 }
 
 function hasNumericValue(raw: string | undefined): boolean {
@@ -65,6 +67,10 @@ export function ReconciliationGrid({
   isLoading,
   errorFallbackText,
 }: ReconciliationGridProps) {
+  const locale = resolveDictionaryLocale(useActiveTool().activeTool?.locale);
+  const t = getBankCopy(locale);
+  const cols = getBankColumns(locale);
+  const money = (v: number) => (locale === 'en' ? v.toFixed(2) : v.toLocaleString(toBcp47(locale), { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
   const [openingOverride, setOpeningOverride] = useState<string | null>(null);
   const [closingOverride, setClosingOverride] = useState<string | null>(null);
 
@@ -185,48 +191,47 @@ export function ReconciliationGrid({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Scale className="w-4 h-4 text-primary" />
-                <h3 className="text-sm font-bold text-foreground">Live Bank Reconciliation Equation</h3>
+                <h3 className="text-sm font-bold text-foreground">{t.gTitle}</h3>
               </div>
               {reconciliation.isBalanced ? (
                 <Badge className="bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30">
                   <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
-                  Balanced ($0.00 variance)
+                  {t.gOk}
                 </Badge>
               ) : (
                 <Badge className="bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/40">
                   <AlertTriangle className="w-3.5 h-3.5 mr-1" />
-                  Discrepancy: Δ {reconciliation.overallDiff >= 0 ? '+' : ''}
-                  {reconciliation.overallDiff.toFixed(2)} ({reconciliation.discrepancyCount} row flags)
+                  {t.fmt('gDiff', { d: `${reconciliation.overallDiff >= 0 ? '+' : ''}${money(reconciliation.overallDiff)}`, n: reconciliation.discrepancyCount })}
                 </Badge>
               )}
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
               <div className="rounded-xl border border-border/60 bg-background/70 p-2.5">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground block">Opening Balance</span>
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground block">{t.gOpen}</span>
                 <Input
-                  aria-label="Opening Balance"
+                  aria-label={t.gOpen}
                   value={openingOverride ?? openingValue.toFixed(2)}
                   onChange={(e) => setOpeningOverride(e.target.value)}
                   className="mt-1 h-7 font-mono text-xs font-bold px-2"
                 />
               </div>
               <div className="rounded-xl border border-border/60 bg-background/70 p-2.5">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground block">+ Sum(Credits)</span>
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground block">{t.gSumC}</span>
                 <p className="mt-1.5 font-mono text-sm font-bold text-emerald-600 dark:text-emerald-400">
-                  +{reconciliation.totalCredits.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                  +{reconciliation.totalCredits.toLocaleString(toBcp47(locale), { minimumFractionDigits: 2 })}
                 </p>
               </div>
               <div className="rounded-xl border border-border/60 bg-background/70 p-2.5">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground block">- Sum(Debits)</span>
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground block">{t.gSumD}</span>
                 <p className="mt-1.5 font-mono text-sm font-bold text-rose-600 dark:text-rose-400">
-                  -{reconciliation.totalDebits.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                  -{reconciliation.totalDebits.toLocaleString(toBcp47(locale), { minimumFractionDigits: 2 })}
                 </p>
               </div>
               <div className="rounded-xl border border-border/60 bg-background/70 p-2.5">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground block">Closing Balance</span>
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground block">{t.gClose}</span>
                 <Input
-                  aria-label="Statement Closing Balance"
+                  aria-label={locale === 'en' ? 'Statement Closing Balance' : t.gClose}
                   value={closingOverride ?? closingValue.toFixed(2)}
                   onChange={(e) => setClosingOverride(e.target.value)}
                   className="mt-1 h-7 font-mono text-xs font-bold px-2"
@@ -235,30 +240,30 @@ export function ReconciliationGrid({
             </div>
 
             <p className="text-[11px] font-mono text-muted-foreground">
-              Formula Check: {openingValue.toFixed(2)} + {reconciliation.totalCredits.toFixed(2)} − {reconciliation.totalDebits.toFixed(2)} ={' '}
-              <strong className="text-foreground">{reconciliation.expectedClosing.toFixed(2)}</strong> vs Closing{' '}
-              <strong className="text-foreground">{closingValue.toFixed(2)}</strong>
+              {t.gFormula} {money(openingValue)} + {money(reconciliation.totalCredits)} − {money(reconciliation.totalDebits)} ={' '}
+              <strong className="text-foreground">{money(reconciliation.expectedClosing)}</strong> {t.gVs}{' '}
+              <strong className="text-foreground">{money(closingValue)}</strong>
             </p>
           </div>
 
           {/* Inline SVG Cash-Flow Summary & Running Balance Sparkline */}
           <div className="rounded-xl border border-border/60 bg-background/70 p-3.5 flex flex-col justify-between gap-2">
             <div className="flex items-center justify-between text-xs font-semibold text-foreground">
-              <span>SVG Cash-Flow Summary</span>
+              <span>{t.gFlow}</span>
               <span className="font-mono text-[11px] text-muted-foreground">
-                Net {(reconciliation.totalCredits - reconciliation.totalDebits).toFixed(2)}
+                {t.fmt('gNet', { v: money(reconciliation.totalCredits - reconciliation.totalDebits) })}
               </span>
             </div>
             <svg
               viewBox="0 0 280 96"
               role="img"
-              aria-label="Cash flow credits versus debits and running balance sparkline"
+              aria-label={locale === 'en' ? 'Cash flow credits versus debits and running balance sparkline' : t.gFlow}
               className="w-full h-24 overflow-visible"
             >
-              <title>Cash flow summary and running balance</title>
-              <text x="0" y="12" className="fill-muted-foreground text-[9px]">Credits</text>
+              <title>{locale === 'en' ? 'Cash flow summary and running balance' : t.gFlow}</title>
+              <text x="0" y="12" className="fill-muted-foreground text-[9px]">{t.gC}</text>
               <rect x="48" y="4" width={Math.max(4, creditBarPct * 2.1)} height="10" rx="4" fill="#10b981" />
-              <text x="0" y="28" className="fill-muted-foreground text-[9px]">Debits</text>
+              <text x="0" y="28" className="fill-muted-foreground text-[9px]">{t.gD}</text>
               <rect x="48" y="20" width={Math.max(4, debitBarPct * 2.1)} height="10" rx="4" fill="#f43f5e" />
               <g transform="translate(10, 38)">
                 <rect x="0" y="0" width="260" height="54" rx="8" fill="none" stroke="currentColor" strokeOpacity="0.12" />
@@ -280,17 +285,17 @@ export function ReconciliationGrid({
 
       {/* Editable Reconciliation Table */}
       <div className="border rounded-2xl bg-card shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b bg-muted/30 flex items-center justify-between">
+        <div className="px-4 sm:px-6 py-4 border-b bg-muted/30 flex flex-wrap gap-2 items-center justify-between">
           <div className="flex items-center gap-2">
             <TableIcon className="w-4 h-4 text-muted-foreground" />
             <span className="font-medium text-sm">
-              Editable Reconciliation Table ({presetLabel})
+              {t.fmt('gTable', { f: presetLabel })}
             </span>
           </div>
           {indexedRows.length > 0 && (
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <span>
-                Showing {Math.min(pageLimit, indexedRows.length)} of {indexedRows.length} rows
+                {t.fmt('gShowing', { n: Math.min(pageLimit, indexedRows.length), total: indexedRows.length })}
               </span>
               {indexedRows.length > 25 && onToggleLimit && (
                 <button
@@ -298,7 +303,7 @@ export function ReconciliationGrid({
                   onClick={onToggleLimit}
                   className="text-primary hover:underline font-medium ml-1"
                 >
-                  {pageLimit === 25 ? 'Show All' : 'Show 25'}
+                  {pageLimit === 25 ? t.gAll : t.g25}
                 </button>
               )}
             </div>
@@ -307,14 +312,14 @@ export function ReconciliationGrid({
 
         <div className="overflow-x-auto max-h-[520px]">
           <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-muted/50 sticky top-0 border-b z-10">
+            <thead className="bg-muted sticky top-0 border-b z-10">
               <tr>
-                {visibleCols.date && <th className="p-3 font-semibold text-muted-foreground w-28">Date</th>}
-                {visibleCols.description && <th className="p-3 font-semibold text-muted-foreground">Description / Payee</th>}
-                {visibleCols.debit && <th className="p-3 font-semibold text-muted-foreground text-right w-28">Debit (-)</th>}
-                {visibleCols.credit && <th className="p-3 font-semibold text-muted-foreground text-right w-28">Credit (+)</th>}
-                {visibleCols.balance && <th className="p-3 font-semibold text-muted-foreground text-right w-32">Balance</th>}
-                <th className="p-3 font-semibold text-muted-foreground text-center w-20">Actions</th>
+                {visibleCols.date && <th className="p-3 font-semibold text-muted-foreground w-28">{cols.date}</th>}
+                {visibleCols.description && <th className="p-3 font-semibold text-muted-foreground">{locale === 'en' ? 'Description / Payee' : cols.description}</th>}
+                {visibleCols.debit && <th className="p-3 font-semibold text-muted-foreground text-right w-28">{cols.debit} (-)</th>}
+                {visibleCols.credit && <th className="p-3 font-semibold text-muted-foreground text-right w-28">{cols.credit} (+)</th>}
+                {visibleCols.balance && <th className="p-3 font-semibold text-muted-foreground text-right w-32">{cols.balance}</th>}
+                <th className="p-3 font-semibold text-muted-foreground text-center w-20">{t.gActions}</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -331,7 +336,7 @@ export function ReconciliationGrid({
                   {visibleCols.date && (
                     <td className="p-1.5">
                       <input
-                        aria-label={`Row ${idx + 1} Date`}
+                        aria-label={locale === 'en' ? `Row ${idx + 1} Date` : `${cols.date} ${idx + 1}`}
                         value={row.date}
                         onChange={(e) => updateCell(idx, 'date', e.target.value)}
                         className="w-full rounded px-2 py-1 font-mono text-xs bg-transparent hover:bg-background focus:bg-background focus:outline-none focus:ring-1 focus:ring-primary"
@@ -341,7 +346,7 @@ export function ReconciliationGrid({
                   {visibleCols.description && (
                     <td className="p-1.5">
                       <input
-                        aria-label={`Row ${idx + 1} Description`}
+                        aria-label={locale === 'en' ? `Row ${idx + 1} Description` : `${cols.description} ${idx + 1}`}
                         value={row.description}
                         onChange={(e) => updateCell(idx, 'description', e.target.value)}
                         className="w-full rounded px-2 py-1 text-xs font-medium text-foreground bg-transparent hover:bg-background focus:bg-background focus:outline-none focus:ring-1 focus:ring-primary"
@@ -351,7 +356,7 @@ export function ReconciliationGrid({
                   {visibleCols.debit && (
                     <td className="p-1.5">
                       <input
-                        aria-label={`Row ${idx + 1} Debit`}
+                        aria-label={locale === 'en' ? `Row ${idx + 1} Debit` : `${cols.debit} ${idx + 1}`}
                         value={row.debit}
                         onChange={(e) => updateCell(idx, 'debit', e.target.value)}
                         className="w-full rounded px-2 py-1 text-right font-mono text-xs text-rose-600 dark:text-rose-400 bg-transparent hover:bg-background focus:bg-background focus:outline-none focus:ring-1 focus:ring-primary"
@@ -361,7 +366,7 @@ export function ReconciliationGrid({
                   {visibleCols.credit && (
                     <td className="p-1.5">
                       <input
-                        aria-label={`Row ${idx + 1} Credit`}
+                        aria-label={locale === 'en' ? `Row ${idx + 1} Credit` : `${cols.credit} ${idx + 1}`}
                         value={row.credit}
                         onChange={(e) => updateCell(idx, 'credit', e.target.value)}
                         className="w-full rounded px-2 py-1 text-right font-mono text-xs text-emerald-600 dark:text-emerald-400 bg-transparent hover:bg-background focus:bg-background focus:outline-none focus:ring-1 focus:ring-primary"
@@ -372,14 +377,14 @@ export function ReconciliationGrid({
                     <td className="p-1.5">
                       <div className="flex flex-col items-end">
                         <input
-                          aria-label={`Row ${idx + 1} Balance`}
+                          aria-label={locale === 'en' ? `Row ${idx + 1} Balance` : `${cols.balance} ${idx + 1}`}
                           value={row.balance}
                           onChange={(e) => updateCell(idx, 'balance', e.target.value)}
                           className="w-full rounded px-2 py-1 text-right font-mono text-xs font-semibold text-foreground bg-transparent hover:bg-background focus:bg-background focus:outline-none focus:ring-1 focus:ring-primary"
                         />
                         {check?.mismatch && (
                           <span className="text-[10px] font-mono font-semibold text-amber-700 dark:text-amber-300 px-1">
-                            Expected {check.expectedBalance.toFixed(2)}
+                            {t.fmt('gExpected', { v: money(check.expectedBalance) })}
                           </span>
                         )}
                       </div>
@@ -391,7 +396,7 @@ export function ReconciliationGrid({
                         <button
                           type="button"
                           onClick={() => onSwapRow(idx)}
-                          title="Swap Debit <-> Credit"
+                          title={t.gSwap} aria-label={t.gSwap}
                           className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
                         >
                           <ArrowUpDown className="w-3.5 h-3.5" />
@@ -401,7 +406,7 @@ export function ReconciliationGrid({
                         <button
                           type="button"
                           onClick={() => onDeleteRow(idx)}
-                          title="Remove row"
+                          title={t.gRemove} aria-label={t.gRemove}
                           className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-rose-600"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -415,8 +420,8 @@ export function ReconciliationGrid({
                 <tr>
                   <td colSpan={6} className="p-10 text-center text-muted-foreground">
                     {isLoading
-                      ? 'Analyzing and extracting statement transactions...'
-                      : errorFallbackText || 'No transactions detected.'}
+                      ? t.gLoading
+                      : errorFallbackText || t.gNone}
                   </td>
                 </tr>
               )}

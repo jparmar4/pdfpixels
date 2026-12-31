@@ -183,6 +183,7 @@ export function RotateWorkspace() {
     img.onload = () => {
       imageRef.current = img;
       setDims({ w: img.naturalWidth, h: img.naturalHeight });
+      setOutputFormat(/jpe?g/.test(uploadedFile.type) ? 'jpg' : uploadedFile.type === 'image/webp' ? 'webp' : 'png');
       // Sensible defaults when file arrives
       if (isFlipTool) {
         setAngle(0);

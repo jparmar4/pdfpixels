@@ -125,24 +125,24 @@ export default async function BlogCategoryPage({ params }: CategoryPageProps) {
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
             />
 
-            <main id="main-content" className="min-h-screen bg-background">
+            <main id="main-content" className="min-h-screen">
                 {/* Hero Section */}
-                <section className="relative overflow-hidden border-b border-border/40 min-h-[32vh] flex flex-col justify-center">
+                <section className="page-hero relative overflow-hidden border-b border-border/70 flex flex-col justify-center">
                     <AnimatedMeshBg />
-                    <div className="relative z-10 container mx-auto px-4 lg:px-8 py-16 md:py-24 text-center">
+                    <div className="relative z-10 container mx-auto px-4 lg:px-8 py-12 md:py-20 text-center">
                         <nav aria-label="Breadcrumb" className="flex items-center justify-center gap-2 text-xs text-muted-foreground font-medium mb-6">
                             <Link href="/blog" className="hover:text-primary transition-colors">Blog</Link>
                             <span aria-hidden="true">/</span>
                             <span className="text-foreground">{category.name}</span>
                         </nav>
-                        <span className="inline-flex items-center gap-2 py-1.5 px-4 rounded-full bg-primary/10 text-primary border border-primary/20 text-[10px] font-bold uppercase tracking-[0.2em] mb-8 shadow-sm backdrop-blur-md">
+                        <span className="eyebrow-pill mb-5">
                             <FolderOpen className="w-3.5 h-3.5" />
                             {category.postCount} {category.postCount === 1 ? "Guide" : "Guides"}
                         </span>
-                        <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground mb-6 tracking-tight drop-shadow-sm">
+                        <h1 className="text-4xl md:text-5xl lg:text-[3.5rem] leading-[1.1] font-bold text-foreground mb-5">
                             {category.name} <span className="gradient-text">Guides</span>
                         </h1>
-                        <p className="text-lg md:text-xl text-muted-foreground font-medium max-w-2xl mx-auto leading-relaxed">
+                        <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
                             Every {category.name.toLowerCase()} guide we&apos;ve published — tested workflows, real numbers, and the free tools to do it yourself.
                         </p>
                     </div>
@@ -160,7 +160,7 @@ export default async function BlogCategoryPage({ params }: CategoryPageProps) {
                                 <Link
                                     key={cat.slug}
                                     href={`/blog/category/${cat.slug}`}
-                                    className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-muted/60 text-muted-foreground border border-border/60 hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-colors"
+                                    className="chip-link"
                                 >
                                     {cat.name} ({cat.postCount})
                                 </Link>
@@ -175,7 +175,7 @@ export default async function BlogCategoryPage({ params }: CategoryPageProps) {
                         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
                             {posts.map((post) => (
                                 <Link key={post.slug} href={`/blog/${post.slug}`} className="group h-full block">
-                                    <SpotlightCard className="h-full flex flex-col overflow-hidden bg-card/50 backdrop-blur-sm border-border/50 hover:border-primary/30 transition-all duration-300">
+                                    <SpotlightCard className="uhd-surface group h-full flex flex-col overflow-hidden border border-border bg-card">
                                         {post.coverImage && (
                                             <div className="relative aspect-[16/10] overflow-hidden rounded-t-2xl border-b border-border/50">
                                                 <NextImage
@@ -193,7 +193,7 @@ export default async function BlogCategoryPage({ params }: CategoryPageProps) {
                                                 </div>
                                             </div>
                                         )}
-                                        <div className="p-6 md:p-8 flex flex-col flex-grow">
+                                        <div className="p-5 md:p-6 flex flex-col flex-grow">
                                             <div className="flex items-center gap-3 text-xs text-muted-foreground mb-4 font-medium">
                                                 <span className="flex items-center gap-1.5">
                                                     <CalendarDays className="w-3.5 h-3.5" />
@@ -210,12 +210,12 @@ export default async function BlogCategoryPage({ params }: CategoryPageProps) {
                                                 {post.title}
                                             </h2>
 
-                                            <p className="text-muted-foreground text-sm leading-relaxed line-clamp-3 mb-6 flex-grow font-medium">
+                                            <p className="text-muted-foreground text-sm leading-6 line-clamp-3 mb-6">
                                                 {post.excerpt}
                                             </p>
 
-                                            <div className="flex items-center gap-3 pt-6 border-t border-border/50 mt-auto">
-                                                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500/20 to-violet-500/20 flex items-center justify-center text-primary text-xs font-bold ring-1 ring-primary/20">
+                                            <div className="flex items-center gap-3 pt-4 border-t border-border mt-auto">
+                                                <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center text-accent-foreground text-xs font-bold ring-1 ring-primary/20">
                                                     {post.author.charAt(0)}
                                                 </div>
                                                 <span className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">
@@ -253,7 +253,7 @@ export default async function BlogCategoryPage({ params }: CategoryPageProps) {
                         </p>
                         <Link
                             href="/"
-                            className="group inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-2xl btn-premium font-bold text-base shadow-xl shadow-primary/20 transition-all hover:-translate-y-1"
+                            className="group inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl btn-premium font-semibold text-base"
                         >
                             Explore All Tools
                             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />

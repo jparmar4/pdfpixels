@@ -7,6 +7,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useActiveTool } from '@/hooks/use-active-tool';
+import { getExcelDictionary } from '@/lib/locale-excel-ui';
+import { resolveDictionaryLocale } from '@/lib/locale-ui';
 import { ToolResultBar } from './tool-result-bar';
 import { ServerProgressHint } from './server-progress-hint';
 import { FileUpload } from './file-upload';
@@ -87,7 +89,9 @@ function rowsToCsvBlob(rows: ReconciliationRow[]): Blob {
 
 export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?: 'xlsx' | 'csv' } = {}) {
   const { activeTool, uploadedFile, isProcessing, progress, setIsProcessing, setProgress, reset } = useActiveTool();
+  const copy = getExcelDictionary(resolveDictionaryLocale(activeTool?.locale));
   const [convertError, setConvertError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [totalPages, setTotalPages] = useState<number>(1);
   const [format, setFormat] = useState<'xlsx' | 'csv'>(initialFormat);
@@ -104,32 +108,44 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
       setResultUrl(null);
       setReconRows([]);
       setPreviewRows([]);
+      setLoadError(null);
       return;
     }
 
     let active = true;
+    setLoadError(null);
     (async () => {
       try {
         const { PDFDocument } = await import('pdf-lib');
         const buffer = await uploadedFile.arrayBuffer();
         const pdf = await PDFDocument.load(buffer, { ignoreEncryption: true });
+        if (pdf.isEncrypted) {
+          if (active) {
+            setTotalPages(0);
+            setLoadError(copy.passwordProtected);
+            toast.error(copy.passwordProtected);
+          }
+          return;
+        }
         if (active) {
           setTotalPages(pdf.getPageCount());
-          toast.success(`PDF loaded (${pdf.getPageCount()} page${pdf.getPageCount() === 1 ? '' : 's'})`);
+          toast.success(copy.loaded(pdf.getPageCount()));
         }
       } catch {
         if (active) {
-          setTotalPages(1);
-          toast.success('PDF document loaded');
+          setTotalPages(0);
+          setLoadError(copy.unreadable);
+          toast.error(copy.unreadable);
         }
+        return;
       }
 
       try {
         const previewFd = new FormData();
         previewFd.append('file', uploadedFile);
         previewFd.append('format', 'json');
-        const { apiFetch } = await import('@/lib/api-client');
-        const pRes = await apiFetch('/api/pdf/to-excel', { method: 'POST', body: previewFd });
+        const { fetchWithUploadProgress } = await import('@/lib/upload-with-progress');
+        const pRes = await fetchWithUploadProgress('/api/pdf/to-excel', previewFd, setProgress);
         const pJson = await pRes.json().catch(() => null);
         if (active && pRes.ok && Array.isArray(pJson?.previewRows)) {
           setPreviewRows(pJson.previewRows);
@@ -143,8 +159,8 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
           const fd = new FormData();
           fd.append('file', uploadedFile);
           fd.append('format', 'json');
-          const { apiFetch } = await import('@/lib/api-client');
-          const res = await apiFetch('/api/pdf/bank-statement-to-excel', { method: 'POST', body: fd });
+          const { fetchWithUploadProgress } = await import('@/lib/upload-with-progress');
+          const res = await fetchWithUploadProgress('/api/pdf/bank-statement-to-excel', fd, setProgress);
           const data = await res.json().catch(() => null);
           if (active && res.ok && Array.isArray(data?.transactions) && data.transactions.length > 0) {
             setReconRows(data.transactions);
@@ -158,7 +174,7 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
     return () => {
       active = false;
     };
-  }, [uploadedFile, format]);
+  }, [copy, uploadedFile, format, setProgress]);
 
   const handleReset = useCallback(() => {
     if (resultUrl?.startsWith('blob:')) {
@@ -171,7 +187,11 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
 
   const handleConvert = async () => {
     if (!uploadedFile) {
-      toast.error('Please upload a PDF document');
+      toast.error(copy.uploadFirst);
+      return;
+    }
+    if (loadError || totalPages <= 0) {
+      toast.error(loadError || copy.loadFailed);
       return;
     }
 
@@ -191,8 +211,8 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
       setProgress(90);
 
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: 'Conversion failed' }));
-        throw new Error(err.error || 'Failed to convert PDF to Excel');
+        const err = await res.json().catch(() => ({ error: copy.conversionFailed }));
+        throw new Error(err.error || copy.convertFailed);
       }
 
       const blob = await res.blob();
@@ -208,9 +228,9 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
       });
       setResultFileName(uploadedFile.name.replace(/\.pdf$/i, `.${format}`));
       setProgress(100);
-      toast.success(`PDF converted to ${format.toUpperCase()} spreadsheet successfully!`);
+      toast.success(copy.converted(format.toUpperCase()));
     } catch (err: any) {
-      const message = err?.message || 'Conversion failed';
+      const message = err?.message || copy.conversionFailed;
       setConvertError(message);
       toast.error(message);
     } finally {
@@ -229,7 +249,7 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
       a.click();
       a.remove();
       window.setTimeout(() => URL.revokeObjectURL(editedUrl), 1000);
-      toast.success('Exported edited reconciliation CSV!');
+      toast.success(copy.exportedCsv);
       return;
     }
     if (!resultUrl) return;
@@ -239,22 +259,22 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
     document.body.appendChild(a);
     a.click();
     a.remove();
-    toast.success('Download started');
+    toast.success(copy.downloadStarted);
   };
 
   return (
     <div className="container mx-auto px-4 lg:px-8 py-8 max-w-5xl">
       <ToolPageHeader
-        title={activeTool?.name || 'PDF to Excel Converter Online Free'}
-        description={activeTool?.description || 'Extract tables, rows, columns, and financial data from PDF invoices, bank statements, and spreadsheets into Microsoft Excel (.xlsx) or CSV.'}
+        title={activeTool?.name || copy.fallbackTitle}
+        description={activeTool?.description || copy.fallbackDesc}
         icon={<FileSpreadsheet className="h-7 w-7 text-white" />}
         onReset={handleReset}
       />
       <ToolLimitNotice
         limits={[
-          'PDF only · max 50 MB',
-          'Extracts tables into Microsoft Excel (.xlsx) or editable reconciliation CSV format',
-          'Preserves numerical formatting, column alignments, and running-balance validation',
+          copy.limitPdf,
+          copy.limitFormats,
+          copy.limitPreserve,
         ]}
       />
 
@@ -265,54 +285,59 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
       ) : (
         <div className="mt-8 space-y-8">
           <div className="grid md:grid-cols-12 gap-8 items-start">
-            <div className="md:col-span-7 bg-card border rounded-2xl p-6 shadow-sm space-y-6">
-              <div className="flex items-center justify-between border-b pb-4">
+            <div className="md:col-span-7 min-w-0 bg-card border rounded-2xl p-4 sm:p-6 shadow-sm space-y-6">
+              {loadError && (
+                <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive" role="alert">
+                  {loadError}
+                </div>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-4 [&>div:first-child]:min-w-0 [&>div:first-child]:break-words">
                 <div>
                   <h3 className="font-semibold text-lg">{uploadedFile.name}</h3>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    {(uploadedFile.size / (1024 * 1024)).toFixed(2)} MB · {totalPages} Page{totalPages === 1 ? '' : 's'}
+                    {(uploadedFile.size / (1024 * 1024)).toFixed(2)} MB · {copy.pages(totalPages)}
                   </p>
                 </div>
                 <Badge variant="default" className="font-mono text-xs">
-                  Output: {format.toUpperCase()}
+                  {copy.output(format.toUpperCase())}
                 </Badge>
               </div>
 
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label id="format" className="text-xs">Select Output Format:</Label>
+                  <Label id="format" className="text-xs">{copy.selectFormat}</Label>
                   <Select aria-labelledby="format" value={format} onValueChange={(v: any) => setFormat(v)}>
                     <SelectTrigger className="text-xs">
                       <SelectValue placeholder="Format" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="xlsx">Microsoft Excel Workbook (.xlsx)</SelectItem>
-                      <SelectItem value="csv">Comma-Separated Values (.csv)</SelectItem>
+                      <SelectItem value="xlsx">{copy.xlsx}</SelectItem>
+                      <SelectItem value="csv">{copy.csv}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 {format === 'xlsx' && totalPages > 1 && (
                   <div className="space-y-2">
-                    <Label id="sheet-mode" className="text-xs">Worksheet Layout:</Label>
+                    <Label id="sheet-mode" className="text-xs">{copy.sheetLayout}</Label>
                     <Select aria-labelledby="sheet-mode" value={sheetMode} onValueChange={(v: 'merged' | 'per-page') => setSheetMode(v)}>
                       <SelectTrigger className="text-xs">
                         <SelectValue placeholder="Worksheet layout" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="merged">Combine all pages into 1 table sheet</SelectItem>
-                        <SelectItem value="per-page">Separate worksheet tab per PDF page (Page 1, Page 2…)</SelectItem>
+                        <SelectItem value="merged">{copy.sheetMerged}</SelectItem>
+                        <SelectItem value="per-page">{copy.sheetPerPage}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                 )}
 
-                <div className="p-4 rounded-xl bg-muted/40 border space-y-2 text-xs">
+                <div className="p-4 rounded-xl bg-sunken border space-y-2 text-xs">
                   <div className="flex items-center gap-2 font-semibold text-primary">
-                    <Table className="w-4 h-4" /> Spatial Table Reconstruction
+                    <Table className="w-4 h-4" /> {copy.spatialTitle}
                   </div>
                   <p className="text-muted-foreground leading-relaxed">
-                    Detects aligned column stops, formats numeric/currency values, auto-fits Excel column widths, and styles table headers.
+                    {copy.spatialDesc}
                   </p>
                 </div>
               </div>
@@ -321,17 +346,17 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
               <div className="pt-2 flex flex-col gap-2">
                 <Button
                   type="button"
-                  disabled={isProcessing}
+                  disabled={isProcessing || Boolean(loadError) || totalPages <= 0}
                   size="lg"
                   className="w-full rounded-xl font-semibold gap-2"
                   onClick={handleConvert}
                 >
-                  <FileSpreadsheet className="w-5 h-5" /> {isProcessing ? `Extracting… ${Math.round(progress)}%` : `Convert to ${format.toUpperCase()}`}
+                  <FileSpreadsheet className="w-5 h-5" /> {isProcessing ? copy.extracting(Math.round(progress)) : copy.convertTo(format.toUpperCase())}
                 </Button>
                 <ServerProgressHint
                   active={isProcessing}
                   progress={progress}
-                  engineLabel="spatial table extractor"
+                  engineLabel={copy.engine}
                   typicalRange="2–12s"
                 />
                 <Button
@@ -341,7 +366,7 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
                   className="w-full text-xs text-muted-foreground"
                   onClick={handleReset}
                 >
-                  <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> Upload Different PDF
+                  <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> {copy.uploadAnother}
                 </Button>
               </div>
             </div>
@@ -351,34 +376,34 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
                 <motion.div
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  className="bg-primary/5 border border-primary/20 rounded-2xl p-6 text-center space-y-4"
+                  className="result-panel-premium rounded-2xl p-6 text-center space-y-4"
                 >
-                  <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto">
+                  <div className="icon-tile-solid tile-emerald w-12 h-12 rounded-[14px] flex items-center justify-center mx-auto">
                     <Check className="w-6 h-6" />
                   </div>
                   <div>
-                    <h4 className="font-semibold text-base">Extraction Completed!</h4>
+                    <h4 className="font-semibold text-base">{copy.completed}</h4>
                     <p className="text-xs text-muted-foreground mt-1">
-                      Your spreadsheet is ready for analysis in Excel or Google Sheets.
+                      {copy.readyBody}
                     </p>
                   </div>
                   <ToolResultBar
                     error={convertError}
                     downloadUrl={resultUrl}
                     downloadName={resultFileName || `spreadsheet.${format}`}
-                    summary="Your spreadsheet is ready."
+                    summary={copy.readySummary}
                     onDownload={handleDownload}
                   />
                 </motion.div>
               ) : (
-                <div className="bg-card border rounded-2xl p-6 shadow-sm space-y-4 text-xs">
+                <div className="min-w-0 bg-card border rounded-2xl p-4 sm:p-6 shadow-sm space-y-4 text-xs">
                   <div className="flex items-center gap-2 font-semibold text-sm">
-                    <Sparkles className="w-4 h-4 text-primary" /> Popular Workflows
+                    <Sparkles className="w-4 h-4 text-primary" /> {copy.workflows}
                   </div>
                   <ul className="space-y-2 text-muted-foreground list-disc pl-4 leading-relaxed">
-                    <li><strong className="text-foreground">Bank &amp; Credit Card Statements:</strong> Extract transaction tables and reconcile balances in-browser.</li>
-                    <li><strong className="text-foreground">Invoices &amp; Receipts:</strong> Pull line items, SKU codes, and amounts directly into CSV/Excel.</li>
-                    <li><strong className="text-foreground">Statistical Reports:</strong> Move research and financial tables from PDF into manipulable data grids.</li>
+                    <li><strong className="text-foreground">{copy.workflowBank}</strong> {copy.workflowBankDesc}</li>
+                    <li><strong className="text-foreground">{copy.workflowInvoice}</strong> {copy.workflowInvoiceDesc}</li>
+                    <li><strong className="text-foreground">{copy.workflowStats}</strong> {copy.workflowStatsDesc}</li>
                   </ul>
                 </div>
               )}
@@ -389,9 +414,9 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
             <div className="rounded-2xl border border-border/60 bg-card/80 p-4 shadow-sm space-y-3">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-bold text-foreground">
-                  Extracted Table Preview (first {Math.min(15, previewRows.length)} rows)
+                  {copy.previewTitle(Math.min(15, previewRows.length))}
                 </p>
-                <Badge variant="outline" className="text-[11px]">Auto-fitted columns</Badge>
+                <Badge variant="outline" className="text-[11px]">{copy.autofit}</Badge>
               </div>
               <div className="overflow-x-auto rounded-xl border border-border/60">
                 <table className="w-full text-left text-xs">
@@ -418,17 +443,17 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-muted-foreground">
-                  Edit any cell inline below to verify Opening + Credits − Debits = Closing Balance before CSV export:
+                  {copy.reconHint}
                 </p>
-                <Button size="sm" onClick={handleDownload} className="gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white">
+                <Button size="sm" onClick={handleDownload} className="btn-premium gap-1.5 rounded-lg">
                   <Download className="w-4 h-4" />
-                  Export Reconciled CSV
+                  {copy.exportCsv}
                 </Button>
               </div>
               <ReconciliationGrid
                 transactions={reconRows}
                 onChangeTransactions={setReconRows}
-                presetLabel="PDF to CSV Interactive Grid"
+                presetLabel={copy.gridLabel}
                 visibleCols={{ date: true, description: true, debit: true, credit: true, balance: true }}
                 searchTerm=""
                 pageLimit={pageLimit}

@@ -6,7 +6,9 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useActiveTool } from '@/hooks/use-active-tool';
-import { getUiDictionary } from '@/lib/locale-ui';
+import { getUiDictionary, resolveDictionaryLocale } from '@/lib/locale-ui';
+import { getWordDictionary } from '@/lib/locale-word-ui';
+import { getPdfCommonCopy } from '@/lib/locale-table';
 import { ToolResultBar } from './tool-result-bar';
 import { ServerProgressHint } from './server-progress-hint';
 import { FileUpload } from './file-upload';
@@ -19,6 +21,8 @@ import { Badge } from '@/components/ui/badge';
 export function PDFToWordWorkspace() {
   const { activeTool, uploadedFile, isProcessing, progress, setIsProcessing, setProgress, reset } = useActiveTool();
   const ui = getUiDictionary(activeTool?.locale);
+  const copy = getWordDictionary(resolveDictionaryLocale(activeTool?.locale));
+  const common = getPdfCommonCopy(activeTool?.locale);
   const [convertError, setConvertError] = useState<string | null>(null);
 
   const [totalPages, setTotalPages] = useState<number>(1);
@@ -30,6 +34,7 @@ export function PDFToWordWorkspace() {
   const [resultNote, setResultNote] = useState<string | null>(null);
 
   useEffect(() => {
+    setConvertError(null);
     if (!uploadedFile) {
       setTotalPages(1);
       setResultUrl(null);
@@ -45,14 +50,16 @@ export function PDFToWordWorkspace() {
         const { PDFDocument } = await import('pdf-lib');
         const buffer = await uploadedFile.arrayBuffer();
         const pdf = await PDFDocument.load(buffer, { ignoreEncryption: true });
-        if (active) {
+        if (active && pdf.isEncrypted) {
+          setConvertError(common.passwordProtected);
+        } else if (active) {
           setTotalPages(pdf.getPageCount());
-          toast.success(`PDF loaded (${pdf.getPageCount()} page${pdf.getPageCount() === 1 ? '' : 's'})`);
+          toast.success(copy.loaded(pdf.getPageCount()));
         }
       } catch {
         if (active) {
           setTotalPages(1);
-          toast.success('PDF document loaded');
+          setConvertError(common.readFailed);
         }
       }
     })();
@@ -60,7 +67,7 @@ export function PDFToWordWorkspace() {
     return () => {
       active = false;
     };
-  }, [uploadedFile]);
+  }, [common, copy, uploadedFile]);
 
   const handleReset = useCallback(() => {
     if (resultUrl?.startsWith('blob:')) {
@@ -74,7 +81,7 @@ export function PDFToWordWorkspace() {
 
   const handleConvert = async () => {
     if (!uploadedFile) {
-      toast.error('Please upload a PDF document');
+      toast.error(copy.uploadFirst);
       return;
     }
 
@@ -93,8 +100,8 @@ export function PDFToWordWorkspace() {
       setProgress(90);
 
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: 'Conversion failed' }));
-        throw new Error(err.error || 'Failed to convert PDF to Word');
+        const err = await res.json().catch(() => ({ error: copy.conversionFailed }));
+        throw new Error(err.error || copy.convertFailed);
       }
 
       const engine = res.headers.get('x-convert-engine') || '';
@@ -111,9 +118,9 @@ export function PDFToWordWorkspace() {
       setResultNote(note);
       setProgress(100);
       if (note) toast.message(note);
-      else toast.success('PDF converted to editable Word document successfully!');
+      else toast.success(copy.converted);
     } catch (err: any) {
-      const message = err?.message || 'Conversion failed';
+      const message = err?.message || copy.conversionFailed;
       setConvertError(message);
       toast.error(message);
     } finally {
@@ -129,17 +136,14 @@ export function PDFToWordWorkspace() {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    toast.success('Download started');
+    toast.success(copy.downloadStarted);
   };
 
   return (
     <div className="container mx-auto px-4 lg:px-8 py-8 max-w-5xl">
       <ToolPageHeader
-        title={activeTool?.name || 'PDF to Word Converter Online Free'}
-        description={
-          activeTool?.description ||
-          'Convert PDF files into editable Microsoft Word documents (.docx). Extract text paragraphs, headings, and formatting for effortless editing in Word or Google Docs.'
-        }
+        title={activeTool?.name || copy.fallbackTitle}
+        description={activeTool?.description || copy.fallbackDesc}
         icon={<FileText className="h-7 w-7 text-white" />}
         onReset={handleReset}
       />
@@ -152,21 +156,21 @@ export function PDFToWordWorkspace() {
       ) : (
         <div className="mt-8 space-y-8">
           <div className="grid md:grid-cols-12 gap-8 items-start">
-            <div className="md:col-span-7 bg-card border rounded-2xl p-6 shadow-sm space-y-6">
-              <div className="flex items-center justify-between border-b pb-4">
+            <div className="md:col-span-7 min-w-0 bg-card border rounded-2xl p-4 sm:p-6 shadow-sm space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-4 [&>div:first-child]:min-w-0 [&>div:first-child]:break-words">
                 <div>
                   <h3 className="font-semibold text-lg">{uploadedFile.name}</h3>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    {(uploadedFile.size / (1024 * 1024)).toFixed(2)} MB · {totalPages} Page{totalPages === 1 ? '' : 's'}
+                    {(uploadedFile.size / (1024 * 1024)).toFixed(2)} MB · {copy.pages(totalPages)}
                   </p>
                 </div>
                 <Badge variant="default" className="font-mono text-xs">
-                  Output: .DOCX
+                  {copy.outputDocx}
                 </Badge>
               </div>
 
               <div className="space-y-3 text-xs">
-                <p className="font-semibold text-foreground">Conversion Mode</p>
+                <p className="font-semibold text-foreground">{copy.conversionMode}</p>
                 <div className="grid gap-2.5 sm:grid-cols-2">
                   <button
                     type="button"
@@ -174,13 +178,13 @@ export function PDFToWordWorkspace() {
                     onClick={() => setLayoutMode('reflow')}
                     className={`rounded-xl border p-3 text-left transition-colors ${
                       layoutMode === 'reflow'
-                        ? 'border-primary bg-primary/10 ring-1 ring-primary/20'
-                        : 'border-border/60 bg-background/70 hover:border-primary/30'
+                        ? 'workspace-choice-active'
+                        : 'workspace-choice'
                     }`}
                   >
-                    <p className="font-bold text-foreground">Editable Text &amp; Tables (Recommended)</p>
+                    <p className="font-bold text-foreground">{copy.editableTitle}</p>
                     <p className="mt-1 text-[11px] text-muted-foreground leading-relaxed">
-                      Reconstructs real Word paragraphs, headings, and bordered tables for clean editing in Word &amp; Google Docs.
+                      {copy.editableDesc}
                     </p>
                   </button>
                   <button
@@ -189,18 +193,18 @@ export function PDFToWordWorkspace() {
                     onClick={() => setLayoutMode('visual')}
                     className={`rounded-xl border p-3 text-left transition-colors ${
                       layoutMode === 'visual'
-                        ? 'border-primary bg-primary/10 ring-1 ring-primary/20'
-                        : 'border-border/60 bg-background/70 hover:border-primary/30'
+                        ? 'workspace-choice-active'
+                        : 'workspace-choice'
                     }`}
                   >
-                    <p className="font-bold text-foreground">Exact Visual Frames</p>
+                    <p className="font-bold text-foreground">{copy.visualTitle}</p>
                     <p className="mt-1 text-[11px] text-muted-foreground leading-relaxed">
-                      Preserves exact x/y positioned text boxes via LibreOffice Writer import.
+                      {copy.visualDesc}
                     </p>
                   </button>
                 </div>
 
-                <div className="p-4 rounded-xl bg-muted/40 border space-y-2">
+                <div className="p-4 rounded-xl bg-sunken border space-y-2">
                   <div className="flex items-center gap-2 font-semibold text-primary">
                     <FileEdit className="w-4 h-4" /> {ui.office.pdfToWordCardTitle}
                   </div>
@@ -227,8 +231,8 @@ export function PDFToWordWorkspace() {
                   progress={progress}
                   engineLabel={
                     resultEngine === 'libreoffice-visual' || (layoutMode === 'visual' && !resultEngine)
-                      ? 'LibreOffice layout engine'
-                      : 'DOCX table & text builder'
+                      ? copy.engineVisual
+                      : copy.engineReflow
                   }
                   typicalRange="4–20s"
                 />
@@ -249,9 +253,9 @@ export function PDFToWordWorkspace() {
                 <motion.div
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  className="bg-primary/5 border border-primary/20 rounded-2xl p-6 text-center space-y-4"
+                  className="result-panel-premium rounded-2xl p-6 text-center space-y-4"
                 >
-                  <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto">
+                  <div className="icon-tile-solid tile-emerald w-12 h-12 rounded-[14px] flex items-center justify-center mx-auto">
                     <Check className="w-6 h-6" />
                   </div>
                   <div>
@@ -270,7 +274,7 @@ export function PDFToWordWorkspace() {
                   />
                 </motion.div>
               ) : (
-                <div className="bg-card border rounded-2xl p-6 shadow-sm space-y-4 text-xs">
+                <div className="min-w-0 bg-card border rounded-2xl p-4 sm:p-6 shadow-sm space-y-4 text-xs">
                   <div className="flex items-center gap-2 font-semibold text-sm">
                     <Sparkles className="w-4 h-4 text-primary" /> {ui.office.benefitsTitle}
                   </div>

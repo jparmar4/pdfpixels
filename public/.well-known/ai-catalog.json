@@ -1,0 +1,17 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "identifier": "https://www.pdfpixels.com",
+    "displayName": "PdfPixels",
+    "documentationUrl": "https://www.pdfpixels.com/mcp"
+  },
+  "entries": [
+    {
+      "url": "https://www.pdfpixels.com/.well-known/mcp/server-card.json",
+      "type": "application/mcp-server-card+json",
+      "identifier": "urn:air:pdfpixels.com:mcp:pdfpixels",
+      "description": "Zero-auth remote Streamable HTTP MCP server for discovering and using 170+ free PdfPixels PDF and image tools (compress, merge, split, OCR, PDF to Word/Excel, signing, redaction).",
+      "displayName": "PdfPixels MCP Server"
+    }
+  ]
+}

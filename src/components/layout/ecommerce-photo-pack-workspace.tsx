@@ -15,7 +15,7 @@ import { PostDownloadPanel } from '@/components/layout/post-download-panel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { recordDownloadSuccess } from '@/lib/ads-config';
-import { apiFetch } from '@/lib/api-client';
+import { fetchWithUploadProgress } from '@/lib/upload-with-progress';
 import { normalizeHeicFile } from '@/lib/heic-client';
 import { FileUpload } from './file-upload';
 import { ToolLimitNotice } from './tool-limit-notice';
@@ -63,7 +63,7 @@ async function isolateProductCutout(file: File): Promise<{ blob: Blob; engine: s
     fd.append('image', normalized);
     fd.append('tool', 'remove-background');
     fd.append('mode', 'balanced');
-    const res = await apiFetch('/api/ai', { method: 'POST', body: fd, signal: controller.signal }).finally(() =>
+    const res = await fetchWithUploadProgress('/api/ai', fd, undefined, controller.signal).finally(() =>
       window.clearTimeout(tid),
     );
     const data = await res.json().catch(() => ({}));
@@ -136,11 +136,12 @@ export function EcommercePhotoPackWorkspace() {
     }
   }, [uploadedFile]);
 
+  // Unmount only: handlers revoke older results themselves.
   useEffect(() => {
     return () => {
-      revokeAll(assets);
+      revokeAll([]);
     };
-  }, [assets, revokeAll]);
+  }, [revokeAll]);
 
   const activeFile = sourceFile || uploadedFile;
 

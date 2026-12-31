@@ -1,15 +1,18 @@
 import type { Metadata } from 'next';
 import { LegalMetaRow, LegalPageLayout } from '@/components/layout/legal-page-layout';
-import { ensureMetaDescription } from '@/lib/seo';
+import { buildPageSocialMetadata, ensureMetaDescription } from '@/lib/seo';
+
+const pageDescription = ensureMetaDescription(
+  'Read the PdfPixels disclaimer covering important limitations and responsibility notes for using our online image and PDF processing tools and services.',
+);
 
 export const metadata: Metadata = {
-  title: 'Disclaimer',
-  description: ensureMetaDescription(
-    'Disclaimer for PdfPixels - important limitations and responsibility notes for using our image and PDF processing services.',
-  ),
+  title: 'Disclaimer and Limits of Use',
+  description: pageDescription,
   alternates: {
     canonical: '/disclaimer',
   },
+  ...buildPageSocialMetadata('/disclaimer', 'Disclaimer and Limits of Use', pageDescription),
 };
 
 export default function DisclaimerPage() {

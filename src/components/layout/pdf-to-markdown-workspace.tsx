@@ -1,7 +1,7 @@
 'use client';
 
 import { Check, Copy, Download, FileCode2, RotateCcw } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -59,6 +59,11 @@ export function PdfToMarkdownWorkspace() {
       active = false;
     };
   }, [uploadedFile, setIsProcessing, setProgress]);
+
+  const chainFile = useMemo(
+    () => (markdown ? new File([markdown], (uploadedFile?.name || 'document.pdf').replace(/\.pdf$/i, '') + '.md', { type: 'text/markdown' }) : null),
+    [markdown, uploadedFile],
+  );
 
   const handleReset = useCallback(() => {
     reset();
@@ -145,7 +150,7 @@ export function PdfToMarkdownWorkspace() {
 
           {markdown && (
             <div className="flex flex-col items-center gap-3 pt-2">
-              <PostDownloadPanel refreshKey={wordCount} />
+              <PostDownloadPanel refreshKey={wordCount} chainFile={chainFile} />
             </div>
           )}
         </div>

@@ -1,8 +1,8 @@
-import { apiError } from '@/lib/api-response';
+import { apiError , friendlyImageError } from '@/lib/api-response';
 import { decodeHeicIfNeeded, isImageUpload } from '@/lib/heic';
 import { sanitizeDownloadFileName } from '@/lib/pdf-api';
 import { NextRequest, NextResponse } from 'next/server';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, clip, endPath, popGraphicsState, pushGraphicsState, rectangle } from 'pdf-lib';
 import sharp from 'sharp';
 
 const MAX_FILES = 30;
@@ -92,10 +92,10 @@ export async function POST(request: NextRequest) {
       try {
         const rawMeta = await sharp(workingBuffer, { failOn: 'none' }).metadata();
         if (rawMeta.orientation && rawMeta.orientation > 1) {
-          workingBuffer = await sharp(workingBuffer, { failOn: 'none' })
+          const upright = sharp(workingBuffer, { failOn: 'none' })
             .rotate()
-            .withMetadata({ density: rawMeta.density, orientation: 1 })
-            .toBuffer();
+            .withMetadata({ density: rawMeta.density, orientation: 1 });
+          workingBuffer = await (rawMeta.format === 'jpeg' ? upright.jpeg({ quality: 92 }) : upright).toBuffer();
           metadata = await sharp(workingBuffer, { failOn: 'none' }).metadata();
         } else {
           metadata = rawMeta;
@@ -109,8 +109,8 @@ export async function POST(request: NextRequest) {
       }
       
       // Normalize all non-JPEG/PNG inputs through Sharp so GIF/HEIC/AVIF/BMP work
-      const isPng = file.type === 'image/png' || (metadata.format === 'png');
-      const isJpeg = file.type === 'image/jpeg' || file.type === 'image/jpg' || metadata.format === 'jpeg';
+      const isPng = metadata.format === 'png';
+      const isJpeg = metadata.format === 'jpeg' && metadata.space !== 'cmyk';
       let imageEmbed;
       try {
         if (isPng) {
@@ -211,12 +211,16 @@ export async function POST(request: NextRequest) {
         y = safeMargin;
       }
       
+      if (fitMode === 'fill') {
+        page.pushOperators(pushGraphicsState(), rectangle(safeMargin, safeMargin, availableWidth, availableHeight), clip(), endPath());
+      }
       page.drawImage(imageEmbed, {
         x,
         y,
         width: drawWidth,
         height: drawHeight,
       });
+      if (fitMode === 'fill') page.pushOperators(popGraphicsState());
     }
     
     const pageCount = pdfDoc.getPageCount();
@@ -242,8 +246,8 @@ export async function POST(request: NextRequest) {
     console.error('Image to PDF error:', error);
     const message = error instanceof Error ? error.message : 'Failed to convert images to PDF';
     // Sharp/metadata failures are client data problems, not server crashes.
-    if (/corrupt|unsupported|invalid|too large/i.test(message)) {
-      return apiError(message, 400);
+    if (/corrupt|unsupported|invalid|too large|vips|premature end/i.test(message)) {
+      return apiError(friendlyImageError(message), 400);
     }
     return apiError('Failed to convert images to PDF', 500);
   }

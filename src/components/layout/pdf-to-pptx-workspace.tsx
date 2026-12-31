@@ -4,6 +4,9 @@ import { motion } from 'framer-motion';
 import { Download, Presentation, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useActiveTool } from '@/hooks/use-active-tool';
+import { getPptxCopy } from '@/lib/locale-pptx-ui';
+import { getPdfCommonCopy, localizeToolError } from '@/lib/locale-table';
+import { resolveDictionaryLocale } from '@/lib/locale-ui';
 import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
@@ -14,7 +17,11 @@ import { toast } from 'sonner';
 
 export function PDFToPptxWorkspace() {
   const { activeTool, uploadedFile, isProcessing, progress, setIsProcessing, setProgress, reset } = useActiveTool();
+  const locale = resolveDictionaryLocale(activeTool?.locale);
+  const t = getPptxCopy(locale);
+  const common = getPdfCommonCopy(locale);
   const [result, setResult] = useState<{ url: string; name: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     return () => {
@@ -23,6 +30,7 @@ export function PDFToPptxWorkspace() {
   }, [result]);
 
   useEffect(() => {
+    setError(null);
     if (!uploadedFile) {
       setResult(null);
       return;
@@ -41,8 +49,12 @@ export function PDFToPptxWorkspace() {
         setProgress(90);
 
         if (!res.ok) {
-          const err = await res.json().catch(() => ({ error: 'Conversion failed' }));
-          throw new Error(err.error || 'Failed to convert PDF to PowerPoint');
+          const err = await res.json().catch(() => ({}));
+          if (res.status === 413 && locale !== 'en') {
+            if (active) { setError(t.tooMany); toast.error(t.tooMany); }
+            return;
+          }
+          throw new Error(err.error || t.failed);
         }
 
         const blob = await res.blob();
@@ -55,10 +67,14 @@ export function PDFToPptxWorkspace() {
             return { url, name: nameMatch?.[1] || `${uploadedFile.name.replace(/\.pdf$/i, '')}.pptx` };
           });
           setProgress(100);
-          toast.success('Presentation ready — download it below');
+          toast.success(t.ready);
         }
       } catch (err: any) {
-        if (active) toast.error(err.message || 'Conversion failed');
+        if (active) {
+          const message = localizeToolError(err, locale, t.failed);
+          setError(message);
+          toast.error(message);
+        }
       } finally {
         if (active) setIsProcessing(false);
       }
@@ -67,7 +83,7 @@ export function PDFToPptxWorkspace() {
     return () => {
       active = false;
     };
-  }, [uploadedFile, setIsProcessing, setProgress]);
+  }, [uploadedFile, setIsProcessing, setProgress, t, locale]);
 
   const handleReset = useCallback(() => {
     reset();
@@ -82,7 +98,7 @@ export function PDFToPptxWorkspace() {
     document.body.appendChild(link);
     link.click();
     link.remove();
-    toast.success('Download started');
+    toast.success(common.downloadStarted);
     recordDownloadSuccess();
   };
 
@@ -96,9 +112,9 @@ export function PDFToPptxWorkspace() {
       />
       <ToolLimitNotice
         limits={[
-          'PDF only · max 50 MB · up to 300 slides per run',
-          'One full-bleed 16:9 slide per page at high resolution',
-          'Opens in PowerPoint, Google Slides, and Keynote',
+          t.l1,
+          t.l2,
+          t.l3,
         ]}
       />
 
@@ -116,9 +132,16 @@ export function PDFToPptxWorkspace() {
                 transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
               />
               <div>
-                <p className="font-semibold text-sm">Rendering pages to slides…</p>
+                <p className="font-semibold text-sm">{t.working}</p>
                 <p className="text-xs text-muted-foreground mt-0.5">{Math.round(progress)}%</p>
               </div>
+            </div>
+          )}
+
+          {error && !isProcessing && (
+            <div role="alert" className="rounded-2xl border border-destructive/40 bg-destructive/10 p-5 flex flex-wrap items-center justify-between gap-3 text-sm text-destructive">
+              <p className="font-medium">{error}</p>
+              <Button size="sm" variant="outline" onClick={handleReset}>{common.chooseAnother}</Button>
             </div>
           )}
 
@@ -135,15 +158,15 @@ export function PDFToPptxWorkspace() {
                   </div>
                   <div>
                     <p className="font-semibold">{result.name}</p>
-                    <p className="text-sm text-muted-foreground">Each PDF page is one slide — add your own text on top.</p>
+                    <p className="text-sm text-muted-foreground">{t.hint}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <Button onClick={handleDownload} className="gap-2 btn-premium rounded-xl">
-                    <Download className="w-4 h-4" /> Download .PPTX
+                    <Download className="w-4 h-4" /> {t.download}
                   </Button>
                   <Button size="sm" variant="ghost" onClick={handleReset} className="text-xs text-muted-foreground">
-                    <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> Start Over
+                    <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> {common.startOver}
                   </Button>
                 </div>
               </motion.div>

@@ -52,8 +52,8 @@ export async function POST(request: NextRequest) {
 
     const tempDir = os.tmpdir();
     const id = crypto.randomUUID();
-    inputPath = path.join(tempDir, `${id}.pdf`);
-    outputPath = path.join(tempDir, `${id}-linearized.pdf`);
+    inputPath = path.join(tempDir, `pdfpixels-${id}.pdf`);
+    outputPath = path.join(tempDir, `pdfpixels-${id}-linearized.pdf`);
     fs.writeFileSync(inputPath, inputBuffer);
 
     // Fast Web View requires qpdf --linearize. Do not pretend pdf-lib object streams are linearized.

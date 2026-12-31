@@ -39,17 +39,8 @@ export function verifyDocument(bytes: Uint8Array): boolean {
 > Tip: Paste any ChatGPT, Claude, or Gemini response above and export a clean client-ready PDF in one click.
 `;
 
-function sanitizeWinAnsi(str: string): string {
-  return str
-    .replace(/[\u2018\u2019]/g, "'")
-    .replace(/[\u201C\u201D]/g, '"')
-    .replace(/[\u2013\u2014]/g, '-')
-    .replace(/•/g, '-')
-    .replace(/[^\x20-\x7E\xA0-\xFF]/g, ' ');
-}
-
-function stripInlineMd(str: string): string {
-  return sanitizeWinAnsi(
+function stripInlineMd(str: string, clean: (s: string) => string): string {
+  return clean(
     str
       .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
       .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1 ($2)')
@@ -95,21 +86,24 @@ export function MarkdownToPdfWorkspace() {
       const margin = 50;
       const contentW = pageW - margin * 2;
 
-      const regular = await pdf.embedFont(
+      const baseRegular = await pdf.embedFont(
         fontTheme === 'serif'
           ? StandardFonts.TimesRoman
           : fontTheme === 'mono'
             ? StandardFonts.Courier
             : StandardFonts.Helvetica,
       );
-      const bold = await pdf.embedFont(
+      const baseBold = await pdf.embedFont(
         fontTheme === 'serif'
           ? StandardFonts.TimesRomanBold
           : fontTheme === 'mono'
             ? StandardFonts.CourierBold
             : StandardFonts.HelveticaBold,
       );
-      const mono = await pdf.embedFont(StandardFonts.Courier);
+      const { embedLayoutFonts, wrapPdfText } = await import('@/lib/pdf-unicode-text');
+      const { regular, bold, clean } = await embedLayoutFonts(pdf, [markdown], baseRegular, baseBold);
+      const mono = regular === baseRegular ? await pdf.embedFont(StandardFonts.Courier) : regular;
+      const inline = (s: string) => stripInlineMd(s, clean);
 
       let page = pdf.addPage([pageW, pageH]);
       let y = pageH - margin;
@@ -122,21 +116,8 @@ export function MarkdownToPdfWorkspace() {
       };
 
       const wrapLines = (text: string, font: typeof regular, size: number, maxWidth: number): string[] => {
-        const words = text.split(/\s+/).filter(Boolean);
-        if (words.length === 0) return [''];
-        const out: string[] = [];
-        let cur = '';
-        for (const word of words) {
-          const test = cur ? `${cur} ${word}` : word;
-          if (font.widthOfTextAtSize(test, size) <= maxWidth) {
-            cur = test;
-          } else {
-            if (cur) out.push(cur);
-            cur = word;
-          }
-        }
-        if (cur) out.push(cur);
-        return out;
+        const out = wrapPdfText(text, font, size, maxWidth);
+        return out.length ? out : [''];
       };
 
       const rawLines = markdown.replace(/\r\n/g, '\n').split('\n');
@@ -149,7 +130,14 @@ export function MarkdownToPdfWorkspace() {
           const codeLines: string[] = [];
           i++;
           while (i < rawLines.length && !rawLines[i].trim().startsWith('```')) {
-            codeLines.push(sanitizeWinAnsi(rawLines[i]));
+            let rest = clean(rawLines[i].replace(/\t/g, '  '));
+            while (mono.widthOfTextAtSize(rest, 9) > contentW - 16 && rest.length > 1) {
+              let cut = Math.max(1, Math.floor((rest.length * (contentW - 16)) / mono.widthOfTextAtSize(rest, 9)));
+              while (cut > 1 && mono.widthOfTextAtSize(rest.slice(0, cut), 9) > contentW - 16) cut--;
+              codeLines.push(rest.slice(0, cut));
+              rest = rest.slice(cut);
+            }
+            codeLines.push(rest);
             i++;
           }
           i++;
@@ -164,7 +152,7 @@ export function MarkdownToPdfWorkspace() {
               height: 15,
               color: rgb(0.95, 0.96, 0.98),
             });
-            page.drawText(cl.slice(0, 92), {
+            page.drawText(cl, {
               x: margin + 8,
               y: y - 9,
               size: 9,
@@ -185,7 +173,7 @@ export function MarkdownToPdfWorkspace() {
               .replace(/^\|/, '')
               .replace(/\|$/, '')
               .split('|')
-              .map((c) => stripInlineMd(c.trim()));
+              .map((c) => inline(c.trim()));
           const headers = parseRow(line);
           i += 2;
           const rows: string[][] = [];
@@ -195,37 +183,20 @@ export function MarkdownToPdfWorkspace() {
           }
           const cols = Math.max(1, headers.length);
           const colW = contentW / cols;
-          ensureSpace(26);
-          page.drawRectangle({ x: margin, y: y - 16, width: contentW, height: 22, color: rgb(0.93, 0.94, 0.99) });
-          headers.forEach((h, cIdx) => {
-            page.drawText(h.slice(0, 28), {
-              x: margin + cIdx * colW + 6,
-              y: y - 10,
-              size: 9.5,
-              font: bold,
-              color: rgb(0.1, 0.13, 0.24),
-            });
-          });
-          y -= 22;
-          for (const row of rows) {
-            ensureSpace(20);
-            page.drawLine({
-              start: { x: margin, y: y + 4 },
-              end: { x: margin + contentW, y: y + 4 },
-              thickness: 0.5,
-              color: rgb(0.86, 0.88, 0.92),
-            });
-            row.slice(0, cols).forEach((cell, cIdx) => {
-              page.drawText(cell.slice(0, 28), {
-                x: margin + cIdx * colW + 6,
-                y: y - 9,
-                size: 9.5,
-                font: regular,
-                color: rgb(0.2, 0.23, 0.3),
-              });
-            });
-            y -= 19;
-          }
+          const drawRow = (cells: string[], isHeader: boolean) => {
+            const font = isHeader ? bold : regular;
+            const wrapped = Array.from({ length: cols }, (_, c) => wrapLines(cells[c] ?? '', font, 9.5, Math.max(10, colW - 12)));
+            const rowH = Math.max(...wrapped.map((l) => l.length)) * 13 + 7;
+            ensureSpace(rowH + 4);
+            if (isHeader) page.drawRectangle({ x: margin, y: y + 6 - rowH, width: contentW, height: rowH, color: rgb(0.93, 0.94, 0.99) });
+            else page.drawLine({ start: { x: margin, y: y + 6 }, end: { x: margin + contentW, y: y + 6 }, thickness: 0.5, color: rgb(0.86, 0.88, 0.92) });
+            wrapped.forEach((lines, c) => lines.forEach((ln, l) => {
+              page.drawText(ln, { x: margin + c * colW + 6, y: y - 8 - l * 13, size: 9.5, font, color: isHeader ? rgb(0.1, 0.13, 0.24) : rgb(0.2, 0.23, 0.3) });
+            }));
+            y -= rowH;
+          };
+          drawRow(headers, true);
+          for (const row of rows) drawRow(row, false);
           y -= 8;
           continue;
         }
@@ -255,7 +226,7 @@ export function MarkdownToPdfWorkspace() {
           const level = hMatch[1].length;
           const size = level === 1 ? 20 : level === 2 ? 15 : level === 3 ? 12.5 : 11;
           y -= level === 1 ? 10 : 6;
-          const wrapped = wrapLines(stripInlineMd(hMatch[2]), bold, size, contentW);
+          const wrapped = wrapLines(inline(hMatch[2]), bold, size, contentW);
           for (const wl of wrapped) {
             ensureSpace(size + 8);
             page.drawText(wl, {
@@ -273,7 +244,7 @@ export function MarkdownToPdfWorkspace() {
         }
 
         if (trimmed.startsWith('>')) {
-          const quoteText = stripInlineMd(trimmed.replace(/^>\s*/, ''));
+          const quoteText = inline(trimmed.replace(/^>\s*/, ''));
           const wrapped = wrapLines(quoteText, regular, 10.5, contentW - 20);
           for (const wl of wrapped) {
             ensureSpace(16);
@@ -295,7 +266,7 @@ export function MarkdownToPdfWorkspace() {
         const bulletMatch = trimmed.match(/^([-*+]|\d+\.)\s+(.*)$/);
         if (bulletMatch) {
           const marker = /^\d+\./.test(bulletMatch[1]) ? bulletMatch[1] : '-';
-          const wrapped = wrapLines(stripInlineMd(bulletMatch[2]), regular, 10.5, contentW - 18);
+          const wrapped = wrapLines(inline(bulletMatch[2]), regular, 10.5, contentW - 18);
           wrapped.forEach((wl, idx) => {
             ensureSpace(15);
             if (idx === 0) {
@@ -308,7 +279,7 @@ export function MarkdownToPdfWorkspace() {
           continue;
         }
 
-        const wrapped = wrapLines(stripInlineMd(trimmed), regular, 10.5, contentW);
+        const wrapped = wrapLines(inline(trimmed), regular, 10.5, contentW);
         for (const wl of wrapped) {
           ensureSpace(15);
           page.drawText(wl, { x: margin, y: y - 10, size: 10.5, font: regular, color: rgb(0.16, 0.19, 0.26) });

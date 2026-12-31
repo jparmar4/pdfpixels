@@ -6,6 +6,7 @@ import { ArrowRight, BookOpen, ChevronRight, GitCompareArrows, Layers3, LayoutTe
 import { ToolContentSection } from '@/components/layout/tool-content-section';
 import { ToolGeoSection } from '@/components/seo/tool-geo-section';
 import { ToolPageClient } from '@/components/layout/tool-page-client';
+import { getToolMeta } from '@/lib/tools-data';
 import { AdUnit } from '@/components/ads/ad-unit';
 import { hasInlineFileUploadAd } from '@/lib/tool-upload-layout';
 import { ErrorBoundary } from '@/components/ui/error-boundary';
@@ -23,6 +24,8 @@ import { resolveEmbedToolSpec } from '@/lib/embed-tools';
 import { ToolEmbedSnippet } from '@/components/embed/tool-embed-snippet';
 import { getToolRatingSummary, MIN_RATINGS_FOR_SCHEMA, type ToolRatingSummary } from '@/lib/tool-ratings';
 import { useCasePages } from '@/lib/use-cases';
+import { getInternalLinks, getPdfHandoff } from '@/lib/internal-links';
+import { NOINDEX_PAGES } from '@/lib/consolidated-pages';
 
 const TOOL_SLUG_ALIASES: Record<string, string> = {
   'jpg-to-pdf': 'image-to-pdf',
@@ -58,6 +61,8 @@ const TOOL_SLUG_ALIASES: Record<string, string> = {
   'pdf-splitter': 'split-pdf',
   'remove-pdf-pages': 'delete-pdf-pages',
   'clean-scanned-pdf': 'deskew-pdf',
+  'pdf-upscaler': 'upscale-pdf',
+  'upscale-pdf-online': 'upscale-pdf',
   'add-header-footer-pdf': 'header-footer-pdf',
   'pdf-to-powerpoint': 'pdf-to-pptx',
   'ppt-to-pdf': 'powerpoint-to-pdf',
@@ -70,6 +75,8 @@ const TOOL_SLUG_ALIASES: Record<string, string> = {
   'passport-photo-maker': 'passport-size-photo',
   'md-to-pdf': 'markdown-to-pdf',
   'pdf-to-md': 'pdf-to-markdown',
+  'pdf-to-htm': 'pdf-to-html',
+  'convert-pdf-to-html': 'pdf-to-html',
   'pdf-summarizer': 'summarize-pdf',
   'url-to-pdf': 'html-to-pdf',
   'webpage-to-pdf': 'html-to-pdf',
@@ -85,7 +92,11 @@ function WorkspaceLoading({ tool, containerClass = 'container mx-auto px-4 lg:px
   const cleanName = normalizeDisplayText(tool.name);
   const cleanDescription = normalizeDisplayText(tool.description);
   const Icon = tool.icon;
-  const processingMeta = tool.processing === 'client'
+  const processingMeta = tool.slug === 'image-to-text'
+    ? { label: 'Browser OCR', tone: 'text-emerald-600 dark:text-emerald-300' }
+    : tool.slug === 'html-to-pdf'
+      ? { label: 'Browser + URL fetch', tone: 'text-emerald-600 dark:text-emerald-300' }
+      : tool.processing === 'client'
     ? { label: 'Browser-native', tone: 'text-emerald-600 dark:text-emerald-300' }
     : tool.processing === 'ai' || tool.isAI
       ? { label: 'AI-enhanced', tone: 'text-violet-600 dark:text-violet-300' }
@@ -247,7 +258,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const content = toolContentMap[tool.slug];
   const { title, description } = buildToolSeoMetadata(tool, content?.supportedFormats);
   const canonicalUrl = absoluteUrl(`/tools/${tool.slug}`);
-  const languageAlternates = toolLanguageAlternates(tool.slug);
+  const languageAlternates = NOINDEX_PAGES.has(`/tools/${tool.slug}`) ? undefined : toolLanguageAlternates(tool.slug);
   const keywords = dedupeKeywords([
     ...tool.keywords.map((keyword) => normalizeDisplayText(keyword)),
     cleanName,
@@ -292,13 +303,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       images: [absoluteUrl(`/tools/${tool.slug}/opengraph-image`)],
     },
     robots: {
-      index: true,
+      index: !NOINDEX_PAGES.has(`/tools/${tool.slug}`),
       follow: true,
       'max-image-preview': 'large',
       'max-snippet': -1,
       'max-video-preview': -1,
       googleBot: {
-        index: true,
+        index: !NOINDEX_PAGES.has(`/tools/${tool.slug}`),
         follow: true,
         'max-image-preview': 'large',
         'max-snippet': -1,
@@ -473,6 +484,8 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
     ? []
     : comparisonPages.filter((comparison) => comparison.primaryToolSlug === tool.slug).slice(0, 3);
   const relatedPosts = getPostsForTool(tool.slug).slice(0, 3);
+  const helpfulLinks = getInternalLinks(tool.slug);
+  const pdfHandoff = getPdfHandoff(tool.slug);
 
   return (
     <>
@@ -525,9 +538,20 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
         {/* Above-the-fold in-flow companion 160x600 rail on 1280px+ laptops/desktops (zero overlap) */}
         <div className="mx-auto w-full max-w-[1440px] xl:grid xl:grid-cols-[minmax(0,1fr)_188px] xl:gap-5 xl:items-start xl:px-4">
           <div className="min-w-0">
+            {pdfHandoff && (
+              <div className="container mx-auto px-4 pt-4 lg:px-8">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-primary/20 bg-primary/5 px-4 py-2 text-sm text-muted-foreground">
+                  {pdfHandoff.note}
+                  <Link href={pdfHandoff.href} className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">
+                    {pdfHandoff.anchor}
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </p>
+              </div>
+            )}
             <ErrorBoundary>
               <Suspense fallback={<WorkspaceLoading tool={tool} containerClass={WORKSPACE_CONTAINER_CLASS[tool.id] || (tool.id.includes('statement-to-excel') ? 'container mx-auto px-4 lg:px-8 max-w-5xl' : undefined)} />}>
-                <ToolPageClient key={tool.id} toolId={tool.id} toolName={cleanToolName} toolDescription={normalizeDisplayText(tool.description)} />
+                <ToolPageClient key={tool.id} toolId={tool.id} toolMeta={getToolMeta(tool.id)} toolName={cleanToolName} toolDescription={normalizeDisplayText(tool.description)} />
               </Suspense>
             </ErrorBoundary>
 
@@ -550,9 +574,13 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
                           Continue your workflow after {cleanToolName}
                         </h2>
                         <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                          {tool.processing === 'client'
-                            ? 'Runs directly inside your browser — files never leave your device.'
-                            : 'Encrypted TLS processing with automatic ephemeral cleanup after download.'}
+                          {tool.slug === 'image-to-text'
+                            ? 'Recognition runs in the browser. High Accuracy Mode and HEIC conversion upload the image for that step.'
+                            : tool.slug === 'html-to-pdf'
+                              ? 'Local HTML files and pasted markup render in your browser. Fetching a public webpage URL uses our server.'
+                              : tool.processing === 'client'
+                                ? 'Runs directly inside your browser — files never leave your device.'
+                                : 'Encrypted TLS processing with automatic ephemeral cleanup after download.'}
                         </p>
                       </div>
                       {relatedTools.length > 0 && (
@@ -573,7 +601,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
                                     {normalizeDisplayText(item.name)}
                                   </p>
                                   <p className="text-[10px] font-medium text-muted-foreground">
-                                    {item.processing === 'client' ? 'Local · Instant' : item.isAI ? 'AI-powered' : 'Server-optimized'}
+                                    {item.slug === 'image-to-text' ? 'Browser OCR' : item.slug === 'html-to-pdf' ? 'Browser + URL fetch' : item.processing === 'client' ? 'Local · Instant' : item.isAI ? 'AI-powered' : 'Server-optimized'}
                                   </p>
                                 </div>
                                 <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
@@ -630,6 +658,27 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
                 hideDirectAnswer
                 hideFaqs
               />
+
+              {helpfulLinks.length > 0 && (
+                <section aria-labelledby="helpful-links-heading" className="px-4 pb-10 lg:px-0">
+                  <h2 id="helpful-links-heading" className="text-lg font-extrabold tracking-tight text-foreground">
+                    Helpful tools and guides
+                  </h2>
+                  <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {helpfulLinks.map((link) => (
+                      <li key={link.href}>
+                        <Link
+                          href={link.href}
+                          className="group block h-full rounded-2xl border border-border/50 bg-card/60 px-4 py-3 transition-colors hover:border-primary/30"
+                        >
+                          <span className="text-sm font-semibold text-primary group-hover:underline">{link.anchor}</span>
+                          <span className="mt-1 block text-xs leading-5 text-muted-foreground">{link.note}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
             </div>
 
             <aside
@@ -669,20 +718,20 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
             <div className="overflow-hidden rounded-[2rem] border border-border/50 bg-card/75 p-6 shadow-premium backdrop-blur-sm md:p-8">
               <div className="mb-8 flex flex-col gap-3 border-b border-border/40 pb-6 md:flex-row md:items-end md:justify-between">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Keep the workflow moving</p>
+                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">What to do next</p>
                   <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-foreground md:text-3xl">
                     Next steps after {cleanToolName}
                   </h2>
                 </div>
                 <p className="max-w-xl text-sm leading-6 text-muted-foreground">
-                  Pair this tool with adjacent workflows, practical use cases, comparison guides, and in-depth reading so users can complete a full document journey without friction.
+                  Keep working on your file with a related tool, follow a guide for a specific task, or compare your options.
                 </p>
               </div>
 
               <div className="grid gap-4 xl:grid-cols-3">
                 <ResourcePanel
                   title="Related tools"
-                  description="Adjacent workflows users commonly open next."
+                  description="Tools that pair well with this one."
                   icon={Layers3}
                   items={relatedTools.map((relatedTool) => ({
                     label: normalizeDisplayText(relatedTool.name),
@@ -692,7 +741,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
                 />
                 <ResourcePanel
                   title="Popular use cases"
-                  description="Practical scenarios and intent-driven landing pages."
+                  description="Step-by-step help for common tasks."
                   icon={LayoutTemplate}
                   items={relatedUseCases.map((useCase) => ({
                     label: normalizeDisplayText(useCase.title),
@@ -702,7 +751,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
                 />
                 <ResourcePanel
                   title="Comparison guides"
-                  description="Decision support for users evaluating alternatives."
+                  description="See how PdfPixels compares with other tools."
                   icon={GitCompareArrows}
                   items={relatedComparisons.map((comparison) => ({
                     label: normalizeDisplayText(comparison.title),

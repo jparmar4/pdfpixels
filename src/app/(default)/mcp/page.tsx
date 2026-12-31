@@ -90,7 +90,7 @@ export default function McpHubPage() {
             </h1>
 
             <p className="text-base text-muted-foreground max-w-3xl leading-relaxed">
-              Give Claude Desktop, Cursor, Windsurf, and A2A clients native access to {TOOL_COUNTS.totalPlus} PDF/image capabilities, interactive declarative <strong>Google A2UI v1.0</strong> surfaces (<code className="font-mono text-primary">/api/a2ui</code>), workflow recommendations, and OpenAPI 3.1 endpoints over zero-auth Streamable HTTP (<code className="font-mono text-primary">/api/mcp</code>).
+              Claude Desktop, Cursor, Windsurf, and A2A clients can search the {TOOL_COUNTS.totalPlus} PdfPixels catalog, open interactive <strong>Google A2UI v1.0</strong> surfaces (<code className="font-mono text-primary">/api/a2ui</code>), get workflow recommendations, and read OpenAPI 3.1 endpoints over zero-auth Streamable HTTP (<code className="font-mono text-primary">/api/mcp</code>). MCP discovers and renders tools; file processing stays on the website.
             </p>
 
             <div className="flex flex-wrap gap-3 pt-2 text-xs">

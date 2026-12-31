@@ -185,16 +185,8 @@ export function PhotoCollageWorkspace() {
         <div className="lg:col-span-2 space-y-6">
           {images.length === 0 ? (
             <div
-              role="button"
-              tabIndex={0}
-              aria-label="Add photos to the collage"
+              data-dropzone=""
               onClick={() => inputRef.current?.click()}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  inputRef.current?.click();
-                }
-              }}
               onDragOver={(e) => {
                 e.preventDefault();
                 setDropping(true);
@@ -205,7 +197,7 @@ export function PhotoCollageWorkspace() {
                 setDropping(false);
                 if (e.dataTransfer.files.length) void addFiles(e.dataTransfer.files);
               }}
-              className={`drop-zone flex flex-col items-center justify-center p-12 rounded-2xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors ${dropping ? 'border-primary bg-primary/5' : ''}`}
+              className={`drop-zone flex flex-col items-center justify-center p-12 rounded-2xl cursor-pointer transition-colors ${dropping ? 'border-primary bg-primary/5' : ''}`}
             >
               <input
                 ref={inputRef}

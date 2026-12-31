@@ -1,6 +1,8 @@
 import { apiError, apiInternalError } from '@/lib/api-response';
 import { pdfBinaryResponse, sanitizeDownloadFileName, toSafeWinAnsi } from '@/lib/pdf-api';
 import { NextRequest } from 'next/server';
+import { wrapPdfText } from '@/lib/pdf-unicode-text';
+import { createServerPdfTextWriter } from '@/lib/pdf-unicode-text-server';
 import { PDFDocument, StandardFonts, PDFFont, rgb } from 'pdf-lib';
 
 export const maxDuration = 60;
@@ -49,16 +51,17 @@ export async function POST(request: NextRequest) {
       return apiError('Invalid font. Use helvetica, times, or courier.');
     }
 
-    // Normalize newlines, strip control chars (except \n), map to WinAnsi-safe text.
-    const text = toSafeWinAnsi(textRaw.replace(/\r\n?/g, '\n').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, ''));
+    const normalized = textRaw.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
 
     const doc = await PDFDocument.create();
-    const fonts: Record<FontKey, PDFFont> = {
-      helvetica: await doc.embedFont(StandardFonts.Helvetica),
-      times: await doc.embedFont(StandardFonts.TimesRoman),
-      courier: await doc.embedFont(StandardFonts.Courier),
+    const unicode = await createServerPdfTextWriter(doc).layoutFonts([normalized]);
+    const standard: Record<FontKey, StandardFonts> = {
+      helvetica: StandardFonts.Helvetica,
+      times: StandardFonts.TimesRoman,
+      courier: StandardFonts.Courier,
     };
-    const font = fonts[fontKey];
+    const font: PDFFont = unicode?.regular ?? await doc.embedFont(standard[fontKey]);
+    const text = unicode ? unicode.clean(normalized) : normalized.split('\n').map(toSafeWinAnsi).join('\n');
 
     const { width, height } = PAGE_SIZES[pageSize];
     const contentWidth = width - MARGIN * 2;
@@ -74,6 +77,17 @@ export async function POST(request: NextRequest) {
     };
 
     for (const rawLine of text.split('\n')) {
+      if (unicode && rawLine.trim()) {
+        for (const line of wrapPdfText(rawLine, font, fontSize, contentWidth)) {
+          page.drawText(line, { x: MARGIN, y: cursorY - fontSize, size: fontSize, font, color: rgb(0.12, 0.12, 0.14) });
+          cursorY -= lineHeight;
+          if (cursorY < MARGIN) newPage();
+        }
+        if (doc.getPageCount() > MAX_OUTPUT_PAGES) {
+          return apiError(`This text produces more than ${MAX_OUTPUT_PAGES} pages. Split it into parts.`, 413);
+        }
+        continue;
+      }
       // Empty line: keep paragraph breaks without trailing wrap artifacts.
       if (rawLine === '') {
         cursorY -= lineHeight;

@@ -14,6 +14,41 @@ export function buildOpenApiSpec() {
     },
   };
 
+  const multipartPost = (
+    operationId: string,
+    summary: string,
+    tag: 'PDF Processing' | 'Image Processing',
+    extraProperties: Record<string, unknown> = {},
+    required: string[] = ['file'],
+    fileField = 'file',
+  ) => ({
+    post: {
+      operationId,
+      summary,
+      tags: [tag],
+      security: browserSessionSecurity,
+      requestBody: {
+        required: true,
+        content: {
+          'multipart/form-data': {
+            schema: {
+              type: 'object',
+              required,
+              properties: {
+                [fileField]: { type: 'string', format: 'binary' },
+                ...extraProperties,
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': { description: 'Processed result from this same-origin processing route.' },
+        ...sessionErrorResponses,
+      },
+    },
+  });
+
   return {
     openapi: '3.1.0',
     info: {
@@ -89,7 +124,7 @@ export function buildOpenApiSpec() {
           operationId: 'invokeMcpJsonRpc',
           summary: 'Invoke Model Context Protocol (MCP) JSON-RPC 2.0 methods',
           description:
-            'Supports initialize, tools/list, tools/call (search_tools, get_tool_details, get_platform_limits, recommend_workflow, render_a2ui_surface), resources/list, resources/read (including a2ui://pdfpixels/* surfaces), prompts/list, prompts/get, and ping.',
+            'Discovery-only JSON-RPC: initialize, tools/list, tools/call (search_tools, get_tool_details, get_platform_limits, recommend_workflow, render_a2ui_surface), resources/list, resources/read (including a2ui://pdfpixels/* surfaces), prompts/list, prompts/get, and ping. MCP does not process uploaded files.',
           tags: ['Agent & MCP Discovery'],
           requestBody: {
             required: true,
@@ -222,25 +257,47 @@ export function buildOpenApiSpec() {
       '/api/health': {
         get: {
           operationId: 'getHealthStatus',
-          summary: 'Check service health and tool inventory counts',
+          summary: 'Check service health, native engine availability, MCP discovery role, and tool inventory counts',
           tags: ['System & Limits'],
+          parameters: [
+            { name: 'strict', in: 'query', required: false, schema: { type: 'string', enum: ['1'] }, description: 'Return 503 when engines are degraded.' },
+          ],
           responses: {
             '200': {
-              description: 'Service is healthy',
+              description: 'Service is up. The status field is "degraded" when Ghostscript is unavailable.',
               content: {
                 'application/json': {
                   schema: {
                     type: 'object',
                     properties: {
-                      status: { type: 'string', example: 'ok' },
+                      status: { type: 'string', enum: ['ok', 'degraded'], example: 'ok' },
                       service: { type: 'string', example: 'PdfPixels' },
                       toolsCount: { type: 'integer', example: tools.length },
                       categoriesCount: { type: 'integer', example: toolCategories.length },
+                      engines: {
+                        type: 'object',
+                        properties: {
+                          ghostscript: { type: 'boolean' },
+                          tesseractNative: { type: 'boolean' },
+                          tesseractJsFallback: { type: 'boolean', example: true },
+                        },
+                      },
+                      mcp: {
+                        type: 'object',
+                        properties: {
+                          role: { type: 'string', example: 'discovery' },
+                          processesFiles: { type: 'boolean', example: false },
+                          note: { type: 'string' },
+                        },
+                      },
                       updatedAt: { type: 'string', format: 'date-time', example: SITE_CONTENT_UPDATED.toISOString() },
                     },
                   },
                 },
               },
+            },
+            '503': {
+              description: 'Only with strict=1: Ghostscript is unavailable. Server PDF compression and conversion are degraded.',
             },
           },
         },
@@ -494,7 +551,7 @@ export function buildOpenApiSpec() {
       '/api/pdf/ocr': {
         post: {
           operationId: 'ocrPdf',
-          summary: 'Run Optical Character Recognition (OCR) on scanned PDFs',
+          summary: 'OCR scanned PDFs into JSON text or a searchable PDF',
           tags: ['PDF Processing'],
           security: browserSessionSecurity,
           requestBody: {
@@ -504,15 +561,23 @@ export function buildOpenApiSpec() {
                 schema: {
                   type: 'object',
                   required: ['file'],
-                  properties: { file: { type: 'string', format: 'binary' } },
+                  properties: {
+                    file: { type: 'string', format: 'binary' },
+                    lang: { type: 'string', description: 'OCR language code such as eng, deu, fra, spa, jpn, hin.' },
+                    forceOcr: { type: 'string', description: 'Set true to OCR every page, including pages that already have a text layer.' },
+                    output: { type: 'string', description: 'Set pdf to download a searchable PDF. Omit for JSON text.' },
+                  },
                 },
               },
             },
           },
           responses: {
             '200': {
-              description: 'Extracted OCR text and page metadata',
-              content: { 'application/json': { schema: { type: 'object' } } },
+              description: 'Extracted OCR text, or a searchable PDF when output=pdf',
+              content: {
+                'application/json': { schema: { type: 'object' } },
+                'application/pdf': { schema: { type: 'string', format: 'binary' } },
+              },
             },
             ...sessionErrorResponses,
           },
@@ -703,6 +768,86 @@ export function buildOpenApiSpec() {
           },
         },
       },
+      '/api/pdf/extract': multipartPost('extractPdfPages', 'Extract up to 50 selected PDF pages into a new PDF', 'PDF Processing', {
+        pages: { type: 'string', example: '1,3-5' },
+      }),
+      '/api/pdf/rotate': multipartPost('rotatePdf', 'Rotate selected PDF pages', 'PDF Processing', {
+        angle: { type: 'integer', example: 90 },
+        pages: { type: 'string', example: 'all' },
+      }),
+      '/api/pdf/delete-pages': multipartPost('deletePdfPages', 'Delete selected pages from a PDF', 'PDF Processing', {
+        pages: { type: 'string', example: '2,4-6' },
+      }),
+      '/api/pdf/reorder': multipartPost('reorderPdfPages', 'Reorder PDF pages', 'PDF Processing', {
+        order: { type: 'string', example: '2,1,3' },
+      }),
+      '/api/pdf/watermark': multipartPost('watermarkPdf', 'Add a text watermark to a PDF', 'PDF Processing', {
+        text: { type: 'string', example: 'CONFIDENTIAL' },
+      }),
+      '/api/pdf/add-page-numbers': multipartPost('addPdfPageNumbers', 'Add page numbers to a PDF', 'PDF Processing'),
+      '/api/pdf/n-up': multipartPost('nUpPdf', 'Place multiple PDF pages onto each output sheet', 'PDF Processing'),
+      '/api/pdf/resize': multipartPost('resizePdf', 'Resize PDF pages to a standard paper size', 'PDF Processing'),
+      '/api/pdf/crop': multipartPost('cropPdf', 'Crop PDF page margins', 'PDF Processing'),
+      '/api/pdf/flatten': multipartPost('flattenPdf', 'Flatten PDF form fields and annotations', 'PDF Processing'),
+      '/api/pdf/grayscale': multipartPost('grayscalePdf', 'Convert a PDF to grayscale', 'PDF Processing'),
+      '/api/pdf/linearize': multipartPost('linearizePdf', 'Linearize a PDF for faster web viewing', 'PDF Processing'),
+      '/api/pdf/repair': multipartPost('repairPdf', 'Repair a damaged PDF structure', 'PDF Processing'),
+      '/api/pdf/metadata': multipartPost('pdfMetadata', 'Read or update PDF document metadata', 'PDF Processing'),
+      '/api/pdf/sign': multipartPost('signPdf', 'Apply a signature image or stamp to a PDF', 'PDF Processing'),
+      '/api/pdf/fill': multipartPost('fillPdf', 'Fill interactive or overlay PDF form fields', 'PDF Processing'),
+      '/api/pdf/redact': multipartPost('redactPdf', 'Permanently redact marked PDF regions', 'PDF Processing'),
+      '/api/pdf/redact/detect-pii': multipartPost('detectPdfPii', 'Detect common PII strings in a PDF for redaction review', 'PDF Processing'),
+      '/api/pdf/to-image': multipartPost('pdfToImage', 'Convert PDF pages to PNG, JPG, or WebP images', 'PDF Processing', {
+        format: { type: 'string', enum: ['png', 'jpg', 'webp'], default: 'png' },
+      }),
+      '/api/pdf/to-text': multipartPost('pdfToText', 'Extract text from a PDF', 'PDF Processing'),
+      '/api/pdf/to-markdown': multipartPost('pdfToMarkdown', 'Convert PDF text into Markdown', 'PDF Processing'),
+      '/api/pdf/to-html': multipartPost('pdfToHtml', 'Convert PDF text into a standalone HTML document', 'PDF Processing'),
+      '/api/pdf/to-pptx': multipartPost('pdfToPptx', 'Convert PDF pages into a PowerPoint deck', 'PDF Processing'),
+      '/api/pdf/summarize': multipartPost('summarizePdf', 'Summarize PDF text', 'PDF Processing'),
+      '/api/pdf/extract-images': multipartPost('extractPdfImages', 'Extract embedded images from a PDF', 'PDF Processing'),
+      '/api/pdf/from-text': multipartPost('textToPdf', 'Convert plain text into a PDF', 'PDF Processing', {
+        text: { type: 'string' },
+      }, ['text']),
+      '/api/pdf/from-image': multipartPost('imageToPdf', 'Convert one or more images into a PDF', 'PDF Processing', {}, ['files'], 'files'),
+      '/api/pdf/from-heic': multipartPost('heicToPdf', 'Convert HEIC photos into a PDF', 'PDF Processing'),
+      '/api/pdf/from-word': multipartPost('wordToPdf', 'Convert a Word document to PDF', 'PDF Processing'),
+      '/api/pdf/from-excel': multipartPost('excelToPdf', 'Convert an Excel workbook to PDF', 'PDF Processing'),
+      '/api/pdf/from-powerpoint': multipartPost('powerpointToPdf', 'Convert a PowerPoint deck to PDF', 'PDF Processing'),
+      '/api/pdf/to-pdfa': multipartPost('pdfToPdfA', 'Convert a PDF to PDF/A', 'PDF Processing'),
+      '/api/pdf/to-cmyk': multipartPost('pdfToCmyk', 'Convert a PDF to a CMYK print profile', 'PDF Processing'),
+      '/api/pdf/fetch-page': {
+        post: {
+          operationId: 'fetchHtmlPage',
+          summary: 'Fetch a public webpage for HTML-to-PDF conversion',
+          tags: ['PDF Processing'],
+          security: browserSessionSecurity,
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['url'],
+                  properties: { url: { type: 'string', format: 'uri' } },
+                },
+              },
+            },
+          },
+          responses: {
+            '200': { description: 'Sanitized HTML, title, and source URL' },
+            ...sessionErrorResponses,
+          },
+        },
+      },
+      '/api/image/heic': multipartPost('convertHeic', 'Decode a HEIC photo to JPG or PNG', 'Image Processing'),
+      '/api/image/ocr': multipartPost('imageOcr', 'Run OCR on an uploaded image', 'Image Processing', {
+        language: { type: 'string', example: 'eng' },
+      }, ['image'], 'image'),
+      '/api/image/ico': multipartPost('pngToIco', 'Generate a multi-size ICO from a PNG', 'Image Processing'),
+      '/api/ai': multipartPost('runAiImageJob', 'Run an AI image job such as background removal or enhancement', 'Image Processing', {
+        tool: { type: 'string', example: 'remove-background' },
+      }, ['image'], 'image'),
     },
   };
 }

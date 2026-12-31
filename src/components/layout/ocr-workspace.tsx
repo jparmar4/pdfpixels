@@ -29,6 +29,7 @@ const LANGUAGES = [
     { value: 'spa', label: 'Spanish' },
     { value: 'ita', label: 'Italian' },
     { value: 'por', label: 'Portuguese' },
+    { value: 'nld', label: 'Dutch' },
     { value: 'chi_sim', label: 'Chinese (Simplified)' },
     { value: 'jpn', label: 'Japanese' },
     { value: 'kor', label: 'Korean' },
@@ -38,7 +39,7 @@ const LANGUAGES = [
 ];
 
 export function OCRWorkspace() {
-    const { activeTool, uploadedFile, isProcessing, reset, setIsProcessing, setProgress } = useActiveTool();
+    const { activeTool, uploadedFile, isProcessing, progress, reset, setIsProcessing, setProgress } = useActiveTool();
 
     const [extractedText, setExtractedText] = useState('');
     const [language, setLanguage] = useState('eng');
@@ -74,7 +75,9 @@ export function OCRWorkspace() {
 
                 try {
                     const { requestProcessedImage } = await import('@/lib/image-process-client');
-                    const data = await requestProcessedImage(formData);
+                    const data = await requestProcessedImage(formData, (pct) => {
+                        setProgress(Math.min(24, Math.round(pct * 0.24)));
+                    });
                     if (data.imageUrl) {
                         processUrl = data.imageUrl;
                         if (data.isBlobUrl) {
@@ -179,7 +182,7 @@ export function OCRWorkspace() {
                 onReset={handleReset}
             >
                 {extractedText && (
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                         <Button variant="outline" onClick={handleCopy} className="gap-2 rounded-xl">
                             {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                             {copied ? 'Copied!' : 'Copy Text'}
@@ -200,8 +203,8 @@ export function OCRWorkspace() {
                     <ToolLimitNotice
                         limits={[
                             `Images only · max ${platformLimits.image.ocr.maxFileMb} MB`,
-                            'Runs in your browser (Tesseract.js)',
-                            'High-accuracy mode preprocesses contrast',
+                            'Recognition runs in your browser (Tesseract.js)',
+                            'High Accuracy Mode and HEIC conversion upload the image for that step',
                             'Editable text · copy or .txt download',
                         ]}
                     />
@@ -256,8 +259,8 @@ export function OCRWorkspace() {
 
                 {/* Right Panel */}
                 <div className="space-y-6">
-                    <div className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-md overflow-hidden shadow-premium">
-                        <div className="p-5 border-b border-border/40 bg-gradient-to-r from-primary/10 to-transparent">
+                    <div className="rounded-2xl border border-border bg-card overflow-hidden">
+                        <div className="workspace-panel-head p-5 border-b">
                             <h3 className="font-bold flex items-center gap-2.5 tracking-tight text-foreground">
                                 <Sparkles className="w-4 h-4 text-primary" />
                                 OCR Settings
@@ -308,7 +311,7 @@ export function OCRWorkspace() {
 
                             <div className="pt-2 space-y-3">
                                 <Button
-                                    className="w-full btn-premium py-6 rounded-xl font-bold shadow-xl shadow-primary/20 hover:shadow-primary/40 transition-all"
+                                    className="w-full btn-premium h-12 rounded-xl text-[15px] font-semibold"
                                     onClick={handleProcess}
                                     disabled={!uploadedFile || isProcessing}
                                     size="lg"
@@ -320,7 +323,7 @@ export function OCRWorkspace() {
                                                 transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
                                                 className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full mr-3"
                                             />
-                                            Extracting Text...
+                                            Extracting Text... {Math.round(progress)}%
                                         </>
                                     ) : (
                                         <>
@@ -338,7 +341,7 @@ export function OCRWorkspace() {
                         </div>
                     </div>
 
-                    <div className="rounded-2xl border border-border/40 bg-gradient-to-br from-primary/5 to-transparent p-5 space-y-3">
+                    <div className="workspace-note rounded-2xl p-5 space-y-3">
                         <h4 className="font-semibold flex items-center gap-2">
                             <Sparkles className="w-4 h-4 text-primary" />
                             Tips for Best Results
@@ -358,7 +361,7 @@ export function OCRWorkspace() {
                             </li>
                             <li className="flex items-start gap-2">
                                 <ChevronRight className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                                <span>Supports JPG, PNG, WebP formats</span>
+                                <span>Supports JPG, PNG, WebP, and HEIC formats</span>
                             </li>
                         </ul>
                     </div>

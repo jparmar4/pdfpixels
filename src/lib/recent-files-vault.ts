@@ -1,3 +1,5 @@
+import { canKeepInVault } from '@/lib/vault-policy';
+
 /**
  * 100% Local On-Device Recent Files Vault (IndexedDB).
  * Files never leave the user's browser; users can pause or wipe the vault at any time.
@@ -21,6 +23,14 @@ export interface VaultFileEntry {
   toolName: string;
   createdAt: number;
   blob: Blob;
+}
+
+// Bytes are stored as an ArrayBuffer: some WebKit builds reject Blobs in IndexedDB.
+type StoredEntry = Omit<VaultFileEntry, 'blob'> & { blob?: Blob; bytes?: ArrayBuffer };
+
+function toEntry({ bytes, blob, ...rest }: StoredEntry): VaultFileEntry | null {
+  const data = bytes ? new Blob([bytes], { type: rest.mimeType }) : blob;
+  return data instanceof Blob ? { ...rest, blob: data } : null;
 }
 
 export function isLocalVaultEnabled(): boolean {
@@ -60,6 +70,17 @@ function openVaultDb(): Promise<IDBDatabase> {
   });
 }
 
+async function deleteEntries(ids: string[]) {
+  try {
+    const db = await openVaultDb();
+    const tx = db.transaction(VAULT_STORE_NAME, 'readwrite');
+    for (const id of ids) tx.objectStore(VAULT_STORE_NAME).delete(id);
+    tx.oncomplete = tx.onerror = () => db.close();
+  } catch {
+    // Retried on the next read.
+  }
+}
+
 export async function listRecentVaultFiles(): Promise<VaultFileEntry[]> {
   try {
     const db = await openVaultDb();
@@ -69,8 +90,14 @@ export async function listRecentVaultFiles(): Promise<VaultFileEntry[]> {
       req.onsuccess = () => {
         db.close();
         const now = Date.now();
-        const items = ((req.result as VaultFileEntry[]) || [])
-          .filter((entry) => entry && entry.blob instanceof Blob && now - entry.createdAt <= VAULT_TTL_MS)
+        const stored = ((req.result as StoredEntry[]) || []).filter(Boolean);
+        // Drop files kept before sensitive tools were excluded.
+        const banned = stored.filter((e) => !canKeepInVault(e.toolId)).map((e) => e.id);
+        if (banned.length) void deleteEntries(banned);
+        const items = stored
+          .filter((e) => canKeepInVault(e.toolId))
+          .map(toEntry)
+          .filter((entry): entry is VaultFileEntry => Boolean(entry) && now - entry!.createdAt <= VAULT_TTL_MS)
           .sort((a, b) => b.createdAt - a.createdAt)
           .slice(0, MAX_VAULT_ITEMS);
         resolve(items);
@@ -92,13 +119,15 @@ export async function saveFileToRecentVault(input: {
   toolId?: string;
   toolName?: string;
 }): Promise<void> {
-  if (!isLocalVaultEnabled()) return;
+  if (!isLocalVaultEnabled() || !canKeepInVault(input.toolId)) return;
   if (!input.blob || input.blob.size <= 0 || input.blob.size > MAX_VAULT_FILE_BYTES) return;
 
   try {
+    const bytes = await input.blob.arrayBuffer();
     const existing = await listRecentVaultFiles();
+    if (!isLocalVaultEnabled()) return;
     const db = await openVaultDb();
-    const entry: VaultFileEntry = {
+    const entry: StoredEntry = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       fileName: input.fileName || 'pdfpixels-output',
       mimeType: input.mimeType || input.blob.type || 'application/octet-stream',
@@ -106,7 +135,7 @@ export async function saveFileToRecentVault(input: {
       toolId: input.toolId || 'tool',
       toolName: input.toolName || 'PdfPixels Tool',
       createdAt: Date.now(),
-      blob: input.blob,
+      bytes,
     };
 
     // Deduplicate identical fileName + size from the immediate last run

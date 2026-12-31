@@ -1,6 +1,8 @@
 import JSZip from 'jszip';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { toSafeWinAnsi } from '@/lib/pdf-api';
+import { wrapPdfText } from '@/lib/pdf-unicode-text';
+import { createServerPdfTextWriter } from '@/lib/pdf-unicode-text-server';
 
 function decodeXmlEntities(raw: string): string {
   return raw
@@ -49,7 +51,7 @@ export async function xlsxBufferToCsvText(buffer: Buffer | Uint8Array): Promise<
     const sharedXml = await sharedFile.async('string');
     const siMatches = sharedXml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g);
     for (const match of siMatches) {
-      const tMatches = match[1].matchAll(/<t(?:\s+[^>]*)?>([\s\S]*?)<\/t>/g);
+      const tMatches = match[1].replace(/<rPh\b[\s\S]*?<\/rPh>/g, '').matchAll(/<t(?:\s+[^>]*)?>([\s\S]*?)<\/t>/g);
       let combined = '';
       for (const tm of tMatches) {
         combined += decodeXmlEntities(tm[1]);
@@ -131,7 +133,9 @@ function wrapTextToWidth(
   font: { widthOfTextAtSize: (t: string, size: number) => number },
   fontSize: number,
   maxWidth: number,
+  clean?: (t: string) => string,
 ): string[] {
+  if (clean) return wrapPdfText(clean(text), font, fontSize, maxWidth);
   const safe = toSafeWinAnsi(text).trim();
   if (!safe) return [];
   const words = safe.split(/\s+/);
@@ -224,9 +228,11 @@ export async function pptxBufferToPdf(
   }
 
   const pdfDoc = await PDFDocument.create();
-  pdfDoc.setTitle(toSafeWinAnsi(deckTitle));
-  const regular = await pdfDoc.embedFont(StandardFonts.Helvetica);
-  const bold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  pdfDoc.setTitle(deckTitle);
+  const unicode = await createServerPdfTextWriter(pdfDoc).layoutFonts([deckTitle, ...slides.flatMap((s) => s.paragraphs.map((para) => para.text))]);
+  const regular = unicode?.regular ?? await pdfDoc.embedFont(StandardFonts.Helvetica);
+  const bold = unicode?.bold ?? await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  const clean = unicode?.clean ?? toSafeWinAnsi;
 
   const pageWidth = 960;
   const pageHeight = 540;
@@ -251,7 +257,7 @@ export async function pptxBufferToPdf(
         color: rgb(0.31, 0.27, 0.9),
       });
       targetPage.drawText(
-        toSafeWinAnsi(`${deckTitle}  -  Slide ${s + 1} of ${totalSlides}${continued ? ' (cont.)' : ''}`),
+        clean(`${deckTitle}  -  Slide ${s + 1} of ${totalSlides}${continued ? ' (cont.)' : ''}`),
         {
           x: marginX,
           y: 22,
@@ -265,7 +271,7 @@ export async function pptxBufferToPdf(
     drawChrome(page, false);
 
     let cursorY = pageHeight - 64;
-    const titleLines = wrapTextToWidth(heading, bold, 24, contentWidth);
+    const titleLines = wrapTextToWidth(heading, bold, 24, contentWidth, unicode?.clean);
     for (const line of titleLines) {
       page.drawText(line, {
         x: marginX,
@@ -287,7 +293,7 @@ export async function pptxBufferToPdf(
 
     const imageReserve = slide.images.length > 0 ? 168 : 0;
     for (const para of bodyParagraphs) {
-      const wrapped = wrapTextToWidth(para.text, regular, 14, contentWidth - (para.bullet ? 18 : 0));
+      const wrapped = wrapTextToWidth(para.text, regular, 14, contentWidth - (para.bullet ? 18 : 0), unicode?.clean);
       for (let i = 0; i < wrapped.length; i++) {
         if (cursorY < 54 + imageReserve) {
           page = pdfDoc.addPage([pageWidth, pageHeight]);
@@ -295,7 +301,7 @@ export async function pptxBufferToPdf(
           cursorY = pageHeight - 56;
         }
         if (para.bullet && i === 0) {
-          page.drawText('*', {
+          page.drawText(clean('•'), {
             x: marginX + 2,
             y: cursorY,
             size: 14,

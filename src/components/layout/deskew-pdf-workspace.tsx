@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useActiveTool } from '@/hooks/use-active-tool';
+import { enhanceScan } from '@/lib/scan-enhance';
 import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
@@ -21,7 +22,7 @@ type CleanMode = 'none' | 'whiten' | 'grayscale' | 'bw';
  * variance of horizontal row dark-pixel projections on a downscaled copy.
  */
 function detectSkewAngle(sourceCanvas: HTMLCanvasElement): number {
-  const maxW = 280;
+  const maxW = 480;
   const scale = Math.min(1, maxW / Math.max(1, sourceCanvas.width));
   const w = Math.max(40, Math.round(sourceCanvas.width * scale));
   const h = Math.max(40, Math.round(sourceCanvas.height * scale));
@@ -36,43 +37,46 @@ function detectSkewAngle(sourceCanvas: HTMLCanvasElement): number {
   sCtx.drawImage(sourceCanvas, 0, 0, w, h);
 
   const img = sCtx.getImageData(0, 0, w, h).data;
+  // Even out shadows first so they aren't mistaken for ink.
+  enhanceScan(img, w, h, 'boosted');
   const points: Array<[number, number]> = [];
-  for (let y = 0; y < h; y += 2) {
-    for (let x = 0; x < w; x += 2) {
+  const stride = Math.max(1, Math.round(Math.sqrt((w * h) / 120000)));
+  for (let y = 0; y < h; y += stride) {
+    for (let x = (y * 7) % 3; x < w; x += 3) {
       const idx = (y * w + x) * 4;
-      const lum = 0.299 * img[idx] + 0.587 * img[idx + 1] + 0.114 * img[idx + 2];
-      if (lum < 150) {
-        points.push([x - w / 2, y - h / 2]);
-      }
+      if (0.299 * img[idx] + 0.587 * img[idx + 1] + 0.114 * img[idx + 2] < 140) points.push([x - w / 2, y - h / 2]);
     }
   }
   if (points.length < 30) return 0;
 
-  let bestAngle = 0;
-  let bestScore = -1;
-  const bins = new Int32Array(h + 80);
-
-  for (let deg = -8; deg <= 8; deg += 0.25) {
+  const bins = new Int32Array(h + 200);
+  const scoreAt = (deg: number) => {
     bins.fill(0);
     const rad = (deg * Math.PI) / 180;
     const sin = Math.sin(rad);
     const cos = Math.cos(rad);
-    for (let i = 0; i < points.length; i++) {
-      const [px, py] = points[i];
-      const ry = Math.round(px * sin + py * cos + h / 2 + 40);
+    for (const [px, py] of points) {
+      const ry = Math.round(px * sin + py * cos + h / 2 + 100);
       if (ry >= 0 && ry < bins.length) bins[ry]++;
     }
     let score = 0;
-    for (let b = 1; b < bins.length; b++) {
-      const diff = bins[b] - bins[b - 1];
-      score += diff * diff;
-    }
-    if (score > bestScore) {
-      bestScore = score;
-      bestAngle = deg;
-    }
+    for (let b = 0; b < bins.length; b++) score += bins[b] * bins[b];
+    return score;
+  };
+  let bestAngle = 0;
+  const zero = scoreAt(0);
+  let bestScore = zero;
+  for (let deg = -8; deg <= 8; deg += 0.5) {
+    const s = scoreAt(deg);
+    if (s > bestScore) { bestScore = s; bestAngle = deg; }
   }
-  return Math.round(bestAngle * 4) / 4;
+  const coarse = bestAngle;
+  for (let deg = coarse - 0.5; deg <= coarse + 0.5; deg += 0.1) {
+    const s = scoreAt(deg);
+    if (s > bestScore) { bestScore = s; bestAngle = deg; }
+  }
+  // Ignore noise on pages without clear text lines.
+  return bestScore > zero * 1.03 ? Math.round(bestAngle * 10) / 10 : 0;
 }
 
 function applyDeskewAndClean(
@@ -89,7 +93,9 @@ function applyDeskewAndClean(
   const ctx = targetCanvas.getContext('2d');
   if (!ctx) return;
 
-  ctx.fillStyle = '#ffffff';
+  // Fill exposed corners with the paper tone so cleanup treats them as paper.
+  const edge = srcCanvas.getContext('2d')?.getImageData(Math.floor(w / 2), Math.min(h - 1, 4), 1, 1).data;
+  ctx.fillStyle = cleanMode !== 'none' && edge ? `rgb(${edge[0]},${edge[1]},${edge[2]})` : '#ffffff';
   ctx.fillRect(0, 0, w, h);
   ctx.save();
   ctx.translate(w / 2, h / 2);
@@ -101,42 +107,20 @@ function applyDeskewAndClean(
 
   const imageData = ctx.getImageData(0, 0, w, h);
   const d = imageData.data;
+  if (cleanMode !== 'none') {
+    enhanceScan(d, w, h, cleanMode === 'bw' ? 'bw' : 'boosted');
+    if (cleanMode === 'grayscale') enhanceScan(d, w, h, 'gray');
+  }
+  const gain = cleanMode === 'none' ? contrast : cleanMode === 'bw' ? 1 : 1 + (contrast - 1) * 0.6;
 
   for (let i = 0; i < d.length; i += 4) {
     let r = d[i];
     let g = d[i + 1];
     let b = d[i + 2];
 
-    if (cleanMode === 'whiten') {
-      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      // Push light gray scan shadows pure white while darkening ink
-      if (lum > 188) {
-        r = 255;
-        g = 255;
-        b = 255;
-      } else {
-        r = Math.max(0, Math.min(255, (r - 128) * contrast + 128));
-        g = Math.max(0, Math.min(255, (g - 128) * contrast + 128));
-        b = Math.max(0, Math.min(255, (b - 128) * contrast + 128));
-      }
-    } else if (cleanMode === 'grayscale') {
-      let lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      lum = lum > 195 ? 255 : Math.max(0, Math.min(255, (lum - 128) * contrast + 128));
-      r = lum;
-      g = lum;
-      b = lum;
-    } else if (cleanMode === 'bw') {
-      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      const threshold = 165 - (contrast - 1) * 35;
-      const v = lum >= threshold ? 255 : 18;
-      r = v;
-      g = v;
-      b = v;
-    } else {
-      r = Math.max(0, Math.min(255, (r - 128) * contrast + 128));
-      g = Math.max(0, Math.min(255, (g - 128) * contrast + 128));
-      b = Math.max(0, Math.min(255, (b - 128) * contrast + 128));
-    }
+    r = (r - 160) * gain + 160;
+    g = (g - 160) * gain + 160;
+    b = (b - 160) * gain + 160;
 
     d[i] = r;
     d[i + 1] = g;
@@ -153,7 +137,7 @@ export function DeskewPdfWorkspace() {
   const [angle, setAngle] = useState(0);
   const [cleanMode, setCleanMode] = useState<CleanMode>('whiten');
   const [contrast, setContrast] = useState(1.25);
-  const [quality, setQuality] = useState(0.92);
+  const [quality, setQuality] = useState(0.95);
   const [isExporting, setIsExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
@@ -162,6 +146,10 @@ export function DeskewPdfWorkspace() {
   const rawCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const previewCanvasRef = useRef<HTMLCanvasElement>(null);
   const pdfBytesRef = useRef<ArrayBuffer | null>(null);
+  const settingsRef = useRef({ cleanMode, contrast });
+  useEffect(() => {
+    settingsRef.current = { cleanMode, contrast };
+  }, [cleanMode, contrast]);
 
   useEffect(() => {
     return () => {
@@ -201,14 +189,14 @@ export function DeskewPdfWorkspace() {
       const detected = detectSkewAngle(offscreen);
       setAngle(detected);
       if (previewCanvasRef.current) {
-        applyDeskewAndClean(offscreen, previewCanvasRef.current, detected, cleanMode, contrast);
+        applyDeskewAndClean(offscreen, previewCanvasRef.current, detected, settingsRef.current.cleanMode, settingsRef.current.contrast);
       }
       page.cleanup();
       await doc.destroy();
     } catch {
       toast.error('Could not render this PDF — check if it is password-protected.');
     }
-  }, [cleanMode, contrast]);
+  }, []);
 
   useEffect(() => {
     if (!uploadedFile) {
@@ -271,7 +259,7 @@ export function DeskewPdfWorkspace() {
       for (let p = 1; p <= total; p++) {
         const page = await doc.getPage(p);
         const vp1 = page.getViewport({ scale: 1 });
-        const scale = Math.min(2.6, 1800 / Math.max(1, vp1.width));
+        const scale = Math.min(300 / 72, 4096 / Math.max(1, Math.max(vp1.width, vp1.height)));
         const vp = page.getViewport({ scale });
         srcCanvas.width = Math.max(1, Math.floor(vp.width));
         srcCanvas.height = Math.max(1, Math.floor(vp.height));
@@ -388,7 +376,7 @@ export function DeskewPdfWorkspace() {
                 type="range"
                 min={-15}
                 max={15}
-                step={0.25}
+                step={0.1}
                 value={angle}
                 onChange={(e) => setAngle(Number(e.target.value))}
                 className="w-full accent-primary"
@@ -431,9 +419,9 @@ export function DeskewPdfWorkspace() {
               <input
                 id="deskew-quality"
                 type="range"
-                min={0.55}
-                max={0.95}
-                step={0.05}
+                min={0.7}
+                max={0.98}
+                step={0.01}
                 value={quality}
                 onChange={(e) => setQuality(Number(e.target.value))}
                 className="w-full accent-primary"

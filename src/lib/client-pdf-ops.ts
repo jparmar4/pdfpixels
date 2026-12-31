@@ -1,14 +1,8 @@
 'use client';
 
 import { platformLimits } from '@/lib/limits';
-
-function sanitizeWinAnsiText(value: string): string {
-  return value
-    .replace(/[\u2018\u2019]/g, "'")
-    .replace(/[\u201C\u201D]/g, '"')
-    .replace(/[\u2013\u2014]/g, '-')
-    .replace(/[^\x20-\x7E\xA0-\xFF]/g, ' ');
-}
+import { getVisualPageSize, visualBoxToPdf, visualPointToPdf } from '@/lib/pdf-page-rotation';
+import { createPdfTextWriter } from '@/lib/pdf-unicode-text';
 
 function parsePageIndices(spec: string, totalPages: number): number[] {
   if (!spec || !spec.trim() || spec.trim().toLowerCase() === 'all') {
@@ -147,40 +141,78 @@ export async function splitPdfClient(
   }
 
   if (options.mode === 'size') {
-    const maxBytes = Math.max(0.25, Number.parseFloat(options.maxSizeMb || '5') || 5) * 1024 * 1024;
+    const maxPages = platformLimits.pdf.split.bySizeMaxPages;
+    if (totalPages > maxPages) {
+      throw new Error(
+        `Size splitting is capped at ${maxPages} pages per run. Use range extraction first for bigger documents.`,
+      );
+    }
+
+    const parsedMb = Number.parseFloat(options.maxSizeMb || '5');
+    const maxCapMb = platformLimits.pdf.split.bySizeMaxMb;
+    if (!Number.isFinite(parsedMb) || parsedMb < 0.1 || parsedMb > maxCapMb) {
+      throw new Error(`Choose a size limit between 0.1 MB and ${maxCapMb} MB.`);
+    }
+    const maxBytes = parsedMb * 1024 * 1024;
+    const maxParts = platformLimits.pdf.split.bySizeMaxParts;
     const partFiles: Array<{ fileName: string; blob: Blob; pageNumber: number }> = [];
-    let currentIndices: number[] = [];
     let partIndex = 1;
 
-    const flushPart = async (indices: number[]) => {
-      const partDoc = await PDFDocument.create();
-      const copied = await partDoc.copyPages(source, indices);
-      copied.forEach((p) => partDoc.addPage(p));
-      const saved = await partDoc.save();
+    const pushSavedPart = (saved: Uint8Array) => {
+      if (partFiles.length >= maxParts) {
+        throw new Error(
+          `Splitting at ${parsedMb} MB per part exceeds the ${maxParts}-part cap. Choose a larger size limit or extract a smaller page range first.`,
+        );
+      }
       const partCopy = new Uint8Array(saved.byteLength);
       partCopy.set(saved);
+      const currentNum = partIndex++;
       partFiles.push({
-        pageNumber: partIndex++,
-        fileName: `${baseName}-part-${partIndex - 1}.pdf`,
+        pageNumber: currentNum,
+        fileName: `${baseName}-part-${currentNum}.pdf`,
         blob: new Blob([partCopy.buffer], { type: 'application/pdf' }),
       });
     };
 
-    for (let i = 0; i < totalPages; i += 1) {
-      const candidate = [...currentIndices, i];
-      const testDoc = await PDFDocument.create();
-      const copied = await testDoc.copyPages(source, candidate);
-      copied.forEach((p) => testDoc.addPage(p));
-      const probeBytes = await testDoc.save();
-      if (probeBytes.byteLength > maxBytes && currentIndices.length > 0) {
-        await flushPart(currentIndices);
-        currentIndices = [i];
-      } else {
-        currentIndices = candidate;
+    const savePages = async (indices: number[]) => {
+      const partDoc = await PDFDocument.create();
+      const copied = await partDoc.copyPages(source, indices);
+      copied.forEach((p) => partDoc.addPage(p));
+      return partDoc.save();
+    };
+
+    // Galloping then binary search for the longest run that fits, so long
+    // documents need a few trial saves per part instead of one per page.
+    const range = (start: number, count: number) => Array.from({ length: count }, (_, k) => start + k);
+    let start = 0;
+    let guess = Math.max(1, Math.floor((totalPages * maxBytes) / Math.max(1, file.size)));
+    while (start < totalPages) {
+      const remaining = totalPages - start;
+      let fit = 0;
+      let fitBytes: Uint8Array | null = null;
+      let over = remaining + 1;
+      let probe = Math.min(remaining, guess);
+      while (probe > fit && probe < over) {
+        const bytes = await savePages(range(start, probe));
+        if (bytes.byteLength <= maxBytes) {
+          fit = probe;
+          fitBytes = bytes;
+          if (probe === remaining) break;
+          probe = over > remaining ? Math.min(remaining, probe * 2) : Math.floor((fit + over) / 2);
+        } else {
+          over = probe;
+          if (probe === 1) {
+            // A single page over the limit still has to go somewhere.
+            fit = 1;
+            fitBytes = bytes;
+            break;
+          }
+          probe = Math.max(1, Math.floor((fit + over) / 2));
+        }
       }
-    }
-    if (currentIndices.length > 0) {
-      await flushPart(currentIndices);
+      pushSavedPart(fitBytes!);
+      start += fit;
+      guess = fit;
     }
 
     return { totalPages, partFiles, partsCount: partFiles.length };
@@ -247,55 +279,60 @@ export async function watermarkPdfClient(
   }
   const font = await pdf.embedFont(StandardFonts.HelveticaBold);
   const { r, g, b } = parseHexRgb(options.color);
-  const safeText = sanitizeWinAnsiText(options.text);
+  const prepared = await createPdfTextWriter(pdf).prepare(options.text, font, true);
   const pages = pdf.getPages();
 
   const opacity = Math.min(1, Math.max(0.05, options.opacity));
-  const drawAt = (page: (typeof pages)[number], x: number, y: number) => {
-    page.drawText(safeText, {
+  const drawVisual = (page: (typeof pages)[number], vx: number, vy: number) => {
+    const { x, y, baseAngle } = visualPointToPdf(page, vx, vy);
+    prepared.draw(page, {
       x,
       y,
       size: options.fontSize,
-      font,
       color: rgb(r, g, b),
       opacity,
-      rotate: degrees(options.rotation),
+      rotate: degrees((baseAngle + options.rotation + 360) % 360),
     });
   };
 
   for (const page of pages) {
-    const { width, height } = page.getSize();
-    const textWidth = font.widthOfTextAtSize(safeText, options.fontSize);
+    const { width, height } = getVisualPageSize(page);
+    const textWidth = prepared.width(options.fontSize);
 
     if (options.position === 'diagonal') {
       const stepX = Math.max(textWidth + 40, width / 3);
       const stepY = Math.max(options.fontSize + 60, height / 4);
-      for (let y = -height * 0.2; y < height * 1.2; y += stepY) {
-        for (let x = -width * 0.2; x < width * 1.2; x += stepX) {
-          drawAt(page, x, y);
+      for (let vy = -height * 0.2; vy < height * 1.2; vy += stepY) {
+        for (let vx = -width * 0.2; vx < width * 1.2; vx += stepX) {
+          drawVisual(page, vx, vy);
         }
       }
       continue;
     }
 
-    let x = Math.max(24, (width - textWidth) / 2);
-    let y = height / 2;
+    // pdf-lib rotates around the baseline origin, so offset it to keep the
+    // middle of the rotated text on the page centre.
+    const rad = (options.rotation * Math.PI) / 180;
+    const halfW = textWidth / 2;
+    const halfH = options.rotation % 360 === 0 ? 0 : options.fontSize * 0.35;
+    let vx = width / 2 - (halfW * Math.cos(rad) - halfH * Math.sin(rad));
+    let vy = height / 2 + (halfW * Math.sin(rad) + halfH * Math.cos(rad));
 
     if (options.position === 'top-left') {
-      x = 36;
-      y = height - options.fontSize - 36;
+      vx = 36;
+      vy = 36 + options.fontSize;
     } else if (options.position === 'top-right') {
-      x = Math.max(24, width - textWidth - 36);
-      y = height - options.fontSize - 36;
+      vx = Math.max(24, width - textWidth - 36);
+      vy = 36 + options.fontSize;
     } else if (options.position === 'bottom-left') {
-      x = 36;
-      y = 36;
+      vx = 36;
+      vy = Math.max(options.fontSize + 12, height - 36);
     } else if (options.position === 'bottom-right') {
-      x = Math.max(24, width - textWidth - 36);
-      y = 36;
+      vx = Math.max(24, width - textWidth - 36);
+      vy = Math.max(options.fontSize + 12, height - 36);
     }
 
-    drawAt(page, x, y);
+    drawVisual(page, vx, vy);
   }
 
   const out = await pdf.save();
@@ -313,13 +350,14 @@ export interface SignClientOptions {
   includeAuditTrail?: boolean;
   signerName?: string;
   signerEmail?: string;
+  locale?: string;
 }
 
 export async function signPdfClient(
   file: File,
   options: SignClientOptions,
 ): Promise<{ bytes: Uint8Array; certificateId?: string; sha256: string; pageCount: number }> {
-  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+  const { PDFDocument, StandardFonts, degrees, rgb } = await import('pdf-lib');
   const inputBuffer = await file.arrayBuffer();
   const sha256 = await computeSha256Hex(inputBuffer);
   const pdf = await PDFDocument.load(inputBuffer, { ignoreEncryption: true });
@@ -329,7 +367,7 @@ export async function signPdfClient(
 
   const pageIdx = Math.max(0, Math.min(pdf.getPageCount() - 1, options.pageNumber - 1));
   const page = pdf.getPage(pageIdx);
-  const { width: pageWidth, height: pageHeight } = page.getSize();
+  const { width: pageWidth, height: pageHeight } = getVisualPageSize(page);
 
   const commaIdx = options.signatureDataUrl.indexOf(',');
   if (commaIdx === -1) {
@@ -346,24 +384,39 @@ export async function signPdfClient(
     ? await pdf.embedJpg(imgBytes)
     : await pdf.embedPng(imgBytes);
 
-  const clampedX = Math.max(0, Math.min(pageWidth - options.width, options.x));
-  const yPos = Math.max(0, pageHeight - options.y - options.height);
+  const clampedVx = Math.max(0, Math.min(Math.max(0, pageWidth - options.width), options.x));
+  const clampedVy = Math.max(0, Math.min(Math.max(0, pageHeight - options.height), options.y));
+  // Fit inside the box without stretching, matching the on-screen preview.
+  const fit = Math.min(options.width / embeddedImage.width, options.height / embeddedImage.height);
+  const drawW = embeddedImage.width * fit;
+  const drawH = embeddedImage.height * fit;
+  const imgAnchor = visualBoxToPdf(
+    page,
+    clampedVx + (options.width - drawW) / 2,
+    clampedVy + (options.height - drawH) / 2,
+    drawW,
+    drawH,
+  );
 
   page.drawImage(embeddedImage, {
-    x: clampedX,
-    y: yPos,
-    width: options.width,
-    height: options.height,
+    x: imgAnchor.x,
+    y: imgAnchor.y,
+    width: drawW,
+    height: drawH,
+    rotate: degrees(imgAnchor.baseAngle),
   });
 
   if (options.dateText) {
     const font = await pdf.embedFont(StandardFonts.Helvetica);
-    page.drawText(sanitizeWinAnsiText(options.dateText), {
-      x: clampedX,
-      y: Math.max(6, yPos - 14),
+    const dateVy = Math.min(pageHeight - 6, clampedVy + options.height + 14);
+    const dateAnchor = visualPointToPdf(page, clampedVx, dateVy);
+    const prepared = await createPdfTextWriter(pdf).prepare(options.dateText, font);
+    prepared.draw(page, {
+      x: dateAnchor.x,
+      y: dateAnchor.y,
       size: 10,
-      font,
       color: rgb(0.15, 0.18, 0.25),
+      rotate: degrees(dateAnchor.baseAngle),
     });
   }
 
@@ -383,6 +436,7 @@ export async function signPdfClient(
       signedPageNumber: pageIdx + 1,
       signerName: options.signerName,
       signerEmail: options.signerEmail,
+      locale: options.locale,
       executionMode: '100% Client-Side Browser (Zero Upload)',
     });
   }

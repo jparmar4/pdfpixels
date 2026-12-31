@@ -8,13 +8,13 @@ interface CategoryFilterProps {
 
 export function CategoryFilter({ categories, activeCategory, onCategoryChange }: CategoryFilterProps) {
     return (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-center gap-2">
             <button
                 onClick={() => onCategoryChange('all')}
-                className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all duration-200 border ${
+                className={`filter-pill h-9 px-4 rounded-full text-[11px] font-semibold uppercase tracking-[0.06em] ${
                     activeCategory === 'all'
-                        ? 'bg-primary text-primary-foreground border-primary shadow-md shadow-primary/20'
-                        : 'bg-background text-muted-foreground border-border hover:border-primary/30 hover:text-foreground'
+                        ? 'is-active'
+                        : ''
                 }`}
             >
                 All
@@ -23,10 +23,10 @@ export function CategoryFilter({ categories, activeCategory, onCategoryChange }:
                 <button
                     key={cat}
                     onClick={() => onCategoryChange(cat)}
-                    className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all duration-200 border ${
+                    className={`filter-pill h-9 px-4 rounded-full text-[11px] font-semibold uppercase tracking-[0.06em] ${
                         activeCategory === cat
-                            ? 'bg-primary text-primary-foreground border-primary shadow-md shadow-primary/20'
-                            : 'bg-background text-muted-foreground border-border hover:border-primary/30 hover:text-foreground'
+                            ? 'is-active'
+                            : ''
                     }`}
                 >
                     {cat}

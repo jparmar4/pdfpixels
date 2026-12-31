@@ -54,14 +54,14 @@ const timelineMilestones = [
     title: `${TOOL_COUNTS.totalPlus} Tools & Content`,
     description: `Reached ${TOOL_COUNTS.totalPlus} tools (${TOOL_COUNTS.pdf} PDF tools and ${TOOL_COUNTS.image} image tools), launched workflow guides, comparison pages, and zero-wall core utilities.`,
     icon: Wrench,
-    color: 'from-violet-500/20 to-fuchsia-500/15',
-    iconColor: 'text-violet-500',
+    color: 'from-blue-500/20 to-sky-500/15',
+    iconColor: 'text-primary',
   },
 ];
 
 const statsData = [
-  { value: platformStats.freeToolsCount, suffix: '+', label: 'Free Tools', icon: Wrench, gradient: 'from-indigo-500 to-violet-500' },
-  { value: Math.floor(platformStats.fileFormatsCount / 10) * 10, suffix: '+', label: 'File Formats', icon: Files, gradient: 'from-fuchsia-500 to-pink-500' },
+  { value: platformStats.freeToolsCount, suffix: '+', label: 'Free Tools', icon: Wrench, gradient: 'from-blue-500 to-blue-700' },
+  { value: Math.floor(platformStats.fileFormatsCount / 10) * 10, suffix: '+', label: 'File Formats', icon: Files, gradient: 'from-indigo-500 to-indigo-700' },
   { value: platformStats.freeWorkflowsPercent, suffix: '%', label: 'Free Core Workflows', icon: DollarSign, gradient: 'from-emerald-500 to-teal-500' },
   { value: platformStats.accountWallsCount, suffix: '', label: 'Account Walls', icon: ShieldCheck, gradient: 'from-cyan-500 to-blue-500', display: platformStats.accountWallsLabel },
 ];
@@ -71,8 +71,8 @@ const techStack = [
   { name: 'React', description: 'UI Library', gradient: 'from-sky-400 to-sky-600' },
   { name: 'TypeScript', description: 'Type Safety', gradient: 'from-blue-500 to-blue-700' },
   { name: 'Tailwind CSS', description: 'Utility-First CSS', gradient: 'from-cyan-500 to-teal-600' },
-  { name: 'Server Processing', description: 'Sharp & pdf-lib', gradient: 'from-violet-500 to-purple-600' },
-  { name: 'AI Powered', description: 'Neural Networks', gradient: 'from-fuchsia-500 to-pink-600' },
+  { name: 'Server Processing', description: 'Sharp & pdf-lib', gradient: 'from-slate-600 to-slate-800' },
+  { name: 'AI Powered', description: 'Neural Networks', gradient: 'from-indigo-500 to-blue-700' },
 ];
 
 /* ─── Page Component ────────────────────────────────────────────────── */
@@ -146,7 +146,7 @@ export function AboutPageContent() {
             PdfPixels is maintained as a free public utility supported through privacy-conscious advertising and digital partnerships. We adhere to strict quality standards: advertisements are strictly separated from primary document actions, never obscure user interfaces, and never mimic conversion buttons or download links. Users maintain complete granular control over advertising cookies through our consent manager.
           </p>
           <p>
-            We never sell, broker, or monetize user data or uploaded file contents. Server-side conversion jobs process files ephemerally for the requested task and purge them automatically within 60 minutes. Browser-native tools execute entirely on your device with zero server transmission. Full technical details are documented in our{' '}
+            We never sell, broker, or monetize user data or uploaded file contents. Server-side conversion jobs process files ephemerally for the requested task and delete them immediately after the response, and always within 60 minutes. Browser-native tools execute entirely on your device with zero server transmission. Full technical details are documented in our{' '}
             <Link href="/privacy" className="font-semibold text-primary hover:underline">privacy policy</Link>.
           </p>
         </div>
@@ -204,7 +204,7 @@ export function AboutPageContent() {
 
         <div className="relative">
           {/* Vertical line */}
-          <div className="absolute left-6 md:left-1/2 top-0 bottom-0 w-px bg-gradient-to-b from-primary/40 via-violet-500/30 to-transparent md:-translate-x-px" />
+          <div className="absolute left-6 md:left-1/2 top-0 bottom-0 w-px bg-gradient-to-b from-primary/40 via-sky-500/30 to-transparent md:-translate-x-px" />
 
           <div className="space-y-8 md:space-y-12">
             {timelineMilestones.map((milestone, idx) => {
@@ -280,7 +280,7 @@ export function AboutPageContent() {
 
         <div className="grid gap-6 md:grid-cols-[1fr_1.8fr] items-center rounded-2xl border border-border/50 bg-background/80 p-6 md:p-8 shadow-soft">
           <div className="flex flex-col items-center text-center border-b border-border/40 pb-6 md:border-b-0 md:border-r md:pr-8 md:pb-0">
-            <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-primary via-violet-600 to-sky-500 flex items-center justify-center text-white text-3xl font-black shadow-lg shadow-primary/25 mb-4 ring-4 ring-primary/10">
+            <div className="icon-tile-solid font-display w-24 h-24 rounded-3xl flex items-center justify-center text-3xl font-bold mb-4">
               YP
             </div>
             <h3 className="text-xl font-bold text-foreground">Yuvi Parmar</h3>
@@ -300,7 +300,7 @@ export function AboutPageContent() {
               <strong className="text-foreground">About the Founder:</strong> Yuvi Parmar founded PdfPixels to address the growing frustration with ad-cluttered, paywalled document utilities. With a background in full-stack architecture, WebAssembly compilation, and distributed cloud computing, he designs each tool for instant responsiveness and absolute document fidelity.
             </p>
             <p>
-              Under his direction, PdfPixels follows a strict privacy-first charter: browser-native tools execute entirely client-side using JavaScript/WebAssembly, while server-side pipelines process files in memory with automatic ephemeral purging within 60 minutes. No user document is ever indexed, stored, or analyzed for advertising.
+              Under his direction, PdfPixels follows a strict privacy-first charter: browser-native tools execute entirely client-side using JavaScript/WebAssembly, while server-side pipelines process files in memory and delete them immediately after the response, and always within 60 minutes. No user document is ever indexed, stored, or analyzed for advertising.
             </p>
             <p>
               Have feedback, a feature request, or an issue with an edge-case PDF? Reach out directly via our{' '}
@@ -342,7 +342,7 @@ export function AboutPageContent() {
           </div>
 
           <div className="rounded-2xl border border-border/50 bg-background/70 p-6 shadow-soft">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-500/10 text-violet-500 mb-4">
+            <div className="icon-tile-3d flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary mb-4">
               <Users className="h-6 w-6" />
             </div>
             <h3 className="text-lg font-bold text-foreground">Human-Authored Guides</h3>
@@ -397,7 +397,7 @@ export function AboutPageContent() {
       <section className="mt-12 aurora-bg rounded-[2rem] overflow-hidden">
         <div className="relative z-10 px-6 py-14 md:px-12 md:py-16 text-center">
           <div>
-            <h2 className="text-3xl font-extrabold text-foreground md:text-4xl lg:text-5xl">
+            <h2 className="text-3xl font-bold text-foreground md:text-4xl">
               Ready to transform your workflow?
             </h2>
             <p className="mt-4 text-muted-foreground max-w-xl mx-auto text-base md:text-lg leading-relaxed">

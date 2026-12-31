@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Download, FileText, PanelTop, RotateCcw } from 'lucide-react';
+import { AlertTriangle, Download, FileText, PanelTop, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -29,8 +29,7 @@ function resolveTokenString(template: string, pageNum: number, total: number, fi
     .replace(/\{page\}/gi, String(pageNum))
     .replace(/\{total\}/gi, String(total))
     .replace(/\{date\}/gi, today)
-    .replace(/\{filename\}/gi, fileName.replace(/\.pdf$/i, ''))
-    .replace(/[^\x20-\x7E\xA0-\xFF]/g, ' ');
+    .replace(/\{filename\}/gi, () => fileName.replace(/\.pdf$/i, ''));
 }
 
 export function HeaderFooterPdfWorkspace() {
@@ -50,6 +49,7 @@ export function HeaderFooterPdfWorkspace() {
   const [skipFirstPage, setSkipFirstPage] = useState(false);
 
   const [pageCount, setPageCount] = useState(0);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [resultSize, setResultSize] = useState(0);
@@ -63,17 +63,37 @@ export function HeaderFooterPdfWorkspace() {
   useEffect(() => {
     if (!uploadedFile) {
       setPageCount(0);
+      setLoadError(null);
       setResultUrl(null);
       return;
     }
     let active = true;
+    setLoadError(null);
     (async () => {
       try {
         const { PDFDocument } = await import('pdf-lib');
         const pdf = await PDFDocument.load(await uploadedFile.arrayBuffer(), { ignoreEncryption: true });
-        if (active) setPageCount(pdf.getPageCount());
+        if (pdf.isEncrypted) {
+          if (active) {
+            setPageCount(0);
+            const message = 'This PDF is password-protected — please unlock it before adding headers or footers.';
+            setLoadError(message);
+            toast.warning(message);
+          }
+          return;
+        }
+        const count = pdf.getPageCount();
+        if (count === 0) {
+          throw new Error('This PDF contains no pages.');
+        }
+        if (active) setPageCount(count);
       } catch {
-        if (active) setPageCount(1);
+        if (active) {
+          setPageCount(0);
+          const message = 'Could not read this PDF. The file may be corrupted or unsupported.';
+          setLoadError(message);
+          toast.error(message);
+        }
       }
     })();
     return () => {
@@ -82,21 +102,26 @@ export function HeaderFooterPdfWorkspace() {
   }, [uploadedFile]);
 
   const handleApply = async () => {
-    if (!uploadedFile) return;
+    if (!uploadedFile || loadError) return;
     setIsExporting(true);
     try {
-      const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+      const [{ PDFDocument, StandardFonts, degrees, rgb }, { getVisualPageSize, visualPointToPdf }] = await Promise.all([
+        import('pdf-lib'),
+        import('@/lib/pdf-page-rotation'),
+      ]);
       const pdf = await PDFDocument.load(await uploadedFile.arrayBuffer(), { ignoreEncryption: true });
       if (pdf.isEncrypted) {
         throw new Error('This PDF is password-protected — unlock it first.');
       }
-      const font = await pdf.embedFont(
+      const { embedLayoutFonts } = await import('@/lib/pdf-unicode-text');
+      const baseFont = await pdf.embedFont(
         fontFamily === 'serif'
           ? StandardFonts.TimesRoman
           : fontFamily === 'mono'
             ? StandardFonts.Courier
             : StandardFonts.Helvetica,
       );
+      const { regular: font, clean } = await embedLayoutFonts(pdf, [headerLeft, headerCenter, headerRight, footerLeft, footerCenter, footerRight, uploadedFile.name], baseFont);
       const c = hexToRgb01(color);
       const pages = pdf.getPages();
       const total = pages.length;
@@ -105,54 +130,68 @@ export function HeaderFooterPdfWorkspace() {
       pages.forEach((page, idx) => {
         const pageNum = idx + 1;
         if (skipFirstPage && pageNum === 1) return;
-        const { width, height } = page.getSize();
+        const { width, height } = getVisualPageSize(page);
 
-        const hl = resolveTokenString(headerLeft, pageNum, total, uploadedFile.name);
-        const hc = resolveTokenString(headerCenter, pageNum, total, uploadedFile.name);
-        const hr = resolveTokenString(headerRight, pageNum, total, uploadedFile.name);
-        const fl = resolveTokenString(footerLeft, pageNum, total, uploadedFile.name);
-        const fc = resolveTokenString(footerCenter, pageNum, total, uploadedFile.name);
-        const fr = resolveTokenString(footerRight, pageNum, total, uploadedFile.name);
+        const hl = clean(resolveTokenString(headerLeft, pageNum, total, uploadedFile.name));
+        const hc = clean(resolveTokenString(headerCenter, pageNum, total, uploadedFile.name));
+        const hr = clean(resolveTokenString(headerRight, pageNum, total, uploadedFile.name));
+        const fl = clean(resolveTokenString(footerLeft, pageNum, total, uploadedFile.name));
+        const fc = clean(resolveTokenString(footerCenter, pageNum, total, uploadedFile.name));
+        const fr = clean(resolveTokenString(footerRight, pageNum, total, uploadedFile.name));
 
-        const headerY = height - marginPt;
-        const footerY = marginPt;
+        // Top-left visual coordinates so /Rotate 0/90/180/270 pages stamp upright at top & bottom
+        const headerBaselineVy = marginPt;
+        const footerBaselineVy = Math.max(marginPt + fontSize, height - marginPt);
 
-        if (hl) page.drawText(hl, { x: sidePad, y: headerY, size: fontSize, font, color: rgb(c.r, c.g, c.b) });
+        const drawVisualText = (text: string, vx: number, vy: number) => {
+          const pt = visualPointToPdf(page, vx, vy);
+          page.drawText(text, {
+            x: pt.x,
+            y: pt.y,
+            size: fontSize,
+            font,
+            color: rgb(c.r, c.g, c.b),
+            rotate: degrees(pt.baseAngle),
+          });
+        };
+
+        const drawVisualRule = (vy: number) => {
+          const start = visualPointToPdf(page, sidePad, vy);
+          const end = visualPointToPdf(page, Math.max(sidePad, width - sidePad), vy);
+          page.drawLine({
+            start: { x: start.x, y: start.y },
+            end: { x: end.x, y: end.y },
+            thickness: 0.5,
+            color: rgb(0.8, 0.83, 0.88),
+          });
+        };
+
+        if (hl) drawVisualText(hl, sidePad, headerBaselineVy);
         if (hc) {
           const w = font.widthOfTextAtSize(hc, fontSize);
-          page.drawText(hc, { x: (width - w) / 2, y: headerY, size: fontSize, font, color: rgb(c.r, c.g, c.b) });
+          drawVisualText(hc, (width - w) / 2, headerBaselineVy);
         }
         if (hr) {
           const w = font.widthOfTextAtSize(hr, fontSize);
-          page.drawText(hr, { x: Math.max(sidePad, width - sidePad - w), y: headerY, size: fontSize, font, color: rgb(c.r, c.g, c.b) });
+          drawVisualText(hr, Math.max(sidePad, width - sidePad - w), headerBaselineVy);
         }
 
         if (drawRule && (hl || hc || hr)) {
-          page.drawLine({
-            start: { x: sidePad, y: headerY - 5 },
-            end: { x: width - sidePad, y: headerY - 5 },
-            thickness: 0.5,
-            color: rgb(0.8, 0.83, 0.88),
-          });
+          drawVisualRule(headerBaselineVy + 5);
         }
 
         if (drawRule && (fl || fc || fr)) {
-          page.drawLine({
-            start: { x: sidePad, y: footerY + fontSize + 4 },
-            end: { x: width - sidePad, y: footerY + fontSize + 4 },
-            thickness: 0.5,
-            color: rgb(0.8, 0.83, 0.88),
-          });
+          drawVisualRule(footerBaselineVy - fontSize - 4);
         }
 
-        if (fl) page.drawText(fl, { x: sidePad, y: footerY, size: fontSize, font, color: rgb(c.r, c.g, c.b) });
+        if (fl) drawVisualText(fl, sidePad, footerBaselineVy);
         if (fc) {
           const w = font.widthOfTextAtSize(fc, fontSize);
-          page.drawText(fc, { x: (width - w) / 2, y: footerY, size: fontSize, font, color: rgb(c.r, c.g, c.b) });
+          drawVisualText(fc, (width - w) / 2, footerBaselineVy);
         }
         if (fr) {
           const w = font.widthOfTextAtSize(fr, fontSize);
-          page.drawText(fr, { x: Math.max(sidePad, width - sidePad - w), y: footerY, size: fontSize, font, color: rgb(c.r, c.g, c.b) });
+          drawVisualText(fr, Math.max(sidePad, width - sidePad - w), footerBaselineVy);
         }
       });
 
@@ -230,7 +269,32 @@ export function HeaderFooterPdfWorkspace() {
           <FileUpload accept="application/pdf,.pdf" />
         </div>
       ) : (
-        <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_360px]">
+        <div className="mt-6 space-y-5">
+          {loadError && (
+            <div
+              role="alert"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                <p className="font-medium">{loadError}</p>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  reset();
+                  setLoadError(null);
+                  setResultUrl(null);
+                }}
+                className="shrink-0"
+              >
+                Choose Another PDF
+              </Button>
+            </div>
+          )}
+        <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
           <div className="rounded-2xl border border-border/60 bg-card/85 p-5 shadow-premium space-y-5">
             <div>
               <p className="mb-2 text-xs font-bold uppercase tracking-wider text-primary">Header Row (Top of Page)</p>
@@ -306,7 +370,7 @@ export function HeaderFooterPdfWorkspace() {
             </div>
 
             <div className="flex flex-wrap gap-2 pt-2">
-              <Button type="button" onClick={() => void handleApply()} disabled={isExporting} className="btn-premium flex-1 h-11 rounded-xl font-bold gap-2">
+              <Button type="button" onClick={() => void handleApply()} disabled={isExporting || Boolean(loadError)} className="btn-premium flex-1 h-11 rounded-xl font-bold gap-2">
                 <FileText className="h-4 w-4" />
                 {isExporting ? 'Applying…' : `Stamp Headers & Footers (${previewTotal}p)`}
               </Button>
@@ -348,6 +412,7 @@ export function HeaderFooterPdfWorkspace() {
               </Button>
             )}
           </div>
+        </div>
         </div>
       )}
 

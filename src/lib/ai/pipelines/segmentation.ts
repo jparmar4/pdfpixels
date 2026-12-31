@@ -31,7 +31,7 @@ function withTimeout<T>(work: Promise<T>, timeoutMs: number, message: string): P
 }
 
 async function getSegmentationSession(modelPath: string, type: 'rmbg' | 'u2netp'): Promise<CachedSession | null> {
-  if (!fs.existsSync(modelPath)) return null;
+  if (!modelPath || !fs.existsSync(modelPath)) return null;
   const cached = segSessionCache.get(modelPath);
   if (cached) return cached;
   const pending = segSessionInflight.get(modelPath);
@@ -72,6 +72,150 @@ function colorDistance(r1: number, g1: number, b1: number, r2: number, g2: numbe
   return Math.sqrt(dr * dr + dg * dg + db * db);
 }
 
+type BorderBackground = { r: number; g: number; b: number; spread: number; studio: boolean };
+
+function estimateBorderBackground(rgba: Uint8Array, width: number, height: number): BorderBackground {
+  const patch = Math.max(4, Math.min(18, Math.floor(Math.min(width, height) * 0.04)));
+  const samples: Array<[number, number, number]> = [];
+  const take = (sx: number, sy: number) => {
+    for (let y = sy; y < sy + patch; y++) {
+      for (let x = sx; x < sx + patch; x++) {
+        const i = rgbaIndex(Math.min(width - 1, x), Math.min(height - 1, y), width);
+        samples.push([rgba[i], rgba[i + 1], rgba[i + 2]]);
+      }
+    }
+  };
+  take(0, 0);
+  take(Math.max(0, width - patch), 0);
+  take(0, Math.max(0, height - patch));
+  take(Math.max(0, width - patch), Math.max(0, height - patch));
+
+  let rs = 0, gs = 0, bs = 0;
+  for (const [r, g, b] of samples) {
+    rs += r; gs += g; bs += b;
+  }
+  const n = Math.max(1, samples.length);
+  const r = rs / n, g = gs / n, b = bs / n;
+  let spread = 0;
+  for (const sample of samples) spread += colorDistance(sample[0], sample[1], sample[2], r, g, b);
+  spread /= n;
+  return { r, g, b, spread, studio: spread <= 18 };
+}
+
+function keepSignificantComponents(fgMask: Uint8Array, width: number, height: number): Uint8Array {
+  const visited = new Uint8Array(fgMask.length);
+  const components: number[][] = [];
+  for (let i = 0; i < fgMask.length; i++) {
+    if (!fgMask[i] || visited[i]) continue;
+    const queue = [i];
+    visited[i] = 1;
+    const component: number[] = [];
+    while (queue.length) {
+      const p = queue.pop()!;
+      component.push(p);
+      const x = p % width;
+      const y = Math.floor(p / width);
+      const neighbors = [
+        x > 0 ? p - 1 : -1,
+        x < width - 1 ? p + 1 : -1,
+        y > 0 ? p - width : -1,
+        y < height - 1 ? p + width : -1,
+      ];
+      for (const np of neighbors) {
+        if (np >= 0 && !visited[np] && fgMask[np]) {
+          visited[np] = 1;
+          queue.push(np);
+        }
+      }
+    }
+    components.push(component);
+  }
+
+  const largest = components.reduce((max, component) => Math.max(max, component.length), 0);
+  const minKeep = Math.max(48, Math.round(largest * 0.02));
+  const out = new Uint8Array(fgMask.length);
+  for (const component of components) {
+    if (component.length >= minKeep) {
+      for (const p of component) out[p] = 1;
+    }
+  }
+  return out;
+}
+
+/**
+ * Studio/product photos often leave pale backdrop lobes around the subject.
+ * If the border is a uniform backdrop, drop leftover foreground whose color
+ * still matches that backdrop, then remove tiny disconnected islands.
+ */
+function refineStudioCutout(
+  softFgMask: Uint8Array,
+  rgba: Uint8Array,
+  width: number,
+  height: number,
+): boolean {
+  const bg = estimateBorderBackground(rgba, width, height);
+  if (!bg.studio) return false;
+
+  const pxCount = width * height;
+  const fgMask = new Uint8Array(pxCount);
+  for (let p = 0; p < pxCount; p++) fgMask[p] = softFgMask[p] >= 128 ? 1 : 0;
+
+  const isBackdrop = (p: number) => colorDistance(rgba[p * 4], rgba[p * 4 + 1], rgba[p * 4 + 2], bg.r, bg.g, bg.b) <= 16;
+  // Flood in from the background only, so enclosed areas that share the
+  // backdrop color (a white shirt, teeth, eyes) are kept.
+  const seen = new Uint8Array(pxCount);
+  const queue = new Int32Array(pxCount);
+  let head = 0, tail = 0;
+  for (let p = 0; p < pxCount; p++) {
+    if (softFgMask[p] < 8) { seen[p] = 1; queue[tail++] = p; }
+  }
+  let removed = 0;
+  const visit = (q: number) => {
+    if (seen[q]) return;
+    seen[q] = 1;
+    if (!isBackdrop(q)) return;
+    fgMask[q] = 0;
+    softFgMask[q] = 0;
+    removed += 1;
+    queue[tail++] = q;
+  };
+  while (head < tail) {
+    const p = queue[head++];
+    const x = p % width;
+    if (x > 0) visit(p - 1);
+    if (x < width - 1) visit(p + 1);
+    if (p >= width) visit(p - width);
+    if (p < pxCount - width) visit(p + width);
+  }
+
+  const kept = keepSignificantComponents(fgMask, width, height);
+  for (let p = 0; p < pxCount; p++) {
+    if (fgMask[p] && !kept[p]) {
+      fgMask[p] = 0;
+      softFgMask[p] = 0;
+      removed += 1;
+    } else if (kept[p] && softFgMask[p] < 128) {
+      softFgMask[p] = 255;
+    }
+  }
+
+  return removed > 0;
+}
+
+function rebuildBinaryMasks(softFgMask: Uint8Array) {
+  const fgMask = new Uint8Array(softFgMask.length);
+  const bgMask = new Uint8Array(softFgMask.length);
+  let bgPixels = 0;
+  for (let p = 0; p < softFgMask.length; p++) {
+    if (softFgMask[p] >= 128) fgMask[p] = 1;
+    else {
+      bgMask[p] = 1;
+      bgPixels += 1;
+    }
+  }
+  return { fgMask, bgMask, bgPixels };
+}
+
 /**
  * Ensures any detected faces/heads are preserved in the mask,
  * protecting against accidental face cutouts or under-segmentation.
@@ -83,33 +227,35 @@ function protectFaceRegions(
   faces: Array<{ left: number; top: number; width: number; height: number }>,
 ) {
   for (const face of faces) {
-    // Expand face box slightly upward for hair and downward for chin/neck
-    const padTop = Math.round(face.height * 0.45);
-    const padSides = Math.round(face.width * 0.25);
-    const padBottom = Math.round(face.height * 0.35);
-
-    const x1 = Math.max(0, face.left - padSides);
-    const y1 = Math.max(0, face.top - padTop);
-    const x2 = Math.min(width - 1, face.left + face.width + padSides);
-    const y2 = Math.min(height - 1, face.top + face.height + padBottom);
-
-    const cx = (x1 + x2) / 2;
-    const cy = (y1 + y2) / 2;
-    const rx = (x2 - x1) / 2;
-    const ry = (y2 - y1) / 2;
-
+    // Only rescue a face the model dropped, and stay inside the face itself
+    // so no background halo is kept around the head.
+    const cx = face.left + face.width / 2;
+    const cy = face.top + face.height * 0.55;
+    const rx = Math.max(1, face.width * 0.3);
+    const ry = Math.max(1, face.height * 0.3);
+    const x1 = Math.max(0, Math.floor(cx - rx));
+    const x2 = Math.min(width - 1, Math.ceil(cx + rx));
+    const y1 = Math.max(0, Math.floor(cy - ry));
+    const y2 = Math.min(height - 1, Math.ceil(cy + ry));
+    let sum = 0;
+    let count = 0;
     for (let y = y1; y <= y2; y++) {
       for (let x = x1; x <= x2; x++) {
-        const dx = (x - cx) / Math.max(1, rx);
-        const dy = (y - cy) / Math.max(1, ry);
-        const distSq = dx * dx + dy * dy;
-        const p = y * width + x;
-        if (distSq <= 1.0) {
-          softMask[p] = Math.max(softMask[p], 255);
-        } else if (distSq <= 1.4) {
-          const blend = (1.4 - distSq) / 0.4;
-          softMask[p] = Math.max(softMask[p], Math.round(blend * 255));
+        if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) {
+          sum += softMask[y * width + x];
+          count++;
         }
+      }
+    }
+    // Mostly kept already, or a background bystander the model excluded on purpose.
+    const coverage = count ? sum / count / 255 : 1;
+    if (coverage > 0.9 || (coverage < 0.2 && face.width < width * 0.12)) continue;
+    for (let y = y1; y <= y2; y++) {
+      for (let x = x1; x <= x2; x++) {
+        const d = Math.sqrt(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2);
+        if (d > 1) continue;
+        const p = y * width + x;
+        softMask[p] = Math.max(softMask[p], Math.round(255 * Math.min(1, (1 - d) / 0.25)));
       }
     }
   }
@@ -123,12 +269,11 @@ async function segmentForegroundONNX(
   input: Buffer,
   mode: FaceMode = 'balanced',
 ): Promise<SegmentationResult | null> {
-  const rmbgPath =
-    process.env.RMBG_ONNX_MODEL_PATH ||
-    path.resolve(process.cwd(), 'models', 'segmentation', 'rmbg-1.4.onnx');
-  const u2netpPath =
-    process.env.SEGMENTATION_ONNX_MODEL_PATH ||
-    path.resolve(process.cwd(), 'models', 'segmentation', 'u2netp.onnx');
+  const modelPath = (configured: string | undefined, file: string) =>
+    configured && fs.existsSync(configured) ? configured : path.resolve(process.cwd(), 'models', 'segmentation', file);
+  // RMBG-1.4 is licensed for non-commercial use, so it only loads when set explicitly.
+  const rmbgPath = process.env.RMBG_ONNX_MODEL_PATH || '';
+  const u2netpPath = modelPath(process.env.SEGMENTATION_ONNX_MODEL_PATH, 'u2netp.onnx');
 
   // Select candidate session based on quality mode and file availability
   let candidate: CachedSession | null = null;
@@ -238,10 +383,7 @@ async function segmentForegroundONNX(
   // Face protection check: ensure detected faces are completely retained
   try {
     const rawImage = { data: new Uint8Array(origRgba), width: origW, height: origH };
-    const onnxFaces = await detectFaceRegionsONNX(rawImage, mode);
-    const faces = onnxFaces && onnxFaces.regions.length > 0
-      ? onnxFaces.regions
-      : (await detectFaceRegions(sharp, rawImage, mode)).regions;
+    const faces = (await detectFaceRegionsONNX(sharp, rawImage, 'balanced'))?.regions ?? [];
 
     if (faces.length > 0) {
       protectFaceRegions(softFgMask, origW, origH, faces);
@@ -251,18 +393,8 @@ async function segmentForegroundONNX(
     console.warn('Face protection check error:', faceErr);
   }
 
-  const fgMask = new Uint8Array(pxCount);
-  const bgMask = new Uint8Array(pxCount);
-  let bgPixels = 0;
-
-  for (let p = 0; p < pxCount; p++) {
-    if (softFgMask[p] >= 128) {
-      fgMask[p] = 1;
-    } else {
-      bgMask[p] = 1;
-      bgPixels++;
-    }
-  }
+  const refined = refineStudioCutout(softFgMask, origRgba, origW, origH);
+  const { fgMask, bgMask, bgPixels } = rebuildBinaryMasks(softFgMask);
 
   return {
     image: { data: new Uint8Array(origRgba), width: origW, height: origH },
@@ -270,7 +402,7 @@ async function segmentForegroundONNX(
     fgMask,
     softFgMask,
     bgRatio: bgPixels / pxCount,
-    engine: `onnx-${type}-${inputSize}:${mode}`,
+    engine: `onnx-${type}-${inputSize}:${mode}${refined ? ':studio-clean' : ''}`,
   };
 }
 
@@ -295,7 +427,7 @@ async function segmentForegroundHeuristic(
   let detectedFaces: Array<{ left: number; top: number; width: number; height: number }> = [];
   try {
     const rawImage = { data: new Uint8Array(data), width, height };
-    const onnxFaces = await detectFaceRegionsONNX(rawImage, mode);
+    const onnxFaces = await detectFaceRegionsONNX(sharp, rawImage, mode);
     detectedFaces = onnxFaces && onnxFaces.regions.length > 0
       ? onnxFaces.regions
       : (await detectFaceRegions(sharp, rawImage, mode)).regions;
@@ -451,14 +583,16 @@ async function segmentForegroundHeuristic(
 
   // Feather edges (~5px) for smooth cutout transitions
   const softFgMask = toSoftMaskFromBinary(fgMask, width, height, 5);
+  const refined = refineStudioCutout(softFgMask, data, width, height);
+  const rebuilt = rebuildBinaryMasks(softFgMask);
 
   return {
     image: { data: new Uint8Array(data), width, height },
-    bgMask: new Uint8Array(bgMask),
-    fgMask: new Uint8Array(fgMask),
+    bgMask: rebuilt.bgMask,
+    fgMask: rebuilt.fgMask,
     softFgMask: new Uint8Array(softFgMask),
-    bgRatio: bgPixels / pxCount,
-    engine: `face-safe-heuristic:${mode}`,
+    bgRatio: rebuilt.bgPixels / pxCount,
+    engine: `face-safe-heuristic:${mode}${refined ? ':studio-clean' : ''}`,
   };
 }
 

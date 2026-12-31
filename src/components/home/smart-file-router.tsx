@@ -282,7 +282,7 @@ export function SmartFileRouter() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-background/85 backdrop-blur-md p-6"
         >
           <div className="flex max-w-lg flex-col items-center rounded-3xl border-2 border-dashed border-primary bg-card/95 p-10 text-center shadow-2xl">
-            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary text-white shadow-lg">
+            <div className="mb-4 flex h-16 w-16 items-center justify-center icon-tile-solid rounded-2xl">
               <Upload className="h-8 w-8 animate-bounce" />
             </div>
             <p className="text-2xl font-extrabold text-foreground">Drop your file anywhere</p>
@@ -311,22 +311,22 @@ export function SmartFileRouter() {
             type="button"
             data-testid="smart-hero-dropzone"
             onClick={() => inputRef.current?.click()}
-            className="premium-dropzone group flex w-full items-center justify-between gap-3 rounded-[1.5rem] px-5 py-5 text-left transition-all hover:-translate-y-0.5 hover:border-primary"
+            className="premium-dropzone group flex w-full items-center justify-between gap-3 rounded-2xl p-4 text-left hover:-translate-y-0.5 sm:px-5 sm:py-5"
           >
-            <div className="flex items-center gap-4 min-w-0">
-              <div className="icon-tile-3d flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(145deg,#60a5fa,#1d4ed8)] text-white transition-transform group-hover:scale-105">
-                <Upload className="h-5 w-5" />
+            <div className="flex items-center gap-3.5 min-w-0 sm:gap-4">
+              <div className="icon-tile-solid flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px]">
+                <Upload className="h-[22px] w-[22px]" strokeWidth={2.2} />
               </div>
               <div className="min-w-0">
-                <p className="text-base font-bold leading-snug text-foreground break-words">
+                <p className="font-display text-[15px] font-semibold leading-snug tracking-[-0.015em] text-foreground break-words">
                   Drop any PDF, Photo, or Office file to get started
                 </p>
-                <p className="mt-1 text-sm leading-snug text-muted-foreground break-words">
+                <p className="mt-1 text-[13px] leading-5 text-muted-foreground break-words">
                   Auto-detects PDF, JPG, PNG, HEIC, WebP, Word, Excel &amp; PowerPoint — opens pre-loaded
                 </p>
               </div>
             </div>
-            <span className="icon-tile-3d hidden sm:inline-flex shrink-0 items-center gap-1 rounded-xl bg-[linear-gradient(180deg,#3b82f6,#1d4ed8)] px-3.5 py-2 text-xs font-bold text-primary-foreground shadow-soft transition-colors group-hover:brightness-110">
+            <span className="btn-premium hidden h-10 sm:inline-flex shrink-0 items-center gap-1.5 rounded-lg px-4 text-sm font-semibold">
               Pick file
               <ArrowRight className="h-3.5 w-3.5" />
             </span>
@@ -334,11 +334,11 @@ export function SmartFileRouter() {
         ) : (
           <div
             data-testid="smart-hero-recommendations"
-            className="rounded-2xl border border-primary/35 bg-card/95 p-4 shadow-premium backdrop-blur-sm"
+            className="rounded-2xl border border-primary/35 bg-card p-4 shadow-premium"
           >
             <div className="flex items-center justify-between gap-3 border-b border-border/50 pb-3">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+                <div className="icon-tile-3d flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary">
                   {detected?.kindLabel.includes('PDF') ? (
                     <FileText className="h-4 w-4" />
                   ) : detected?.kindLabel.includes('Excel') || detected?.kindLabel.includes('CSV') ? (
@@ -388,7 +388,7 @@ export function SmartFileRouter() {
                           {act.label}
                         </span>
                         {act.badge && (
-                          <span className="rounded-full bg-primary/12 px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wider text-primary">
+                          <span className="rounded-full bg-primary/12 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
                             {act.badge}
                           </span>
                         )}

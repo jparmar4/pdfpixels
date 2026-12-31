@@ -7,6 +7,10 @@ import { useEffect, useRef } from 'react';
 import { ErrorBoundary } from '@/components/ui/error-boundary';
 import { useGlobalToolShortcuts } from '@/hooks/use-pro-tool-shortcuts';
 import { recordRecentTool } from '@/lib/recent-tools';
+import { ToolMetaContext, usePreloadToolCatalogOnInteraction } from '@/hooks/use-tool-catalog';
+import type { ToolMeta } from '@/lib/tools-data';
+import { useOfflinePrefetch } from '@/hooks/use-offline-prefetch';
+import { captureToolDownloads } from '@/lib/download-capture';
 
 // Dynamically import workspace components
 const CompressWorkspace = dynamic(
@@ -101,6 +105,11 @@ const PDFToTextWorkspace = dynamic(
 
 const PdfToMarkdownWorkspace = dynamic(
   () => import('@/components/layout/pdf-to-markdown-workspace').then(mod => ({ default: mod.PdfToMarkdownWorkspace })),
+  { loading: () => <WorkspaceLoading /> }
+);
+
+const PdfToHtmlWorkspace = dynamic(
+  () => import('@/components/layout/pdf-to-html-workspace').then(mod => ({ default: mod.PdfToHtmlWorkspace })),
   { loading: () => <WorkspaceLoading /> }
 );
 
@@ -374,6 +383,11 @@ const DeskewPdfWorkspace = dynamic(
   { loading: () => <WorkspaceLoading /> }
 );
 
+const UpscalePdfWorkspace = dynamic(
+  () => import('@/components/layout/upscale-pdf-workspace').then(mod => ({ default: mod.UpscalePdfWorkspace })),
+  { loading: () => <WorkspaceLoading /> }
+);
+
 const HeaderFooterPdfWorkspace = dynamic(
   () => import('@/components/layout/header-footer-pdf-workspace').then(mod => ({ default: mod.HeaderFooterPdfWorkspace })),
   { loading: () => <WorkspaceLoading /> }
@@ -407,6 +421,7 @@ type ToolPageClientProps = {
   toolName: string;
   toolDescription: string;
   locale?: string;
+  toolMeta?: ToolMeta;
 };
 
 // Map tool IDs to workspace components
@@ -426,6 +441,7 @@ function getWorkspaceComponent(toolId: string) {
   if (toolId === 'pdf-grayscale') return <PDFGrayscaleWorkspace />;
   if (toolId === 'pdf-to-text') return <PDFToTextWorkspace />;
   if (toolId === 'pdf-to-markdown') return <PdfToMarkdownWorkspace />;
+  if (toolId === 'pdf-to-html') return <PdfToHtmlWorkspace />;
   if (toolId === 'summarize-pdf') return <SummarizePdfWorkspace />;
   if (toolId === 'create-pdf-form') return <CreatePdfFormWorkspace />;
   if (toolId === 'pdf-to-pdfa') return <PDFToPDFAWorkspace />;
@@ -467,6 +483,7 @@ function getWorkspaceComponent(toolId: string) {
   if (toolId === 'compress-pdf-to-50kb') return <PDFCompressWorkspace targetPreset="50kb" />;
   if (toolId === 'organize-pdf' || toolId === 'pdf-reorder') return <OrganizePdfWorkspace />;
   if (toolId === 'deskew-pdf') return <DeskewPdfWorkspace />;
+  if (toolId === 'upscale-pdf') return <UpscalePdfWorkspace />;
   if (toolId === 'header-footer-pdf') return <HeaderFooterPdfWorkspace />;
   if (['pdf-rotate', 'pdf-watermark', 'pdf-protect', 'pdf-unlock', 'pdf-delete-pages', 'pdf-linearize', 'pdf-add-page-numbers', 'repair-pdf', 'resize-pdf', 'pdf-n-up', 'pdf-metadata'].includes(toolId)) {
     return <PDFToolsWorkspace />;
@@ -544,8 +561,11 @@ function getWorkspaceComponent(toolId: string) {
   return <ToolWorkspace />;
 }
 
-export function ToolPageClient({ toolId, toolName, toolDescription, locale }: ToolPageClientProps) {
+export function ToolPageClient({ toolId, toolName, toolDescription, locale, toolMeta }: ToolPageClientProps) {
   useGlobalToolShortcuts();
+  usePreloadToolCatalogOnInteraction();
+  useOfflinePrefetch(toolMeta?.processing === 'client' ? toolId : undefined);
+  useEffect(() => captureToolDownloads(toolId, toolName), [toolId, toolName]);
   const setActiveTool = useAppStore((state) => state.setActiveTool);
   const reset = useAppStore((state) => state.reset);
   const prevToolId = useRef<string | null>(null);
@@ -584,7 +604,9 @@ export function ToolPageClient({ toolId, toolName, toolDescription, locale }: To
   return (
     <ErrorBoundary>
       <ToolContext.Provider value={initialTool}>
-        {getWorkspaceComponent(toolId)}
+        <ToolMetaContext.Provider value={toolMeta ?? null}>
+          {getWorkspaceComponent(toolId)}
+        </ToolMetaContext.Provider>
       </ToolContext.Provider>
     </ErrorBoundary>
   );

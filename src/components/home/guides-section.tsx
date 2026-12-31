@@ -13,13 +13,13 @@ export function GuidesSection() {
 
   return (
     <section
-      className="border-t border-border/50 bg-background py-16 md:py-20"
+      className="border-t border-border/50 py-16 md:py-20"
       aria-labelledby="guides-heading"
     >
       <div className="container mx-auto max-w-6xl px-4 lg:px-8">
         <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/8 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-primary">
+            <span className="eyebrow-pill">
               Guides &amp; learning
             </span>
             <h2
@@ -53,7 +53,7 @@ export function GuidesSection() {
           {posts.map((post) => (
             <article
               key={post.slug}
-              className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border/60 bg-card/80 shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-elevated"
+              className="group flex h-full flex-col overflow-hidden uhd-surface rounded-2xl border border-border bg-card hover:-translate-y-0.5"
             >
               {post.coverImage && (
                 <Link href={`/blog/${post.slug}`} className="relative aspect-video w-full overflow-hidden border-b border-border/50 bg-muted/30">

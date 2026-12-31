@@ -20,11 +20,11 @@ const popularLinks = [
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center px-4 text-center">
-      <div className="w-20 h-20 rounded-3xl bg-primary/10 flex items-center justify-center mb-8">
-        <FileQuestion className="w-10 h-10 text-primary" />
+    <div className="page-hero flex min-h-[60vh] flex-col items-center justify-center px-4 py-16 text-center">
+      <div className="icon-tile-solid w-20 h-20 rounded-[22px] flex items-center justify-center mb-6">
+        <FileQuestion className="w-10 h-10 text-white" />
       </div>
-      <h1 className="gradient-text text-6xl font-extrabold mb-3">404</h1>
+      <h1 className="gradient-text text-[4rem] leading-none font-bold mb-4">404</h1>
       <h2 className="text-2xl font-bold text-foreground mb-2">Page not found</h2>
       <p className="text-muted-foreground max-w-md mb-8">
         The page you are looking for does not exist or has been moved.
@@ -51,7 +51,7 @@ export default function NotFound() {
             <Link
               key={item.href}
               href={item.href}
-              className="rounded-2xl border border-border/60 bg-card/70 px-4 py-3 text-sm font-semibold transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:text-primary hover:shadow-premium active:translate-y-0"
+              className="btn-surface rounded-xl px-4 py-3 text-sm font-semibold hover:text-primary"
             >
               <span className="inline-flex items-center gap-2">
                 <Icon className="h-4 w-4" />

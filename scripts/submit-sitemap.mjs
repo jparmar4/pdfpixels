@@ -10,7 +10,7 @@ const KEY_LOCATION = `${SITE_URL}/${INDEXNOW_KEY}.txt`;
 // Note: api.indexnow.org 301-redirects batch POSTs to its marketing site,
 // so Bing's endpoint is the reliable one for urlList submissions.
 const ENDPOINT = 'https://www.bing.com/indexnow';
-const BATCH_SIZE = 40;
+const BATCH_SIZE = 500;
 
 function fetchText(url) {
   return new Promise((resolve, reject) => {
@@ -87,6 +87,7 @@ async function main() {
   }
 
   console.log(`\nDone: ${ok} submitted, ${failed} failed.`);
+  if (failed > 0) process.exitCode = 1;
   console.log('\nℹ️  For Google: open Search Console → Sitemaps → submit https://www.pdfpixels.com/sitemap.xml');
 }
 

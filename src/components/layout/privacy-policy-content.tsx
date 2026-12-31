@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import { CookieSettingsButton } from '@/components/ads/cookie-consent';
 import { CookieActions, LegalMetaRow, LegalPageLayout } from '@/components/layout/legal-page-layout';
-import { allTools } from '@/lib/tools-data';
+import { allTools, isHybridClientTool } from '@/lib/tools-data';
 
 export function PrivacyPolicyContent() {
-  const updatedAt = 'December 21, 2026';
-  const clientTools = allTools.filter((t) => t.processing === 'client');
+  const updatedAt = 'December 31, 2026';
+  const clientTools = allTools.filter((t) => t.processing === 'client' && !isHybridClientTool(t.slug));
+  const hybridTools = allTools.filter((t) => isHybridClientTool(t.slug));
   const serverTools = allTools.filter((t) => t.processing !== 'client');
 
   return (
@@ -64,7 +65,7 @@ export function PrivacyPolicyContent() {
       <section id="processing-matrix">
         <h2>2.4 Live Tool Processing Map (Browser vs. Server)</h2>
         <p>
-          Transparency matters. Below is the live directory of all <strong>{allTools.length}</strong> PdfPixels tools grouped by whether files stay strictly inside your browser memory or use ephemeral TLS-encrypted server processing:
+          Transparency matters. Below is the live directory of all <strong>{allTools.length}</strong> PdfPixels tools grouped by whether files stay inside your browser memory, run in the browser with an optional server step, or use ephemeral TLS-encrypted server processing:
         </p>
         <div className="not-prose mt-4 grid gap-4 md:grid-cols-2">
           <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] p-4">
@@ -72,7 +73,7 @@ export function PrivacyPolicyContent() {
               100% Browser-Native · Zero Upload ({clientTools.length} tools)
             </h3>
             <p className="mt-1 text-xs text-muted-foreground">
-              Processed locally in browser memory via Canvas / WebAssembly. Files never leave your device.
+              Processed locally in browser memory via Canvas / WebAssembly. Standard PDF, JPG, PNG, and WebP files never leave your device. (If you drop an Apple HEIC photo into a canvas image tool, it is decoded to JPEG via our ephemeral server endpoint first.)
             </p>
             <ul className="mt-3 flex flex-wrap gap-1.5">
               {clientTools.map((tool) => (
@@ -93,7 +94,7 @@ export function PrivacyPolicyContent() {
               Ephemeral Server Processing · TLS 1.3 ({serverTools.length} tools)
             </h3>
             <p className="mt-1 text-xs text-muted-foreground">
-              Powered by Ghostscript, LibreOffice, Sharp, ONNX, or Tesseract. Deleted immediately or within 60 minutes.
+              Powered by Ghostscript, LibreOffice, Sharp, ONNX, or Tesseract. Temporary files are deleted immediately after the response completes, and always within 60 minutes.
             </p>
             <ul className="mt-3 flex flex-wrap gap-1.5">
               {serverTools.map((tool) => (
@@ -109,6 +110,28 @@ export function PrivacyPolicyContent() {
             </ul>
           </div>
         </div>
+        {hybridTools.length > 0 && (
+          <div className="not-prose mt-4 rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-4">
+            <h3 className="text-sm font-bold text-amber-800 dark:text-amber-300">
+              Browser-First · Optional Server Step ({hybridTools.length} tools)
+            </h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Core processing runs in your browser. Image to Text (OCR) uploads only when High Accuracy contrast preprocessing (on by default) or HEIC conversion is used; HTML to PDF uploads only when fetching a public webpage URL. Local HTML files and pasted markup stay on your device.
+            </p>
+            <ul className="mt-3 flex flex-wrap gap-1.5">
+              {hybridTools.map((tool) => (
+                <li key={tool.slug}>
+                  <Link
+                    href={`/tools/${tool.slug}`}
+                    className="inline-block rounded-full border border-amber-500/25 bg-background/85 px-2.5 py-0.5 text-[11px] font-medium text-foreground hover:border-amber-500 hover:text-amber-700 dark:hover:text-amber-300"
+                  >
+                    {tool.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
 
       <section>

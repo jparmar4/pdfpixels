@@ -1,7 +1,9 @@
 import { apiError, apiInternalError } from '@/lib/api-response';
 import { openEditablePdf, pdfBinaryResponse, sanitizeDownloadFileName } from '@/lib/pdf-api';
 import { NextRequest } from 'next/server';
-import { rgb, StandardFonts } from 'pdf-lib';
+import { degrees, rgb, StandardFonts } from 'pdf-lib';
+import { getVisualPageSize, visualPointToPdf } from '@/lib/pdf-page-rotation';
+import { createServerPdfTextWriter } from '@/lib/pdf-unicode-text-server';
 
 export const maxDuration = 60;
 export const runtime = 'nodejs';
@@ -25,25 +27,27 @@ export async function POST(request: NextRequest) {
     if (!opened.ok) return opened.response;
     const { pdf } = opened;
 
+    if (prefix.length + suffix.length + banner.length > 200) return apiError('Bates label is too long. Shorten the label.', 400);
     const font = await pdf.embedFont(StandardFonts.HelveticaBold);
+    const writer = createServerPdfTextWriter(pdf);
     const totalPages = pdf.getPageCount();
     if (!Number.isSafeInteger(startNumber) || startNumber < 0 || !Number.isSafeInteger(startNumber + totalPages - 1)) return apiError('Start number must be a non-negative safe integer.', 400);
     const margin = 36; // 0.5 inch
 
     for (let i = 0; i < totalPages; i++) {
       const page = pdf.getPage(i);
-      const { x: originX, y: originY, width, height } = page.getCropBox();
+      const { width, height } = getVisualPageSize(page);
       const currentNum = startNumber + i;
       const paddedNum = String(currentNum).padStart(padding, '0');
       const batesLabel = `${prefix}${paddedNum}${suffix}`;
       const displayText = banner ? `${banner} | ${batesLabel}` : batesLabel;
 
-      let textWidth: number;
-      try { textWidth = font.widthOfTextAtSize(displayText, fontSize); } catch { return apiError('Use Latin characters in Bates labels and banners.', 400); }
+      const prepared = await writer.prepare(displayText, font, true);
+      let textWidth = prepared.width(fontSize);
       const fittedSize = Math.min(fontSize, fontSize * Math.max(1, width - margin * 2) / Math.max(1, textWidth));
       if (fittedSize < 6 || height < margin * 2 + fittedSize) return apiError('Bates label is too long or the page is too small. Shorten the label.', 400);
-      textWidth = font.widthOfTextAtSize(displayText, fittedSize);
-      const textHeight = font.heightAtSize(fittedSize);
+      textWidth = prepared.width(fittedSize);
+      const textHeight = fittedSize;
 
       let x = margin;
       let y = margin;
@@ -76,25 +80,13 @@ export async function POST(request: NextRequest) {
           break;
       }
 
-      x += originX;
-      y += originY;
+      const at = (vx: number, vy: number) => visualPointToPdf(page, vx, height - vy);
+      const box = at(x - 4, y - fittedSize * 0.3);
+      const rotate = degrees(box.baseAngle);
       // Draw subtle white backing rectangle for legibility over colored exhibits
-      page.drawRectangle({
-        x: Math.max(0, x - 4),
-        y: Math.max(0, y - 2),
-        width: textWidth + 8,
-        height: textHeight + 4,
-        color: rgb(1, 1, 1),
-        opacity: 0.9,
-      });
-
-      page.drawText(displayText, {
-        x: Math.max(0, x),
-        y: Math.max(0, y),
-        size: fittedSize,
-        font,
-        color: rgb(0.1, 0.1, 0.1),
-      });
+      page.drawRectangle({ x: box.x, y: box.y, width: textWidth + 8, height: fittedSize * 1.4, rotate, color: rgb(1, 1, 1), opacity: 0.9 });
+      const anchor = at(x, y);
+      prepared.draw(page, { x: anchor.x, y: anchor.y, rotate, size: fittedSize, color: rgb(0.1, 0.1, 0.1) });
     }
 
     const outBytes = await pdf.save();

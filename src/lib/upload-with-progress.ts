@@ -14,7 +14,7 @@ function sendUploadXhr(
 ): Promise<UploadResult> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
-      reject(new Error('Upload aborted'));
+      reject(new DOMException('Upload aborted', 'AbortError'));
       return;
     }
     const xhr = new XMLHttpRequest();
@@ -37,7 +37,7 @@ function sendUploadXhr(
     };
     xhr.onabort = () => {
       signal?.removeEventListener('abort', abort);
-      reject(new Error('Upload aborted'));
+      reject(new DOMException('Upload aborted', 'AbortError'));
     };
     xhr.onload = () => {
       signal?.removeEventListener('abort', abort);

@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { localeFromPathname } from '@/lib/locale-ui';
+import { getPdfCommonCopy } from '@/lib/locale-table';
 
 interface PdfPagePreviewProps {
   file: File;
@@ -15,7 +18,14 @@ export function PdfPagePreview({
   onPageDimensions,
   className = '',
 }: PdfPagePreviewProps) {
+  const locale = localeFromPathname(usePathname());
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // Callers pass inline callbacks; keep them out of the render effect so
+  // dragging an overlay doesn't redraw the whole page.
+  const dimsRef = useRef(onPageDimensions);
+  useEffect(() => {
+    dimsRef.current = onPageDimensions;
+  });
   const docRef = useRef<{ numPages: number; getPage: (n: number) => Promise<any>; destroy: () => Promise<void> | void } | null>(null);
   const renderTaskRef = useRef<{ cancel: () => void } | null>(null);
   const [docVersion, setDocVersion] = useState(0);
@@ -79,7 +89,7 @@ export function PdfPagePreview({
         if (cancelled) return;
 
         const vp1 = page.getViewport({ scale: 1 });
-        onPageDimensions?.({ width: vp1.width, height: vp1.height });
+        dimsRef.current?.({ width: vp1.width, height: vp1.height });
 
         const targetScale = Math.min(2, Math.max(1.2, 960 / Math.max(1, vp1.width)));
         const viewport = page.getViewport({ scale: targetScale });
@@ -108,12 +118,12 @@ export function PdfPagePreview({
     return () => {
       cancelled = true;
     };
-  }, [docVersion, pageNumber, onPageDimensions]);
+  }, [docVersion, pageNumber]);
 
   return (
     <canvas
       ref={canvasRef}
-      aria-label={`PDF page ${pageNumber} preview`}
+      aria-label={locale ? getPdfCommonCopy(locale).fmt('pageN', { n: pageNumber }) : `PDF page ${pageNumber} preview`}
       className={`pointer-events-none select-none block w-full h-full bg-white transition-opacity duration-150 ${rendered ? 'opacity-100' : 'opacity-0'} ${className}`}
     />
   );

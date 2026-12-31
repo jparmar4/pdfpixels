@@ -23,8 +23,8 @@ export function TiltCard({
   children,
   className,
   wrapperClassName,
-  max = 7,
-  scale = 1.015,
+  max = 4,
+  scale = 1,
 }: TiltCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<number | null>(null);

@@ -22,6 +22,8 @@ export interface PostDownloadPanelProps {
   formatLabel?: string;
   dpiLabel?: string;
   fileName?: string;
+  /** Output to carry into the next workflow step. */
+  chainFile?: File | null;
 }
 
 /**
@@ -40,6 +42,7 @@ export function PostDownloadPanel({
   formatLabel,
   dpiLabel,
   fileName,
+  chainFile,
 }: PostDownloadPanelProps = {}) {
   const downloadCount = useWorkflowStore((s) => s.downloadCount);
   const lastDownloadedUrl = useWorkflowStore((s) => s.lastDownloadedUrl);
@@ -100,6 +103,7 @@ export function PostDownloadPanel({
           visible
           downloaded={downloadedForRun}
           className="!mt-0"
+          chainFile={chainFile}
           outputOverride={{ url: resultUrlStr, fileName, originalSize, processedSize, savedPercent }}
         />
       )}

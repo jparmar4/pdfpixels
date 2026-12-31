@@ -11,6 +11,8 @@ import {
   hasAdvertisingConsent,
 } from '@/lib/ads-config';
 import { AdUnit, isAdSuppressedPath } from '@/components/ads/ad-unit';
+import { getChromeDictionary } from '@/lib/locale-chrome';
+import { resolveUiLocale } from '@/lib/ui-locale';
 
 const COOKIE_BANNER_VISIBILITY_EVENT = 'pp-cookie-banner-visibility';
 
@@ -187,18 +189,18 @@ export function BottomAnchorAd() {
       ref={barRef}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-card/95 shadow-[0_-10px_28px_rgba(15,23,42,0.12)] backdrop-blur-md"
       role="complementary"
-      aria-label="Sticky advertisement"
+      aria-label={getChromeDictionary(resolveUiLocale(pathname)).stickyAdvertisement}
     >
       <div className="relative mx-auto flex w-full max-w-6xl items-center justify-center px-1 py-1 min-[420px]:px-10 min-[420px]:py-1.5">
         <span className="pointer-events-none hidden min-[420px]:block absolute left-2 top-1.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/70">
-          Ad
+          {getChromeDictionary(resolveUiLocale(pathname)).advertisement}
         </span>
         <AdUnit placement="anchor" eager />
         <button
           type="button"
           onClick={handleDismiss}
           className="absolute -top-3.5 right-2 min-[420px]:top-1/2 min-[420px]:right-1.5 min-[420px]:-translate-y-1/2 flex h-6 w-6 min-[420px]:h-7 min-[420px]:w-7 items-center justify-center rounded-full border border-border/70 bg-card text-muted-foreground shadow-sm transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-          aria-label="Close advertisement"
+          aria-label={getChromeDictionary(resolveUiLocale(pathname)).closeAdvertisement}
         >
           <X className="h-3.5 w-3.5" />
         </button>

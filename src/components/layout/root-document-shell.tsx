@@ -11,6 +11,7 @@ import { DeferredAdOverlays } from '@/components/ads/ad-overlays';
 import { BottomAnchorAd } from '@/components/ads/bottom-anchor-ad';
 import { AD_PROVIDER, adsenseConfig, adsterraConfig } from '@/lib/ads-config';
 import { Navigation } from '@/components/layout/navigation';
+import { NavCounts } from '@/components/layout/nav-counts';
 import { Footer } from '@/components/layout/footer';
 import { ScrollToTop } from '@/components/home/scroll-to-top';
 import { ClickRipple } from '@/components/ui/click-ripple';
@@ -101,12 +102,14 @@ export function RootDocumentShell({
         <ChunkReloadHandler />
         <PwaRegister />
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
-          <Navigation />
+          <NavCounts>
+            <Navigation lang={lang} />
+          </NavCounts>
           <div className="flex-1 flex flex-col">
             {children}
           </div>
           <FooterAdStrip />
-          <Footer />
+          <Footer lang={lang} />
           <ScrollToTop />
           <ClickRipple />
           <SonnerToaster richColors closeButton position="top-center" offset={{ top: 84, bottom: 24 }} />

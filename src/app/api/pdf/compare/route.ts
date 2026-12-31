@@ -11,46 +11,44 @@ interface DiffLine {
   text: string;
 }
 
-/**
- * Computes line-by-line diff using longest common subsequence.
- */
-function computeDiff(linesA: string[], linesB: string[]): DiffLine[] {
-  const a = linesA;
-  const b = linesB;
-  const lenA = a.length;
-  const lenB = b.length;
+const MAX_CELLS = 25_000_000;
+const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
 
-  const dp: number[][] = Array.from({ length: lenA + 1 }, () => new Array(lenB + 1).fill(0));
+/** Longest common subsequence diff over the part that actually differs. */
+function computeDiff(linesA: string[], linesB: string[]): DiffLine[] | null {
+  const a = linesA.map(norm);
+  const b = linesB.map(norm);
+  let start = 0;
+  while (start < a.length && start < b.length && a[start] === b[start]) start++;
+  let endA = a.length;
+  let endB = b.length;
+  while (endA > start && endB > start && a[endA - 1] === b[endB - 1]) { endA--; endB--; }
+  const n = endA - start;
+  const m = endB - start;
+  if ((n + 1) * (m + 1) > MAX_CELLS || Math.min(n, m) > 65000) return null;
 
-  for (let i = 1; i <= lenA; i++) {
-    for (let j = 1; j <= lenB; j++) {
-      if (a[i - 1].trim() === b[j - 1].trim()) {
-        dp[i][j] = dp[i - 1][j - 1] + 1;
-      } else {
-        dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
-      }
+  const w = m + 1;
+  const dp = new Uint16Array((n + 1) * w);
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      dp[i * w + j] = a[start + i] === b[start + j] ? dp[(i + 1) * w + j + 1] + 1 : Math.max(dp[(i + 1) * w + j], dp[i * w + j + 1]);
     }
   }
-
-  const diff: DiffLine[] = [];
-  let i = lenA;
-  let j = lenB;
-
-  while (i > 0 || j > 0) {
-    if (i > 0 && j > 0 && a[i - 1].trim() === b[j - 1].trim()) {
-      diff.push({ type: 'unchanged', text: a[i - 1] });
-      i--;
-      j--;
-    } else if (j > 0 && (i === 0 || dp[i][j - 1] >= dp[i - 1][j])) {
-      diff.push({ type: 'added', text: b[j - 1] });
-      j--;
-    } else if (i > 0 && (j === 0 || dp[i][j - 1] < dp[i - 1][j])) {
-      diff.push({ type: 'removed', text: a[i - 1] });
-      i--;
+  const diff: DiffLine[] = linesA.slice(0, start).map((text) => ({ type: 'unchanged', text }));
+  let i = 0;
+  let j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && a[start + i] === b[start + j]) {
+      diff.push({ type: 'unchanged', text: linesA[start + i++] });
+      j++;
+    } else if (i < n && (j === m || dp[(i + 1) * w + j] >= dp[i * w + j + 1])) {
+      diff.push({ type: 'removed', text: linesA[start + i++] });
+    } else {
+      diff.push({ type: 'added', text: linesB[start + j++] });
     }
   }
-
-  return diff.reverse();
+  for (let k = endA; k < a.length; k++) diff.push({ type: 'unchanged', text: linesA[k] });
+  return diff;
 }
 
 export async function POST(request: NextRequest) {
@@ -91,9 +89,8 @@ export async function POST(request: NextRequest) {
     }
 
     if (!linesA.length || !linesB.length) return apiError('Both PDFs must contain selectable text. Run OCR on scanned PDFs first.', 422);
-    if (linesA.length * linesB.length > 4_000_000) return apiError('These documents contain too many lines to compare at once. Split them into smaller sections.', 422);
-
     const diff = computeDiff(linesA, linesB);
+    if (!diff) return apiError('These documents contain too many lines to compare at once. Split them into smaller sections.', 422);
 
     const additions = diff.filter(d => d.type === 'added').length;
     const deletions = diff.filter(d => d.type === 'removed').length;

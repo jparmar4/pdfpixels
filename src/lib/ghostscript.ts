@@ -68,6 +68,39 @@ export function getGhostscriptCandidates(): string[] {
   ].filter(Boolean) as string[];
 }
 
+function binaryExistsOnPath(name: string): boolean {
+  const pathValue = process.env.PATH || process.env.Path || '';
+  const dirs = pathValue.split(path.delimiter).filter(Boolean);
+  const names =
+    os.platform() === 'win32' && !path.extname(name)
+      ? [`${name}.exe`, `${name}.cmd`, name]
+      : [name];
+  for (const dir of dirs) {
+    for (const candidate of names) {
+      try {
+        if (fs.existsSync(path.join(dir, candidate))) return true;
+      } catch {
+        // Ignore unreadable PATH entries.
+      }
+    }
+  }
+  return false;
+}
+
+/** True when at least one discovered Ghostscript binary exists on disk or PATH. */
+export function isGhostscriptAvailable(): boolean {
+  return getGhostscriptCandidates().some((candidate) => {
+    try {
+      if (candidate.includes(path.sep) || candidate.includes('/')) {
+        return fs.existsSync(candidate);
+      }
+      return binaryExistsOnPath(candidate);
+    } catch {
+      return false;
+    }
+  });
+}
+
 export function isGhostscriptMissingError(error: unknown): boolean {
   const err = error as NodeJS.ErrnoException | Error | null | undefined;
   const message = String(err?.message || '');

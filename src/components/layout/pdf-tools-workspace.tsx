@@ -11,6 +11,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { useActiveTool } from '@/hooks/use-active-tool';
+import { getPdfToolsMessages } from '@/lib/locale-pdf-tools-msg-ui';
+import { getPdfCommonCopy, localizeToolError } from '@/lib/locale-table';
+import { resolveDictionaryLocale } from '@/lib/locale-ui';
+import { getWorkspaceDictionary, type WorkspaceLocaleDictionary } from '@/lib/locale-workspace-ui';
+import { getWorkspaceExtra, type WorkspaceExtraDictionary } from '@/lib/locale-workspace-extra';
 import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
@@ -39,22 +44,24 @@ interface PDFResult {
 // â”€â”€â”€ Tool-specific settings panels â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function RotateSettings({
-    angle, setAngle, pages, setPages, totalPages
+    angle, setAngle, pages, setPages, totalPages, copy, extra
 }: {
     angle: number; setAngle: (a: number) => void;
     pages: string; setPages: (p: string) => void;
     totalPages: number;
+    copy: WorkspaceLocaleDictionary;
+    extra: WorkspaceExtraDictionary;
 }) {
     const presets: Array<{ value: number; label: string; hint: string }> = [
-        { value: 90, label: '90°', hint: 'Right' },
-        { value: 180, label: '180°', hint: 'Upside down' },
-        { value: 270, label: '270°', hint: 'Left' },
-        { value: -90, label: '−90°', hint: 'Left alt' },
+        { value: 90, label: '90°', hint: extra.rotateRight },
+        { value: 180, label: '180°', hint: extra.rotateUpsideDown },
+        { value: 270, label: '270°', hint: extra.rotateLeft },
+        { value: -90, label: '−90°', hint: extra.rotateLeftAlt },
     ];
     return (
         <div className="space-y-5">
             <div className="space-y-2">
-                <Label id="rotation">Rotation</Label>
+                <Label id="rotation">{copy.rotation}</Label>
                 <div role="group" aria-labelledby="rotation" className="grid grid-cols-2 gap-2">
                     {presets.map((p) => (
                         <Button
@@ -70,30 +77,30 @@ function RotateSettings({
                     ))}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                    Angles add to each page&apos;s current rotation (clockwise positive).
+                    {extra.rotationHint}
                 </p>
             </div>
 
             <div className="space-y-2">
-                <Label htmlFor="pages-to-rotate">Pages to rotate</Label>
+                <Label htmlFor="pages-to-rotate">{extra.pagesToRotate}</Label>
                 <div className="grid grid-cols-2 gap-2">
                     <Button type="button" variant={pages === 'all' ? 'default' : 'outline'} size="sm" className="rounded-xl" onClick={() => setPages('all')}>
-                        All pages
+                        {extra.allPages}
                     </Button>
                     <Button type="button" variant={pages !== 'all' ? 'default' : 'outline'} size="sm" className="rounded-xl" onClick={() => setPages(pages === 'all' ? '1' : pages)}>
-                        Specific
+                        {extra.specificPages}
                     </Button>
                 </div>
                 {pages !== 'all' && (
                     <Input id="pages-to-rotate"
                         value={pages}
                         onChange={e => setPages(e.target.value)}
-                        placeholder="e.g. 1,2,4-6"
+                        placeholder={extra.pagesPlaceholder}
                         className="font-mono text-sm rounded-xl"
                     />
                 )}
                 <p className="text-xs text-muted-foreground">
-                    {totalPages > 0 ? `PDF has ${totalPages} page${totalPages === 1 ? '' : 's'}` : 'Upload a PDF to see page count'}
+                    {totalPages > 0 ? extra.pdfPageCount(totalPages) : extra.uploadToSeePages}
                 </p>
             </div>
         </div>
@@ -103,7 +110,7 @@ function RotateSettings({
 function WatermarkSettings({
     text, setText, opacity, setOpacity,
     color, setColor, fontSize, setFontSize,
-    position, setPosition, rotation, setRotation
+    position, setPosition, rotation, setRotation, copy, extra
 }: {
     text: string; setText: (v: string) => void;
     opacity: number; setOpacity: (v: number) => void;
@@ -111,13 +118,15 @@ function WatermarkSettings({
     fontSize: number; setFontSize: (v: number) => void;
     position: string; setPosition: (v: string) => void;
     rotation: number; setRotation: (v: number) => void;
+    copy: WorkspaceLocaleDictionary;
+    extra: WorkspaceExtraDictionary;
 }) {
-    const textPresets = ['CONFIDENTIAL', 'DRAFT', 'SAMPLE', 'DO NOT COPY', 'COPY'];
+    const textPresets = extra.wmPresets;
     return (
         <div className="space-y-5">
             <div className="space-y-2">
-                <Label htmlFor="text">Watermark text</Label>
-                <Input id="text" value={text} onChange={e => setText(e.target.value)} placeholder="e.g. CONFIDENTIAL" className="rounded-xl" />
+                <Label htmlFor="text">{copy.watermarkText}</Label>
+                <Input id="text" value={text} onChange={e => setText(e.target.value)} placeholder={copy.watermarkPlaceholder} className="rounded-xl" />
                 <div className="flex flex-wrap gap-1.5">
                     {textPresets.map((p) => (
                         <Button
@@ -136,7 +145,7 @@ function WatermarkSettings({
 
             <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                    <Label htmlFor="opacity100">Opacity</Label>
+                    <Label htmlFor="opacity100">{copy.opacity}</Label>
                     <span className="text-sm font-mono text-primary">{Math.round(opacity * 100)}%</span>
                 </div>
                 <Slider id="opacity100" value={[opacity * 100]} onValueChange={([v]) => setOpacity(v / 100)} min={5} max={100} step={5} />
@@ -144,7 +153,7 @@ function WatermarkSettings({
 
             <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                    <Label htmlFor="fontSize">Font Size</Label>
+                    <Label htmlFor="fontSize">{copy.fontSize}</Label>
                     <span className="text-sm font-mono text-primary">{fontSize}pt</span>
                 </div>
                 <Slider id="fontSize" value={[fontSize]} onValueChange={([v]) => setFontSize(v)} min={12} max={120} step={4} />
@@ -152,37 +161,37 @@ function WatermarkSettings({
 
             <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                    <Label htmlFor="color">Color</Label>
+                    <Label htmlFor="color">{copy.color}</Label>
                     <div className="flex items-center gap-2">
-                        <input id="color" type="color" value={color} onChange={e => setColor(e.target.value)} aria-label="Pick a color" className="w-8 h-8 rounded cursor-pointer border border-border" />
+                        <input id="color" type="color" value={color} onChange={e => setColor(e.target.value)} aria-label={copy.pickColor} className="w-8 h-8 rounded cursor-pointer border border-border" />
                         <span className="text-sm font-mono text-muted-foreground">{color}</span>
                     </div>
                 </div>
                 <div className="space-y-2">
-                    <Label id="toString">Rotation</Label>
-                    <Select aria-labelledby="toString" value={rotation.toString()} onValueChange={v => setRotation(parseInt(v))}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
+                    <Label id="watermark-rotation">{copy.rotation}</Label>
+                    <Select aria-labelledby="watermark-rotation" value={rotation.toString()} onValueChange={v => setRotation(parseInt(v))}>
+                        <SelectTrigger aria-labelledby="watermark-rotation"><SelectValue /></SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="0">Horizontal</SelectItem>
-                            <SelectItem value="45">45° Diagonal</SelectItem>
-                            <SelectItem value="90">Vertical</SelectItem>
-                            <SelectItem value="-45">-45° Diagonal</SelectItem>
+                            <SelectItem value="0">{copy.horizontal}</SelectItem>
+                            <SelectItem value="45">{copy.diagonal45}</SelectItem>
+                            <SelectItem value="90">{copy.vertical}</SelectItem>
+                            <SelectItem value="-45">{copy.diagonalNeg45}</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
             </div>
 
             <div className="space-y-2">
-                <Label id="position">Position</Label>
+                <Label id="position">{copy.position}</Label>
                 <Select aria-labelledby="position" value={position} onValueChange={setPosition}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger aria-labelledby="position"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="center">Center (with rotation)</SelectItem>
-                        <SelectItem value="diagonal">Diagonal Repeat</SelectItem>
-                        <SelectItem value="top-left">Top Left</SelectItem>
-                        <SelectItem value="top-right">Top Right</SelectItem>
-                        <SelectItem value="bottom-left">Bottom Left</SelectItem>
-                        <SelectItem value="bottom-right">Bottom Right</SelectItem>
+                        <SelectItem value="center">{copy.posCenter}</SelectItem>
+                        <SelectItem value="diagonal">{copy.posDiagonalRepeat}</SelectItem>
+                        <SelectItem value="top-left">{copy.posTopLeft}</SelectItem>
+                        <SelectItem value="top-right">{copy.posTopRight}</SelectItem>
+                        <SelectItem value="bottom-left">{copy.posBottomLeft}</SelectItem>
+                        <SelectItem value="bottom-right">{copy.posBottomRight}</SelectItem>
                     </SelectContent>
                 </Select>
             </div>
@@ -190,63 +199,63 @@ function WatermarkSettings({
     );
 }
 
-function ProtectSettings({ password, setPassword, confirmPassword, setConfirmPassword }: {
+function ProtectSettings({ password, setPassword, confirmPassword, setConfirmPassword, extra }: {
     password: string; setPassword: (v: string) => void;
     confirmPassword: string; setConfirmPassword: (v: string) => void;
+    extra: WorkspaceExtraDictionary;
 }) {
     return (
         <div className="space-y-5">
             <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
-                <Input id="password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter password" />
+                <Label htmlFor="password">{extra.password}</Label>
+                <Input id="password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder={extra.enterPassword} />
             </div>
             <div className="space-y-2">
-                <Label htmlFor="confirmPassword">Confirm Password</Label>
-                <Input id="confirmPassword" type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Confirm password" />
+                <Label htmlFor="confirmPassword">{extra.confirmPassword}</Label>
+                <Input id="confirmPassword" type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder={extra.confirmPasswordPlaceholder} />
                 {password && confirmPassword && password !== confirmPassword && (
-                    <p className="text-xs text-red-500">Passwords do not match</p>
+                    <p className="text-xs text-red-500">{extra.passwordsDoNotMatch}</p>
                 )}
             </div>
             <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20">
                 <p className="text-xs text-amber-600 dark:text-amber-400">
-                    <strong>Tip:</strong> Use a strong password you can safely store. You will need the same password later to unlock the PDF.
+                    {extra.passwordTip}
                 </p>
             </div>
         </div>
     );
 }
 
-function UnlockSettings({ password, setPassword }: { password: string; setPassword: (v: string) => void }) {
+function UnlockSettings({ password, setPassword, extra }: { password: string; setPassword: (v: string) => void; extra: WorkspaceExtraDictionary }) {
     return (
         <div className="space-y-5">
             <div className="space-y-2">
-                <Label htmlFor="password-2">PDF Password</Label>
+                <Label htmlFor="password-2">{extra.pdfPassword}</Label>
                 <Input
                     id="password-2"
                     type="password"
                     autoComplete="off"
                     value={password}
                     onChange={e => setPassword(e.target.value)}
-                    placeholder="Enter the current PDF password"
+                    placeholder={extra.enterCurrentPassword}
                     onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }}
                 />
                 <p className="text-xs text-muted-foreground">
-                    Enter the existing password to remove encryption and download an unlocked copy.
-                    If the file only has permission restrictions (it opens with no password), leave this blank.
+                    {extra.unlockHelp}
                 </p>
             </div>
             <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
                 <p className="text-xs text-blue-600 dark:text-blue-400">
-                    The original PDF is not modified. A separate unlocked file is generated for download after processing.
-                    We never store your password.
+                    {extra.unlockUnchanged}
                 </p>
             </div>
         </div>
     );
 }
 
-function DeletePagesSettings({ pages, setPages, totalPages, resetKey }: {
+function DeletePagesSettings({ pages, setPages, totalPages, resetKey, extra }: {
     pages: string; setPages: (v: string) => void; totalPages: number; resetKey: string;
+    extra: WorkspaceExtraDictionary;
 }) {
     const [selectedPages, setSelectedPages] = useState<Set<number>>(new Set());
 
@@ -270,7 +279,7 @@ function DeletePagesSettings({ pages, setPages, totalPages, resetKey }: {
             {totalPages > 0 ? (
                 <>
                     <div className="space-y-2">
-                        <Label id="select-pages-to-delete">Select Pages to Delete</Label>
+                        <Label id="select-pages-to-delete">{extra.selectPagesToDelete}</Label>
                         <div role="group" aria-labelledby="select-pages-to-delete" className="grid grid-cols-5 gap-2 max-h-48 overflow-y-auto p-1">
                             {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
                                 <Button
@@ -289,29 +298,30 @@ function DeletePagesSettings({ pages, setPages, totalPages, resetKey }: {
                         </div>
                         <p className="text-xs text-muted-foreground">
                             {selectedPages.size > 0
-                                ? `Deleting ${selectedPages.size} page(s): ${Array.from(selectedPages).sort((a, b) => a - b).join(', ')}`
-                                : 'No pages selected'}
+                                ? extra.deletingPages(selectedPages.size, Array.from(selectedPages).sort((a, b) => a - b).join(', '))
+                                : extra.noPagesSelected}
                         </p>
                     </div>
 
                     <div className="space-y-2">
-                        <Label htmlFor="or-enter-page-numbers-manually">Or enter page numbers manually</Label>
+                        <Label htmlFor="or-enter-page-numbers-manually">{extra.enterPageNumbers}</Label>
                         <Input id="or-enter-page-numbers-manually"
                             value={pages}
                             onChange={e => setPages(e.target.value)}
-                            placeholder="e.g. 1,3,5-7"
+                            placeholder={extra.pagesPlaceholder}
                         />
                     </div>
                 </>
             ) : (
-                <p className="text-sm text-muted-foreground">Upload a PDF to select pages to delete.</p>
+                <p className="text-sm text-muted-foreground">{extra.uploadToDelete}</p>
             )}
         </div>
     );
 }
 
-function ReorderSettings({ order, setOrder, totalPages }: {
+function ReorderSettings({ order, setOrder, totalPages, extra }: {
     order: number[]; setOrder: (o: number[]) => void; totalPages: number;
+    extra: WorkspaceExtraDictionary;
 }) {
     useEffect(() => {
         if (totalPages <= 0) return;
@@ -340,20 +350,20 @@ function ReorderSettings({ order, setOrder, totalPages }: {
     };
 
     if (totalPages === 0) {
-        return <p className="text-sm text-muted-foreground">Upload a PDF to reorder its pages.</p>;
+        return <p className="text-sm text-muted-foreground">{extra.uploadToReorder}</p>;
     }
 
     return (
         <div className="space-y-3">
-            <Label id="page-order-drag-or-use-arrows">Page Order (drag or use arrows)</Label>
+            <Label id="page-order-drag-or-use-arrows">{extra.pageOrderHelp}</Label>
             <div role="group" aria-labelledby="page-order-drag-or-use-arrows" className="space-y-2 max-h-64 overflow-y-auto">
                 {order.map((pageNum, idx) => (
                     <div key={idx} className="flex items-center gap-2 p-2 rounded-lg border border-border bg-card">
                         <GripVertical className="w-4 h-4 text-muted-foreground flex-shrink-0" />
                         <span className="text-sm flex-1">
-                            <span className="font-medium text-primary">Page {pageNum}</span>
+                            <span className="font-medium text-primary">{extra.pageLabel(pageNum)}</span>
                             {pageNum !== idx + 1 && (
-                                <span className="text-muted-foreground text-xs ml-1">(was page {pageNum})</span>
+                                <span className="text-muted-foreground text-xs ml-1">{extra.wasPage(pageNum)}</span>
                             )}
                         </span>
                         <div className="flex gap-1">
@@ -371,14 +381,14 @@ function ReorderSettings({ order, setOrder, totalPages }: {
     );
 }
 
-function LinearizeSettings() {
+function LinearizeSettings({ extra }: { extra: WorkspaceExtraDictionary }) {
     return (
         <div className="space-y-4 text-sm text-muted-foreground p-2">
             <p>
-                <strong>Fast Web View</strong> restructures your PDF so that it can be displayed page-by-page as it downloads over the internet, rather than requiring the entire file to download first.
+                {extra.linearizeBody}
             </p>
             <p className="p-3 rounded-lg bg-primary/10 border border-primary/20 text-primary dark:text-primary-foreground font-medium">
-                Ideal for large PDFs hosted on websites. Simply click process below.
+                {extra.linearizeIdeal}
             </p>
         </div>
     );
@@ -386,54 +396,57 @@ function LinearizeSettings() {
 
 function PageNumberSettings({
     position, setPosition, format, setFormat,
-    margin, setMargin, fontSize, setFontSize
+    margin, setMargin, fontSize, setFontSize, copy, extra, t
 }: {
+    t: ReturnType<typeof getPdfToolsMessages>;
     position: string; setPosition: (v: string) => void;
     format: string; setFormat: (v: string) => void;
     margin: number; setMargin: (v: number) => void;
     fontSize: number; setFontSize: (v: number) => void;
+    copy: WorkspaceLocaleDictionary;
+    extra: WorkspaceExtraDictionary;
 }) {
     return (
         <div className="space-y-5">
             <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                    <Label id="position-2">Position</Label>
+                    <Label id="position-2">{copy.position}</Label>
                     <Select aria-labelledby="position-2" value={position} onValueChange={setPosition}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectTrigger aria-labelledby="position-2"><SelectValue /></SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="bottom-left">Bottom Left</SelectItem>
-                            <SelectItem value="bottom-center">Bottom Center</SelectItem>
-                            <SelectItem value="bottom-right">Bottom Right</SelectItem>
-                            <SelectItem value="top-left">Top Left</SelectItem>
-                            <SelectItem value="top-center">Top Center</SelectItem>
-                            <SelectItem value="top-right">Top Right</SelectItem>
+                            <SelectItem value="bottom-left">{copy.posBottomLeft}</SelectItem>
+                            <SelectItem value="bottom-center">{extra.posBottomCenter}</SelectItem>
+                            <SelectItem value="bottom-right">{copy.posBottomRight}</SelectItem>
+                            <SelectItem value="top-left">{copy.posTopLeft}</SelectItem>
+                            <SelectItem value="top-center">{extra.posTopCenter}</SelectItem>
+                            <SelectItem value="top-right">{copy.posTopRight}</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
                 <div className="space-y-2">
-                    <Label id="format">Format</Label>
+                    <Label id="format">{extra.pageNumberFormat}</Label>
                     <Select aria-labelledby="format" value={format} onValueChange={setFormat}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectTrigger aria-labelledby="format"><SelectValue /></SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="{n}">1, 2, 3...</SelectItem>
-                            <SelectItem value="Page {n}">Page 1, Page 2...</SelectItem>
-                            <SelectItem value="{n} of {total}">1 of 5...</SelectItem>
-                            <SelectItem value="Page {n} of {total}">Page 1 of 5...</SelectItem>
-                            <SelectItem value="- {n} -">- 1 -</SelectItem>
+                            <SelectItem value="{n}">{extra.formatPlain}</SelectItem>
+                            <SelectItem value={t.f1}>{extra.formatPageN}</SelectItem>
+                            <SelectItem value={t.f2}>{extra.formatNofTotal}</SelectItem>
+                            <SelectItem value={t.f3}>{extra.formatPageNofTotal}</SelectItem>
+                            <SelectItem value="- {n} -">{extra.formatDashed}</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
             </div>
             <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                    <Label htmlFor="margin">Margin (px)</Label>
+                    <Label htmlFor="margin">{extra.pageNumberMargin}</Label>
                     <span className="text-sm font-mono text-primary">{margin}px</span>
                 </div>
                 <Slider id="margin" value={[margin]} onValueChange={([v]) => setMargin(v)} min={10} max={100} step={5} />
             </div>
             <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                    <Label htmlFor="fontSize-2">Font Size</Label>
+                    <Label htmlFor="fontSize-2">{copy.fontSize}</Label>
                     <span className="text-sm font-mono text-primary">{fontSize}pt</span>
                 </div>
                 <Slider id="fontSize-2" value={[fontSize]} onValueChange={([v]) => setFontSize(v)} min={8} max={72} step={2} />
@@ -445,7 +458,7 @@ function PageNumberSettings({
 function RepairSettings() {
     return (
         <div className="space-y-3">
-            <div className="p-4 rounded-xl bg-muted/40 border space-y-1.5">
+            <div className="p-4 rounded-xl bg-sunken border space-y-1.5">
                 <p className="text-sm font-semibold">Structure rebuild</p>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                     The tool parses what survives in a damaged PDF, rebuilds the cross-reference
@@ -598,6 +611,11 @@ function MetadataSettings({
 
 export function PDFToolsWorkspace() {
     const { activeTool, uploadedFile, isProcessing, reset, setIsProcessing, setProgress } = useActiveTool();
+    const locale = resolveDictionaryLocale(activeTool?.locale);
+    const t = getPdfToolsMessages(locale);
+    const common = getPdfCommonCopy(locale);
+    const copy = getWorkspaceDictionary(activeTool?.locale);
+    const extra = getWorkspaceExtra(activeTool?.locale);
 
     const [result, setResult] = useState<PDFResult | null>(null);
     const [totalPages, setTotalPages] = useState(0);
@@ -608,7 +626,7 @@ export function PDFToolsWorkspace() {
     const [rotatePages, setRotatePages] = useState('all');
 
     // Watermark
-    const [wmText, setWmText] = useState('CONFIDENTIAL');
+    const [wmText, setWmText] = useState(() => getWorkspaceExtra(activeTool?.locale).wmPresets[0]);
     const [wmOpacity, setWmOpacity] = useState(0.28);
     const [wmColor, setWmColor] = useState('#808080');
     const [wmFontSize, setWmFontSize] = useState(48);
@@ -646,6 +664,16 @@ export function PDFToolsWorkspace() {
     const [metaKeywords, setMetaKeywords] = useState('');
 
     useEffect(() => {
+        setWmText((current) => {
+            const englishDefault = 'CONFIDENTIAL';
+            if (current === englishDefault || (extra.wmPresets as readonly string[]).includes(current)) {
+                return extra.wmPresets[0];
+            }
+            return current;
+        });
+    }, [extra]);
+
+    useEffect(() => {
         return () => {
             if (result?.pdfUrl?.startsWith('blob:')) {
                 URL.revokeObjectURL(result.pdfUrl);
@@ -665,7 +693,7 @@ export function PDFToolsWorkspace() {
             return;
         }
         if (uploadedFile.size === 0) {
-            toast.error('This PDF is empty (0 bytes). Please choose a valid file.');
+            toast.error(t.emptyFile);
             setTotalPages(0);
             return;
         }
@@ -678,7 +706,7 @@ export function PDFToolsWorkspace() {
                 const pdf = await PDFDocument.load(new Uint8Array(ab), { ignoreEncryption: true });
                 if (cancelled) return;
                 if (pdf.isEncrypted && activeTool?.id !== 'pdf-unlock') {
-                    toast.warning('This PDF is password-protected — unlock it first for full editing.');
+                    toast.warning(common.passwordProtected);
                 }
                 setTotalPages(pdf.getPageCount());
                 setInspectState('ready');
@@ -687,7 +715,7 @@ export function PDFToolsWorkspace() {
                     if (activeTool?.id === 'repair-pdf') {
                         toast.info('Damaged PDF structure detected — click Repair PDF to rebuild.');
                     } else {
-                        toast.warning('Could not preview this PDF — it may be corrupt. Processing may still fail.');
+                        toast.warning((locale === 'en' ? 'Could not preview this PDF — it may be corrupt. Processing may still fail.' : common.readFailed));
                     }
                     setTotalPages(0);
                     setInspectState('corrupt');
@@ -697,7 +725,7 @@ export function PDFToolsWorkspace() {
         return () => {
             cancelled = true;
         };
-    }, [uploadedFile, activeTool?.id]);
+    }, [uploadedFile, activeTool?.id, t, common, locale]);
 
     const handleProcess = useCallback(async () => {
         const getEndpoint = () => {
@@ -727,7 +755,7 @@ export function PDFToolsWorkspace() {
                 fd.append('angle', angle.toString());
                 fd.append('pages', rotatePages);
             } else if (tid === 'pdf-watermark') {
-                if (!wmText.trim()) { toast.error('Please enter watermark text'); return null; }
+                if (!wmText.trim()) { toast.error(copy.watermarkPlaceholder); return null; }
                 fd.append('text', wmText);
                 fd.append('opacity', wmOpacity.toString());
                 fd.append('color', wmColor);
@@ -735,19 +763,19 @@ export function PDFToolsWorkspace() {
                 fd.append('position', wmPosition);
                 fd.append('rotation', wmRotation.toString());
             } else if (tid === 'pdf-protect') {
-                if (password.length < 4) { toast.error('Please enter a password with at least 4 characters'); return null; }
-                if (password !== confirmPassword) { toast.error('Passwords do not match'); return null; }
-                if (password.startsWith('-')) { toast.error('Password cannot start with a dash (-)'); return null; }
+                if (password.length < 4) { toast.error(t.shortPw); return null; }
+                if (password !== confirmPassword) { toast.error(extra.passwordsDoNotMatch); return null; }
+                if (password.startsWith('-')) { toast.error(extra.passwordDash); return null; }
                 fd.append('password', password);
                 fd.append('action', 'protect');
             } else if (tid === 'pdf-unlock') {
                 fd.append('password', password);
                 fd.append('action', 'unlock');
             } else if (tid === 'pdf-delete-pages') {
-                if (!deletePages.trim()) { toast.error('Please select pages to delete'); return null; }
+                if (!deletePages.trim()) { toast.error(t.needDelete); return null; }
                 fd.append('pages', deletePages);
             } else if (tid === 'pdf-reorder') {
-                if (pageOrder.length === 0) { toast.error('No page order set'); return null; }
+                if (pageOrder.length === 0) { toast.error(t.noOrder); return null; }
                 fd.append('order', JSON.stringify(pageOrder));
             } else if (tid === 'pdf-add-page-numbers') {
                 fd.append('position', pnPosition);
@@ -774,14 +802,14 @@ export function PDFToolsWorkspace() {
             return fd;
         };
 
-        if (!uploadedFile) { toast.error('Please upload a PDF file'); return; }
+        if (!uploadedFile) { toast.error(common.uploadFirst); return; }
 
         const tid = activeTool?.id || '';
         const isClientSideTool = tid === 'pdf-rotate' || tid === 'pdf-watermark';
 
         if (isClientSideTool) {
             if (tid === 'pdf-watermark' && !wmText.trim()) {
-                toast.error('Please enter watermark text');
+                toast.error(t.needWm);
                 return;
             }
             setIsProcessing(true);
@@ -815,9 +843,9 @@ export function PDFToolsWorkspace() {
                 }
 
                 setProgress(100);
-                const copy = new Uint8Array(outBytes.byteLength);
-                copy.set(outBytes);
-                const blob = new Blob([copy.buffer], { type: 'application/pdf' });
+                const bytesCopy = new Uint8Array(outBytes.byteLength);
+                bytesCopy.set(outBytes);
+                const blob = new Blob([bytesCopy.buffer], { type: 'application/pdf' });
                 const pdfUrl = URL.createObjectURL(blob);
 
                 setResult((previous) => {
@@ -829,14 +857,14 @@ export function PDFToolsWorkspace() {
 
                 toast.success(
                     tid === 'pdf-rotate'
-                        ? 'PDF rotated locally in your browser (Zero Server Upload).'
-                        : 'Watermark applied locally in your browser (Zero Server Upload).',
+                        ? copy.rotationComplete
+                        : copy.watermarkApplied,
                 );
                 requestAnimationFrame(() => {
                     document.getElementById('pdf-tools-result')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                 });
             } catch (error) {
-                toast.error(error instanceof Error ? error.message : 'Failed to process PDF locally');
+                toast.error(localizeToolError(error, locale, locale === 'en' ? 'Failed to process PDF locally' : common.failed));
             } finally {
                 setIsProcessing(false);
             }
@@ -856,7 +884,7 @@ export function PDFToolsWorkspace() {
             setProgress(100);
 
             if (!response.ok) {
-                let message = 'Processing failed';
+                let message = locale === 'en' ? 'Processing failed' : common.failed;
                 let code = '';
                 try {
                     const errText = await response.text();
@@ -866,10 +894,11 @@ export function PDFToolsWorkspace() {
                         code = err.code || '';
                     } catch { message = errText || message; }
                 } catch { /* ignore parse error */ }
+                if (locale !== 'en') message = localizeToolError(message, locale, common.failed);
                 if (code === 'PASSWORD_REQUIRED') {
-                    message = 'This PDF needs its password. Enter the current password below and try again.';
+                    message = t.pwRequired;
                 } else if (code === 'INVALID_PASSWORD') {
-                    message = 'That password is not correct. Check for typos, caps lock, and try again.';
+                    message = t.pwInvalid;
                 }
                 throw new Error(message);
             }
@@ -902,23 +931,23 @@ export function PDFToolsWorkspace() {
             const tid = activeTool?.id || '';
             toast.success(
                 tid === 'pdf-rotate'
-                    ? 'PDF rotated successfully.'
+                    ? copy.rotationComplete
                     : tid === 'pdf-watermark'
-                        ? 'Watermark added successfully.'
+                        ? copy.watermarkApplied
                         : tid === 'pdf-unlock'
-                            ? 'Password removed — your PDF is unlocked.'
-                            : 'PDF processed successfully!',
+                            ? extra.passwordRemoved
+                            : copy.processingComplete,
             );
             requestAnimationFrame(() => {
                 document.getElementById('pdf-tools-result')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             });
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : 'Failed to process PDF');
+            toast.error(error instanceof Error && error.message ? error.message : locale === 'en' ? 'Failed to process PDF' : common.failed);
         } finally {
             setIsProcessing(false);
         }
 
-    }, [uploadedFile, activeTool, angle, rotatePages, wmText, wmOpacity, wmColor, wmFontSize, wmPosition, wmRotation, password, confirmPassword, deletePages, pageOrder, pnPosition, pnFormat, pnMargin, pnFontSize, resizeSheet, resizeOrientation, nupLayout, nupSheet, metaTitle, metaAuthor, metaSubject, metaKeywords, setIsProcessing, setProgress]);
+    }, [uploadedFile, activeTool, angle, rotatePages, wmText, wmOpacity, wmColor, wmFontSize, wmPosition, wmRotation, password, confirmPassword, deletePages, pageOrder, pnPosition, pnFormat, pnMargin, pnFontSize, resizeSheet, resizeOrientation, nupLayout, nupSheet, metaTitle, metaAuthor, metaSubject, metaKeywords, setIsProcessing, setProgress, copy, extra, t, common, locale]);
 
     const handleDownload = useCallback(() => {
         if (!result) return;
@@ -928,9 +957,9 @@ export function PDFToolsWorkspace() {
         document.body.appendChild(link);
         link.click();
         link.remove();
-        toast.success('Download started');
+        toast.success(common.downloadStarted);
         recordDownloadSuccess();
-    }, [result]);
+    }, [result, common]);
 
     const handleReset = useCallback(() => {
         if (result?.pdfUrl?.startsWith('blob:')) {
@@ -942,7 +971,8 @@ export function PDFToolsWorkspace() {
         setConfirmPassword('');
         setDeletePages('');
         setPageOrder([]);
-    }, [reset, result]);
+        setWmText(extra.wmPresets[0]);
+    }, [reset, result, extra.wmPresets]);
 
     const getToolIcon = () => {
         const toolId = activeTool?.id || '';
@@ -963,14 +993,14 @@ export function PDFToolsWorkspace() {
 
 const renderSettings = () => {
     const toolId = activeTool?.id || '';
-    if (toolId === 'pdf-rotate') return <RotateSettings angle={angle} setAngle={setAngle} pages={rotatePages} setPages={setRotatePages} totalPages={totalPages} />;
-    if (toolId === 'pdf-watermark') return <WatermarkSettings text={wmText} setText={setWmText} opacity={wmOpacity} setOpacity={setWmOpacity} color={wmColor} setColor={setWmColor} fontSize={wmFontSize} setFontSize={setWmFontSize} position={wmPosition} setPosition={setWmPosition} rotation={wmRotation} setRotation={setWmRotation} />;
-    if (toolId === 'pdf-protect') return <ProtectSettings password={password} setPassword={setPassword} confirmPassword={confirmPassword} setConfirmPassword={setConfirmPassword} />;
-    if (toolId === 'pdf-unlock') return <UnlockSettings password={password} setPassword={setPassword} />;
-    if (toolId === 'pdf-delete-pages') return <DeletePagesSettings pages={deletePages} setPages={setDeletePages} totalPages={totalPages} resetKey={`${uploadedFile?.name || ''}-${uploadedFile?.size || 0}-${uploadedFile?.lastModified || 0}`} />;
-    if (toolId === 'pdf-reorder') return <ReorderSettings order={pageOrder} setOrder={setPageOrder} totalPages={totalPages} />;
-    if (toolId === 'pdf-linearize') return <LinearizeSettings />;
-    if (toolId === 'pdf-add-page-numbers') return <PageNumberSettings position={pnPosition} setPosition={setPnPosition} format={pnFormat} setFormat={setPnFormat} margin={pnMargin} setMargin={setPnMargin} fontSize={pnFontSize} setFontSize={setPnFontSize} />;
+    if (toolId === 'pdf-rotate') return <RotateSettings angle={angle} setAngle={setAngle} pages={rotatePages} setPages={setRotatePages} totalPages={totalPages} copy={copy} extra={extra} />;
+    if (toolId === 'pdf-watermark') return <WatermarkSettings text={wmText} setText={setWmText} opacity={wmOpacity} setOpacity={setWmOpacity} color={wmColor} setColor={setWmColor} fontSize={wmFontSize} setFontSize={setWmFontSize} position={wmPosition} setPosition={setWmPosition} rotation={wmRotation} setRotation={setWmRotation} copy={copy} extra={extra} />;
+    if (toolId === 'pdf-protect') return <ProtectSettings password={password} setPassword={setPassword} confirmPassword={confirmPassword} setConfirmPassword={setConfirmPassword} extra={extra} />;
+    if (toolId === 'pdf-unlock') return <UnlockSettings password={password} setPassword={setPassword} extra={extra} />;
+    if (toolId === 'pdf-delete-pages') return <DeletePagesSettings pages={deletePages} setPages={setDeletePages} totalPages={totalPages} resetKey={`${uploadedFile?.name || ''}-${uploadedFile?.size || 0}-${uploadedFile?.lastModified || 0}`} extra={extra} />;
+    if (toolId === 'pdf-reorder') return <ReorderSettings order={pageOrder} setOrder={setPageOrder} totalPages={totalPages} extra={extra} />;
+    if (toolId === 'pdf-linearize') return <LinearizeSettings extra={extra} />;
+    if (toolId === 'pdf-add-page-numbers') return <PageNumberSettings position={pnPosition} setPosition={setPnPosition} format={pnFormat} setFormat={setPnFormat} margin={pnMargin} setMargin={setPnMargin} fontSize={pnFontSize} setFontSize={setPnFontSize} copy={copy} extra={extra} t={t} />;
     if (toolId === 'repair-pdf') return <RepairSettings />;
     if (toolId === 'resize-pdf') return <ResizeSettings sheet={resizeSheet} setSheet={setResizeSheet} orientation={resizeOrientation} setOrientation={setResizeOrientation} />;
     if (toolId === 'pdf-n-up') return <NUpSettings layout={nupLayout} setLayout={setNupLayout} sheet={nupSheet} setSheet={setNupSheet} />;
@@ -981,19 +1011,19 @@ const renderSettings = () => {
 
 const getProcessLabel = () => {
     const toolId = activeTool?.id || '';
-    if (toolId === 'pdf-rotate') return 'Rotate PDF';
-    if (toolId === 'pdf-watermark') return 'Add watermark';
-    if (toolId === 'pdf-protect') return 'Protect with password';
-    if (toolId === 'pdf-unlock') return 'Unlock PDF';
-    if (toolId === 'pdf-delete-pages') return 'Delete selected pages';
-    if (toolId === 'pdf-reorder') return 'Save new page order';
-    if (toolId === 'pdf-linearize') return 'Optimize for web (linearize)';
-    if (toolId === 'pdf-add-page-numbers') return 'Add page numbers';
-    if (toolId === 'repair-pdf') return 'Repair PDF';
-    if (toolId === 'resize-pdf') return 'Resize PDF';
-    if (toolId === 'pdf-n-up') return 'Arrange pages per sheet';
-    if (toolId === 'pdf-metadata') return 'Save metadata';
-    return 'Process PDF';
+    if (toolId === 'pdf-rotate') return copy.rotatePdf;
+    if (toolId === 'pdf-watermark') return copy.addWatermark;
+    if (toolId === 'pdf-protect') return copy.protectPassword;
+    if (toolId === 'pdf-unlock') return copy.unlockPdf;
+    if (toolId === 'pdf-delete-pages') return copy.deletePages;
+    if (toolId === 'pdf-reorder') return copy.saveOrder;
+    if (toolId === 'pdf-linearize') return copy.linearize;
+    if (toolId === 'pdf-add-page-numbers') return copy.addPageNumbers;
+    if (toolId === 'repair-pdf') return copy.repairPdf;
+    if (toolId === 'resize-pdf') return copy.resizePdf;
+    if (toolId === 'pdf-n-up') return copy.nUp;
+    if (toolId === 'pdf-metadata') return copy.saveMetadata;
+    return copy.processPdf;
 };
 
 const ToolIcon = getToolIcon();
@@ -1013,7 +1043,7 @@ return (
             {result && (
                 <Button onClick={handleDownload} className="gap-2 btn-premium rounded-xl">
                     <Download className="w-4 h-4" />
-                    Download PDF
+                    {copy.downloadPdf}
                 </Button>
             )}
         </ToolPageHeader>
@@ -1024,30 +1054,30 @@ return (
                 className="mb-6"
                 description={
                     activeTool.id === 'pdf-rotate'
-                        ? 'Page rotation executes 100% inside browser memory via pdf-lib — zero files uploaded.'
-                        : 'Watermarks are stamped directly in browser memory via pdf-lib — zero files uploaded.'
+                        ? extra.privateRotate
+                        : extra.privateWatermark
                 }
             />
         )}
-        <div className="grid lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 [&>*]:min-w-0">
             {/* Left Panel */}
             <div className="lg:col-span-2 space-y-6">
                 <FileUpload accept=".pdf,application/pdf" />
                 <ToolLimitNotice
                     limits={
                         activeTool.id === 'pdf-rotate'
-                            ? ['PDF only · max 50 MB', 'Rotate all or selected pages', '90° / 180° / 270°']
+                            ? [extra.limitPdf50, extra.limitRotate, '90° / 180° / 270°']
                             : activeTool.id === 'pdf-watermark'
-                                ? ['PDF only · max 50 MB', 'Text watermark on every page', 'Opacity, position, rotation']
+                                ? [extra.limitPdf50, extra.limitWatermark, `${copy.opacity}, ${copy.position}, ${copy.rotation}`]
                                 : activeTool.id === 'repair-pdf'
-                                    ? ['PDF only · max 50 MB', 'Rebuilds broken document structure', 'Recovers all readable pages']
+                                    ? [extra.limitPdf50, extra.limitRepair, extra.corruptRepair]
                                     : activeTool.id === 'resize-pdf'
-                                        ? ['PDF only · max 50 MB', 'A4 / A3 / A5 / Letter / Legal', 'Auto or forced orientation']
+                                        ? [extra.limitPdf50, extra.limitResize, copy.position]
                                         : activeTool.id === 'pdf-n-up'
-                                            ? ['PDF only · max 50 MB', '2-up / 4-up / 6-up layouts', 'Original page order preserved']
+                                            ? [extra.limitPdf50, extra.limitNup, extra.pageOrderHelp]
                                             : activeTool.id === 'pdf-metadata'
-                                                ? ['PDF only · max 50 MB', 'Title, author, subject, keywords', 'Page content is never modified']
-                                                : ['PDF only · max 50 MB', 'Processed in a secure session']
+                                                ? [extra.limitPdf50, extra.limitMetadata, extra.tipOriginalSafe]
+                                                : [extra.limitPdf50, extra.limitSecure]
                     }
                 />
 
@@ -1065,24 +1095,26 @@ return (
                             <p className="text-sm font-medium truncate">{uploadedFile.name}</p>
                             <p className="text-sm text-muted-foreground">
                                 {totalPages > 0
-                                    ? `${totalPages} page${totalPages !== 1 ? 's' : ''}`
+                                    ? extra.pageCount(totalPages)
                                     : inspectState === 'corrupt'
                                         ? activeTool.id === 'repair-pdf'
-                                            ? 'Corrupted structure · Ready for repair'
-                                            : 'Structure unreadable in preview'
-                                        : 'Reading PDF…'}
+                                            ? extra.corruptRepair
+                                            : extra.structureUnreadable
+                                        : extra.readingPdf}
                                 {' · '}
-                                {(uploadedFile.size / (1024 * 1024)).toFixed(2)} MB
+                                {uploadedFile.size < 1024 * 1024
+                                    ? `${(uploadedFile.size / 1024).toFixed(1)} KB`
+                                    : `${(uploadedFile.size / (1024 * 1024)).toFixed(2)} MB`}
                             </p>
                         </div>
                         <Badge variant="secondary" className="ml-auto shrink-0">
                             {totalPages > 0
-                                ? 'Ready'
+                                ? copy.ready
                                 : inspectState === 'corrupt'
                                     ? activeTool.id === 'repair-pdf'
-                                        ? 'Ready to repair'
-                                        : 'Corrupt'
-                                    : 'Loading'}
+                                        ? copy.readyToRepair
+                                        : copy.corrupt
+                                    : copy.loading}
                         </Badge>
                     </motion.div>
                 )}
@@ -1095,7 +1127,7 @@ return (
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: -20 }}
-                            className="rounded-2xl border border-primary/30 bg-primary/5 p-6"
+                            className="result-panel-premium rounded-2xl p-6"
                         >
                             <div className="flex items-center gap-3 mb-4">
                                 <div className="w-10 h-10 rounded-lg bg-green-500/10 flex items-center justify-center">
@@ -1104,25 +1136,25 @@ return (
                                 <div>
                                     <h3 className="font-semibold text-green-700 dark:text-green-400">
                                         {activeTool.id === 'pdf-rotate'
-                                            ? 'Rotation complete'
+                                            ? copy.rotationComplete
                                             : activeTool.id === 'pdf-watermark'
-                                                ? 'Watermark applied'
+                                                ? copy.watermarkApplied
                                                 : activeTool.id === 'pdf-protect'
-                                                  ? 'PDF protected'
+                                                  ? copy.pdfProtected
                                                   : activeTool.id === 'pdf-unlock'
-                                                    ? 'PDF unlocked'
+                                                    ? copy.pdfUnlocked
                                                     : activeTool.id === 'pdf-delete-pages'
-                                                      ? 'Pages deleted'
+                                                      ? copy.pagesDeleted
                                                       : activeTool.id === 'pdf-reorder'
-                                                        ? 'Pages reordered'
+                                                        ? copy.pagesReordered
                                                         : activeTool.id === 'pdf-linearize'
-                                                          ? 'PDF linearized'
+                                                          ? copy.pdfLinearized
                                                           : activeTool.id === 'pdf-add-page-numbers'
-                                                            ? 'Page numbers added'
-                                                            : 'Processing complete'}
+                                                            ? copy.pageNumbersAdded
+                                                            : copy.processingComplete}
                                     </h3>
                                     <p className="text-sm text-muted-foreground">
-                                        {result.pageCount ? `${result.pageCount} page${result.pageCount !== 1 ? 's' : ''} · ` : ''}
+                                        {result.pageCount ? `${extra.pageCount(result.pageCount)} · ` : ''}
                                         {result.fileName}
                                     </p>
                                 </div>
@@ -1130,7 +1162,7 @@ return (
                             <div className="flex flex-col gap-3 sm:flex-row">
                                 <Button onClick={handleDownload} className="w-full flex-1 gap-2 btn-premium py-6 rounded-xl font-bold" size="lg">
                                     <Download className="w-4 h-4" />
-                                    Download PDF
+                                    {copy.downloadPdf}
                                 </Button>
                             </div>
                             <PostDownloadPanel refreshKey={result.pdfUrl} />
@@ -1141,11 +1173,11 @@ return (
 
             {/* Right Panel */}
             <div className="space-y-6">
-                <div className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-md overflow-hidden shadow-premium">
-                    <div className="p-5 border-b border-border/40 bg-gradient-to-r from-primary/10 to-transparent">
+                <div className="rounded-2xl border border-border bg-card overflow-hidden">
+                    <div className="workspace-panel-head p-5 border-b">
                         <h3 className="font-bold flex items-center gap-2.5 tracking-tight text-foreground">
                             <ToolIcon className="w-4 h-4 text-primary" />
-                            {activeTool.name} Settings
+                            {copy.settings(activeTool.name)}
                         </h3>
                     </div>
 
@@ -1153,7 +1185,7 @@ return (
                         {renderSettings()}
                         <div className="pt-4 space-y-3">
                             <Button
-                                className="w-full btn-premium py-6 rounded-xl font-bold shadow-xl shadow-primary/20 hover:shadow-primary/40 transition-all"
+                                className="w-full btn-premium h-12 rounded-xl text-[15px] font-semibold"
                                 onClick={handleProcess}
                                 disabled={!uploadedFile || isProcessing}
                                 size="lg"
@@ -1165,7 +1197,7 @@ return (
                                             transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
                                             className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full mr-3"
                                         />
-                                        Processing...
+                                        {copy.processing}
                                     </>
                                 ) : (
                                     <>
@@ -1177,49 +1209,49 @@ return (
 
                             <Button variant="outline" className="w-full gap-2 rounded-xl py-6 hover:bg-destructive/5 hover:text-destructive hover:border-destructive/30 transition-colors bg-background/50" onClick={handleReset}>
                                 <RotateCcw className="w-4 h-4" />
-                                Start Over
+                                {copy.startOver}
                             </Button>
                         </div>
                     </div>
                 </div>
 
-                <div className="rounded-2xl border border-border/40 bg-gradient-to-br from-primary/5 to-transparent p-5 space-y-3">
+                <div className="workspace-note rounded-2xl p-5 space-y-3">
                     <h4 className="font-semibold flex items-center gap-2">
                         <Sparkles className="w-4 h-4 text-primary" />
-                        Tips
+                        {copy.tips}
                     </h4>
                     <ul className="text-sm text-muted-foreground space-y-2">
                         {activeTool.id === 'pdf-rotate' ? (
                             <>
                                 <li className="flex items-start gap-2">
                                     <ChevronRight className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                                    <span>Use 90° to fix sideways phone scans; 180° for upside-down pages.</span>
+                                    <span>{extra.tipRotate90}</span>
                                 </li>
                                 <li className="flex items-start gap-2">
                                     <ChevronRight className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                                    <span>Select specific pages when only some are wrong-way up.</span>
+                                    <span>{extra.tipRotatePages}</span>
                                 </li>
                             </>
                         ) : activeTool.id === 'pdf-watermark' ? (
                             <>
                                 <li className="flex items-start gap-2">
                                     <ChevronRight className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                                    <span>Diagonal + ~30% opacity works well for CONFIDENTIAL stamps.</span>
+                                    <span>{extra.tipWatermark}</span>
                                 </li>
                                 <li className="flex items-start gap-2">
                                     <ChevronRight className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                                    <span>Larger font sizes suit cover pages; smaller for multi-page docs.</span>
+                                    <span>{extra.tipWatermarkSize}</span>
                                 </li>
                             </>
                         ) : (
                             <li className="flex items-start gap-2">
                                 <ChevronRight className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                                <span>Supports PDFs up to 50 MB.</span>
+                                <span>{extra.tipPdf50}</span>
                             </li>
                         )}
                         <li className="flex items-start gap-2">
                             <ChevronRight className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                            <span>Your original file is not overwritten — download a new copy.</span>
+                            <span>{extra.tipOriginalSafe}</span>
                         </li>
                     </ul>
                 </div>

@@ -11,6 +11,7 @@ import { useActiveTool } from '@/hooks/use-active-tool';
 import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
+import { ServerProgressHint } from './server-progress-hint';
 import { PostDownloadPanel } from '@/components/layout/post-download-panel';
 import { recordDownloadSuccess } from '@/lib/ads-config';
 import { useState, useCallback, useEffect } from 'react';
@@ -18,13 +19,15 @@ import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 
 export function PDFExtractWorkspace() {
-  const { activeTool, uploadedFile, isProcessing, setIsProcessing, setProgress, reset } = useActiveTool();
+  const { activeTool, uploadedFile, isProcessing, progress, setIsProcessing, setProgress, reset } = useActiveTool();
 
   const [totalPages, setTotalPages] = useState<number>(1);
   const [selectedPages, setSelectedPages] = useState<Set<number>>(new Set([1]));
   const [rangeInput, setRangeInput] = useState<string>('1');
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [resultFileName, setResultFileName] = useState<string>('');
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [pageThumbs, setPageThumbs] = useState<Record<number, string>>({});
 
   useEffect(() => {
     if (!uploadedFile) {
@@ -32,26 +35,76 @@ export function PDFExtractWorkspace() {
       setSelectedPages(new Set([1]));
       setRangeInput('1');
       setResultUrl(null);
+      setLoadError(null);
+      setPageThumbs({});
       return;
     }
 
     let active = true;
+    setLoadError(null);
+    setPageThumbs({});
     (async () => {
       try {
         const { PDFDocument } = await import('pdf-lib');
         const buffer = await uploadedFile.arrayBuffer();
         const pdf = await PDFDocument.load(buffer, { ignoreEncryption: true });
+        if (pdf.isEncrypted) {
+          throw new Error('This PDF is password-protected — unlock it before extracting pages.');
+        }
         const count = pdf.getPageCount();
+        if (count === 0) throw new Error('This PDF contains no pages.');
         if (active) {
           setTotalPages(count);
           setSelectedPages(new Set([1]));
           setRangeInput('1');
           toast.success(`PDF loaded (${count} page${count === 1 ? '' : 's'})`);
         }
-      } catch {
+
+        const pdfjs = await import('pdfjs-dist');
+        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+        const previewCopy = buffer.slice(0);
+        const doc = await pdfjs.getDocument({
+          data: new Uint8Array(previewCopy),
+          cMapUrl: '/pdfjs/cmaps/',
+          cMapPacked: true,
+          standardFontDataUrl: '/pdfjs/standard_fonts/',
+        }).promise;
+        const previewLimit = Math.min(doc.numPages, 48);
+        const nextThumbs: Record<number, string> = {};
+        for (let p = 1; p <= previewLimit; p += 1) {
+          if (!active) break;
+          try {
+            const page = await doc.getPage(p);
+            const baseVp = page.getViewport({ scale: 1 });
+            const scale = Math.min(0.35, 160 / Math.max(1, baseVp.width));
+            const vp = page.getViewport({ scale });
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.floor(vp.width));
+            canvas.height = Math.max(1, Math.floor(vp.height));
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              await page.render({ canvas, viewport: vp }).promise;
+              nextThumbs[p] = canvas.toDataURL('image/jpeg', 0.72);
+            }
+            page.cleanup();
+          } catch {
+            // Keep the numbered fallback card if a single page preview fails.
+          }
+        }
+        await doc.destroy();
+        if (active) setPageThumbs(nextThumbs);
+      } catch (err) {
         if (active) {
-          setTotalPages(1);
-          setSelectedPages(new Set([1]));
+          const message =
+            err instanceof Error && err.message
+              ? err.message
+              : 'Could not read this PDF. The file may be corrupted or unsupported.';
+          setLoadError(message);
+          setTotalPages(0);
+          setSelectedPages(new Set());
+          toast.error(message);
         }
       }
     })();
@@ -80,9 +133,13 @@ export function PDFExtractWorkspace() {
   };
 
   const selectAll = () => {
-    const all = new Set(Array.from({ length: totalPages }, (_, i) => i + 1));
+    const cap = Math.min(totalPages, 50);
+    const all = new Set(Array.from({ length: cap }, (_, i) => i + 1));
     setSelectedPages(all);
-    setRangeInput(`1-${totalPages}`);
+    setRangeInput(cap === totalPages ? `1-${totalPages}` : `1-${cap}`);
+    if (totalPages > 50) {
+      toast.message('Extract PDF Pages selects up to 50 pages per run. The first 50 pages are selected.');
+    }
   };
 
   const clearAll = () => {
@@ -128,8 +185,16 @@ export function PDFExtractWorkspace() {
       toast.error('Please upload a PDF document');
       return;
     }
+    if (loadError) {
+      toast.error(loadError);
+      return;
+    }
     if (selectedPages.size === 0) {
       toast.error('Please select at least one page to extract');
+      return;
+    }
+    if (selectedPages.size > 50) {
+      toast.error('Extract PDF Pages supports up to 50 selected pages per run.');
       return;
     }
 
@@ -188,8 +253,8 @@ export function PDFExtractWorkspace() {
       <ToolLimitNotice
         limits={[
           'PDF only · max 50 MB',
-          'Click individual page thumbnails or type ranges (e.g. 1, 3-5)',
-          'Extracted pages are saved losslessly into a single new PDF',
+          'Click page preview cards or type ranges (e.g. 1, 3-5)',
+          'Up to 50 selected pages per run · extracted pages stay lossless',
         ]}
       />
 
@@ -199,6 +264,11 @@ export function PDFExtractWorkspace() {
         </div>
       ) : (
         <div className="mt-8 space-y-8">
+          {loadError && (
+            <div className="rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive" role="alert">
+              {loadError}
+            </div>
+          )}
           {/* Top Control Bar */}
           <div className="bg-card border rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
@@ -233,9 +303,12 @@ export function PDFExtractWorkspace() {
                 {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => {
                   const isSelected = selectedPages.has(pageNum);
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={pageNum}
                       onClick={() => togglePage(pageNum)}
+                      aria-pressed={isSelected}
+                      aria-label={`${isSelected ? 'Deselect' : 'Select'} page ${pageNum}`}
                       className={`relative cursor-pointer rounded-xl border-2 transition-all p-3 flex flex-col items-center justify-between aspect-[1/1.4] bg-white dark:bg-zinc-900 select-none shadow-xs ${
                         isSelected
                           ? 'border-primary ring-2 ring-primary/20 scale-[1.02]'
@@ -251,19 +324,22 @@ export function PDFExtractWorkspace() {
                         )}
                       </div>
 
-                      {/* Mock thumbnail representation */}
-                      <div className="w-full space-y-2 py-4 opacity-30">
-                        <div className="h-2.5 bg-muted-foreground/40 rounded w-2/3" />
-                        <div className="h-1.5 bg-muted-foreground/30 rounded w-full" />
-                        <div className="h-1.5 bg-muted-foreground/30 rounded w-5/6" />
-                        <div className="h-1.5 bg-muted-foreground/30 rounded w-full" />
-                        <div className="h-1.5 bg-muted-foreground/30 rounded w-3/4" />
-                      </div>
+                      {pageThumbs[pageNum] ? (
+                        <img
+                          src={pageThumbs[pageNum]}
+                          alt={`Preview of page ${pageNum}`}
+                          className="w-full flex-1 object-contain rounded-md bg-white"
+                        />
+                      ) : (
+                        <div className="w-full flex-1 flex items-center justify-center text-2xl font-bold text-muted-foreground/40">
+                          {pageNum}
+                        </div>
+                      )}
 
                       <span className="text-[10px] text-muted-foreground font-medium">
                         Page {pageNum}
                       </span>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -293,13 +369,19 @@ export function PDFExtractWorkspace() {
                 <div className="space-y-2 pt-2">
                   <Button
                     type="button"
-                    disabled={isProcessing || selectedPages.size === 0}
+                    disabled={isProcessing || selectedPages.size === 0 || Boolean(loadError)}
                     className="w-full rounded-xl font-semibold gap-2"
                     onClick={handleExtract}
                   >
                     <Scissors className="w-4 h-4" />{' '}
-                    {isProcessing ? 'Extracting Pages...' : `Extract ${selectedPages.size} Page${selectedPages.size === 1 ? '' : 's'}`}
+                    {isProcessing ? `Extracting… ${Math.round(progress)}%` : `Extract ${selectedPages.size} Page${selectedPages.size === 1 ? '' : 's'}`}
                   </Button>
+                  <ServerProgressHint
+                    active={isProcessing}
+                    progress={progress}
+                    engineLabel="page extractor"
+                    typicalRange="2–8s"
+                  />
                   <Button
                     type="button"
                     variant="ghost"
@@ -324,7 +406,7 @@ export function PDFExtractWorkspace() {
                   <div>
                     <h4 className="font-semibold text-base">Extraction Complete!</h4>
                     <p className="text-xs text-muted-foreground mt-1">
-                      New PDF created containing your {selectedPages.size} selected pages.
+                      New PDF created containing your {selectedPages.size} selected page{selectedPages.size === 1 ? '' : 's'}.
                     </p>
                   </div>
                   <Button onClick={handleDownload} className="w-full font-semibold gap-2 rounded-xl">

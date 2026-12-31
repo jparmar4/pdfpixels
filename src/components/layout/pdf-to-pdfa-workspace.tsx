@@ -7,6 +7,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useActiveTool } from '@/hooks/use-active-tool';
+import { getPdfaCopy } from '@/lib/locale-pdfa-ui';
+import { getPdfCommonCopy, localizeToolError } from '@/lib/locale-table';
+import { resolveDictionaryLocale } from '@/lib/locale-ui';
 import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
@@ -21,6 +24,9 @@ import {
 
 export function PDFToPDFAWorkspace() {
   const { activeTool, uploadedFile, isProcessing, setIsProcessing, setProgress, reset } = useActiveTool();
+  const locale = resolveDictionaryLocale(activeTool?.locale);
+  const t = getPdfaCopy(locale);
+  const common = getPdfCommonCopy(locale);
 
   const [totalPages, setTotalPages] = useState<number>(1);
   const [conformance, setConformance] = useState<'2b' | '1b'>('2b');
@@ -42,12 +48,12 @@ export function PDFToPDFAWorkspace() {
         const pdf = await PDFDocument.load(buffer, { ignoreEncryption: true });
         if (active) {
           setTotalPages(pdf.getPageCount());
-          toast.success(`PDF loaded (${pdf.getPageCount()} page${pdf.getPageCount() === 1 ? '' : 's'})`);
+          toast.success(common.fmt('loaded', { n: pdf.getPageCount() }));
         }
       } catch {
         if (active) {
           setTotalPages(1);
-          toast.success('PDF document loaded');
+          toast.success(t.loaded);
         }
       }
     })();
@@ -55,7 +61,7 @@ export function PDFToPDFAWorkspace() {
     return () => {
       active = false;
     };
-  }, [uploadedFile]);
+  }, [uploadedFile, t, common]);
 
   const handleReset = useCallback(() => {
     if (resultUrl?.startsWith('blob:')) {
@@ -67,7 +73,7 @@ export function PDFToPDFAWorkspace() {
 
   const handleConvertPdfa = async () => {
     if (!uploadedFile) {
-      toast.error('Please upload a PDF document');
+      toast.error(common.uploadFirst);
       return;
     }
 
@@ -85,8 +91,8 @@ export function PDFToPDFAWorkspace() {
       setProgress(90);
 
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: 'PDF/A conversion failed' }));
-        throw new Error(err.error || 'Failed to convert PDF to PDF/A');
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || t.failed);
       }
 
       const blob = await res.blob();
@@ -94,9 +100,9 @@ export function PDFToPDFAWorkspace() {
       setResultUrl(url);
       setResultFileName(uploadedFile.name.replace(/\.pdf$/i, '-pdfa.pdf'));
       setProgress(100);
-      toast.success(`Converted to ISO-compliant PDF/A-${conformance.toUpperCase()}!`);
+      toast.success(t.fmt('done', { v: conformance }));
     } catch (err: any) {
-      toast.error(err.message || 'Conversion failed');
+      toast.error(localizeToolError(err, locale, t.failed));
     } finally {
       setIsProcessing(false);
     }
@@ -110,7 +116,7 @@ export function PDFToPDFAWorkspace() {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    toast.success('Download started');
+    toast.success(common.downloadStarted);
     recordDownloadSuccess();
   };
 
@@ -124,9 +130,9 @@ export function PDFToPDFAWorkspace() {
       />
       <ToolLimitNotice
         limits={[
-          'PDF only · max 50 MB',
-          'Conforms to ISO 19005-1 (PDF/A-1b) and ISO 19005-2 (PDF/A-2b)',
-          'Embeds all font glyphs and color ICC profiles for permanent archiving',
+          common.limitPdf,
+          t.l2,
+          t.l3,
         ]}
       />
 
@@ -136,14 +142,14 @@ export function PDFToPDFAWorkspace() {
         </div>
       ) : (
         <div className="mt-8 space-y-8">
-          <div className="grid md:grid-cols-12 gap-8 items-start">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start [&>*]:min-w-0">
             {/* Left: Summary & Conformance Profile (7 cols) */}
             <div className="md:col-span-7 bg-card border rounded-2xl p-6 shadow-sm space-y-6">
               <div className="flex items-center justify-between border-b pb-4">
                 <div>
-                  <h3 className="font-semibold text-lg">{uploadedFile.name}</h3>
+                  <h3 className="font-semibold text-lg break-all">{uploadedFile.name}</h3>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    {(uploadedFile.size / (1024 * 1024)).toFixed(2)} MB · {totalPages} Page{totalPages === 1 ? '' : 's'}
+                    {(uploadedFile.size / (1024 * 1024)).toFixed(2)} MB · {common.fmt('pages', { n: totalPages })}
                   </p>
                 </div>
                 <Badge variant="default" className="font-mono text-xs">
@@ -153,14 +159,14 @@ export function PDFToPDFAWorkspace() {
 
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label id="conformance" className="text-xs">Select PDF/A Archival Conformance Level:</Label>
+                  <Label id="conformance" className="text-xs">{t.level}</Label>
                   <Select aria-labelledby="conformance" value={conformance} onValueChange={(v: any) => setConformance(v)}>
                     <SelectTrigger className="text-xs">
-                      <SelectValue placeholder="Profile" />
+                      <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="2b">PDF/A-2b (Recommended · ISO 19005-2, sRGB color, modern)</SelectItem>
-                      <SelectItem value="1b">PDF/A-1b (Legacy · ISO 19005-1, basic visual preservation)</SelectItem>
+                      <SelectItem value="2b">{t.v2}</SelectItem>
+                      <SelectItem value="1b">{t.v1}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -168,9 +174,9 @@ export function PDFToPDFAWorkspace() {
                 <div className="flex items-start gap-3 p-4 rounded-xl bg-muted/40 border">
                   <Archive className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                   <div className="text-xs space-y-1">
-                    <p className="font-semibold text-foreground">Long-Term Archival Guarantee</p>
+                    <p className="font-semibold text-foreground">{t.whyTitle}</p>
                     <p className="text-muted-foreground leading-relaxed">
-                      PDF/A embeds all font glyphs, color profiles, and metadata within the file itself. This guarantees the document will render with 100% exact visual fidelity 50+ years into the future without relying on external system fonts.
+                      {t.whyBody}
                     </p>
                   </div>
                 </div>
@@ -178,15 +184,15 @@ export function PDFToPDFAWorkspace() {
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <div className="p-3 rounded-xl border bg-card/60 space-y-1">
                     <span className="font-semibold text-foreground flex items-center gap-1.5">
-                      <Award className="w-4 h-4 text-emerald-500" /> European e-Justice
+                      <Award className="w-4 h-4 text-emerald-500" /> {t.c1}
                     </span>
-                    <p className="text-muted-foreground">Meets German, Austrian & EU public administration filing mandates.</p>
+                    <p className="text-muted-foreground">{t.c1b}</p>
                   </div>
                   <div className="p-3 rounded-xl border bg-card/60 space-y-1">
                     <span className="font-semibold text-foreground flex items-center gap-1.5">
-                      <Shield className="w-4 h-4 text-primary" /> Self-Contained
+                      <Shield className="w-4 h-4 text-primary" /> {t.c2}
                     </span>
-                    <p className="text-muted-foreground">All fonts & device color spaces are fully embedded.</p>
+                    <p className="text-muted-foreground">{t.c2b}</p>
                   </div>
                 </div>
               </div>
@@ -199,7 +205,7 @@ export function PDFToPDFAWorkspace() {
                   className="w-full rounded-xl font-semibold gap-2"
                   onClick={handleConvertPdfa}
                 >
-                  <Shield className="w-5 h-5" /> {isProcessing ? 'Converting to PDF/A...' : 'Convert to PDF/A'}
+                  <Shield className="w-5 h-5" /> {isProcessing ? t.working : t.apply}
                 </Button>
                 <Button
                   type="button"
@@ -208,7 +214,7 @@ export function PDFToPDFAWorkspace() {
                   className="w-full text-xs text-muted-foreground"
                   onClick={handleReset}
                 >
-                  <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> Upload Different PDF
+                  <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> {(locale === 'en' ? 'Upload Different PDF' : common.chooseAnother)}
                 </Button>
               </div>
             </div>
@@ -225,25 +231,25 @@ export function PDFToPDFAWorkspace() {
                     <Check className="w-6 h-6" />
                   </div>
                   <div>
-                    <h4 className="font-semibold text-base">PDF/A Conversion Complete!</h4>
+                    <h4 className="font-semibold text-base">{t.doneTitle}</h4>
                     <p className="text-xs text-muted-foreground mt-1">
-                      Document conforms to ISO 19005 archival standards.
+                      {t.doneBody}
                     </p>
                   </div>
                   <Button onClick={handleDownload} className="w-full font-semibold gap-2 rounded-xl">
-                    <Download className="w-4 h-4" /> Download PDF/A File
+                    <Download className="w-4 h-4" /> {t.download}
                   </Button>
                   <PostDownloadPanel refreshKey={resultUrl} />
                 </motion.div>
               ) : (
                 <div className="bg-card border rounded-2xl p-6 shadow-sm space-y-4 text-xs">
                   <div className="flex items-center gap-2 font-semibold text-sm">
-                    <Sparkles className="w-4 h-4 text-primary" /> Who Requires PDF/A?
+                    <Sparkles className="w-4 h-4 text-primary" /> {t.who}
                   </div>
                   <ul className="space-y-2 text-muted-foreground list-disc pl-4 leading-relaxed">
-                    <li><strong className="text-foreground">German & EU Courts:</strong> German e-Justice (Elektronischer Rechtsverkehr) legally requires PDF/A for all digital submissions.</li>
-                    <li><strong className="text-foreground">University Theses:</strong> Academic libraries mandate PDF/A to ensure doctoral dissertations remain readable decades later.</li>
-                    <li><strong className="text-foreground">Tax & Accounting Records:</strong> Corporate compliance requires PDF/A for invoice storage under GDPR and financial retention laws.</li>
+                    <li><strong className="text-foreground">{t.w1}</strong>{' '}{t.w1b}</li>
+                    <li><strong className="text-foreground">{t.w2}</strong>{' '}{t.w2b}</li>
+                    <li><strong className="text-foreground">{t.w3}</strong>{' '}{t.w3b}</li>
                   </ul>
                 </div>
               )}

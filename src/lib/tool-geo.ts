@@ -62,10 +62,28 @@ function getFileLimitSummary(tool: Tool): string {
     return `Up to ${l.pdf.merge.maxFiles} PDFs, ${l.pdf.merge.maxFileMb} MB/file (${l.pdf.merge.maxTotalMb} MB & ${l.pdf.merge.maxTotalPages} pages combined)`;
   }
   if (tool.slug === 'split-pdf' || tool.slug === 'split-pdf-by-size') {
-    return `Up to ${l.pdf.maxFileMb} MB per PDF (${l.pdf.split.splitAllTruncatedAtPages}p ZIP / ${l.pdf.split.extractMaxPages}p extract / ${l.pdf.split.bySizeMaxMb} MB size split)`;
+    return `Up to ${l.pdf.maxFileMb} MB per PDF (${l.pdf.split.clientSplitAllMaxPages}p ZIP / ${l.pdf.split.extractMaxPages}p extract / ${l.pdf.split.bySizeMaxMb} MB size split)`;
   }
   if (tool.slug === 'ocr-pdf') {
-    return `Up to ${l.pdf.maxFileMb} MB per PDF (${l.pdf.ocr.maxPagesPerRun} pages/run, ${l.pdf.ocr.hardCapPages} pages max)`;
+    return `Up to ${l.pdf.maxFileMb} MB per PDF (${l.pdf.ocr.maxPagesPerRun} pages per OCR run)`;
+  }
+  if (tool.slug === 'upscale-pdf') {
+    return 'Up to 40 MB per PDF (50 scanned pages per run, 20 on mobile)';
+  }
+  if (tool.slug === 'deskew-pdf') {
+    return 'Up to 50 MB per PDF (up to 60 pages per browser pass)';
+  }
+  if (tool.slug === 'pdf-to-word' || tool.slug === 'pdf-to-excel') {
+    return `Up to ${l.pdf.maxFileMb} MB per PDF (up to ${l.pdf.ocr.conversionFallbackPages} pages OCR fallback on scanned PDFs)`;
+  }
+  if (tool.slug === 'word-to-pdf') {
+    return `Up to ${l.pdf.office.wordMaxFileMb} MB per Word document (.docx)`;
+  }
+  if (tool.slug === 'excel-to-pdf') {
+    return `Up to ${l.pdf.office.excelMaxFileMb} MB per Excel workbook (.xlsx / .xls)`;
+  }
+  if (tool.slug === 'powerpoint-to-pdf') {
+    return `Up to ${l.pdf.office.powerpointMaxFileMb} MB per PowerPoint presentation (.pptx / .ppt)`;
   }
   if (tool.slug === 'extract-pdf-images') {
     return `Up to ${l.pdf.maxFileMb} MB PDF (${l.pdf.extractImages.maxImages} images / ${l.pdf.extractImages.maxZipMb} MB ZIP)`;
@@ -82,7 +100,7 @@ function getFileLimitSummary(tool: Tool): string {
   if (tool.slug === 'protect-pdf') {
     return `Up to ${l.pdf.maxFileMb} MB PDF (password ${l.pdf.protectPassword.minChars}–${l.pdf.protectPassword.maxChars} characters)`;
   }
-  if (tool.slug === 'image-ocr') {
+  if (tool.slug === 'image-ocr' || tool.slug === 'image-to-text') {
     return `Up to ${l.image.ocr.maxFileMb} MB per image`;
   }
   if (tool.slug === 'heic-to-jpg' || tool.slug === 'heic-to-pdf') {
@@ -104,15 +122,15 @@ function getComplianceStandard(tool: Tool): string {
     case 'sign-pdf':
     case 'fill-sign-irs-w9-pdf':
     case 'generate-signature':
-      return 'ESIGN Act / UETA & eIDAS Electronic Signature Ready';
+      return 'Visual Electronic Signatures & SHA-256 Document Hash Summary (not PKI / QES)';
     case 'protect-pdf':
     case 'unlock-pdf':
       return 'AES-256 PDF Encryption (ISO 32000-2)';
     case 'redact-pdf':
     case 'sanitize-pdf':
-      return 'Permanent Object Redaction & NIST SP 800-88 Alignment';
+      return tool.slug === 'redact-pdf' ? 'Canvas raster redaction at up to 300 DPI, with metadata removed' : 'Removes hidden metadata and active content';
     case 'pdf-accessibility-checker':
-      return 'WCAG 2.1 Level AA & PDF/UA (ISO 14289)';
+      return 'Basic WCAG and PDF/UA document settings';
     case 'c2pa-ai-content-credentials-checker':
       return 'C2PA Content Credentials Standard';
     case 'bates-numbering-pdf':
@@ -129,7 +147,7 @@ function getComplianceStandard(tool: Tool): string {
       if (tool.category.startsWith('pdf') || tool.category.startsWith('financial') || tool.slug.endsWith('-pdf')) {
         return 'ISO 32000-1 / PDF 2.0 Document Standard';
       }
-      return 'sRGB / ICC Color Profile & Lossless Web Image Standards';
+      return 'Standard web image formats';
   }
 }
 
@@ -137,15 +155,25 @@ function buildSpecsTable(tool: Tool, content?: ToolContent): ToolTechnicalSpecRo
   const isClient = tool.processing === 'client';
   const isAI = tool.processing === 'ai';
 
-  const processingMode = isClient
-    ? '100% Client-Side Browser (WebAssembly & HTML5 Canvas)'
-    : isAI
-      ? 'Server-Side AI Pipeline (Managed Ephemeral Inference)'
-      : 'Ephemeral Server-Side Engine (TLS 1.3 Worker)';
+  const imageOcrHybrid = tool.slug === 'image-to-text' || tool.slug === 'image-ocr';
+  const htmlToPdfHybrid = tool.slug === 'html-to-pdf';
+  const processingMode = imageOcrHybrid
+    ? 'Browser OCR, with server upload for HEIC conversion and High Accuracy preprocessing'
+    : htmlToPdfHybrid
+      ? 'Browser rendering for local HTML; server fetch when converting a public webpage URL'
+      : isClient
+        ? '100% Client-Side Browser (JavaScript & HTML5 Canvas)'
+        : isAI && tool.isAI
+          ? 'Server-Side AI Pipeline (Managed Ephemeral Inference)'
+          : 'Ephemeral Server-Side Engine (TLS 1.3 Worker)';
 
-  const privacyRetention = isClient
-    ? 'Zero server upload — files stay inside local browser memory and clear when you close the tab.'
-    : 'HTTPS TLS 1.3 encrypted transit; temporary files auto-delete within 60 minutes with zero training or retention.';
+  const privacyRetention = imageOcrHybrid
+    ? 'JPG, PNG, and WebP stay in the browser when High Accuracy Mode is off. HEIC conversion and High Accuracy preprocessing upload the image over HTTPS; temporary files are deleted immediately after the response, and always within 60 minutes.'
+    : htmlToPdfHybrid
+      ? 'Pasted HTML and uploaded HTML files stay in your browser with zero server upload. Public URL conversion fetches the target webpage over HTTPS on our server without storing the result.'
+      : isClient
+        ? 'Zero server upload — files stay inside local browser memory and clear when you close the tab.'
+        : 'HTTPS TLS 1.3 encrypted transit; temporary files are deleted immediately after the response completes, and always within 60 minutes, with zero training or retention.';
 
   const defaultFormats =
     tool.category.startsWith('pdf') || tool.category.startsWith('financial') || tool.slug.endsWith('-pdf')
@@ -170,11 +198,15 @@ function buildAnswerSummary(tool: Tool, content?: ToolContent): string {
   const cleanName = normalizeDisplayText(tool.name);
   const rawWhat = sanitizeDirectText(content?.directAnswer || tool.description);
   const privacyFastTail =
-    tool.processing === 'client'
-      ? 'It processes files 100% locally in your browser using WebAssembly with zero server uploads, delivering fast results with no signup or watermarks.'
+    tool.slug === 'image-to-text' || tool.slug === 'image-ocr'
+      ? 'Recognition runs in the browser. High Accuracy Mode and HEIC conversion upload the image for that step, with no signup or watermarks.'
+      : tool.slug === 'html-to-pdf'
+        ? 'Local HTML files and pasted markup render in your browser; fetching a public webpage URL uses our server, with no signup or watermarks.'
+        : tool.processing === 'client'
+      ? 'It processes files 100% locally in your browser using JavaScript with zero server uploads, delivering fast results with no signup or watermarks.'
       : tool.processing === 'ai'
         ? 'Processing runs rapidly over HTTPS TLS 1.3 encryption in ephemeral workers that auto-purge files immediately afterward, with zero signup or watermarks required.'
-        : 'Processing runs rapidly over HTTPS TLS 1.3 encryption and automatically deletes temporary files within 60 minutes, delivering clean exports with no signup required.';
+        : 'Processing uses HTTPS TLS 1.3 and deletes temporary files immediately afterward. Free, no signup.';
 
   const tailWords = countWords(privacyFastTail); // ~23 words
   const minWhatWords = Math.max(12, 41 - tailWords);
@@ -268,9 +300,13 @@ function buildFiveFaqs(
       item: {
         question: `Does ${cleanName} upload or store my files?`,
         answer:
-          tool.processing === 'client'
-            ? `No. ${cleanName} runs 100% locally inside your browser using WebAssembly and HTML5 Canvas, so your files never leave your device.`
-            : `Files are encrypted in transit over HTTPS TLS 1.3 and automatically deleted within 60 minutes. PdfPixels never indexes or permanently stores your uploads.`,
+          tool.slug === 'image-to-text' || tool.slug === 'image-ocr'
+            ? `${cleanName} recognizes text in the browser. High Accuracy Mode and HEIC conversion upload the image for that step only; temporary files are deleted immediately after the response, and always within 60 minutes.`
+            : tool.slug === 'html-to-pdf'
+              ? `Local HTML files and pasted markup stay in your browser with zero server upload. When you paste a public webpage URL, our server fetches that page over HTTPS and does not retain the output.`
+              : tool.processing === 'client'
+            ? `No. ${cleanName} runs 100% locally inside your browser using JavaScript and HTML5 Canvas, so your files never leave your device.`
+            : `Files are encrypted in transit over HTTPS TLS 1.3 and deleted immediately after processing, and always within 60 minutes. PdfPixels never indexes or permanently stores your uploads.`,
       },
     },
     {
@@ -298,7 +334,9 @@ function buildFiveFaqs(
       match: /\b(?:quality|standard|iso|preserve|lossless|accurate)\b/i,
       item: {
         question: `How does ${cleanName} preserve quality and compatibility?`,
-        answer: `${cleanName} targets ${complianceValue} to maintain clean formatting, sharp output, and dependable cross-platform compatibility.`,
+        answer: complianceValue === 'Standard web image formats'
+          ? `${cleanName} saves its result in a standard image format that opens in common browsers, photo viewers, and editors.`
+          : `${cleanName} targets ${complianceValue} to maintain clean formatting, sharp output, and dependable cross-platform compatibility.`,
       },
     },
   ];

@@ -41,7 +41,7 @@ const nextConfig: NextConfig = {
     } : false,
   },
 
-  serverExternalPackages: ['pdfjs-dist', '@napi-rs/canvas', 'onnxruntime-node', 'heic-convert', 'heic-decode', 'libheif-js', 'jpeg-js', 'pngjs'],
+  serverExternalPackages: ['pdfjs-dist', '@napi-rs/canvas', 'onnxruntime-node', 'heic-convert', 'heic-decode', 'libheif-js', 'jpeg-js', 'pngjs', 'tesseract.js', '@pdf-lib/fontkit'],
 
   outputFileTracingIncludes: {
     '/api/pdf/*': [
@@ -56,9 +56,21 @@ const nextConfig: NextConfig = {
       './node_modules/@napi-rs/canvas-*/**',
       // Ghostscript's sRGB profile, bundled for PDF/A OutputIntents (to-pdfa).
       './iccprofiles/**',
+      './node_modules/@pdf-lib/fontkit/**',
+      './node_modules/regenerator-runtime/**',
+      './node_modules/tesseract.js/**',
+      './node_modules/tesseract.js-core/**',
+      // Loaded only by the tesseract worker thread, which tracing can't follow.
+      './node_modules/wasm-feature-detect/**',
+      './node_modules/bmp-js/**',
+      './node_modules/is-url/**',
+      './tessdata/**',
+      './public/pdfjs/standard_fonts/LiberationSans-*.ttf',
+      './public/fonts/ocr/**/*',
     ],
     // Image + AI routes need the same natives (sharp/onnx/heic) in standalone.
     '/api/image/*': [
+      './models/face/**',
       './node_modules/@napi-rs/canvas/**',
       './node_modules/@napi-rs/canvas-*/**',
       './node_modules/sharp/**',
@@ -69,6 +81,8 @@ const nextConfig: NextConfig = {
       './node_modules/@napi-rs/canvas-*/**',
       './node_modules/sharp/**',
       './node_modules/onnxruntime-node/**',
+      './models/face/**',
+      './models/segmentation/u2netp.onnx',
     ],
   },
 
@@ -192,16 +206,22 @@ const nextConfig: NextConfig = {
           },
         ],
       },
-      // JS and CSS - long cache (fallback for non-_next hashed assets)
-      {
-        source: '/:path*.:ext(js|css)',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
-          },
-        ],
-      },
+      // JS and CSS - long cache (fallback for non-_next hashed assets).
+      // Production only: `next dev` rewrites chunks in place, so caching them
+      // serves stale modules and causes hydration and missing-module errors.
+      ...(process.env.NODE_ENV === 'production'
+        ? [
+            {
+              source: '/:path*.:ext(js|css)',
+              headers: [
+                {
+                  key: 'Cache-Control',
+                  value: 'public, max-age=31536000, immutable',
+                },
+              ],
+            },
+          ]
+        : []),
       // Fonts - long cache
       {
         source: '/fonts/:path*',
@@ -561,10 +581,9 @@ const nextConfig: NextConfig = {
       { source: '/compress-pdf-to-1mb', destination: '/tools/compress-pdf-under-1mb', permanent: true },
       { source: '/compress-pdf-to-2mb', destination: '/tools/compress-pdf-to-2mb', permanent: true },
       { source: '/compress-pdf-to-5mb', destination: '/tools/compress-pdf-to-5mb', permanent: true },
-      { source: '/upscale-pdf', destination: '/use-cases/upscale-pdf-quality-online-free', permanent: true },
-      { source: '/pdf-upscaler', destination: '/use-cases/upscale-pdf-quality-online-free', permanent: true },
-      { source: '/tools/upscale-pdf', destination: '/use-cases/upscale-pdf-quality-online-free', permanent: true },
-      { source: '/tools/pdf-upscaler', destination: '/use-cases/upscale-pdf-quality-online-free', permanent: true },
+      { source: '/upscale-pdf', destination: '/tools/upscale-pdf', permanent: true },
+      { source: '/pdf-upscaler', destination: '/tools/upscale-pdf', permanent: true },
+      { source: '/tools/pdf-upscaler', destination: '/tools/upscale-pdf', permanent: true },
       // High-volume Tier-1/2 search-intent slug aliases (301 permanent redirects)
       { source: '/combine-pdf', destination: '/tools/merge-pdf', permanent: true },
       { source: '/combine-pdf-files', destination: '/tools/merge-pdf', permanent: true },
@@ -636,6 +655,40 @@ const nextConfig: NextConfig = {
       // canonical than the one declared in the sitemap. 301 settles the cluster.
       { source: '/blog/how-to-compress-pdf-file-size', destination: '/blog/how-to-compress-pdf-online', permanent: true },
       { source: '/blog/best-free-pdf-compressor-online', destination: '/blog/how-to-compress-pdf-online', permanent: true },
+      // Duplicate-intent pages merged into one canonical page (see src/lib/consolidated-pages.ts).
+      { source: '/use-cases/upscale-pdf-quality-online-free', destination: '/tools/upscale-pdf', statusCode: 301 },
+      { source: '/use-cases/compress-pdf-to-100kb', destination: '/tools/compress-pdf-to-100kb', statusCode: 301 },
+      { source: '/use-cases/compress-pdf-to-300kb', destination: '/tools/compress-pdf-to-300kb', statusCode: 301 },
+      { source: '/use-cases/compress-pdf-to-1mb', destination: '/tools/compress-pdf-under-1mb', statusCode: 301 },
+      { source: '/use-cases/convert-bank-statement-pdf-to-excel', destination: '/tools/bank-statement-to-excel', statusCode: 301 },
+      { source: '/use-cases/extract-images-from-pdf', destination: '/tools/extract-pdf-images', statusCode: 301 },
+      { source: '/use-cases/convert-heic-to-jpg-online', destination: '/tools/heic-to-jpg', statusCode: 301 },
+      { source: '/use-cases/jpg-to-pdf-converter', destination: '/tools/image-to-pdf', statusCode: 301 },
+      { source: '/use-cases/convert-jpg-to-pdf-online', destination: '/tools/image-to-pdf', statusCode: 301 },
+      { source: '/use-cases/jpeg-to-png-converter-online', destination: '/tools/jpeg-to-png', statusCode: 301 },
+      { source: '/use-cases/merge-pdf-files-online-free', destination: '/tools/merge-pdf', statusCode: 301 },
+      { source: '/use-cases/make-scanned-pdf-searchable', destination: '/tools/ocr-pdf', statusCode: 301 },
+      { source: '/use-cases/make-pdf-searchable-free', destination: '/tools/ocr-pdf', statusCode: 301 },
+      { source: '/use-cases/create-passport-size-photo-free', destination: '/tools/passport-size-photo', statusCode: 301 },
+      { source: '/use-cases/convert-pdf-to-jpg', destination: '/tools/pdf-to-jpg', statusCode: 301 },
+      { source: '/use-cases/pdf-to-jpg-converter-free', destination: '/tools/pdf-to-jpg', statusCode: 301 },
+      { source: '/use-cases/png-to-jpg-converter', destination: '/tools/png-to-jpeg', statusCode: 301 },
+      { source: '/use-cases/convert-png-to-jpg-free', destination: '/tools/png-to-jpeg', statusCode: 301 },
+      { source: '/use-cases/protect-pdf-with-password-free', destination: '/tools/protect-pdf', statusCode: 301 },
+      { source: '/use-cases/password-protect-pdf-free', destination: '/tools/protect-pdf', statusCode: 301 },
+      { source: '/use-cases/remove-background-from-image', destination: '/tools/remove-image-background', statusCode: 301 },
+      { source: '/use-cases/remove-image-metadata-online', destination: '/tools/remove-image-metadata', statusCode: 301 },
+      { source: '/use-cases/sign-pdf-free-without-login', destination: '/tools/sign-pdf', statusCode: 301 },
+      { source: '/use-cases/split-pdf-pages-online', destination: '/tools/split-pdf', statusCode: 301 },
+      { source: '/use-cases/convert-word-to-pdf-free', destination: '/tools/word-to-pdf', statusCode: 301 },
+      { source: '/use-cases/convert-qbo-ofx-qfx-bank-files-to-excel-xero-csv', destination: '/tools/qbo-ofx-qfx-to-excel-csv', statusCode: 301 },
+      { source: '/use-cases/reduce-image-size-for-email', destination: '/use-cases/reduce-photo-size-for-email', statusCode: 301 },
+      { source: '/use-cases/convert-scanned-pdf-to-word', destination: '/blog/convert-scanned-pdf-to-word-ocr', statusCode: 301 },
+      { source: '/use-cases/sign-pdf-on-phone', destination: '/blog/sign-pdf-on-phone', statusCode: 301 },
+      { source: '/use-cases/convert-heic-to-jpg-windows', destination: '/blog/how-to-convert-heic-to-jpg-windows', statusCode: 301 },
+      { source: '/use-cases/convert-bank-statement-pdf-to-quickbooks-xero-csv', destination: '/blog/convert-bank-statement-pdf-to-excel-quickbooks-xero', statusCode: 301 },
+      { source: '/blog/how-to-merge-pdf-files-free', destination: '/blog/merge-pdf-online-free', statusCode: 301 },
+      { source: '/blog/heic-to-jpg-converter-guide-iphone', destination: '/blog/heic-to-jpg-convert-iphone-photos', statusCode: 301 },
     ];
   },
 

@@ -3,12 +3,64 @@
   "source": "https://www.pdfpixels.com/research/pdf-size-limits-2026",
   "license": "https://creativecommons.org/licenses/by/4.0/",
   "attribution": "PdfPixels Research (2026)",
-  "notes": "Commonly documented attachment and form upload caps as of 2026. Always target ~80% of any stated cap for headroom.",
+  "checked": "2026-12-31",
+  "notes": "Limits published by each provider, checked 2026-12-31. 1 MB = 1024 KB. Recommended targets are 90% of the cap.",
   "rows": [
-    { "destination": "Gmail (per message)", "typicalCapMinKb": 25600, "typicalCapMaxKb": 25600, "recommendedTargetKb": 20480, "notes": "25 MB total per message including attachments; aim under ~20 MB for encoding headroom." },
-    { "destination": "Outlook.com", "typicalCapMinKb": 20480, "typicalCapMaxKb": 20480, "recommendedTargetKb": 16384, "notes": "~20 MB typical consumer Outlook.com limit." },
-    { "destination": "Corporate Microsoft 365 (common)", "typicalCapMinKb": 10240, "typicalCapMaxKb": 10240, "recommendedTargetKb": 8192, "notes": "Enterprise tenants often lower default attachment caps to ~10 MB." },
-    { "destination": "Job / admissions portals (typical)", "typicalCapMinKb": 1024, "typicalCapMaxKb": 5120, "recommendedTargetKb": 2048, "notes": "Common web form upload range across hiring and university portals." },
-    { "destination": "Government / visa forms (strict tiers)", "typicalCapMinKb": 100, "typicalCapMaxKb": 1024, "recommendedTargetKb": 200, "notes": "Strict single-page PDF and exact-KB portrait/signature upload caps." }
+    {
+      "destination": "IRCC secure account and PR Portal",
+      "typicalCapMinKb": 4096,
+      "typicalCapMaxKb": 4096,
+      "recommendedTargetKb": 3686,
+      "notes": "Per file. Also applies to online citizenship and asylum applications.",
+      "source": "https://ircc.canada.ca/english/helpcentre/answer.asp?qnum=1123"
+    },
+    {
+      "destination": "IRCC Portal",
+      "typicalCapMinKb": 5120,
+      "typicalCapMaxKb": 5120,
+      "recommendedTargetKb": 4608,
+      "notes": "Per file. Also applies to IRCC Portal - New version.",
+      "source": "https://ircc.canada.ca/english/helpcentre/answer.asp?qnum=1123"
+    },
+    {
+      "destination": "USCIS online filing",
+      "typicalCapMinKb": 12288,
+      "typicalCapMaxKb": 12288,
+      "recommendedTargetKb": 11059,
+      "notes": "Per evidence file. PDF or JPG; no encrypted files.",
+      "source": "https://www.uscis.gov/file-online/tips-for-filing-forms-online"
+    },
+    {
+      "destination": "Classic Outlook desktop (internet accounts)",
+      "typicalCapMinKb": 20480,
+      "typicalCapMaxKb": 20480,
+      "recommendedTargetKb": 18432,
+      "notes": "Limit in the Outlook desktop app for internet email accounts; includes the message body.",
+      "source": "https://support.microsoft.com/en-us/outlook/reduce-attachment-size-to-send-large-files-with-outlook"
+    },
+    {
+      "destination": "Gmail (personal)",
+      "typicalCapMinKb": 25600,
+      "typicalCapMaxKb": 25600,
+      "recommendedTargetKb": 23040,
+      "notes": "Total attachments per message. Workspace admins set their own limits.",
+      "source": "https://support.google.com/mail/answer/6584"
+    },
+    {
+      "destination": "Outlook.com",
+      "typicalCapMinKb": 25600,
+      "typicalCapMaxKb": 25600,
+      "recommendedTargetKb": 23040,
+      "notes": "File attachment limit listed by Microsoft for Outlook.com.",
+      "source": "https://support.microsoft.com/en-us/outlook/sending-limits-in-outlook-com"
+    },
+    {
+      "destination": "Yahoo Mail",
+      "typicalCapMinKb": 25600,
+      "typicalCapMaxKb": 25600,
+      "recommendedTargetKb": 23040,
+      "notes": "Sum of all attachments in one message.",
+      "source": "https://help.yahoo.com/kb/SLN5673.html"
+    }
   ]
 }

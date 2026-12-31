@@ -1,19 +1,6 @@
-export type UiLocale = 'en' | 'de' | 'fr' | 'jp' | 'es' | 'pt' | 'it' | 'nl';
+import { resolveDictionaryLocale, type UiLocale } from './ui-locale';
 
-export function normalizeUiLocale(locale?: string | null): UiLocale {
-  if (
-    locale === 'de' ||
-    locale === 'fr' ||
-    locale === 'jp' ||
-    locale === 'es' ||
-    locale === 'pt' ||
-    locale === 'it' ||
-    locale === 'nl'
-  ) {
-    return locale;
-  }
-  return 'en';
-}
+export * from './ui-locale';
 
 export interface UiLocaleDictionary {
   header: {
@@ -43,6 +30,25 @@ export interface UiLocaleDictionary {
     step2: string;
     step3: string;
     aiPowered: string;
+    pinLabel: string;
+    pinnedLabel: string;
+    shareLabel: string;
+    copiedLabel: string;
+    pinAria: (title: string) => string;
+    unpinAria: (title: string) => string;
+    shareAria: (title: string) => string;
+    pinToast: (title: string) => string;
+    unpinToast: (title: string) => string;
+    shareToast: string;
+  };
+  privateMode: {
+    title: string;
+    zeroRetention: string;
+    defaultDescription: string;
+    verifyMap: string;
+    offlineReady: string;
+    offlineActive: string;
+    runsLocally: string;
   };
   limits: {
     title: string;
@@ -83,6 +89,15 @@ export interface UiLocaleDictionary {
     documentReady: string;
     unsupportedFileTitle: string;
     fileTooLargeTitle: string;
+    pasteClipboard: string;
+    preparingSample: string;
+    trySamplePdf: string;
+    trySamplePhoto: string;
+    samplePdfLoaded: string;
+    sampleImageLoaded: string;
+    sampleFailed: string;
+    chooseFileAria: string;
+    noFileSelected: string;
   };
   result: {
     download: string;
@@ -97,6 +112,7 @@ export interface UiLocaleDictionary {
     savedValue: (pct: number) => string;
     optimizedZero: string;
     formatDpi: string;
+    losslessHeader: string;
     privacyPurge: string;
     localMemoryOnly: string;
     auditingLocalBuffer: string;
@@ -107,8 +123,21 @@ export interface UiLocaleDictionary {
     chainTitle: string;
     chainSubtitle: string;
     downloadComplete: string;
+    fileReady: string;
+    readyToDownload: string;
+    securelyProcessed: string;
     clickCarryOver: string;
     loadingFile: string;
+    ratePrompt: string;
+    rateThanks: string;
+    rateGroup: (toolName: string) => string;
+    rateStar: (star: number) => string;
+    rateIssuePrompt: string;
+    rateIssueQuality: string;
+    rateIssueFormatting: string;
+    rateIssueSize: string;
+    rateIssueSpeed: string;
+    rateIssueOther: string;
   };
   office: {
     readyToConvert: string;
@@ -155,7 +184,7 @@ const enUi: UiLocaleDictionary = {
     browserNative: 'Browser-native',
     aiEnhanced: 'AI-enhanced',
     serverOptimized: 'Server-optimized',
-    offlineProofOnline: 'Works 100% offline — test by turning off Wi-Fi',
+    offlineProofOnline: 'Works offline once your file is open',
     offlineProofActive: 'Offline Mode Active · Running Locally',
     shortcuts: 'Shortcuts:',
     openLabel: 'Open',
@@ -176,6 +205,25 @@ const enUi: UiLocaleDictionary = {
     step2: '2. Tune output settings',
     step3: '3. Download polished result',
     aiPowered: 'AI powered',
+    pinLabel: 'Pin',
+    pinnedLabel: 'Pinned',
+    shareLabel: 'Share',
+    copiedLabel: 'Copied',
+    pinAria: (title) => `Pin ${title} for quick access`,
+    unpinAria: (title) => `Unpin ${title}`,
+    shareAria: (title) => `Share ${title} link`,
+    pinToast: (title) => `Pinned "${title}" for 1-click access`,
+    unpinToast: (title) => `Removed "${title}" from pinned tools`,
+    shareToast: 'Tool link copied — share with your team!',
+  },
+  privateMode: {
+    title: '100% Client-Side Private Mode (Zero Server Upload)',
+    zeroRetention: 'Zero Retention',
+    defaultDescription: 'Your files stay strictly in browser memory and never touch any external server.',
+    verifyMap: 'Verify full tool map',
+    offlineReady: 'Works offline after opening a file',
+    offlineActive: 'Offline Mode Active · Running Locally',
+    runsLocally: 'Runs Locally',
   },
   limits: {
     title: 'Tool limits',
@@ -216,6 +264,15 @@ const enUi: UiLocaleDictionary = {
     documentReady: 'Document ready for processing',
     unsupportedFileTitle: 'File type not supported',
     fileTooLargeTitle: 'File too large',
+    pasteClipboard: 'Paste from Clipboard (Ctrl/⌘+V)',
+    preparingSample: 'Preparing sample…',
+    trySamplePdf: 'Try with Sample PDF',
+    trySamplePhoto: 'Try with Sample Photo',
+    samplePdfLoaded: 'Loaded sample PDF — try the controls below.',
+    sampleImageLoaded: 'Loaded sample image — try the controls below.',
+    sampleFailed: 'Could not generate sample file.',
+    chooseFileAria: 'Choose file to upload',
+    noFileSelected: 'No file selected.',
   },
   result: {
     download: 'Download',
@@ -230,6 +287,7 @@ const enUi: UiLocaleDictionary = {
     savedValue: (pct) => `${pct}% saved`,
     optimizedZero: '0% (Optimized)',
     formatDpi: 'Format / DPI',
+    losslessHeader: 'Lossless',
     privacyPurge: 'Privacy Purge:',
     localMemoryOnly: 'Local browser memory only · Zero server upload',
     auditingLocalBuffer: 'Auditing local browser execution buffer...',
@@ -240,8 +298,21 @@ const enUi: UiLocaleDictionary = {
     chainTitle: 'Continue Your Workflow',
     chainSubtitle: 'Carry your output directly to the next step with 1-click file handoff.',
     downloadComplete: 'Download Complete',
+    fileReady: 'File Ready',
+    readyToDownload: 'Ready to download',
+    securelyProcessed: 'Securely processed',
     clickCarryOver: '1-click carry-over',
     loadingFile: 'Loading file...',
+    ratePrompt: 'How was your output quality?',
+    rateThanks: 'Thanks for rating this output!',
+    rateGroup: (toolName) => `Rate ${toolName} from 1 to 5 stars`,
+    rateStar: (star) => `Rate ${star} out of 5 stars`,
+    rateIssuePrompt: 'What could be better?',
+    rateIssueQuality: 'Quality / sharpness',
+    rateIssueFormatting: 'Layout / formatting',
+    rateIssueSize: 'File size',
+    rateIssueSpeed: 'Speed',
+    rateIssueOther: 'Other',
   },
   office: {
     readyToConvert: 'Ready to Convert',
@@ -312,7 +383,7 @@ const esUi: UiLocaleDictionary = {
     browserNative: 'Nativo en tu navegador',
     aiEnhanced: 'Con IA',
     serverOptimized: 'Servidor seguro',
-    offlineProofOnline: 'Funciona 100% sin conexión — pruébalo sin Wi-Fi',
+    offlineProofOnline: 'Funciona sin conexión con el archivo abierto',
     offlineProofActive: 'Modo sin conexión activo · Ejecución local',
     shortcuts: 'Atajos:',
     openLabel: 'Abrir',
@@ -333,6 +404,25 @@ const esUi: UiLocaleDictionary = {
     step2: '2. Ajusta las opciones',
     step3: '3. Descarga el resultado',
     aiPowered: 'Impulsado por IA',
+    pinLabel: 'Fijar',
+    pinnedLabel: 'Fijado',
+    shareLabel: 'Compartir',
+    copiedLabel: 'Copiado',
+    pinAria: (title) => `Fijar ${title} para acceso rápido`,
+    unpinAria: (title) => `Quitar ${title} de fijados`,
+    shareAria: (title) => `Compartir enlace de ${title}`,
+    pinToast: (title) => `"${title}" fijado para acceso en 1 clic`,
+    unpinToast: (title) => `"${title}" eliminado de las herramientas fijadas`,
+    shareToast: 'Enlace copiado — compártelo con tu equipo',
+  },
+  privateMode: {
+    title: 'Modo privado 100% en el navegador (sin subida al servidor)',
+    zeroRetention: 'Sin retención',
+    defaultDescription: 'Tus archivos permanecen en la memoria del navegador y no se envían a ningún servidor externo.',
+    verifyMap: 'Ver el mapa completo de herramientas',
+    offlineReady: 'Sin conexión tras abrir un archivo',
+    offlineActive: 'Modo sin conexión activo · Ejecución local',
+    runsLocally: 'Se ejecuta en local',
   },
   limits: {
     title: 'Límites de la herramienta',
@@ -373,6 +463,15 @@ const esUi: UiLocaleDictionary = {
     documentReady: 'Documento listo para procesar',
     unsupportedFileTitle: 'Formato no compatible',
     fileTooLargeTitle: 'Archivo demasiado grande',
+    pasteClipboard: 'Pegar desde el portapapeles (Ctrl/⌘+V)',
+    preparingSample: 'Preparando muestra…',
+    trySamplePdf: 'Probar con PDF de ejemplo',
+    trySamplePhoto: 'Probar con foto de ejemplo',
+    samplePdfLoaded: 'PDF de ejemplo cargado — pruebe los controles de abajo.',
+    sampleImageLoaded: 'Imagen de ejemplo cargada — pruebe los controles de abajo.',
+    sampleFailed: 'No se pudo generar el archivo de ejemplo.',
+    chooseFileAria: 'Elegir archivo para subir',
+    noFileSelected: 'Ningún archivo seleccionado.',
   },
   result: {
     download: 'Descargar',
@@ -387,6 +486,7 @@ const esUi: UiLocaleDictionary = {
     savedValue: (pct) => `${pct}% menos`,
     optimizedZero: '0% (Optimizado)',
     formatDpi: 'Formato / Calidad',
+    losslessHeader: 'Sin pérdida',
     privacyPurge: 'Limpieza RGPD:',
     localMemoryOnly: 'Solo memoria local del navegador · Cero subidas',
     auditingLocalBuffer: 'Auditando memoria local del navegador...',
@@ -397,8 +497,21 @@ const esUi: UiLocaleDictionary = {
     chainTitle: 'Continuar con este archivo (Sin volver a subirlo)',
     chainSubtitle: 'Tu archivo procesado sigue listo en memoria — abre la siguiente herramienta en 1 clic.',
     downloadComplete: 'Descarga completada',
+    fileReady: 'Archivo listo',
+    readyToDownload: 'Listo para descargar',
+    securelyProcessed: 'Procesado de forma segura',
     clickCarryOver: 'Siguiente paso en 1 clic',
     loadingFile: 'Cargando archivo...',
+    ratePrompt: '¿Qué tal la calidad del resultado?',
+    rateThanks: '¡Gracias por valorar este resultado!',
+    rateGroup: (toolName) => `Valorar ${toolName} de 1 a 5 estrellas`,
+    rateStar: (star) => `Valorar ${star} de 5 estrellas`,
+    rateIssuePrompt: '¿Qué se puede mejorar?',
+    rateIssueQuality: 'Calidad / nitidez',
+    rateIssueFormatting: 'Diseño / formato',
+    rateIssueSize: 'Tamaño del archivo',
+    rateIssueSpeed: 'Velocidad',
+    rateIssueOther: 'Otro',
   },
   office: {
     readyToConvert: 'Listo para convertir',
@@ -469,7 +582,7 @@ const frUi: UiLocaleDictionary = {
     browserNative: 'Local dans le navigateur',
     aiEnhanced: 'Assisté par IA',
     serverOptimized: 'Serveur sécurisé',
-    offlineProofOnline: 'Fonctionne 100% hors ligne — testez sans Wi-Fi',
+    offlineProofOnline: 'Fonctionne hors ligne une fois le fichier ouvert',
     offlineProofActive: 'Mode hors ligne actif · Exécution locale',
     shortcuts: 'Raccourcis :',
     openLabel: 'Ouvrir',
@@ -490,6 +603,25 @@ const frUi: UiLocaleDictionary = {
     step2: '2. Ajustez les options',
     step3: '3. Téléchargez le résultat',
     aiPowered: 'Propulsé par IA',
+    pinLabel: 'Épingler',
+    pinnedLabel: 'Épinglé',
+    shareLabel: 'Partager',
+    copiedLabel: 'Copié',
+    pinAria: (title) => `Épingler ${title} pour un accès rapide`,
+    unpinAria: (title) => `Retirer ${title} des épinglés`,
+    shareAria: (title) => `Partager le lien de ${title}`,
+    pinToast: (title) => `« ${title} » épinglé pour un accès en 1 clic`,
+    unpinToast: (title) => `« ${title} » retiré des outils épinglés`,
+    shareToast: 'Lien copié — partagez-le avec votre équipe',
+  },
+  privateMode: {
+    title: 'Mode privé 100 % dans le navigateur (aucun envoi serveur)',
+    zeroRetention: 'Aucune conservation',
+    defaultDescription: 'Vos fichiers restent dans la mémoire du navigateur et ne sont envoyés à aucun serveur externe.',
+    verifyMap: 'Voir la carte complète des outils',
+    offlineReady: 'Hors ligne après ouverture du fichier',
+    offlineActive: 'Mode hors ligne actif · Exécution locale',
+    runsLocally: 'Exécution locale',
   },
   limits: {
     title: 'Limites de l’outil',
@@ -530,6 +662,15 @@ const frUi: UiLocaleDictionary = {
     documentReady: 'Document prêt',
     unsupportedFileTitle: 'Format non pris en charge',
     fileTooLargeTitle: 'Fichier trop volumineux',
+    pasteClipboard: 'Coller depuis le presse-papiers (Ctrl/⌘+V)',
+    preparingSample: 'Préparation de l’exemple…',
+    trySamplePdf: 'Essayer avec un PDF d’exemple',
+    trySamplePhoto: 'Essayer avec une photo d’exemple',
+    samplePdfLoaded: 'PDF d’exemple chargé — utilisez les commandes ci-dessous.',
+    sampleImageLoaded: 'Image d’exemple chargée — utilisez les commandes ci-dessous.',
+    sampleFailed: 'Impossible de générer le fichier d’exemple.',
+    chooseFileAria: 'Choisir un fichier à envoyer',
+    noFileSelected: 'Aucun fichier sélectionné.',
   },
   result: {
     download: 'Télécharger',
@@ -544,6 +685,7 @@ const frUi: UiLocaleDictionary = {
     savedValue: (pct) => `${pct}% réduit`,
     optimizedZero: '0% (Optimisé)',
     formatDpi: 'Format / Qualité',
+    losslessHeader: 'Sans perte',
     privacyPurge: 'Purge RGPD :',
     localMemoryOnly: 'Mémoire locale uniquement · Aucun envoi serveur',
     auditingLocalBuffer: 'Contrôle du tampon local...',
@@ -554,8 +696,21 @@ const frUi: UiLocaleDictionary = {
     chainTitle: 'Continuer avec ce fichier (Sans réimporter)',
     chainSubtitle: 'Votre fichier reste prêt en mémoire — passez à l’outil suivant en 1 clic.',
     downloadComplete: 'Téléchargement terminé',
+    fileReady: 'Fichier prêt',
+    readyToDownload: 'Prêt à télécharger',
+    securelyProcessed: 'Traité de façon sécurisée',
     clickCarryOver: 'Action suivante en 1 clic',
     loadingFile: 'Chargement...',
+    ratePrompt: 'Quelle est la qualité du fichier obtenu ?',
+    rateThanks: 'Merci d’avoir noté ce résultat !',
+    rateGroup: (toolName) => `Noter ${toolName} de 1 à 5 étoiles`,
+    rateStar: (star) => `Noter ${star} étoiles sur 5`,
+    rateIssuePrompt: 'Que pourrions-nous améliorer ?',
+    rateIssueQuality: 'Qualité / netteté',
+    rateIssueFormatting: 'Mise en page / format',
+    rateIssueSize: 'Taille du fichier',
+    rateIssueSpeed: 'Vitesse',
+    rateIssueOther: 'Autre',
   },
   office: {
     readyToConvert: 'Prêt à convertir',
@@ -626,7 +781,7 @@ const deUi: UiLocaleDictionary = {
     browserNative: 'Direkt im Browser',
     aiEnhanced: 'KI-gestützt',
     serverOptimized: 'Sicherer Server',
-    offlineProofOnline: '100% offline nutzbar — ohne WLAN testen',
+    offlineProofOnline: 'Offline nutzbar, sobald die Datei offen ist',
     offlineProofActive: 'Offline-Modus aktiv · Lokal ausgeführt',
     shortcuts: 'Tastenkürzel:',
     openLabel: 'Öffnen',
@@ -647,6 +802,25 @@ const deUi: UiLocaleDictionary = {
     step2: '2. Optionen wählen',
     step3: '3. Ergebnis laden',
     aiPowered: 'KI-Funktion',
+    pinLabel: 'Anheften',
+    pinnedLabel: 'Angeheftet',
+    shareLabel: 'Teilen',
+    copiedLabel: 'Kopiert',
+    pinAria: (title) => `${title} für Schnellzugriff anheften`,
+    unpinAria: (title) => `${title} lösen`,
+    shareAria: (title) => `Link zu ${title} teilen`,
+    pinToast: (title) => `„${title}“ für 1-Klick-Zugriff angeheftet`,
+    unpinToast: (title) => `„${title}“ aus angehefteten Tools entfernt`,
+    shareToast: 'Tool-Link kopiert — mit dem Team teilen',
+  },
+  privateMode: {
+    title: '100 % privater Modus im Browser (kein Server-Upload)',
+    zeroRetention: 'Keine Speicherung',
+    defaultDescription: 'Ihre Dateien bleiben im Arbeitsspeicher des Browsers und werden an keinen externen Server gesendet.',
+    verifyMap: 'Vollständige Tool-Übersicht prüfen',
+    offlineReady: 'Offline nach dem Öffnen der Datei',
+    offlineActive: 'Offline-Modus aktiv · Lokal ausgeführt',
+    runsLocally: 'Läuft lokal',
   },
   limits: {
     title: 'Tool-Grenzwerte',
@@ -687,6 +861,15 @@ const deUi: UiLocaleDictionary = {
     documentReady: 'Dokument bereit',
     unsupportedFileTitle: 'Dateiformat nicht unterstützt',
     fileTooLargeTitle: 'Datei zu groß',
+    pasteClipboard: 'Aus Zwischenablage einfügen (Strg/⌘+V)',
+    preparingSample: 'Beispiel wird vorbereitet…',
+    trySamplePdf: 'Mit Beispiel-PDF testen',
+    trySamplePhoto: 'Mit Beispielfoto testen',
+    samplePdfLoaded: 'Beispiel-PDF geladen — nutzen Sie die Steuerung darunter.',
+    sampleImageLoaded: 'Beispielbild geladen — nutzen Sie die Steuerung darunter.',
+    sampleFailed: 'Beispieldatei konnte nicht erzeugt werden.',
+    chooseFileAria: 'Datei zum Hochladen auswählen',
+    noFileSelected: 'Keine Datei ausgewählt.',
   },
   result: {
     download: 'Herunterladen',
@@ -701,6 +884,7 @@ const deUi: UiLocaleDictionary = {
     savedValue: (pct) => `${pct}% kleiner`,
     optimizedZero: '0% (Optimiert)',
     formatDpi: 'Format / Qualität',
+    losslessHeader: 'Verlustfrei',
     privacyPurge: 'DSGVO-Löschung:',
     localMemoryOnly: 'Nur lokaler Arbeitsspeicher · Kein Server-Upload',
     auditingLocalBuffer: 'Lokalen Speicher prüfen...',
@@ -711,8 +895,21 @@ const deUi: UiLocaleDictionary = {
     chainTitle: 'Mit dieser Datei direkt weiterarbeiten',
     chainSubtitle: 'Die Ausgabedatei bleibt im Speicher — nächstes Tool mit 1 Klick öffnen.',
     downloadComplete: 'Download abgeschlossen',
+    fileReady: 'Datei bereit',
+    readyToDownload: 'Bereit zum Download',
+    securelyProcessed: 'Sicher verarbeitet',
     clickCarryOver: '1-Klick-Weiterverarbeitung',
     loadingFile: 'Datei wird geladen...',
+    ratePrompt: 'Wie war die Qualität der Ausgabe?',
+    rateThanks: 'Danke für die Bewertung dieses Ergebnisses!',
+    rateGroup: (toolName) => `${toolName} mit 1 bis 5 Sternen bewerten`,
+    rateStar: (star) => `${star} von 5 Sternen`,
+    rateIssuePrompt: 'Was könnte besser sein?',
+    rateIssueQuality: 'Qualität / Schärfe',
+    rateIssueFormatting: 'Layout / Formatierung',
+    rateIssueSize: 'Dateigröße',
+    rateIssueSpeed: 'Geschwindigkeit',
+    rateIssueOther: 'Sonstiges',
   },
   office: {
     readyToConvert: 'Bereit zum Umwandeln',
@@ -783,7 +980,7 @@ const ptUi: UiLocaleDictionary = {
     browserNative: 'Nativo no navegador',
     aiEnhanced: 'Com IA',
     serverOptimized: 'Servidor seguro',
-    offlineProofOnline: 'Funciona 100% offline — teste sem Wi-Fi',
+    offlineProofOnline: 'Funciona offline depois de abrir o arquivo',
     offlineProofActive: 'Modo offline ativo · Local no dispositivo',
     shortcuts: 'Atalhos:',
     openLabel: 'Abrir',
@@ -804,6 +1001,25 @@ const ptUi: UiLocaleDictionary = {
     step2: '2. Ajuste as opções',
     step3: '3. Baixe o resultado',
     aiPowered: 'Com IA',
+    pinLabel: 'Fixar',
+    pinnedLabel: 'Fixado',
+    shareLabel: 'Compartilhar',
+    copiedLabel: 'Copiado',
+    pinAria: (title) => `Fixar ${title} para acesso rápido`,
+    unpinAria: (title) => `Desafixar ${title}`,
+    shareAria: (title) => `Compartilhar link de ${title}`,
+    pinToast: (title) => `"${title}" fixado para acesso em 1 clique`,
+    unpinToast: (title) => `"${title}" removido das ferramentas fixadas`,
+    shareToast: 'Link copiado — compartilhe com sua equipe',
+  },
+  privateMode: {
+    title: 'Modo privado 100% no navegador (sem envio ao servidor)',
+    zeroRetention: 'Sem retenção',
+    defaultDescription: 'Seus arquivos ficam só na memória do navegador e nunca vão para um servidor externo.',
+    verifyMap: 'Conferir o mapa completo das ferramentas',
+    offlineReady: 'Offline após abrir o arquivo',
+    offlineActive: 'Modo offline ativo · Local no dispositivo',
+    runsLocally: 'Roda localmente',
   },
   limits: {
     title: 'Limites da ferramenta',
@@ -844,6 +1060,15 @@ const ptUi: UiLocaleDictionary = {
     documentReady: 'Documento pronto',
     unsupportedFileTitle: 'Formato não compatível',
     fileTooLargeTitle: 'Arquivo muito grande',
+    pasteClipboard: 'Colar da área de transferência (Ctrl/⌘+V)',
+    preparingSample: 'Preparando exemplo…',
+    trySamplePdf: 'Testar com PDF de exemplo',
+    trySamplePhoto: 'Testar com foto de exemplo',
+    samplePdfLoaded: 'PDF de exemplo carregado — use os controles abaixo.',
+    sampleImageLoaded: 'Imagem de exemplo carregada — use os controles abaixo.',
+    sampleFailed: 'Não foi possível gerar o arquivo de exemplo.',
+    chooseFileAria: 'Escolher arquivo para enviar',
+    noFileSelected: 'Nenhum arquivo selecionado.',
   },
   result: {
     download: 'Baixar',
@@ -858,6 +1083,7 @@ const ptUi: UiLocaleDictionary = {
     savedValue: (pct) => `${pct}% menor`,
     optimizedZero: '0% (Otimizado)',
     formatDpi: 'Formato / Qualidade',
+    losslessHeader: 'Sem perda',
     privacyPurge: 'Limpeza segura:',
     localMemoryOnly: 'Somente memória do navegador · Sem envio',
     auditingLocalBuffer: 'Auditando memória local...',
@@ -868,8 +1094,21 @@ const ptUi: UiLocaleDictionary = {
     chainTitle: 'Continuar com este arquivo (Sem reenviar)',
     chainSubtitle: 'Seu arquivo continua pronto na memória — abra a próxima etapa em 1 clique.',
     downloadComplete: 'Download concluído',
+    fileReady: 'Arquivo pronto',
+    readyToDownload: 'Pronto para baixar',
+    securelyProcessed: 'Processado com segurança',
     clickCarryOver: 'Próximo passo em 1 clique',
     loadingFile: 'Carregando...',
+    ratePrompt: 'Como ficou a qualidade do resultado?',
+    rateThanks: 'Obrigado por avaliar este resultado!',
+    rateGroup: (toolName) => `Avaliar ${toolName} de 1 a 5 estrelas`,
+    rateStar: (star) => `Avaliar ${star} de 5 estrelas`,
+    rateIssuePrompt: 'O que pode melhorar?',
+    rateIssueQuality: 'Qualidade / nitidez',
+    rateIssueFormatting: 'Layout / formatação',
+    rateIssueSize: 'Tamanho do arquivo',
+    rateIssueSpeed: 'Velocidade',
+    rateIssueOther: 'Outro',
   },
   office: {
     readyToConvert: 'Pronto para converter',
@@ -940,7 +1179,7 @@ const jpUi: UiLocaleDictionary = {
     browserNative: 'ブラウザ完結',
     aiEnhanced: 'AI処理',
     serverOptimized: '安全サーバー',
-    offlineProofOnline: '完全オフライン対応 — Wi-Fi切断でも動作',
+    offlineProofOnline: 'ファイルを開いた後はオフラインでも動作',
     offlineProofActive: 'オフラインモード · ローカル実行中',
     shortcuts: 'ショートカット:',
     openLabel: '開く',
@@ -961,6 +1200,25 @@ const jpUi: UiLocaleDictionary = {
     step2: '2. 設定を調整',
     step3: '3. 結果をダウンロード',
     aiPowered: 'AI対応',
+    pinLabel: 'ピン留め',
+    pinnedLabel: 'ピン留め済み',
+    shareLabel: '共有',
+    copiedLabel: 'コピー済み',
+    pinAria: (title) => `${title}をピン留めしてすぐ開く`,
+    unpinAria: (title) => `${title}のピン留めを解除`,
+    shareAria: (title) => `${title}のリンクを共有`,
+    pinToast: (title) => `「${title}」をピン留めしました`,
+    unpinToast: (title) => `「${title}」のピン留めを解除しました`,
+    shareToast: 'ツールのリンクをコピーしました',
+  },
+  privateMode: {
+    title: '100%ブラウザ内のプライベート処理（サーバー送信なし）',
+    zeroRetention: 'データ非保持',
+    defaultDescription: 'ファイルはブラウザのメモリ内だけで処理され、外部サーバーには送られません。',
+    verifyMap: 'ツール処理マップを確認',
+    offlineReady: 'ファイルを開けばオフライン対応',
+    offlineActive: 'オフラインモード · ローカル実行中',
+    runsLocally: '端末内で実行',
   },
   limits: {
     title: '利用条件と上限',
@@ -1001,6 +1259,15 @@ const jpUi: UiLocaleDictionary = {
     documentReady: 'ドキュメントの準備完了',
     unsupportedFileTitle: '非対応のファイル形式',
     fileTooLargeTitle: 'ファイルサイズ超過',
+    pasteClipboard: 'クリップボードから貼り付け (Ctrl/⌘+V)',
+    preparingSample: 'サンプルを準備中…',
+    trySamplePdf: 'サンプルPDFで試す',
+    trySamplePhoto: 'サンプル写真で試す',
+    samplePdfLoaded: 'サンプルPDFを読み込みました。下の操作を試してください。',
+    sampleImageLoaded: 'サンプル画像を読み込みました。下の操作を試してください。',
+    sampleFailed: 'サンプルファイルを作成できませんでした。',
+    chooseFileAria: 'アップロードするファイルを選択',
+    noFileSelected: 'ファイルが選択されていません。',
   },
   result: {
     download: 'ダウンロード',
@@ -1015,6 +1282,7 @@ const jpUi: UiLocaleDictionary = {
     savedValue: (pct) => `${pct}%削減`,
     optimizedZero: '0% (最適化済み)',
     formatDpi: '形式 / 品質',
+    losslessHeader: '可逆',
     privacyPurge: '自動削除:',
     localMemoryOnly: 'ブラウザ内メモリのみ · サーバー送信なし',
     auditingLocalBuffer: 'ローカルメモリを確認中...',
@@ -1025,8 +1293,21 @@ const jpUi: UiLocaleDictionary = {
     chainTitle: 'このファイルで次の作業を続ける（再アップロード不要）',
     chainSubtitle: '変換済みファイルをそのまま引き継いで、次のツールを1クリックで開けます。',
     downloadComplete: 'ダウンロード完了',
+    fileReady: 'ファイル準備完了',
+    readyToDownload: 'ダウンロード準備完了',
+    securelyProcessed: '安全に処理済み',
     clickCarryOver: '1クリックで引き継ぐ',
     loadingFile: '読み込み中...',
+    ratePrompt: '出力品質はいかがでしたか？',
+    rateThanks: '評価ありがとうございます！',
+    rateGroup: (toolName) => `${toolName}を1〜5つ星で評価`,
+    rateStar: (star) => `5つ星中${star}つ星`,
+    rateIssuePrompt: '改善できる点はありますか？',
+    rateIssueQuality: '品質 / 鮮明さ',
+    rateIssueFormatting: 'レイアウト / 体裁',
+    rateIssueSize: 'ファイルサイズ',
+    rateIssueSpeed: '速度',
+    rateIssueOther: 'その他',
   },
   office: {
     readyToConvert: '変換準備完了',
@@ -1097,7 +1378,7 @@ const itUi: UiLocaleDictionary = {
     browserNative: 'Nativo nel browser',
     aiEnhanced: 'Con AI',
     serverOptimized: 'Ottimizzato server',
-    offlineProofOnline: 'Funziona 100% offline — prova a disattivare il Wi-Fi',
+    offlineProofOnline: 'Funziona offline dopo aver aperto il file',
     offlineProofActive: 'Modalità offline attiva · Esecuzione locale',
     shortcuts: 'Scorciatoie:',
     openLabel: 'Apri',
@@ -1118,6 +1399,25 @@ const itUi: UiLocaleDictionary = {
     step2: '2. Regola le impostazioni',
     step3: '3. Scarica il risultato',
     aiPowered: 'Basato su AI',
+    pinLabel: 'Fissa',
+    pinnedLabel: 'Fissato',
+    shareLabel: 'Condividi',
+    copiedLabel: 'Copiato',
+    pinAria: (title) => `Fissa ${title} per un accesso rapido`,
+    unpinAria: (title) => `Rimuovi ${title} dai fissati`,
+    shareAria: (title) => `Condividi il link di ${title}`,
+    pinToast: (title) => `"${title}" fissato per l’accesso in 1 clic`,
+    unpinToast: (title) => `"${title}" rimosso dagli strumenti fissati`,
+    shareToast: 'Link copiato — condividilo con il team',
+  },
+  privateMode: {
+    title: 'Modalità privata 100% nel browser (nessun upload sul server)',
+    zeroRetention: 'Nessuna conservazione',
+    defaultDescription: 'I file restano nella memoria del browser e non vengono inviati a server esterni.',
+    verifyMap: 'Verifica la mappa completa degli strumenti',
+    offlineReady: 'Offline dopo aver aperto il file',
+    offlineActive: 'Modalità offline attiva · Esecuzione locale',
+    runsLocally: 'Esecuzione locale',
   },
   limits: {
     title: 'Limiti dello strumento',
@@ -1158,6 +1458,15 @@ const itUi: UiLocaleDictionary = {
     documentReady: 'Documento pronto per l’elaborazione',
     unsupportedFileTitle: 'Formato file non supportato',
     fileTooLargeTitle: 'File troppo grande',
+    pasteClipboard: 'Incolla dagli appunti (Ctrl/⌘+V)',
+    preparingSample: 'Preparazione esempio…',
+    trySamplePdf: 'Prova con PDF di esempio',
+    trySamplePhoto: 'Prova con foto di esempio',
+    samplePdfLoaded: 'PDF di esempio caricato — usa i controlli qui sotto.',
+    sampleImageLoaded: 'Immagine di esempio caricata — usa i controlli qui sotto.',
+    sampleFailed: 'Impossibile generare il file di esempio.',
+    chooseFileAria: 'Scegli il file da caricare',
+    noFileSelected: 'Nessun file selezionato.',
   },
   result: {
     download: 'Scarica',
@@ -1172,6 +1481,7 @@ const itUi: UiLocaleDictionary = {
     savedValue: (pct) => `-${pct}%`,
     optimizedZero: '0% (Ottimizzato)',
     formatDpi: 'Formato / DPI',
+    losslessHeader: 'Senza perdita',
     privacyPurge: 'Pulizia privacy:',
     localMemoryOnly: 'Solo memoria locale del browser · Zero caricamenti su server',
     auditingLocalBuffer: 'Controllo del buffer locale nel browser...',
@@ -1182,8 +1492,21 @@ const itUi: UiLocaleDictionary = {
     chainTitle: 'Continua il flusso di lavoro',
     chainSubtitle: 'Trasferisci subito il file al passaggio successivo con un clic.',
     downloadComplete: 'Download completato',
+    fileReady: 'File pronto',
+    readyToDownload: 'Pronto per il download',
+    securelyProcessed: 'Elaborato in sicurezza',
     clickCarryOver: 'Passaggio con 1 clic',
     loadingFile: 'Caricamento file...',
+    ratePrompt: 'Com’era la qualità del risultato?',
+    rateThanks: 'Grazie per aver valutato questo risultato!',
+    rateGroup: (toolName) => `Valuta ${toolName} da 1 a 5 stelle`,
+    rateStar: (star) => `Valuta ${star} stelle su 5`,
+    rateIssuePrompt: 'Cosa si può migliorare?',
+    rateIssueQuality: 'Qualità / nitidezza',
+    rateIssueFormatting: 'Layout / formattazione',
+    rateIssueSize: 'Dimensione del file',
+    rateIssueSpeed: 'Velocità',
+    rateIssueOther: 'Altro',
   },
   office: {
     readyToConvert: 'Pronto per convertire',
@@ -1254,7 +1577,7 @@ const nlUi: UiLocaleDictionary = {
     browserNative: 'Direct in de browser',
     aiEnhanced: 'AI-versterkt',
     serverOptimized: 'Server-geoptimaliseerd',
-    offlineProofOnline: 'Werkt 100% offline — test door wifi uit te schakelen',
+    offlineProofOnline: 'Werkt offline zodra je bestand open is',
     offlineProofActive: 'Offlinemodus actief · Lokaal uitgevoerd',
     shortcuts: 'Sneltoetsen:',
     openLabel: 'Openen',
@@ -1275,6 +1598,25 @@ const nlUi: UiLocaleDictionary = {
     step2: '2. Pas instellingen aan',
     step3: '3. Download het resultaat',
     aiPowered: 'AI-aangedreven',
+    pinLabel: 'Vastzetten',
+    pinnedLabel: 'Vastgezet',
+    shareLabel: 'Delen',
+    copiedLabel: 'Gekopieerd',
+    pinAria: (title) => `${title} vastzetten voor snelle toegang`,
+    unpinAria: (title) => `${title} losmaken`,
+    shareAria: (title) => `Link van ${title} delen`,
+    pinToast: (title) => `"${title}" vastgezet voor 1-kliktoegang`,
+    unpinToast: (title) => `"${title}" verwijderd uit vastgezette tools`,
+    shareToast: 'Toollink gekopieerd — deel hem met je team',
+  },
+  privateMode: {
+    title: '100% privémodus in de browser (geen serverupload)',
+    zeroRetention: 'Geen bewaring',
+    defaultDescription: 'Je bestanden blijven in het browsergeheugen en gaan naar geen enkele externe server.',
+    verifyMap: 'Bekijk de volledige toolkaart',
+    offlineReady: 'Offline na het openen van een bestand',
+    offlineActive: 'Offlinemodus actief · Lokaal uitgevoerd',
+    runsLocally: 'Draait lokaal',
   },
   limits: {
     title: 'Bestandslimieten',
@@ -1315,6 +1657,15 @@ const nlUi: UiLocaleDictionary = {
     documentReady: 'Document klaar voor verwerking',
     unsupportedFileTitle: 'Bestandstype niet ondersteund',
     fileTooLargeTitle: 'Bestand te groot',
+    pasteClipboard: 'Plakken vanaf klembord (Ctrl/⌘+V)',
+    preparingSample: 'Voorbeeld voorbereiden…',
+    trySamplePdf: 'Probeer met voorbeeld-PDF',
+    trySamplePhoto: 'Probeer met voorbeeldfoto',
+    samplePdfLoaded: 'Voorbeeld-PDF geladen — gebruik de bediening hieronder.',
+    sampleImageLoaded: 'Voorbeeldafbeelding geladen — gebruik de bediening hieronder.',
+    sampleFailed: 'Voorbeeldbestand kon niet worden gemaakt.',
+    chooseFileAria: 'Bestand kiezen om te uploaden',
+    noFileSelected: 'Geen bestand geselecteerd.',
   },
   result: {
     download: 'Downloaden',
@@ -1329,6 +1680,7 @@ const nlUi: UiLocaleDictionary = {
     savedValue: (pct) => `${pct}% bespaard`,
     optimizedZero: '0% (Geoptimaliseerd)',
     formatDpi: 'Formaat / DPI',
+    losslessHeader: 'Zonder verlies',
     privacyPurge: 'Privacy opschonen:',
     localMemoryOnly: 'Alleen lokaal browsergeheugen · Geen serverupload',
     auditingLocalBuffer: 'Lokale browserbuffer controleren...',
@@ -1339,8 +1691,21 @@ const nlUi: UiLocaleDictionary = {
     chainTitle: 'Ga door met je workflow',
     chainSubtitle: 'Neem je resultaat met één klik mee naar de volgende tool.',
     downloadComplete: 'Download voltooid',
+    fileReady: 'Bestand gereed',
+    readyToDownload: 'Klaar om te downloaden',
+    securelyProcessed: 'Veilig verwerkt',
     clickCarryOver: 'Meenemen met 1 klik',
     loadingFile: 'Bestand laden...',
+    ratePrompt: 'Hoe was de kwaliteit van het resultaat?',
+    rateThanks: 'Bedankt voor het beoordelen van dit resultaat!',
+    rateGroup: (toolName) => `Beoordeel ${toolName} van 1 tot 5 sterren`,
+    rateStar: (star) => `Beoordeel ${star} van 5 sterren`,
+    rateIssuePrompt: 'Wat kan beter?',
+    rateIssueQuality: 'Kwaliteit / scherpte',
+    rateIssueFormatting: 'Layout / opmaak',
+    rateIssueSize: 'Bestandsgrootte',
+    rateIssueSpeed: 'Snelheid',
+    rateIssueOther: 'Anders',
   },
   office: {
     readyToConvert: 'Klaar om te converteren',
@@ -1416,5 +1781,5 @@ const uiDictionaries: Record<UiLocale, UiLocaleDictionary> = {
 };
 
 export function getUiDictionary(locale?: string | null): UiLocaleDictionary {
-  return uiDictionaries[normalizeUiLocale(locale)];
+  return uiDictionaries[resolveDictionaryLocale(locale)];
 }

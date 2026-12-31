@@ -1,50 +1,15 @@
 import { absoluteUrl, SITE_CONTENT_UPDATED, ADSENSE_REVIEW_MODE } from '@/lib/seo';
 
-export const LOCALIZED_TOOL_SLUGS = [
-  'compress-pdf',
-  'merge-pdf',
-  'split-pdf',
-  'pdf-to-jpg',
-  'image-to-pdf',
-  'heic-to-jpg',
-  'ocr-pdf',
-  'split-pdf-by-size',
-  'compress-pdf-to-50kb',
-  'compress-image',
-  'resize-image',
-  'pdf-to-word',
-  'remove-image-background',
-  'passport-size-photo',
-  'pdf-to-excel',
-  'sign-pdf',
-  'unlock-pdf',
-  'protect-pdf',
-  'pdf-to-png',
-  'jpg-to-webp',
-  'png-to-webp',
-  'word-to-pdf',
-  'rotate-pdf',
-  'webp-to-png',
-  'bank-statement-to-excel',
-  'excel-to-pdf',
-  'redact-pdf',
-  'fill-pdf',
-  'edit-pdf',
-  'pdf-to-pdfa',
-  'powerpoint-to-pdf',
-  'pdf-to-pptx',
-  'delete-pdf-pages',
-  'reorder-pdf-pages',
-  'add-watermark-pdf',
-  'add-page-numbers-to-pdf',
-  'crop-pdf',
-  'compress-pdf-under-1mb',
-] as const;
+import { LOCALIZED_LOCALES, LOCALIZED_TOOL_SLUGS, isLocalizedToolSlug, type LocaleCode, type LocalizedToolSlug } from '@/lib/localized-tool-index';
 
-export type LocalizedToolSlug = (typeof LOCALIZED_TOOL_SLUGS)[number];
-export type LocaleCode = 'de' | 'fr' | 'jp' | 'es' | 'pt' | 'it' | 'nl';
-
-export const LOCALIZED_LOCALES: LocaleCode[] = ['de', 'fr', 'jp', 'es', 'pt', 'it', 'nl'];
+export {
+  LOCALIZED_LOCALES,
+  LOCALIZED_TOOL_SLUGS,
+  isLocaleCode,
+  isLocalizedToolSlug,
+  type LocaleCode,
+  type LocalizedToolSlug,
+} from '@/lib/localized-tool-index';
 
 export type LocalizedFaq = {
   question: string;
@@ -97,7 +62,7 @@ const deTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: 'Bleibt Text beim PDF-Komprimieren scharf?', answer: 'Ja. Der Kompressor optimiert mit Ghostscript gezielt eingebettete Bilder, während Vektortext und Schriften gestochen scharf und durchsuchbar bleiben.' },
       { question: 'Welche Komprimierungsstufe soll ich wählen?', answer: '„Empfohlen“ bietet die beste Balance für E-Mail und Bewerbungen. „Kleinste Datei“ eignet sich für strenge Portal-Limits unter 2 MB oder 5 MB, „Hohe Qualität“ für den Druck.' },
       { question: 'Was passiert, wenn mein PDF bereits stark komprimiert ist?', answer: 'Ist kaum weitere Einsparung möglich, meldet das Tool dies transparent, statt ein verschlechtertes Dokument als Erfolg auszugeben.' },
-      { question: 'Wie sicher ist das Komprimieren vertraulicher PDFs?', answer: 'Die Übertragung erfolgt verschlüsselt über TLS 1.3 und temporäre Verarbeitungsdateien werden spätestens nach 60 Minuten automatisch gelöscht.' },
+      { question: 'Wie sicher ist das Komprimieren vertraulicher PDFs?', answer: 'Die Übertragung erfolgt verschlüsselt über TLS 1.3 und temporäre Verarbeitungsdateien werden sofort nach der Antwort und spätestens nach 60 Minuten automatisch gelöscht.' },
     ],
   },
   'merge-pdf': {
@@ -105,7 +70,7 @@ const deTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'PDF zusammenführen – kostenlos, ohne Anmeldung',
     description: 'Mehrere PDFs in der gewünschten Reihenfolge zu einer Datei verbinden.',
     howTitle: 'Mehrere PDFs verbinden',
-    intro: 'Die Seiten werden serverseitig in der Reihenfolge zusammengefügt, die Sie festlegen. Lesezeichen der Quelldateien werden dabei nicht neu aufgebaut.',
+    intro: 'Die Seiten werden im Browser in der Reihenfolge zusammengefügt, die Sie festlegen. Lesezeichen der Quelldateien werden dabei nicht neu aufgebaut.',
     steps: [
       'Bis zu 20 PDFs hinzufügen, je 50 MB, zusammen höchstens 100 MB und 1000 Seiten.',
       'Die Reihenfolge per Ziehen festlegen.',
@@ -115,7 +80,7 @@ const deTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: 'Wie viele PDF-Dateien kann ich gleichzeitig zusammenführen?', answer: 'Bis zu 20 Dateien in einem Durchlauf — jede maximal 50 MB, zusammen höchstens 100 MB und 1000 Seiten. Für größere Stapel führen Sie die Dateien in mehreren Runden zusammen.' },
       { question: 'Bleibt die Qualität von Text und Bildern beim Zusammenführen erhalten?', answer: 'Ja. Die Seiten werden 1:1 übernommen, ohne Neu-Komprimierung oder Rasterung — Text bleibt scharf und selektierbar, Bilder behalten ihre Originalqualität.' },
       { question: 'Kann ich die Reihenfolge der Dateien ändern?', answer: 'Ja. Ziehen Sie die Dateikarten vor dem Zusammenführen in die gewünschte Reihenfolge — die Seitenreihenfolge im fertigen PDF entspricht genau dieser Anordnung.' },
-      { question: 'Werden die hochgeladenen Dateien gespeichert?', answer: 'Nein. Die Verarbeitung läuft verschlüsselt über TLS, und alle hochgeladenen Dateien werden spätestens 60 Minuten nach der Zusammenführung automatisch gelöscht.' },
+      { question: 'Werden die Dateien hochgeladen oder gespeichert?', answer: 'Nein. Das Zusammenführen läuft im Browser. Die PDFs bleiben auf Ihrem Gerät und werden nicht auf unsere Server geladen.' },
     ],
   },
   'split-pdf': {
@@ -123,7 +88,7 @@ const deTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'PDF teilen – kostenlos, ohne Anmeldung',
     description: 'Seiten extrahieren oder ein PDF in einzelne Dateien aufteilen.',
     howTitle: 'Seiten herauslösen',
-    intro: 'Bereiche und einzelne Seiten werden als neue PDF gespeichert. Der Modus alle Seiten liefert ein ZIP und stoppt bei 20 Seiten.',
+    intro: 'Bereiche und einzelne Seiten werden als neue PDF gespeichert. Der Modus alle Seiten liefert ein ZIP mit bis zu 100 Seiten.',
     steps: [
       'PDF hochladen (höchstens 50 MB).',
       'Seiten oder einen Bereich angeben. Ein Extrakt umfasst höchstens 50 Seiten.',
@@ -131,7 +96,7 @@ const deTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     ],
     faqs: [
       { question: 'Wie gebe ich bestimmte Seiten zum Heraustrennen an?', answer: 'Geben Sie einzelne Seiten (z. B. 3) oder Bereiche (z. B. 5-12) an — auch Kombinationen sind möglich. Der Extrakt wird als eigenständige PDF gespeichert.' },
-      { question: 'Kann ich alle Seiten in einzelne Dateien aufteilen?', answer: 'Ja. Der Modus „Alle Seiten teilen“ liefert ein ZIP-Archiv mit einer PDF pro Seite und funktioniert bis zu 20 Seiten pro Durchlauf.' },
+      { question: 'Kann ich alle Seiten in einzelne Dateien aufteilen?', answer: 'Ja. Der Modus „Alle Seiten teilen“ liefert ein ZIP-Archiv mit einer PDF pro Seite und funktioniert bis zu 100 Seiten pro Durchlauf.' },
       { question: 'Bleiben Text und Formatierung im getrennten Dokument erhalten?', answer: 'Ja. Die Seiten werden als Original-PDF-Objekte übernommen — Text bleibt selektierbar, Bilder und Vektoren bleiben scharf.' },
       { question: 'Ist das Teilen passwortgeschützter PDFs möglich?', answer: 'Nicht direkt. Entfernen Sie das Passwort zuerst mit dem kostenlosen Tool „PDF entsperren“ (Sie benötigen das bekannte Passwort), danach können Sie die Datei teilen.' },
     ],
@@ -141,7 +106,7 @@ const deTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'PDF in JPG umwandeln – kostenlos, ohne Anmeldung',
     description: 'PDF-Seiten mit Ghostscript als JPG, PNG oder WebP ausgeben.',
     howTitle: 'Seiten als Bilder speichern',
-    intro: 'Jede Seite wird gerastert. Die Auflösung liegt zwischen 72 und 300 DPI, der Standard ist 150. Pro Durchlauf werden höchstens 10 Seiten ausgegeben.',
+    intro: 'Jede Seite wird gerastert. Die Auflösung liegt zwischen 72 und 300 DPI, der Standard ist 300. Pro Durchlauf werden höchstens 25 Seiten ausgegeben.',
     steps: [
       'PDF hochladen (höchstens 50 MB).',
       'Format, Qualität und DPI wählen.',
@@ -181,19 +146,19 @@ const deTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   'ocr-pdf': {
     name: 'PDF-OCR (Texterkennung)',
     title: 'PDF-OCR – Text aus Scans erkennen, kostenlos',
-    description: 'Text aus gescannten PDFs per Texterkennung auslesen und als durchsuchbaren Text speichern.',
+    description: 'Text aus gescannten PDFs per Texterkennung auslesen und als durchsuchbares PDF speichern.',
     howTitle: 'Text aus Scans erkennen',
-    intro: 'Jede Seite wird hochauflösend gerastert und per OCR ausgewertet. Enthält das PDF bereits echten Text, wird dieser direkt extrahiert. Pro Durchlauf werden höchstens 10 Seiten erkannt.',
+    intro: 'Seiten ohne auswählbaren Text werden hochauflösend gerastert und per OCR ausgewertet. Seiten mit echter Textebene bleiben erhalten. Das Ergebnis ist ein PDF mit unsichtbarer Textebene. Pro Durchlauf werden höchstens 15 Seiten erkannt.',
     steps: [
       'Gescanntes PDF hochladen (höchstens 50 MB).',
       'Die Texterkennung starten.',
-      'Text kopieren oder als TXT herunterladen.',
+      'Durchsuchbares PDF herunterladen oder Text als TXT speichern.',
     ],
     faqs: [
       { question: 'Wie genau ist die Texterkennung?', answer: 'Bei sauberen, geraden Scans von Laserdrucker-Seiten ist die Erkennung nahezu perfekt. Fax, Fotokopien und schiefe Seiten brauchen eine Nachkontrolle; Handschrift wird nur in Blockbuchstaben zuverlässig erkannt.' },
-      { question: 'Wie viele Seiten kann ich pro Durchlauf erkennen?', answer: 'Bis zu 10 Seiten pro Durchlauf. Bei längeren Dokumenten teilen Sie die PDF zuerst (kostenloses Tool „PDF teilen“) und erkennen die Teile nacheinander.' },
-      { question: 'Läuft die Texterkennung auf meinem Gerät oder auf dem Server?', answer: 'Die OCR-Engine (Tesseract) läuft direkt in Ihrem Browser via WebAssembly — die gescannten Seiten verlassen Ihr Gerät bei der Erkennung nicht.' },
-      { question: 'Kann ich den erkannten Text weiterverwenden?', answer: 'Ja — als durchsuchbaren Text kopieren oder als TXT speichern. Für ein editierbares Word-Dokument konvertieren Sie das OCR-Ergebnis anschließend mit „PDF in Word“.' },
+      { question: 'Wie viele Seiten kann ich pro Durchlauf erkennen?', answer: 'Bis zu 15 Seiten pro Durchlauf. Bei längeren Dokumenten teilen Sie die PDF zuerst (kostenloses Tool „PDF teilen“) und erkennen die Teile nacheinander.' },
+      { question: 'Läuft die Texterkennung auf meinem Gerät oder auf dem Server?', answer: 'Die OCR-Engine läuft auf dem Server. Dateien werden nur für diesen Auftrag verarbeitet und danach gelöscht.' },
+      { question: 'Kann ich den erkannten Text weiterverwenden?', answer: 'Ja — das heruntergeladene PDF ist durchsuchbar. Sie können den Text auch kopieren oder als TXT speichern. Für Word nutzen Sie anschließend „PDF in Word“.' },
     ],
   },
   'split-pdf-by-size': {
@@ -259,7 +224,7 @@ const deTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: 'Warum sieht mein Word-Dokument anders aus als die PDF?', answer: 'PDF speichert Text an exakten Positionen ohne Absatz-Logik. Absätze, Listen und einfache Tabellen überträgt der Konverter sauber; mehrspaltige Layouts und Design-PDFs brauchen anschließend kleine Korrekturen in Word.' },
       { question: 'Funktioniert die Umwandlung auch bei Scans?', answer: 'Nur eingeschränkt — ein Scan besteht aus Bildern ohne echten Text. Erkennen Sie den Text zuerst mit dem kostenlosen PDF-OCR-Tool, dann konvertieren Sie das OCR-Ergebnis nach Word.' },
       { question: 'Kann ich die Word-Datei auch in Google Docs öffnen?', answer: 'Ja. Die .docx-Datei öffnet sich in Microsoft Word, Google Docs, LibreOffice und Pages. Bei tabellenlastigen Dokumenten exportieren Sie aus Google Docs erneut als .docx.' },
-      { question: 'Was passiert mit meinen Daten bei der Konvertierung?', answer: 'Die Datei wird verschlüsselt übertragen, ephemeral verarbeitet und spätestens 60 Minuten nach der Konvertierung automatisch gelöscht — keine dauerhafte Speicherung, kein Konto nötig.' },
+      { question: 'Was passiert mit meinen Daten bei der Konvertierung?', answer: 'Die Datei wird verschlüsselt übertragen, ephemeral verarbeitet und sofort und spätestens 60 Minuten nach der Konvertierung automatisch gelöscht — keine dauerhafte Speicherung, kein Konto nötig.' },
     ],
   },
   'remove-image-background': {
@@ -301,7 +266,7 @@ const deTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: 'Werden Tabellenzeilen und -spalten korrekt übernommen?', answer: 'Ja — die Tabellen-Erkennung arbeitet mit den exakten Textkoordinaten der PDF und behält Zeilen- und Spaltenstruktur bei, auch bei mehrseitigen Rechnungen und Kontoauszügen.' },
       { question: 'Soll ich XLSX oder CSV exportieren?', answer: 'XLSX, wenn Sie die Tabelle zuerst prüfen oder Formeln nutzen möchten. CSV für den Direktimport in Buchhaltungsprogramme wie DATEV, Lexoffice oder sevDesk.' },
       { question: 'Kann ich Kontoauszüge von meiner Bank umwandeln?', answer: 'Ja — für häufige Banken gibt es das spezialisierte Tool „Kontoauszug in Excel“ mit abstimmsicherer Spaltentrennung für Debit/Habit.' },
-      { question: 'Wie wird meine Datei behandelt?', answer: 'Verschlüsselte Übertragung, temporäre Verarbeitung, automatische Löschung spätestens 60 Minuten nach der Konvertierung — ohne dauerhafte Speicherung.' },
+      { question: 'Wie wird meine Datei behandelt?', answer: 'Verschlüsselte Übertragung, temporäre Verarbeitung, automatische Löschung sofort und spätestens 60 Minuten nach der Konvertierung — ohne dauerhafte Speicherung.' },
     ],
   },
   'sign-pdf': {
@@ -316,10 +281,10 @@ const deTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       'Signiertes PDF herunterladen.',
     ],
     faqs: [
-      { question: 'Ist eine elektronische Unterschrift rechtlich gültig?', answer: 'Ja — nach der eIDAS-Verordnung (EU) und dem US-ESIGN-Gesetz sind gezeichnete oder getippte Signaturen für die allermeisten Verträge rechtsverbindlich.' },
+      { question: 'Ist eine elektronische Unterschrift rechtlich gültig?', answer: 'Oft ja. Eine einfache elektronische Signatur genügt für viele alltägliche Vereinbarungen. Wo das Gesetz die Schriftform verlangt, ist eine qualifizierte elektronische Signatur nötig, die dieses Tool nicht erstellt.' },
       { question: 'Wie erstelle ich meine Unterschrift?', answer: 'Drei Wege: mit Maus oder Finger zeichnen, den Namen tippen, oder ein Foto der handschriftlichen Unterschrift hochladen. Die Signatur platzieren Sie per Klick auf der Seite.' },
       { question: 'Wird meine Unterschrift oder mein Dokument hochgeladen?', answer: 'Nein — das Signieren läuft vollständig lokal im Browser. Unterschrift und Dokument verlassen Ihr Gerät nicht.' },
-      { question: 'Kann ich Datum und weitere Felder ergänzen?', answer: 'Ja, Datumstempel und Textfelder lassen sich zusätzlich platzieren — nützlich für Verträge und Formulare.' },
+      { question: 'Kann ich ein Datum ergänzen?', answer: 'Ja, ein Datumsstempel lässt sich zusammen mit der Unterschrift einfügen.' },
     ],
   },
   'unlock-pdf': {
@@ -357,7 +322,7 @@ const deTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'PDF in PNG umwandeln – kostenlos, ohne Anmeldung',
     description: 'PDF-Seiten mit Ghostscript als verlustfreie, hochauflösende PNG-Bilder (72–300 DPI) exportieren.',
     howTitle: 'PDF-Seiten als PNG speichern',
-    intro: 'Jede PDF-Seite wird in ein gestochen scharfes PNG-Bild mit bis zu 300 DPI gerastert. Ideal für Diagramme, Screenshots und Text. Bis zu 10 Seiten pro Durchlauf als Einzelbild oder ZIP.',
+    intro: 'Jede PDF-Seite wird in ein gestochen scharfes PNG-Bild mit bis zu 300 DPI gerastert. Ideal für Diagramme, Screenshots und Text. Bis zu 25 Seiten pro Durchlauf als Einzelbild oder ZIP.',
     steps: [
       'PDF hochladen (höchstens 50 MB).',
       'DPI-Auflösung (72 bis 300) und Qualität wählen.',
@@ -393,7 +358,7 @@ const deTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'Word in PDF umwandeln – kostenlos, ohne Anmeldung',
     description: 'Microsoft Word-Dokumente (.docx) in schreibgeschützte PDF-Dateien konvertieren, Formatierung bleibt erhalten.',
     howTitle: 'Word-Dokumente als PDF speichern',
-    intro: 'Wandeln Sie Word-Dateien (.docx) schnell und kostenlos in standardkonforme PDF-Dokumente um. Überschriften, Absätze, Tabellen und Seitenumbrüche bleiben für Bewerbungen, Verträge und Rechnungen zuverlässig erhalten – ohne Wasserzeichen und bis 50 MB.',
+    intro: 'Wandeln Sie Word-Dateien (.docx) schnell und kostenlos in standardkonforme PDF-Dokumente um. Überschriften, Absätze, Tabellen und Seitenumbrüche werden übernommen – ohne Wasserzeichen und bis 50 MB.',
     steps: [
       'Word-Datei (.docx) hochladen (höchstens 50 MB).',
       'Die Umwandlung in PDF starten und Seite 1 in der Vorschau prüfen.',
@@ -410,7 +375,7 @@ const deTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       },
       {
         question: 'Was passiert mit meinen hochgeladenen Word-Dateien nach dem Download?',
-        answer: 'Alle Daten werden verschlüsselt (TLS 1.3) übertragen und nach Abschluss automatisch innerhalb von 60 Minuten endgültig gelöscht.',
+        answer: 'Alle Daten werden verschlüsselt (TLS 1.3) übertragen und nach Abschluss automatisch sofort nach der Antwort und innerhalb von 60 Minuten endgültig gelöscht.',
       },
       {
         question: 'Kann ich das erzeugte PDF direkt verkleinern oder mit anderen Dateien verbinden?',
@@ -474,20 +439,20 @@ const deTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   },
   'redact-pdf': {
     name: 'PDF schwärzen',
-    title: 'PDF online schwärzen – DSGVO-sicher & kostenlos',
+    title: 'PDF online schwärzen – dauerhaft & kostenlos',
     description: 'Vertrauliche Texte, IBANs, Kontonummern und personenbezogene Daten dauerhaft in PDF-Dateien schwärzen.',
     howTitle: 'Sensible Daten im PDF dauerhaft schwärzen',
-    intro: 'Überdecken Sie sensible Inhalte wie Kontodaten, Adressen oder Vertragsklauseln dauerhaft und nicht wiederherstellbar — ideal für DSGVO-konforme Weitergaben.',
+    intro: 'Überdecken Sie sensible Inhalte wie Kontodaten, Adressen oder Vertragsklauseln dauerhaft und nicht wiederherstellbar – bevor Sie das Dokument weitergeben.',
     steps: [
       'PDF-Dokument im Browser öffnen.',
       'Vertrauliche Bereiche oder Textstellen zur Schwärzung markieren.',
       'Das dauerhaft geschwärzte PDF herunterladen.',
     ],
     faqs: [
-      { question: 'Können geschwärzte Stellen nachträglich kopiert oder wiederhergestellt werden?', answer: 'Nein. Im Gegensatz zu einfachen schwarzen Balken rastert PdfPixels die geschwärzten Seiten lokal mit 150 DPI und entfernt den zugrunde liegenden Text-Stream vollständig.' },
-      { question: 'Werden vertrauliche Dokumente zum Schwärzen hochgeladen?', answer: 'Nein. Die automatische Erkennung von IBAN, Telefonnummern, E-Mails und individuellen Begriffen sowie das Schwärzen laufen zu 100 % lokal in Ihrem Browser.' },
-      { question: 'Kann ich sensible Muster wie IBANs automatisch erkennen lassen?', answer: 'Ja. Das Tool erkennt gängige Muster wie IBAN, Kreditkarten, E-Mail-Adressen und US-SSN/EIN sowie frei definierbare Suchbegriffe per Klick.' },
-      { question: 'Ist das Ergebnis für DSGVO-Auskünfte und Behörden geeignet?', answer: 'Ja. Durch die vollständige Entfernung der Textobjekte unter den Schwärzungsfeldern bleiben bei Weitergabe keine versteckten Klartexte zurück.' },
+      { question: 'Können geschwärzte Stellen nachträglich kopiert oder wiederhergestellt werden?', answer: 'Nein. Im Gegensatz zu einfachen schwarzen Balken rastert PdfPixels alle Seiten lokal mit bis zu 300 DPI und entfernt den zugrunde liegenden Text-Stream vollständig.' },
+      { question: 'Werden vertrauliche Dokumente zum Schwärzen hochgeladen?', answer: 'Nein. Die automatische Erkennung von IBAN, Telefonnummern und E-Mails sowie das Schwärzen laufen zu 100 % lokal in Ihrem Browser.' },
+      { question: 'Kann ich sensible Muster wie IBANs automatisch erkennen lassen?', answer: 'Ja. Das Tool erkennt gängige Muster wie IBAN, Kreditkarten, E-Mail-Adressen und US-SSN/EIN in auswählbarem Text. Prüfen Sie das Ergebnis und ergänzen Sie fehlende Stellen von Hand.' },
+      { question: 'Ist das Ergebnis für DSGVO-Auskünfte und Behörden geeignet?', answer: 'Das Tool kann dabei helfen, weil der Text unter den Feldern entfernt wird. Ob das Ergebnis genügt, hängt vom Einzelfall ab. Prüfen Sie jede Seite vor der Weitergabe.' },
     ],
   },
   'fill-pdf': {
@@ -523,7 +488,7 @@ const deTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   'pdf-to-pdfa': {
     name: 'PDF in PDF/A umwandeln',
     title: 'PDF in PDF/A konvertieren – ISO-Langzeitarchivierung kostenlos',
-    description: 'Standard-PDFs für GoBD-konforme Archivierung, Behörden, Gerichte (beA) und Bibliotheken in ISO 19005 PDF/A-2b umwandeln.',
+    description: 'Standard-PDFs für die Langzeitarchivierung, Behörden, Gerichte (beA) und Bibliotheken in ISO 19005 PDF/A-2b umwandeln.',
     howTitle: 'PDF für die Langzeitarchivierung nach PDF/A konvertieren',
     intro: 'PDF/A bettet sRGB-Farbprofile und normgerechte XMP-Metadaten ein, sodass Rechnungen, Steuerbelege und Schriftsätze auch nach Jahrzehnten identisch dargestellt werden.',
     steps: [
@@ -535,7 +500,7 @@ const deTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: 'Welcher PDF/A-Standard wird erzeugt?', answer: 'PdfPixels konvertiert Ihr Dokument in ISO 19005 PDF/A-2b mit eingebettetem sRGB-Ausgabeprofil (OutputIntent) und normgerechten XMP-Metadaten.' },
       { question: 'Warum verlangen Gerichte (beA) und Behörden oft PDF/A?', answer: 'PDF/A stellt sicher, dass Schriften, Farben und Seitenaufbau ohne externe Abhängigkeiten eingebettet sind und Dokumente auch nach Jahren identisch geöffnet werden.' },
       { question: 'Werden Passwörter oder Formularsperren bei der Konvertierung bereinigt?', answer: 'PDF/A-2b erlaubt keine aktive Verschlüsselung. Entsperren Sie geschützte PDFs bei Bedarf zuerst mit „PDF entsperren“, bevor Sie die Archivdatei erstellen.' },
-      { question: 'Wie lange verbleiben hochgeladene Dokumente auf dem Server?', answer: 'Die Verarbeitung erfolgt flüchtig über TLS-verschlüsselte Verbindungen; alle Dateien werden spätestens 60 Minuten nach Abschluss automatisch gelöscht.' },
+      { question: 'Wie lange verbleiben hochgeladene Dokumente auf dem Server?', answer: 'Die Verarbeitung erfolgt flüchtig über TLS-verschlüsselte Verbindungen; alle Dateien werden sofort und spätestens 60 Minuten nach Abschluss automatisch gelöscht.' },
     ],
   },
   'powerpoint-to-pdf': {
@@ -552,41 +517,41 @@ const deTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     faqs: [
       { question: 'Bleiben Folienlayout und Grafiken bei der Umwandlung erhalten?', answer: 'Ja. Jede Folie wird exakt im Seitenverhältnis mit Schriften, Diagrammen und eingebetteten Bildern in eine eigene PDF-Seite umgewandelt.' },
       { question: 'Werden ältere PPT-Dateien neben PPTX unterstützt?', answer: 'Ja, sowohl moderne PPTX-Dateien als auch klassische PowerPoint-Dateien im PPT-Format werden unterstützt.' },
-      { question: 'Entsteht ein Wasserzeichen auf den Folien?', answer: 'Nein. Alle PDF-Exporte auf PdfPixels sind komplett kostenlos, unbegrenzt und frei von Wasserzeichen.' },
-      { question: 'Wie werden vertrauliche Firmenpräsentationen geschützt?', answer: 'Die Übertragung ist per TLS 1.3 verschlüsselt und temporäre Dateien werden innerhalb von 60 Minuten automatisch gelöscht.' },
+      { question: 'Entsteht ein Wasserzeichen auf den Folien?', answer: 'Nein. Alle PDF-Exporte auf PdfPixels sind kostenlos und frei von Wasserzeichen.' },
+      { question: 'Wie werden vertrauliche Firmenpräsentationen geschützt?', answer: 'Die Übertragung ist per TLS 1.3 verschlüsselt und temporäre Dateien werden sofort nach der Antwort und innerhalb von 60 Minuten automatisch gelöscht.' },
     ],
   },
   'pdf-to-pptx': {
     name: 'PDF in PowerPoint',
     title: 'PDF in PowerPoint (PPTX) umwandeln – gratis',
-    description: 'PDF-Seiten in bearbeitbare PowerPoint-Folien (.pptx) konvertieren – ideal für Vorträge, Handouts und Angebote. Kostenlos, ohne Anmeldung.',
+    description: 'Jede PDF-Seite als Bild auf eine PowerPoint-Folie (.pptx) setzen – ideal zum Präsentieren von Vorträgen und Handouts. Kostenlos, ohne Anmeldung.',
     howTitle: 'PDF in PowerPoint-Folien umwandeln',
-    intro: 'Erstellt aus jeder PDF-Seite eine sauber formatierte PowerPoint-Folie (.pptx), die Sie sofort in Microsoft PowerPoint, Keynote oder Google Slides weiterbearbeiten können.',
+    intro: 'Setzt jede PDF-Seite als Bild auf eine eigene Folie (.pptx). Die Präsentation lässt sich in PowerPoint, Keynote oder Google Slides zeigen und ergänzen; der Text der Seite selbst ist nicht bearbeitbar.',
     steps: [
       'PDF-Dokument (bis 50 MB) im Browser auswählen.',
       'Umwandlung in das PPTX-Format starten.',
-      'Bearbeitbare PowerPoint-Präsentation herunterladen.',
+      'PowerPoint-Präsentation herunterladen.',
     ],
     faqs: [
       { question: 'Kann ich die erzeugte PPTX-Datei in PowerPoint und Google Slides öffnen?', answer: 'Ja. Das Standard-PPTX-Format ist voll kompatibel mit Microsoft PowerPoint, Apple Keynote, LibreOffice Impress und Google Slides.' },
       { question: 'Wird jede PDF-Seite zu einer eigenen Folie?', answer: 'Ja. Jede Seite Ihres PDFs wird im korrekten Seitenverhältnis als einzelne Folie in der Präsentation angelegt.' },
-      { question: 'Gibt es ein Tageslimit für Konvertierungen?', answer: 'Nein. Sie können beliebig viele PDF-Dokumente kostenlos und ohne Kontoerstellung in PowerPoint umwandeln.' },
-      { question: 'Bleiben meine hochgeladenen Dateien privat?', answer: 'Ja. Dateien werden verschlüsselt verarbeitet und spätestens nach 60 Minuten automatisch vom Server gelöscht.' },
+      { question: 'Gibt es ein Tageslimit für Konvertierungen?', answer: 'Es gibt kein festes Tageskontingent. Pro Datei sind bis zu 300 Seiten möglich, und eine Begrenzung pro Minute schützt den Dienst.' },
+      { question: 'Bleiben meine hochgeladenen Dateien privat?', answer: 'Ja. Dateien werden verschlüsselt verarbeitet und sofort nach der Antwort und spätestens nach 60 Minuten automatisch vom Server gelöscht.' },
     ],
   },
   'delete-pdf-pages': {
     name: 'PDF-Seiten löschen',
-    title: 'PDF-Seiten löschen – kostenlos im Browser',
-    description: 'Einzelne oder mehrere Seiten aus einem PDF direkt im Browser entfernen – 100 % lokal ohne Upload, ohne Wasserzeichen und ohne Anmeldung.',
+    title: 'PDF-Seiten löschen – kostenlos online',
+    description: 'Einzelne oder mehrere Seiten aus einem PDF direkt online entfernen – TLS-verschlüsselt mit automatischer Löschung, ohne Wasserzeichen und ohne Anmeldung.',
     howTitle: 'Überflüssige Seiten aus einem PDF entfernen',
-    intro: 'Entfernen Sie Deckblätter, leere Scan-Seiten oder vertrauliche Anhänge sekundenschnell lokal im Browser. Ihr Dokument verlässt dabei niemals Ihr Gerät.',
+    intro: 'Entfernen Sie Deckblätter, leere Scan-Seiten oder vertrauliche Anhänge sekundenschnell online. Ihre Datei wird per TLS 1.3 verarbeitet und direkt nach dem Download (spätestens nach 60 Minuten) gelöscht.',
     steps: [
-      'PDF-Datei öffnen – die Verarbeitung bleibt lokal im Browser.',
-      'Zu löschende Seiten per Klick markieren oder Seitenbereiche eingeben.',
+      'PDF-Datei (bis 50 MB) hochladen.',
+      'Zu löschende Seiten auswählen oder Seitenbereiche eingeben.',
       'Das bereinigte PDF direkt herunterladen.',
     ],
     faqs: [
-      { question: 'Werden meine Dateien zum Seitenlöschen hochgeladen?', answer: 'Nein. Das Entfernen von PDF-Seiten läuft 100 % clientseitig per WebAssembly direkt in Ihrem Browser.' },
+      { question: 'Wie sicher werden meine Dateien beim Seitenlöschen verarbeitet?', answer: 'Die Übertragung erfolgt verschlüsselt über HTTPS (TLS 1.3). Temporäre Dateien werden sofort nach der Antwort und spätestens innerhalb von 60 Minuten automatisch gelöscht.' },
       { question: 'Kann ich mehrere Seitenbereiche gleichzeitig löschen?', answer: 'Ja. Sie können einzelne Seiten anklicken oder Bereiche wie 2, 5-8 auswählen und in einem Schritt entfernen.' },
       { question: 'Verändert sich die Qualität der übrigen Seiten?', answer: 'Nein. Alle verbleibenden Seiten bleiben verlustfrei mit Originaltext, Schriften und Bildern erhalten.' },
       { question: 'Funktioniert das Tool auch auf dem Smartphone?', answer: 'Ja, im mobilen Safari, Chrome oder Firefox auf iOS und Android ohne App-Installation.' },
@@ -613,12 +578,12 @@ const deTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   'add-watermark-pdf': {
     name: 'PDF-Wasserzeichen einfügen',
     title: 'Wasserzeichen in PDF einfügen – kostenlos',
-    description: 'Text- oder Logo-Wasserzeichen mit Transparenz, Winkel und Position in PDFs einfügen – 100 % lokal im Browser ohne Anmeldung.',
-    howTitle: 'Text- oder Bild-Wasserzeichen im PDF platzieren',
-    intro: 'Schützen Sie Entwürfe, Angebote und vertrauliche Berichte mit einem eigenen Text- oder Logo-Wasserzeichen (z. B. „VERTRAULICH“ oder „ENTWURF“) direkt im Browser.',
+    description: 'Text-Wasserzeichen mit Transparenz, Winkel und Position in PDFs einfügen – 100 % lokal im Browser ohne Anmeldung.',
+    howTitle: 'Text-Wasserzeichen im PDF platzieren',
+    intro: 'Schützen Sie Entwürfe, Angebote und vertrauliche Berichte mit einem eigenen Text-Wasserzeichen (z. B. „VERTRAULICH“ oder „ENTWURF“) direkt im Browser.',
     steps: [
       'PDF auswählen – die Verarbeitung erfolgt lokal im Browser.',
-      'Text oder Logo, Deckkraft, Drehwinkel und Position einstellen.',
+      'Text, Deckkraft, Drehwinkel und Position einstellen.',
       'PDF mit Wasserzeichen ohne zusätzliche Markenkennzeichnung laden.',
     ],
     faqs: [
@@ -635,7 +600,7 @@ const deTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     howTitle: 'PDF-Dokument automatisch nummerieren',
     intro: 'Fügen Sie saubere Seitenzahlen für Abschlussarbeiten, Schriftsätze, Handbücher und Berichte ein – wahlweise ab Seite 2, um das Deckblatt auszusparen.',
     steps: [
-      'PDF öffnen (lokale Verarbeitung im Browser).',
+      'PDF-Datei (bis 50 MB) hochladen.',
       'Position (oben/unten, links/mittig/rechts), Format und Startseite festlegen.',
       'Nummeriertes PDF sofort herunterladen.',
     ],
@@ -649,19 +614,19 @@ const deTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   'crop-pdf': {
     name: 'PDF zuschneiden',
     title: 'PDF zuschneiden – Ränder gratis entfernen',
-    description: 'Weiße Ränder aus PDF-Seiten entfernen oder exakte Zuschneidebereiche visuell festlegen – 100 % lokal im Browser, kostenlos und ohne Anmeldung.',
+    description: 'Weiße Ränder aus PDF-Seiten entfernen oder exakte Zuschneidebereiche festlegen – kostenlos, TLS-verschlüsselt und ohne Anmeldung.',
     howTitle: 'Seitenränder im PDF präzise zuschneiden',
-    intro: 'Schneiden Sie gescannte Dokumente, Versandetiketten, Folien oder Buchseiten visuell zu – auf Wunsch für alle Seiten gleichzeitig oder individuell pro Seite.',
+    intro: 'Schneiden Sie gescannte Dokumente, Versandetiketten, Folien oder Buchseiten präzise zu – für alle Seiten gleichzeitig oder individuell pro Seite.',
     steps: [
-      'PDF laden und die visuelle Seitenvorschau öffnen.',
+      'PDF laden und die Seitenvorschau öffnen.',
       'Zuschneiderahmen mit der Maus oder per Millimeter-/Punktangabe festlegen.',
-      'Das zugeschnittene PDF direkt im Browser speichern.',
+      'Das zugeschnittene PDF direkt herunterladen.',
     ],
     faqs: [
       { question: 'Kann ich alle Seiten eines PDFs gleichmäßig zuschneiden?', answer: 'Ja. Ein einmal definierter Zuschnitt lässt sich mit einem Klick auf sämtliche Seiten des Dokuments anwenden.' },
       { question: 'Eignet sich das Tool für Versandetiketten oder gescannte Ränder?', answer: 'Ja. Sowohl breite Scan-Ränder als auch DHL-, Hermes- oder UPS-Etiketten lassen sich sekundenschnell zuschneiden.' },
       { question: 'Bleibt die Textqualität beim Zuschneiden erhalten?', answer: 'Ja. Der Zuschnitt passt die PDF-CropBox verlustfrei an, sodass Text und Vektorgrafiken vollkommen scharf bleiben.' },
-      { question: 'Verlassen meine Dateien mein Gerät?', answer: 'Nein. Das Zuschneiden erfolgt direkt in Ihrem Browser ohne Upload auf externe Server.' },
+      { question: 'Werden meine Dateien dauerhaft gespeichert?', answer: 'Nein. Uploads erfolgen über TLS 1.3 und temporäre Dateien werden sofort nach der Antwort und spätestens innerhalb von 60 Minuten gelöscht.' },
     ],
   },
   'compress-pdf-under-1mb': {
@@ -679,7 +644,7 @@ const deTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: 'Bleibt Text beim Komprimieren unter 1 MB gut lesbar?', answer: 'Ja. Eingebettete Bilder werden intelligent neu skaliert, während Vektortext und Schriften gestochen scharf bleiben.' },
       { question: 'Was tun, wenn ein 40-MB-Farbscan noch leicht über 1 MB bleibt?', answer: 'Wandeln Sie das Dokument zuerst mit „PDF in Graustufen“ um und starten Sie danach erneut die 1-MB-Komprimierung.' },
       { question: 'Eignet sich das Tool für deutsche Bewerbungsportale und Behörden?', answer: 'Ja, es ist ideal für strenge 1-MB- oder 2-MB-Limits bei Online-Bewerbungen, Hochschulen und Versicherungen.' },
-      { question: 'Wie sicher ist die Verarbeitung meiner Zeugnisse?', answer: 'Alle Uploads laufen über TLS 1.3 und werden automatisch spätestens nach 60 Minuten endgültig gelöscht.' },
+      { question: 'Wie sicher ist die Verarbeitung meiner Zeugnisse?', answer: 'Alle Uploads laufen über TLS 1.3 und werden automatisch sofort nach der Antwort und spätestens nach 60 Minuten endgültig gelöscht.' },
     ],
   },
 };
@@ -700,7 +665,7 @@ const esTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: '¿Se mantiene nítido el texto al comprimir un PDF?', answer: 'Sí. El motor con Ghostscript optimiza únicamente las imágenes incrustadas mientras conserva el texto vectorial y las fuentes perfectamente legibles.' },
       { question: '¿Qué nivel de compresión conviene para sedes electrónicas?', answer: 'El nivel recomendado equilibra peso y lectura para la mayoría de portales. Usa «Archivo más pequeño» cuando necesites bajar de 2 MB o 5 MB en trámites.' },
       { question: '¿Qué ocurre si mi PDF ya estaba optimizado al máximo?', answer: 'Si la reducción es mínima, la herramienta lo indica con transparencia en lugar de degradar la calidad sin ahorro real.' },
-      { question: '¿Mis documentos se eliminan tras comprimir el PDF?', answer: 'Sí. Los archivos viajan cifrados por HTTPS TLS 1.3 y se purgan automáticamente del servidor en un máximo de 60 minutos.' },
+      { question: '¿Mis documentos se eliminan tras comprimir el PDF?', answer: 'Sí. Los archivos viajan cifrados por HTTPS TLS 1.3 y se purgan automáticamente del servidor de inmediato tras la respuesta y siempre en un máximo de 60 minutos.' },
     ],
   },
   'merge-pdf': {
@@ -708,7 +673,7 @@ const esTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'Unir PDF – gratis, sin registro',
     description: 'Combina varios PDF en un solo archivo, en el orden que tú elijas.',
     howTitle: 'Unir varios PDF en uno',
-    intro: 'Las páginas se copian en el servidor en el orden que establezcas. Los marcadores de los archivos de origen no se reconstruyen.',
+    intro: 'Las páginas se copian en el navegador en el orden que establezcas. Los marcadores de los archivos de origen no se reconstruyen.',
     steps: [
       'Añade hasta 20 PDF, de 50 MB cada uno, 100 MB y 1000 páginas en total.',
       'Define el orden arrastrando los archivos.',
@@ -720,7 +685,7 @@ const esTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'Dividir PDF – gratis, sin registro',
     description: 'Extrae páginas o separa un PDF en varios archivos.',
     howTitle: 'Extraer páginas',
-    intro: 'Un rango se guarda como un PDF nuevo. El modo de todas las páginas devuelve un ZIP y se detiene en 20 páginas.',
+    intro: 'Un rango se guarda como un PDF nuevo. El modo de todas las páginas devuelve un ZIP de hasta 100 páginas.',
     steps: [
       'Sube un PDF (máximo 50 MB).',
       'Indica las páginas o un rango. Cada extracción admite hasta 50 páginas.',
@@ -732,7 +697,7 @@ const esTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'Convertir PDF a JPG – gratis, sin registro',
     description: 'Convierte las páginas de un PDF a JPG, PNG o WebP con Ghostscript.',
     howTitle: 'Guardar las páginas como imágenes',
-    intro: 'Cada página se rasteriza. La resolución va de 72 a 300 DPI, con 150 por defecto. Máximo 10 páginas por procesamiento.',
+    intro: 'Cada página se rasteriza. La resolución va de 72 a 300 DPI, con 300 por defecto. Máximo 25 páginas por procesamiento.',
     steps: [
       'Sube un PDF (máximo 50 MB).',
       'Elige formato, calidad y DPI.',
@@ -766,19 +731,19 @@ const esTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   'ocr-pdf': {
     name: 'OCR PDF',
     title: 'OCR PDF – gratis, sin registro',
-    description: 'Reconoce el texto de PDFs escaneados mediante OCR y recíbelo como texto seleccionable.',
+    description: 'Reconoce el texto de PDFs escaneados mediante OCR y descarga un PDF con texto seleccionable.',
     howTitle: 'Reconocer texto de páginas escaneadas',
-    intro: 'Cada página se rasteriza en alta resolución y se procesa con OCR. Si el PDF ya contiene una capa de texto real, se extrae directamente. Máximo 10 páginas por procesamiento.',
+    intro: 'Las páginas sin texto seleccionable se rasterizan y se procesan con OCR. Las páginas que ya tienen texto se conservan. El resultado es un PDF con una capa de texto invisible. Máximo 15 páginas por procesamiento.',
     steps: [
       'Sube un PDF escaneado (máximo 50 MB).',
       'Inicia el reconocimiento.',
-      'Copia el texto o descárgalo en TXT.',
+      'Descarga el PDF con texto seleccionable o guarda el TXT.',
     ],
     faqs: [
-      { question: '¿Cuántas páginas puede procesar el OCR por lote?', answer: 'Hasta 10 páginas por procesamiento. Para expedientes más largos, divide primero el documento con «Dividir PDF» y aplica OCR por partes.' },
+      { question: '¿Cuántas páginas puede procesar el OCR por lote?', answer: 'Hasta 15 páginas por procesamiento. Para expedientes más largos, divide primero el documento con «Dividir PDF» y aplica OCR por partes.' },
       { question: '¿Qué precisión tiene el reconocimiento de texto?', answer: 'En escaneos nítidos y rectos de documentos impresos la precisión es muy alta; en fotocopias torcidas o manuscritos conviene revisar el texto extraído.' },
-      { question: '¿Dónde se ejecuta la lectura OCR de mis documentos?', answer: 'La detección óptica mediante Tesseract se ejecuta en el navegador mediante WebAssembly cuando las páginas se procesan en tu dispositivo, sin guardar copias permanentes.' },
-      { question: '¿Cómo edito en Word el texto reconocido?', answer: 'Copia el texto al portapapeles, descárgalo en archivo TXT o usa «PDF a Word» si tu documento ya cuenta con capa de texto.' },
+      { question: '¿Dónde se ejecuta la lectura OCR de mis documentos?', answer: 'El OCR se ejecuta en el servidor. Los archivos se procesan solo para este trabajo y se eliminan después.' },
+      { question: '¿Cómo edito en Word el texto reconocido?', answer: 'Descarga el PDF con texto seleccionable, copia el texto o guárdalo en TXT. Luego usa «PDF a Word» si necesitas un documento editable.' },
     ],
   },
   'split-pdf-by-size': {
@@ -844,7 +809,7 @@ const esTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: '¿El archivo Word resultante se puede editar en Microsoft Word y Google Docs?', answer: 'Sí. Exportamos un archivo estándar .docx compatible con Microsoft Word, Google Docs, LibreOffice Writer y Apple Pages.' },
       { question: '¿Por qué un diseño complejo o escaneado cambia al pasar a Word?', answer: 'El formato PDF fija coordenadas exactas. Conservamos párrafos, listas y tablas limpias, pero los escaneos de solo imagen requieren pasar primero por «OCR PDF».' },
       { question: '¿Hay límite diario o marcas de agua al convertir PDF a Word?', answer: 'No. El conversor es gratuito hasta 50 MB por archivo, sin marcas de agua ni registro obligatorio.' },
-      { question: '¿Cómo se protegen mis contratos o currículums durante la conversión?', answer: 'La transferencia usa cifrado TLS 1.3 y los archivos temporales se eliminan automáticamente en un máximo de 60 minutos.' },
+      { question: '¿Cómo se protegen mis contratos o currículums durante la conversión?', answer: 'La transferencia usa cifrado TLS 1.3 y los archivos temporales se eliminan automáticamente de inmediato tras la respuesta y siempre en un máximo de 60 minutos.' },
     ],
   },
   'remove-image-background': {
@@ -886,7 +851,7 @@ const esTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: '¿Se respetan las filas y columnas al pasar PDF a Excel?', answer: 'Sí. Nuestro analizador agrupa los textos por coordenadas X/Y reales para reconstruir filas y columnas en hojas Excel limpias.' },
       { question: '¿Puedo exportar tanto en XLSX como en CSV?', answer: 'Sí. Descarga XLSX para trabajar con fórmulas en Excel o Google Sheets, o CSV para importación contable directa.' },
       { question: '¿Sirve para facturas y extractos bancarios de varias páginas?', answer: 'Sí. Para movimientos bancarios dispones también de «Extracto bancario a Excel», optimizado para fechas, cargos, abonos y saldos.' },
-      { question: '¿Se almacenan mis hojas financieras en el servidor?', answer: 'Nunca. El procesamiento es temporal por TLS 1.3 y todos los archivos se borran automáticamente en menos de 60 minutos.' },
+      { question: '¿Se almacenan mis hojas financieras en el servidor?', answer: 'Nunca. El procesamiento es temporal por TLS 1.3 y todos los archivos se borran automáticamente de inmediato y siempre en menos de 60 minutos.' },
     ],
   },
   'sign-pdf': {
@@ -901,10 +866,10 @@ const esTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       'Descarga el PDF firmado.',
     ],
     faqs: [
-      { question: '¿Tiene validez legal una firma electrónica dibujada o escrita?', answer: 'Sí. Conforme al reglamento europeo eIDAS y la ley ESIGN, las firmas electrónicas simples y trazos digitales son válidos para la mayoría de contratos y autorizaciones.' },
+      { question: '¿Tiene validez legal una firma electrónica dibujada o escrita?', answer: 'A menudo sí. Una firma electrónica simple suele aceptarse en acuerdos cotidianos. Algunos trámites exigen una firma cualificada o con certificado, que esta herramienta no ofrece.' },
       { question: '¿Mis contratos salen de mi dispositivo al firmarlos?', answer: 'No. La firma se aplica 100 % en local dentro de la memoria de tu navegador, sin subir el documento ni tu rúbrica a servidores externos.' },
       { question: '¿Cómo puedo crear mi firma en PdfPixels?', answer: 'Puedes dibujarla con ratón, trackpad o dedo, escribir tu nombre con tipografía caligráfica o subir una imagen PNG/JPG de tu firma manuscrita.' },
-      { question: '¿Puedo añadir fecha, iniciales o texto junto a la firma?', answer: 'Sí. Puedes insertar la firma en cualquier página y combinarla con campos de fecha o texto antes de descargar el PDF final.' },
+      { question: '¿Puedo añadir la fecha junto a la firma?', answer: 'Sí. Puedes insertar la firma en cualquier página y acompañarla de la fecha antes de descargar el PDF final.' },
     ],
   },
   'unlock-pdf': {
@@ -934,7 +899,7 @@ const esTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: '¿Qué nivel de cifrado aplica Proteger PDF?', answer: 'Ciframos el documento con estándar AES para impedir su apertura o lectura sin la contraseña configurada.' },
       { question: '¿Se podrá abrir el PDF cifrado en Adobe Acrobat, Chrome o móvil?', answer: 'Sí. El archivo cumple la especificación estándar PDF y funciona en Windows, macOS, iOS, Android y visores web.' },
       { question: '¿Puedo recuperar un PDF si olvido la contraseña asignada?', answer: 'No existe puerta trasera ni recuperación automática: guarda tu clave en un gestor seguro, ya que sin ella el documento no puede descifrarse.' },
-      { question: '¿Conserva PdfPixels una copia del PDF o de mi contraseña?', answer: 'No. La contraseña nunca se guarda y los archivos temporales se eliminan automáticamente en un máximo de 60 minutos.' },
+      { question: '¿Conserva PdfPixels una copia del PDF o de mi contraseña?', answer: 'No. La contraseña nunca se guarda y los archivos temporales se eliminan automáticamente de inmediato tras la respuesta y siempre en un máximo de 60 minutos.' },
     ],
   },
   'pdf-to-png': {
@@ -942,7 +907,7 @@ const esTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'Convertir PDF a PNG – gratis, sin registro',
     description: 'Convierte páginas de PDF a imágenes PNG de alta resolución sin pérdida (72 a 300 DPI) con Ghostscript.',
     howTitle: 'Guardar páginas de PDF como PNG',
-    intro: 'Cada página del PDF se rasteriza en una imagen PNG nítida sin pérdida. Máxima calidad para capturas, gráficos y texto. Hasta 10 páginas por proceso en descarga individual o archivo ZIP.',
+    intro: 'Cada página del PDF se rasteriza en una imagen PNG nítida sin pérdida. Máxima calidad para capturas, gráficos y texto. Hasta 25 páginas por proceso en descarga individual o archivo ZIP.',
     steps: [
       'Sube un PDF (máximo 50 MB).',
       'Selecciona la resolución en DPI (72 a 300).',
@@ -952,7 +917,7 @@ const esTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   'jpg-to-webp': {
     name: 'JPG a WebP',
     title: 'Convertir JPG a WebP – gratis, sin registro',
-    description: 'Convierte imágenes JPG y JPEG al moderno formato WebP y ahorra hasta un 80% de tamaño sin perder calidad.',
+    description: 'Convierte imágenes JPG y JPEG al moderno formato WebP y reduce notablemente el tamaño con una calidad visual similar.',
     howTitle: 'Convertir fotos JPG a WebP',
     intro: 'WebP ofrece una compresión avanzada para páginas web y aplicaciones móviles. Mejora la velocidad de carga y tus Core Web Vitals manteniendo una excelente nitidez visual. Archivos de hasta 25 MB.',
     steps: [
@@ -975,7 +940,7 @@ const esTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   },
   'word-to-pdf': {
     name: 'Word a PDF',
-    title: 'Convertir Word a PDF gratis online – Sin registro ni marcas',
+    title: 'Convertir de Word a PDF gratis online',
     description: 'Convierte documentos Microsoft Word (.docx) a PDF profesional gratis y sin marcas de agua. Conserva estructura, títulos, tipografía y diseño en segundos.',
     howTitle: 'Cómo convertir documentos Word (.docx) a PDF paso a paso',
     intro: 'Transforma currículums, contratos, facturas, memorias o trabajos académicos en Word (.docx) a un PDF universal listo para enviar por correo, WhatsApp o subir a sedes electrónicas (SEPE, Seguridad Social, Agencia Tributaria y universidades). Proceso gratuito de hasta 50 MB, sin marcas de agua y con vista previa instantánea antes de continuar.',
@@ -995,7 +960,7 @@ const esTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       },
       {
         question: '¿Mis archivos Word están seguros al convertirlos en línea?',
-        answer: 'Sí. La transferencia viaja cifrada por HTTPS (TLS 1.3) y los documentos temporales se purgan automáticamente tras el procesamiento sin conservar copias permanentes (cumplimiento RGPD).',
+        answer: 'Sí. La transferencia viaja cifrada por HTTPS (TLS 1.3) y los documentos temporales se purgan automáticamente tras el procesamiento sin conservar copias permanentes.',
       },
       {
         question: '¿Qué hago si mi PDF convertido pesa demasiado para una sede electrónica?',
@@ -1069,10 +1034,10 @@ const esTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       'Descarga el PDF censurado de forma permanente.',
     ],
     faqs: [
-      { question: '¿Se puede copiar o buscar el texto debajo de las cajas negras?', answer: 'No. PdfPixels rasteriza las páginas censuradas a 150 DPI directamente en el navegador y destruye la capa de texto subyacente para evitar fugas.' },
+      { question: '¿Se puede copiar o buscar el texto debajo de las cajas negras?', answer: 'No. PdfPixels rasteriza todas las páginas hasta 300 DPI directamente en el navegador y destruye la capa de texto subyacente para evitar fugas.' },
       { question: '¿Los documentos con DNI, NIE, RFC o cuentas bancarias se suben al servidor?', answer: 'No. Tanto la detección automática de patrones sensibles como el tachado permanente se ejecutan 100 % en local dentro de tu navegador.' },
-      { question: '¿Puedo detectar automáticamente correos, teléfonos, tarjetas o IBAN?', answer: 'Sí. Incluye detección en un clic para IBAN, correos, teléfonos, tarjetas y palabras clave personalizadas.' },
-      { question: '¿Cumple con el RGPD y políticas de protección de datos?', answer: 'Sí. Al procesarse en tu equipo sin transmisión en la nube y eliminar el texto original bajo la máscara, es apto para expedientes y auditorías.' },
+      { question: '¿Puedo detectar automáticamente correos, teléfonos, tarjetas o IBAN?', answer: 'Sí. Detecta en un clic IBAN, correos, teléfonos y tarjetas en texto seleccionable. Revisa el resultado y añade a mano lo que falte.' },
+      { question: '¿Cumple con el RGPD y políticas de protección de datos?', answer: 'Puede ayudar: el archivo no sale de tu equipo y el texto tapado se elimina. El cumplimiento depende de cada caso, así que revisa todas las páginas antes de compartir.' },
     ],
   },
   'fill-pdf': {
@@ -1110,7 +1075,7 @@ const esTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'Convertir PDF a PDF/A online – archivo ISO 19005 gratis',
     description: 'Transforma documentos PDF estándar al formato ISO PDF/A para sedes electrónicas, juzgados (LexNET), universidades y archivo fiscal.',
     howTitle: 'Pasar un PDF a formato de archivo PDF/A',
-    intro: 'El estándar PDF/A incrusta perfiles de color sRGB y metadatos XMP para garantizar la conservación legal y administrativa a largo plazo.',
+    intro: 'El estándar PDF/A incrusta perfiles de color sRGB y metadatos XMP para facilitar la conservación a largo plazo.',
     steps: [
       'Selecciona tu archivo PDF (máximo 50 MB).',
       'Convierte automáticamente a PDF/A compatible con ISO 19005.',
@@ -1118,9 +1083,9 @@ const esTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     ],
     faqs: [
       { question: '¿Qué versión exacta de PDF/A genera el conversor?', answer: 'Generamos documentos conformes a ISO 19005 PDF/A-2b con perfil de color sRGB incrustado y metadatos XMP normalizados.' },
-      { question: '¿Por qué los juzgados (LexNET) y administraciones piden PDF/A?', answer: 'El estándar PDF/A obliga a incrustar todas las fuentes y eliminar dependencias externas, garantizando que el documento se vea idéntico hoy y dentro de décadas.' },
+      { question: '¿Por qué los juzgados (LexNET) y administraciones piden PDF/A?', answer: 'El estándar PDF/A obliga a incrustar todas las fuentes y eliminar dependencias externas, para que el documento conserve su aspecto con el tiempo.' },
       { question: '¿Puedo convertir un PDF protegido con contraseña a PDF/A?', answer: 'No directamente, ya que ISO 19005 prohíbe archivos cifrados. Quita primero la clave con «Desbloquear PDF» y luego conviértelo a PDF/A.' },
-      { question: '¿Cuánto tiempo permanecen mis documentos en el servidor?', answer: 'La conversión se realiza por conexión cifrada TLS 1.3 y los archivos temporales se eliminan automáticamente antes de 60 minutos.' },
+      { question: '¿Cuánto tiempo permanecen mis documentos en el servidor?', answer: 'La conversión se realiza por conexión cifrada TLS 1.3 y los archivos temporales se eliminan automáticamente de inmediato y siempre antes de 60 minutos.' },
     ],
   },
   'powerpoint-to-pdf': {
@@ -1138,40 +1103,40 @@ const esTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: '¿Se mantiene intacto el diseño de mis diapositivas?', answer: 'Sí. Cada diapositiva se convierte en una página PDF respetando proporciones, gráficos, imágenes y tipografías.' },
       { question: '¿Funciona con archivos PPT antiguos además de PPTX?', answer: 'Sí, aceptamos tanto presentaciones modernas .pptx como archivos .ppt clásicos.' },
       { question: '¿Añade marcas de agua o exige registro?', answer: 'Nunca. Es 100 % gratis, sin registro y sin marcas de agua.' },
-      { question: '¿Qué ocurre con mis archivos tras la conversión?', answer: 'Se procesan mediante conexión cifrada TLS 1.3 y se eliminan automáticamente en un máximo de 60 minutos.' },
+      { question: '¿Qué ocurre con mis archivos tras la conversión?', answer: 'Se procesan mediante conexión cifrada TLS 1.3 y se eliminan automáticamente de inmediato tras la respuesta y siempre en un máximo de 60 minutos.' },
     ],
   },
   'pdf-to-pptx': {
     name: 'PDF a PowerPoint',
     title: 'Convertir PDF a PowerPoint (PPTX) – gratis',
-    description: 'Transforma páginas PDF en diapositivas editables de PowerPoint (.pptx) en segundos. Ideal para clases y reuniones, gratis y sin registro.',
+    description: 'Coloca cada página del PDF como imagen en una diapositiva de PowerPoint (.pptx). Ideal para clases y reuniones, gratis y sin registro.',
     howTitle: 'Pasar un PDF a diapositivas de PowerPoint',
-    intro: 'Convierte cada página de tu PDF en una diapositiva lista para abrir y editar en Microsoft PowerPoint, Google Slides o Keynote.',
+    intro: 'Coloca cada página como imagen en una diapositiva para presentarla en PowerPoint, Google Slides o Keynote. El texto de la página no se puede editar.',
     steps: [
       'Selecciona tu documento PDF (máximo 50 MB).',
       'Ejecuta la conversión al formato PPTX.',
-      'Descarga tu presentación lista para editar.',
+      'Descarga tu presentación.',
     ],
     faqs: [
       { question: '¿Puedo abrir el PPTX en Google Slides y PowerPoint?', answer: 'Sí. Generamos archivos PPTX estándar compatibles con PowerPoint, Google Slides, Keynote y LibreOffice.' },
       { question: '¿Cada página del PDF se convierte en una diapositiva?', answer: 'Sí, conservando la orientación y proporción de cada página del archivo original.' },
-      { question: '¿Tiene límite diario de conversiones?', answer: 'No. Puedes convertir todos los PDF que necesites de forma gratuita y sin crear cuenta.' },
-      { question: '¿Es seguro subir presentaciones confidenciales?', answer: 'Sí. Transferencia TLS 1.3 y borrado automático en un máximo de 60 minutos.' },
+      { question: '¿Tiene límite diario de conversiones?', answer: 'No hay una cuota diaria fija. Cada archivo admite hasta 300 páginas y existe un límite por minuto para proteger el servicio.' },
+      { question: '¿Es seguro subir presentaciones confidenciales?', answer: 'Sí. Transferencia TLS 1.3 y borrado automático de inmediato tras la respuesta y siempre en un máximo de 60 minutos.' },
     ],
   },
   'delete-pdf-pages': {
     name: 'Eliminar páginas PDF',
     title: 'Eliminar páginas de un PDF – gratis online',
-    description: 'Borra una o varias páginas de cualquier PDF directamente en tu navegador sin subir el archivo al servidor. Gratis, privado y sin registro.',
+    description: 'Borra una o varias páginas de cualquier PDF online gratis con cifrado TLS y eliminación automática, sin marcas de agua ni registro.',
     howTitle: 'Quitar páginas sobrantes de un PDF',
-    intro: 'Elimina hojas en blanco, portadas o anexos innecesarios al instante de forma 100 % local en tu navegador, sin subir tus documentos a la nube.',
+    intro: 'Elimina hojas en blanco, portadas o anexos innecesarios al instante. Los archivos se procesan por HTTPS TLS 1.3 y se borran inmediatamente tras la respuesta (y siempre en menos de 60 minutos).',
     steps: [
-      'Abre tu archivo PDF directamente en el navegador.',
-      'Haz clic en las páginas que quieras eliminar o indica un rango.',
+      'Sube tu archivo PDF (hasta 50 MB).',
+      'Selecciona las páginas que quieras eliminar o indica un rango.',
       'Descarga el nuevo PDF sin esas páginas.',
     ],
     faqs: [
-      { question: '¿Mis archivos se suben a algún servidor al borrar páginas?', answer: 'No. La eliminación funciona 100 % en local dentro de tu navegador mediante WebAssembly.' },
+      { question: '¿Se guardan mis archivos en el servidor al borrar páginas?', answer: 'No. Los archivos se transfieren con cifrado HTTPS TLS 1.3 y los archivos temporales se eliminan de inmediato tras la descarga, y siempre dentro de 60 minutos.' },
       { question: '¿Puedo eliminar varias páginas a la vez?', answer: 'Sí, selecciona tantas miniaturas o rangos (ej. 1, 4-7) como necesites en una sola operación.' },
       { question: '¿Pierden calidad las páginas que se conservan?', answer: 'No. Las páginas restantes se guardan sin recompresión ni pérdida de calidad.' },
       { question: '¿Funciona en móvil Android o iPhone?', answer: 'Sí, funciona directamente en Chrome y Safari móviles sin instalar aplicaciones.' },
@@ -1192,18 +1157,18 @@ const esTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: '¿El reordenamiento de páginas es privado?', answer: 'Totalmente. Todo ocurre localmente en tu navegador sin enviar el documento a servidores externos.' },
       { question: '¿Puedo invertir el orden completo de un PDF escaneado?', answer: 'Sí, puedes mover páginas libremente o reorganizar bloques enteros antes de exportar.' },
       { question: '¿Se conserva el texto seleccionable del PDF?', answer: 'Sí. Solo cambia la secuencia de páginas; el texto, las fuentes y los enlaces quedan intactos.' },
-      { question: '¿Hay límite de uso o marcas de agua?', answer: 'Ninguno. Uso ilimitado, gratuito y sin marcas de agua.' },
+      { question: '¿Hay límite de uso o marcas de agua?', answer: 'Es gratis y sin marcas de agua. Los archivos muy grandes dependen de la memoria de tu dispositivo.' },
     ],
   },
   'add-watermark-pdf': {
     name: 'Marca de agua en PDF',
     title: 'Poner marca de agua a un PDF – gratis online',
-    description: 'Añade marcas de agua de texto o logotipo con opacidad y ángulo personalizados a tu PDF en el navegador. Privado, sin registro y gratis.',
-    howTitle: 'Insertar texto o logotipo como marca de agua',
-    intro: 'Protege presupuestos, borradores y documentos confidenciales estampando tu propia marca de agua de texto o imagen directamente en tu navegador.',
+    description: 'Añade marcas de agua de texto con opacidad y ángulo personalizados a tu PDF en el navegador. Privado, sin registro y gratis.',
+    howTitle: 'Insertar texto como marca de agua',
+    intro: 'Protege presupuestos, borradores y documentos confidenciales estampando tu propia marca de agua de texto directamente en tu navegador.',
     steps: [
       'Abre tu PDF en el espacio de trabajo local.',
-      'Escribe tu texto o sube un logo y ajusta opacidad, tamaño y ángulo.',
+      'Escribe tu texto y ajusta opacidad, tamaño y ángulo.',
       'Descarga tu PDF protegido al instante.',
     ],
     faqs: [
@@ -1233,8 +1198,8 @@ const esTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   },
   'crop-pdf': {
     name: 'Recortar PDF',
-    title: 'Recortar páginas PDF – quitar márgenes gratis',
-    description: 'Recorta márgenes blancos o selecciona un área exacta de tus páginas PDF visualmente en el navegador. 100 % privado, gratis y sin registro.',
+    title: 'Recortar PDF online gratis – quitar márgenes',
+    description: 'Recorta márgenes blancos o selecciona un área exacta de tus páginas PDF de forma visual. Gratis y sin registro.',
     howTitle: 'Recortar márgenes y áreas en un PDF',
     intro: 'Elimina bordes sobrantes en escaneos, libros digitales o etiquetas de envío seleccionando el recorte de forma visual directamente en tu navegador.',
     steps: [
@@ -1246,7 +1211,7 @@ const esTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: '¿Puedo aplicar el mismo recorte a todas las páginas?', answer: 'Sí, define el marco una vez y aplícalo automáticamente a todo el documento.' },
       { question: '¿Pierde resolución el texto al recortar un PDF?', answer: 'No. El recorte ajusta el cuadro visible (CropBox) manteniendo intactos vectores y texto.' },
       { question: '¿Sirve para recortar etiquetas de envío?', answer: 'Sí, puedes recortar etiquetas de paquetería o márgenes escaneados en segundos.' },
-      { question: '¿Mis archivos salen de mi dispositivo?', answer: 'No, todo el recorte se realiza localmente en tu navegador.' },
+      { question: '¿Se guardan mis archivos después de recortar?', answer: 'No. El recorte se procesa sobre HTTPS TLS 1.3 y los archivos temporales se borran de inmediato tras la descarga, y siempre dentro de 60 minutos.' },
     ],
   },
   'compress-pdf-under-1mb': {
@@ -1264,7 +1229,7 @@ const esTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: '¿Seguirá leyéndose bien el texto al bajar de 1 MB?', answer: 'Sí. El motor comprime principalmente imágenes y metadatos innecesarios, manteniendo el texto nítido.' },
       { question: '¿Qué hago si un escaneo de 30 MB queda justo por encima de 1 MB?', answer: 'Pásalo primero por «PDF a escala de grises» y vuelve a comprimir para lograr una reducción adicional.' },
       { question: '¿Es ideal para portales gubernamentales y universitarios?', answer: 'Sí, está ajustado para límites estrictos de 1 MB en becas, oposiciones, SAT y correos corporativos.' },
-      { question: '¿Se borran mis documentos automáticamente?', answer: 'Sí. Conexión cifrada TLS 1.3 y eliminación automática en máximo 60 minutos.' },
+      { question: '¿Se borran mis documentos automáticamente?', answer: 'Sí. Conexión cifrada TLS 1.3 y eliminación automática de inmediato y siempre en máximo 60 minutos.' },
     ],
   },
 };
@@ -1285,7 +1250,7 @@ const ptTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: 'O texto do PDF continua nítido após a compressão?', answer: 'Sim. O motor com Ghostscript reduz apenas as imagens embutidas no documento, mantendo texto vetorial e fontes perfeitamente legíveis.' },
       { question: 'Qual perfil escolher para PJe, Gov.br e concursos?', answer: 'O nível recomendado equilibra tamanho e nitidez na maioria dos casos. Use «Menor arquivo» para limites rígidos abaixo de 2 MB ou 5 MB.' },
       { question: 'E se o PDF já estiver no menor tamanho possível?', answer: 'Quando a economia é irrelevante, a ferramenta informa com transparência em vez de piorar a qualidade sem ganho real.' },
-      { question: 'Meus arquivos ficam armazenados após comprimir?', answer: 'Não. A transferência é protegida por TLS 1.3 e os arquivos temporários são excluídos automaticamente em até 60 minutos.' },
+      { question: 'Meus arquivos ficam armazenados após comprimir?', answer: 'Não. A transferência é protegida por TLS 1.3 e os arquivos temporários são excluídos automaticamente imediatamente após a resposta e sempre em até 60 minutos.' },
     ],
   },
   'merge-pdf': {
@@ -1293,7 +1258,7 @@ const ptTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'Juntar PDF – grátis, sem cadastro',
     description: 'Combine vários PDFs em um único arquivo, na ordem que você escolher.',
     howTitle: 'Unir vários PDFs em um',
-    intro: 'As páginas são copiadas no servidor na ordem definida por você. Os marcadores dos arquivos de origem não são reconstruídos.',
+    intro: 'As páginas são copiadas no navegador na ordem definida por você. Os marcadores dos arquivos de origem não são reconstruídos.',
     steps: [
       'Adicione até 20 PDFs, de 50 MB cada, 100 MB e 1000 páginas no total.',
       'Defina a ordem arrastando os arquivos.',
@@ -1305,7 +1270,7 @@ const ptTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'Dividir PDF – grátis, sem cadastro',
     description: 'Extraia páginas ou separe um PDF em vários arquivos.',
     howTitle: 'Extrair páginas',
-    intro: 'Um intervalo se torna um novo PDF. O modo de todas as páginas devolve um ZIP e para em 20 páginas.',
+    intro: 'Um intervalo se torna um novo PDF. O modo de todas as páginas devolve um ZIP de até 100 páginas.',
     steps: [
       'Envie um PDF (máximo de 50 MB).',
       'Indique as páginas ou um intervalo. Cada extração aceita até 50 páginas.',
@@ -1317,7 +1282,7 @@ const ptTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'Converter PDF em JPG – grátis, sem cadastro',
     description: 'Converta as páginas de um PDF em JPG, PNG ou WebP com o Ghostscript.',
     howTitle: 'Salvar as páginas como imagens',
-    intro: 'Cada página é rasterizada. A resolução vai de 72 a 300 DPI, com 150 como padrão. Máximo de 10 páginas por processamento.',
+    intro: 'Cada página é rasterizada. A resolução vai de 72 a 300 DPI, com 300 como padrão. Máximo de 25 páginas por processamento.',
     steps: [
       'Envie um PDF (máximo de 50 MB).',
       'Escolha formato, qualidade e DPI.',
@@ -1351,19 +1316,19 @@ const ptTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   'ocr-pdf': {
     name: 'OCR de PDF',
     title: 'OCR de PDF – grátis, sem cadastro',
-    description: 'Reconheça o texto de PDFs escaneados com OCR e receba-o como texto selecionável.',
+    description: 'Reconheça o texto de PDFs escaneados com OCR e baixe um PDF com texto selecionável.',
     howTitle: 'Reconhecer texto de páginas escaneadas',
-    intro: 'Cada página é renderizada em alta resolução e processada com OCR. Se o PDF já contiver uma camada de texto real, ela é extraída diretamente. Máximo de 10 páginas por processamento.',
+    intro: 'Páginas sem texto selecionável são renderizadas e processadas com OCR. Páginas que já têm texto são mantidas. O resultado é um PDF com camada de texto invisível. Máximo de 15 páginas por processamento.',
     steps: [
       'Envie um PDF escaneado (máximo de 50 MB).',
       'Inicie o reconhecimento.',
-      'Copie o texto ou baixe em TXT.',
+      'Baixe o PDF pesquisável ou salve o TXT.',
     ],
     faqs: [
-      { question: 'Quantas páginas posso processar com OCR por vez?', answer: 'Até 10 páginas por execução. Para processos maiores, divida primeiro com «Dividir PDF» e aplique o OCR em etapas.' },
+      { question: 'Quantas páginas posso processar com OCR por vez?', answer: 'Até 15 páginas por execução. Para processos maiores, divida primeiro com «Dividir PDF» e aplique o OCR em etapas.' },
       { question: 'Qual é a precisão do reconhecimento de texto?', answer: 'Em digitalizações limpas e alinhadas de documentos impressos a precisão é muito alta; cópias tortas ou manuscritas exigem revisão manual.' },
-      { question: 'O OCR funciona direto no navegador?', answer: 'Sim. A leitura óptica com Tesseract roda localmente via WebAssembly quando processada no navegador, sem guardar cópias permanentes.' },
-      { question: 'Posso transformar o texto reconhecido em Word?', answer: 'Copie o texto gerado, salve em TXT ou use «PDF em Word» quando o arquivo já possuir camada de texto editável.' },
+      { question: 'O OCR funciona direto no navegador?', answer: 'Não. O OCR de PDF roda no servidor. Os arquivos são processados só para este trabalho e apagados em seguida.' },
+      { question: 'Posso transformar o texto reconhecido em Word?', answer: 'Baixe o PDF com texto selecionável, copie o texto ou salve em TXT. Depois use «PDF em Word» se precisar de um documento editável.' },
     ],
   },
   'split-pdf-by-size': {
@@ -1429,7 +1394,7 @@ const ptTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: 'O documento convertido abre no Microsoft Word e no Google Docs?', answer: 'Sim. Geramos um arquivo .docx padrão compatível com Microsoft Word, Google Docs, LibreOffice e Apple Pages.' },
       { question: 'Por que digitalizações ou layouts complexos mudam ao virar Word?', answer: 'O PDF fixa elementos por coordenada, não por parágrafos fluidos. Textos e tabelas simples são preservados, mas scans em imagem exigem «OCR de PDF» antes.' },
       { question: 'Há marca d’água ou limite de cadastro para converter?', answer: 'Não. A ferramenta aceita arquivos de até 50 MB gratuitamente, sem cadastro e sem marcas d’água.' },
-      { question: 'Como minha privacidade é protegida durante a conversão?', answer: 'O envio utiliza criptografia HTTPS TLS 1.3 e os arquivos temporários são apagados automaticamente em até 60 minutos.' },
+      { question: 'Como minha privacidade é protegida durante a conversão?', answer: 'O envio utiliza criptografia HTTPS TLS 1.3 e os arquivos temporários são apagados automaticamente imediatamente após a resposta e sempre em até 60 minutos.' },
     ],
   },
   'remove-image-background': {
@@ -1471,7 +1436,7 @@ const ptTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: 'As linhas e colunas das tabelas são preservadas no Excel?', answer: 'Sim. Nosso extrator analisa as coordenadas exatas do texto no PDF para reconstruir colunas e linhas limpas na planilha.' },
       { question: 'Qual formato escolher: XLSX ou CSV?', answer: 'Escolha XLSX para revisar dados e usar fórmulas no Excel ou Planilhas Google; escolha CSV para importação direta em sistemas contábeis.' },
       { question: 'Funciona com faturas e extratos bancários multipáginas?', answer: 'Sim. Para extratos de banco, você também pode usar «Extrato bancário em Excel», otimizado para débito, crédito e saldo.' },
-      { question: 'Os arquivos financeiros ficam guardados no servidor?', answer: 'Nunca. O processamento acontece de forma temporária sob TLS 1.3 e é excluído em no máximo 60 minutos.' },
+      { question: 'Os arquivos financeiros ficam guardados no servidor?', answer: 'Nunca. O processamento acontece de forma temporária sob TLS 1.3 e é excluído imediatamente e sempre em no máximo 60 minutos.' },
     ],
   },
   'sign-pdf': {
@@ -1486,10 +1451,10 @@ const ptTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       'Baixe o PDF assinado.',
     ],
     faqs: [
-      { question: 'A assinatura eletrônica feita aqui tem validade jurídica?', answer: 'Sim. Assinaturas desenhadas ou digitadas atendem aos requisitos comuns de assinatura eletrônica simples previstos no padrão eIDAS, ESIGN e legislação civil para contratos corriqueiros.' },
+      { question: 'A assinatura eletrônica feita aqui tem validade jurídica?', answer: 'Depende. Uma assinatura desenhada pode ser aceita em acordos simples do dia a dia, mas não substitui um certificado digital ICP-Brasil quando ele é exigido.' },
       { question: 'O documento é enviado para algum servidor ao assinar?', answer: 'Não. Todo o processo de assinatura ocorre 100% localmente na memória do seu navegador, sem upload do PDF ou da assinatura.' },
       { question: 'De quantas formas posso criar minha assinatura?', answer: 'Você pode desenhar com o mouse ou dedo na tela, digitar o nome em estilo manuscrito ou enviar uma imagem da sua assinatura em papel.' },
-      { question: 'Consigo incluir data ou observações junto à assinatura?', answer: 'Sim. Você pode posicionar a assinatura em qualquer página e adicionar campos de texto ou data antes de baixar o arquivo final.' },
+      { question: 'Consigo incluir a data junto à assinatura?', answer: 'Sim. Você pode posicionar a assinatura em qualquer página e incluir a data antes de baixar o arquivo final.' },
     ],
   },
   'unlock-pdf': {
@@ -1519,7 +1484,7 @@ const ptTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: 'Qual é o nível de segurança da senha no PDF?', answer: 'Aplicamos criptografia padrão AES, bloqueando a abertura e leitura do documento para quem não possuir a senha.' },
       { question: 'O PDF protegido abre normalmente no celular e no Adobe Reader?', answer: 'Sim. O arquivo segue o padrão oficial PDF e abre em Adobe Acrobat, Chrome, Safari, Android e iOS após informar a senha.' },
       { question: 'É possível recuperar o PDF se eu esquecer a senha?', answer: 'Não há senha-mestra ou recuperação automática. Guarde sua senha em um local seguro, pois sem ela o arquivo não pode ser aberto.' },
-      { question: 'O PdfPixels armazena minha senha ou uma cópia do arquivo?', answer: 'Não. A senha não é registrada e os arquivos temporários são excluídos automaticamente em até 60 minutos.' },
+      { question: 'O PdfPixels armazena minha senha ou uma cópia do arquivo?', answer: 'Não. A senha não é registrada e os arquivos temporários são excluídos automaticamente imediatamente após a resposta e sempre em até 60 minutos.' },
     ],
   },
   'pdf-to-png': {
@@ -1527,7 +1492,7 @@ const ptTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'Converter PDF em PNG – grátis, sem cadastro',
     description: 'Converta páginas de PDF em imagens PNG nítidas e sem perdas (72 a 300 DPI) com Ghostscript.',
     howTitle: 'Salvar páginas do PDF como PNG',
-    intro: 'Cada página do PDF é rasterizada em uma imagem PNG de alta fidelidade sem perdas. Perfeito para gráficos, capturas e texto. Até 10 páginas por processamento em download avulso ou ZIP.',
+    intro: 'Cada página do PDF é rasterizada em uma imagem PNG de alta fidelidade sem perdas. Perfeito para gráficos, capturas e texto. Até 25 páginas por processamento em download avulso ou ZIP.',
     steps: [
       'Envie um PDF (máximo de 50 MB).',
       'Escolha a resolução DPI (72 a 300).',
@@ -1537,7 +1502,7 @@ const ptTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   'jpg-to-webp': {
     name: 'JPG em WebP',
     title: 'Converter JPG em WebP – grátis, sem cadastro',
-    description: 'Converta fotos JPG e JPEG no moderno formato WebP e economize até 80% do espaço sem perder qualidade.',
+    description: 'Converta fotos JPG e JPEG no moderno formato WebP e economize bastante espaço com qualidade visual semelhante.',
     howTitle: 'Converter fotos JPG para WebP',
     intro: 'O WebP oferece compressão de última geração para sites e apps móveis, acelerando o carregamento e melhorando os Core Web Vitals. Até 25 MB por imagem.',
     steps: [
@@ -1647,17 +1612,17 @@ const ptTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'Tarjar e ocultar dados em PDF – grátis, sem cadastro',
     description: 'Oculte permanentemente CPF, dados bancários, valores e trechos sigilosos de documentos PDF antes de compartilhar.',
     howTitle: 'Tarjar informações confidenciais em um PDF',
-    intro: 'Proteja dados pessoais e bancários conforme a LGPD aplicando tarjas definitivas em documentos, contratos e comprovantes PDF.',
+    intro: 'Oculte dados pessoais e bancários aplicando tarjas definitivas em documentos, contratos e comprovantes PDF.',
     steps: [
       'Envie o documento PDF.',
       'Marque as áreas com dados pessoais ou sigilosos.',
       'Baixe o PDF com as tarjas permanentes aplicadas.',
     ],
     faqs: [
-      { question: 'Quem receber o PDF consegue copiar o texto embaixo da tarja preta?', answer: 'Não. O PdfPixels rasteriza as páginas tarjadas em 150 DPI dentro do próprio navegador e remove completamente os vetores de texto originais.' },
+      { question: 'Quem receber o PDF consegue copiar o texto embaixo da tarja preta?', answer: 'Não. O PdfPixels rasteriza todas as páginas em até 300 DPI dentro do próprio navegador e remove completamente os vetores de texto originais.' },
       { question: 'Meus arquivos com CPF, RG ou dados bancários vão para a nuvem?', answer: 'Não. A detecção automática de padrões sensíveis e a aplicação definitiva das tarjas ocorrem 100% localmente no seu navegador.' },
-      { question: 'A ferramenta detecta automaticamente e-mails, telefones, cartões ou IBAN?', answer: 'Sim. É possível marcar automaticamente e-mails, telefones, cartões, IBAN e termos personalizados em um clique.' },
-      { question: 'O resultado atende às exigências de privacidade da LGPD?', answer: 'Sim. Como os dados não saem do dispositivo e o texto subjacente é destruído na rasterização, evita vazamentos acidentais por copiar e colar.' },
+      { question: 'A ferramenta detecta automaticamente e-mails, telefones, cartões ou IBAN?', answer: 'Sim. É possível marcar e-mails, telefones, cartões e IBAN em texto selecionável. Revise o resultado e complete manualmente.' },
+      { question: 'O resultado atende às exigências de privacidade da LGPD?', answer: 'Pode ajudar: o arquivo fica no seu dispositivo e o texto coberto é removido. A conformidade depende de cada caso, então revise todas as páginas antes de compartilhar.' },
     ],
   },
   'fill-pdf': {
@@ -1695,7 +1660,7 @@ const ptTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'Converter PDF para PDF/A online – padrão PJe, Gov.br e ISO grátis',
     description: 'Converta arquivos PDF comuns para o padrão ISO 19005 PDF/A exigido por tribunais (PJe/e-SAJ), cartórios e órgãos públicos.',
     howTitle: 'Gerar PDF/A para protocolo jurídico e arquivamento',
-    intro: 'Incorporamos perfil de cor sRGB e metadados XMP padronizados para garantir conformidade em peticionamentos eletrônicos e guarda documental.',
+    intro: 'Incorporamos perfil de cor sRGB e metadados XMP padronizados para facilitar a guarda documental de longo prazo.',
     steps: [
       'Envie o documento PDF (máximo de 50 MB).',
       'Execute a conversão para o padrão PDF/A.',
@@ -1703,9 +1668,9 @@ const ptTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     ],
     faqs: [
       { question: 'Qual norma ISO o conversor de PDF para PDF/A segue?', answer: 'Convertemos para o padrão ISO 19005 PDF/A-2b com perfil de cor sRGB incorporado e metadados XMP compatíveis com arquivamento legal.' },
-      { question: 'Por que sistemas como PJe, e-SAJ e Gov.br exigem PDF/A?', answer: 'O PDF/A garante que fontes e aparência fiquem 100% autocontidas no arquivo, evitando erros de leitura em protocolos judiciais e arquivos de longo prazo.' },
+      { question: 'Por que sistemas como PJe, e-SAJ e Gov.br exigem PDF/A?', answer: 'O PDF/A incorpora as fontes no arquivo para preservar a aparência em arquivos de longo prazo.' },
       { question: 'Posso converter um PDF protegido por senha para PDF/A?', answer: 'Não diretamente, pois o padrão PDF/A proíbe criptografia ativa. Remova a senha antes com «Desbloquear PDF» e depois faça a conversão.' },
-      { question: 'Os arquivos enviados permanecem no servidor?', answer: 'Não. A conversão ocorre sob criptografia TLS 1.3 e os arquivos temporários são apagados automaticamente em até 60 minutos.' },
+      { question: 'Os arquivos enviados permanecem no servidor?', answer: 'Não. A conversão ocorre sob criptografia TLS 1.3 e os arquivos temporários são apagados automaticamente imediatamente após a resposta e sempre em até 60 minutos.' },
     ],
   },
   'powerpoint-to-pdf': {
@@ -1722,41 +1687,41 @@ const ptTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     faqs: [
       { question: 'O layout dos slides muda ao converter para PDF?', answer: 'Não. Cada slide é convertido mantendo proporções, imagens, gráficos e formatação fiéis ao arquivo original.' },
       { question: 'Funciona com arquivos PPT antigos e PPTX novos?', answer: 'Sim, ambos os formatos de apresentação do Microsoft PowerPoint são suportados.' },
-      { question: 'Há limite de conversões ou marca d’água?', answer: 'Não. Uso totalmente gratuito, ilimitado e sem marcas d’água.' },
-      { question: 'Os arquivos enviados são apagados?', answer: 'Sim. A transferência usa TLS 1.3 e os arquivos são removidos automaticamente em até 60 minutos.' },
+      { question: 'Há limite de conversões ou marca d’água?', answer: 'Não há cota diária fixa nem marca d’água. Existe um limite por minuto para proteger o serviço.' },
+      { question: 'Os arquivos enviados são apagados?', answer: 'Sim. A transferência usa TLS 1.3 e os arquivos são removidos automaticamente imediatamente após a resposta e sempre em até 60 minutos.' },
     ],
   },
   'pdf-to-pptx': {
     name: 'PDF para PowerPoint',
     title: 'Converter PDF para PowerPoint (PPTX) – grátis',
-    description: 'Converta páginas de PDF em slides editáveis do PowerPoint (.pptx) online. Perfeito para aulas e reuniões, grátis e sem cadastro.',
+    description: 'Coloque cada página do PDF como imagem em um slide do PowerPoint (.pptx). Perfeito para aulas e reuniões, grátis e sem cadastro.',
     howTitle: 'Transformar PDF em slides do PowerPoint',
-    intro: 'Converte cada página do seu PDF em um slide organizado em formato PPTX compatível com PowerPoint, Google Slides e Keynote.',
+    intro: 'Coloca cada página como imagem em um slide PPTX para apresentar no PowerPoint, Google Slides ou Keynote. O texto da página não fica editável.',
     steps: [
       'Selecione seu arquivo PDF (até 50 MB).',
       'Inicie a conversão para PowerPoint (.pptx).',
-      'Baixe sua apresentação editável.',
+      'Baixe sua apresentação.',
     ],
     faqs: [
       { question: 'O arquivo PPTX abre no Google Slides e no PowerPoint?', answer: 'Sim. O arquivo segue o padrão PPTX compatível com Microsoft PowerPoint, Google Slides, Keynote e LibreOffice.' },
       { question: 'Cada página do PDF vira um slide separado?', answer: 'Sim, preservando a ordem e a proporção das páginas do documento original.' },
       { question: 'Preciso criar conta para baixar?', answer: 'Não. A conversão é imediata, gratuita e não exige login.' },
-      { question: 'Meus arquivos ficam protegidos?', answer: 'Sim, trafegam com criptografia TLS 1.3 e são apagados automaticamente em até 60 minutos.' },
+      { question: 'Meus arquivos ficam protegidos?', answer: 'Sim, trafegam com criptografia TLS 1.3 e são apagados automaticamente imediatamente após a resposta e sempre em até 60 minutos.' },
     ],
   },
   'delete-pdf-pages': {
     name: 'Excluir páginas de PDF',
     title: 'Excluir páginas de PDF online – grátis',
-    description: 'Remova páginas indesejadas de um PDF direto no navegador, sem enviar o arquivo para servidores. 100 % privado, grátis e sem cadastro.',
+    description: 'Remova páginas indesejadas de um PDF online com criptografia TLS e exclusão automática. Grátis, sem marcas d’água e sem cadastro.',
     howTitle: 'Remover páginas de um documento PDF',
-    intro: 'Apague páginas em branco, capas ou anexos extras localmente no navegador com WebAssembly — seu documento não sai do seu dispositivo.',
+    intro: 'Apague páginas em branco, capas ou anexos extras em segundos. O arquivo é enviado via HTTPS TLS 1.3 e os arquivos temporários são excluídos logo após o download (sempre em até 60 minutos).',
     steps: [
-      'Abra seu PDF no navegador (sem upload).',
+      'Envie seu arquivo PDF (até 50 MB).',
       'Selecione as páginas ou intervalos que deseja excluir.',
       'Baixe o novo PDF limpo imediatamente.',
     ],
     faqs: [
-      { question: 'Meus documentos são enviados para a nuvem?', answer: 'Não. A remoção de páginas roda 100 % localmente no seu navegador.' },
+      { question: 'Meus documentos ficam salvos no servidor?', answer: 'Não. O processamento usa HTTPS TLS 1.3 e os arquivos temporários são apagados imediatamente após a resposta, e sempre em até 60 minutos.' },
       { question: 'Posso remover várias páginas de uma vez?', answer: 'Sim, clique nas miniaturas ou informe intervalos (ex.: 2, 5-9) para apagar tudo em um clique.' },
       { question: 'A qualidade das páginas mantidas é reduzida?', answer: 'Não. As páginas preservadas mantêm texto vetorial e imagens intactos.' },
       { question: 'Funciona no celular?', answer: 'Sim, em qualquer navegador moderno no Android ou iPhone.' },
@@ -1783,17 +1748,17 @@ const ptTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   'add-watermark-pdf': {
     name: 'Marca d’água em PDF',
     title: 'Colocar marca d’água em PDF – grátis online',
-    description: 'Adicione marca d’água de texto ou logotipo com transparência e ângulo ajustáveis ao seu PDF no navegador. Privado, grátis e sem cadastro.',
-    howTitle: 'Inserir texto ou logotipo como marca d’água',
-    intro: 'Proteja propostas, rascunhos e contratos inserindo sua marca d’água personalizada diretamente no navegador sem enviar arquivos.',
+    description: 'Adicione marca d’água de texto com transparência e ângulo ajustáveis ao seu PDF no navegador. Privado, grátis e sem cadastro.',
+    howTitle: 'Inserir texto como marca d’água',
+    intro: 'Proteja propostas, rascunhos e contratos inserindo sua marca d’água de texto diretamente no navegador sem enviar arquivos.',
     steps: [
       'Abra seu PDF localmente no navegador.',
-      'Defina o texto ou imagem, opacidade, posição e inclinação.',
+      'Defina o texto, opacidade, posição e inclinação.',
       'Baixe o PDF com sua marca d’água.',
     ],
     faqs: [
       { question: 'Posso ajustar a opacidade e o ângulo?', answer: 'Sim, controle livremente transparência, tamanho, cor, rotação e posição na página.' },
-      { question: 'O PdfPixels coloca marca d’água própria?', answer: 'Nunca. Apenas o texto ou logotipo que você configurar aparece no documento.' },
+      { question: 'O PdfPixels coloca marca d’água própria?', answer: 'Nunca. Apenas o texto que você configurar aparece no documento.' },
       { question: 'Funciona sem enviar meus arquivos ao servidor?', answer: 'Sim, roda 100 % no navegador via WebAssembly.' },
       { question: 'Aplica em todas as páginas automaticamente?', answer: 'Sim, marca todas as páginas em segundos com layout uniforme.' },
     ],
@@ -1813,15 +1778,15 @@ const ptTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: 'Posso pular a capa ao numerar o PDF?', answer: 'Sim, basta escolher começar a numeração a partir da página 2 ou outra página inicial.' },
       { question: 'Posso escolher rodapé ou cabeçalho?', answer: 'Sim, posicione à esquerda, centro ou direita no topo ou rodapé da página.' },
       { question: 'A numeração afeta o conteúdo da página?', answer: 'Não, os números são inseridos nas margens preservando todo o layout original.' },
-      { question: 'É grátis e sem marca d’água?', answer: 'Sim, 100 % gratuito, ilimitado e sem marcas d’água.' },
+      { question: 'É grátis e sem marca d’água?', answer: 'Sim, gratuito e sem marcas d’água.' },
     ],
   },
   'crop-pdf': {
     name: 'Cortar PDF',
     title: 'Cortar páginas PDF – remover margens grátis',
-    description: 'Remova margens brancas e corte áreas exatas de páginas PDF visualmente no navegador. 100 % local sem upload, grátis e sem cadastro.',
+    description: 'Remova margens brancas e corte áreas exatas de páginas PDF online com criptografia TLS e exclusão automática. Grátis e sem cadastro.',
     howTitle: 'Recortar margens e áreas de um PDF',
-    intro: 'Remova bordas extras de digitalizações, apostilas ou etiquetas de envio definindo o corte visualmente direto no navegador.',
+    intro: 'Remova bordas extras de digitalizações, apostilas ou etiquetas de envio definindo o corte visualmente no navegador.',
     steps: [
       'Carregue o PDF para abrir a pré-visualização.',
       'Ajuste a área de corte para uma ou todas as páginas.',
@@ -1831,7 +1796,7 @@ const ptTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: 'Posso aplicar o mesmo corte em todas as páginas?', answer: 'Sim, ajuste uma vez e aplique a todas as páginas com um clique.' },
       { question: 'O texto perde qualidade ao cortar o PDF?', answer: 'Não. O corte ajusta a CropBox preservando texto vetorial e gráficos nítidos.' },
       { question: 'Funciona para etiquetas de envio?', answer: 'Sim, recorte etiquetas dos Correios, Mercado Livre ou Shopee em segundos.' },
-      { question: 'Os arquivos saem do meu dispositivo?', answer: 'Não, todo o processamento acontece localmente no seu navegador.' },
+      { question: 'Meus arquivos ficam armazenados no servidor?', answer: 'Não. O recorte usa conexão HTTPS TLS 1.3 e exclui arquivos temporários imediatamente após a resposta, e sempre em até 60 minutos.' },
     ],
   },
   'compress-pdf-under-1mb': {
@@ -1849,7 +1814,7 @@ const ptTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: 'O texto continua legível abaixo de 1 MB?', answer: 'Sim. As imagens são recomprimidas de forma inteligente enquanto texto vetorial permanece nítido.' },
       { question: 'E se um PDF digitalizado colorido ainda passar de 1 MB?', answer: 'Converta antes para escala de cinza com nossa ferramenta gratuita e comprima novamente.' },
       { question: 'Serve para portais como Gov.br, concursos e faculdades?', answer: 'Sim, foi calibrado exatamente para limites rigorosos de 1 MB em portais públicos e corporativos.' },
-      { question: 'Meus documentos são excluídos automaticamente?', answer: 'Sim. Transferência criptografada TLS 1.3 e exclusão automática em até 60 minutos.' },
+      { question: 'Meus documentos são excluídos automaticamente?', answer: 'Sim. Transferência criptografada TLS 1.3 e exclusão automática imediatamente após a resposta e sempre em até 60 minutos.' },
     ],
   },
 };
@@ -1870,7 +1835,7 @@ const frTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: 'Le texte du PDF reste-t-il net après compression ?', answer: 'Oui. Le moteur Ghostscript rééchantillonne uniquement les images intégrées tandis que le texte vectoriel et les polices restent parfaitement nets.' },
       { question: 'Quel niveau choisir pour les téléservices (CAF, impôts, Parcoursup) ?', answer: 'Le niveau recommandé convient à la majorité des dossiers. Choisissez « Plus petit fichier » pour passer sous des plafonds stricts de 2 Mo ou 5 Mo.' },
       { question: 'Que se passe-t-il si mon PDF est déjà optimisé ?', answer: 'Si le gain est négligeable, l’outil le signale honnêtement au lieu de dégrader le document sans réelle économie de poids.' },
-      { question: 'Mes documents sont-ils conservés après la compression ?', answer: 'Non. Les fichiers transitent via HTTPS TLS 1.3 et sont supprimés automatiquement des serveurs temporaires dans les 60 minutes.' },
+      { question: 'Mes documents sont-ils conservés après la compression ?', answer: 'Non. Les fichiers transitent via HTTPS TLS 1.3 et sont supprimés automatiquement des serveurs temporaires immédiatement après la réponse et toujours dans les 60 minutes.' },
     ],
   },
   'merge-pdf': {
@@ -1890,7 +1855,7 @@ const frTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'Diviser un PDF – gratuit, sans inscription',
     description: 'Extraire des pages ou séparer un PDF en plusieurs fichiers.',
     howTitle: 'Extraire des pages',
-    intro: 'Une plage devient un nouveau PDF. Le mode toutes les pages renvoie un ZIP limité à 20 pages.',
+    intro: 'Une plage devient un nouveau PDF. Le mode toutes les pages renvoie un ZIP jusqu’à 100 pages.',
     steps: [
       'Déposez un PDF (50 Mo maximum).',
       'Indiquez les pages. Une extraction est limitée à 50 pages.',
@@ -1902,7 +1867,7 @@ const frTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'Convertir un PDF en JPG – gratuit, sans inscription',
     description: 'Rasteriser les pages d’un PDF en JPG, PNG ou WebP avec Ghostscript.',
     howTitle: 'Exporter les pages en images',
-    intro: 'La résolution va de 72 à 300 DPI, 150 par défaut. Dix pages maximum par traitement.',
+    intro: 'La résolution va de 72 à 300 DPI, 300 par défaut. Vingt-cinq pages maximum par traitement.',
     steps: [
       'Déposez un PDF (50 Mo maximum).',
       'Choisissez le format, la qualité et le DPI.',
@@ -1936,19 +1901,19 @@ const frTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   'ocr-pdf': {
     name: 'OCR PDF',
     title: 'OCR PDF – reconnaître le texte des scans, gratuitement',
-    description: 'Extraire le texte des PDF scannés grâce à la reconnaissance optique de caractères.',
+    description: 'Reconnaître le texte des PDF scannés et télécharger un PDF indexable avec une couche de texte sélectionnable.',
     howTitle: 'Reconnaître le texte des pages scannées',
-    intro: 'Chaque page est rasterisée en haute résolution puis analysée par OCR. Si le PDF contient déjà une couche de texte réelle, elle est extraite directement. Maximum 15 pages par traitement.',
+    intro: 'Les pages sans texte sélectionnable sont rasterisées puis analysées par OCR. Les pages qui ont déjà du texte sont conservées. Le résultat est un PDF avec une couche de texte invisible. Maximum 15 pages par traitement.',
     steps: [
       'Déposez un PDF scanné (50 Mo maximum).',
       'Lancez la reconnaissance.',
-      'Copiez le texte ou téléchargez-le en TXT.',
+      'Téléchargez le PDF indexable ou enregistrez le TXT.',
     ],
     faqs: [
       { question: 'Combien de pages peuvent être traitées par lot en OCR ?', answer: 'Jusqu’à 15 pages par traitement. Pour un dossier plus long, découpez d’abord le document avec « Diviser un PDF » puis lancez l’OCR par tranches.' },
       { question: 'Quelle est la précision de la reconnaissance de texte ?', answer: 'Sur des scans nets et droits de documents imprimés, la reconnaissance est très fiable ; les photocopies inclinées ou manuscrites demandent une relecture.' },
-      { question: 'L’OCR fonctionne-t-il directement dans le navigateur ?', answer: 'Oui. L’analyse optique via Tesseract s’exécute localement par WebAssembly lorsqu’elle tourne sur votre appareil, sans stockage permanent.' },
-      { question: 'Comment réutiliser le texte reconnu dans Word ?', answer: 'Copiez le texte obtenu, exportez-le au format TXT ou passez par « PDF en Word » si votre PDF dispose déjà d’une couche texte.' },
+      { question: 'L’OCR fonctionne-t-il directement dans le navigateur ?', answer: 'Non. L’OCR PDF s’exécute sur le serveur. Les fichiers sont traités uniquement pour cette tâche, puis supprimés.' },
+      { question: 'Comment réutiliser le texte reconnu dans Word ?', answer: 'Téléchargez le PDF avec texte sélectionnable, copiez le texte ou exportez-le en TXT. Passez ensuite par « PDF en Word » pour un document éditable.' },
     ],
   },
   'split-pdf-by-size': {
@@ -2014,7 +1979,7 @@ const frTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: 'Le document Word généré est-il compatible avec Word et Google Docs ?', answer: 'Oui. Vous obtenez un fichier standard .docx modifiable dans Microsoft Word, Google Docs, LibreOffice Writer et Apple Pages.' },
       { question: 'Pourquoi un scan ou une mise en page complexe diffère-t-il en Word ?', answer: 'Le format PDF positionne les éléments au pixel près. Paragraphes et tableaux simples sont repris fidèlement, mais un scan image nécessite d’abord « OCR PDF ».' },
       { question: 'Y a-t-il un filigrane ou une limite de compte ?', answer: 'Non. La conversion est gratuite jusqu’à 50 Mo par fichier, sans création de compte et sans aucun filigrane.' },
-      { question: 'Comment la confidentialité RGPD est-elle garantie ?', answer: 'Le transfert est chiffré par HTTPS TLS 1.3 et les fichiers temporaires sont automatiquement purgés dans un délai maximum de 60 minutes.' },
+      { question: 'Comment mes fichiers sont-ils protégés ?', answer: 'Le transfert est chiffré par HTTPS TLS 1.3 et les fichiers temporaires sont automatiquement purgés immédiatement et toujours dans un délai maximum de 60 minutes.' },
     ],
   },
   'remove-image-background': {
@@ -2056,7 +2021,7 @@ const frTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: 'Les lignes et colonnes des tableaux sont-elles conservées ?', answer: 'Oui. Notre analyseur s’appuie sur les coordonnées réelles du texte dans le PDF pour reconstituer proprement lignes et colonnes.' },
       { question: 'Vaut-il mieux exporter en XLSX ou en CSV ?', answer: 'Choisissez XLSX pour exploiter les formules dans Excel ou Google Sheets, et CSV pour l’import direct dans un outil comptable.' },
       { question: 'L’outil convient-il aux factures et relevés bancaires ?', answer: 'Oui. Pour vos relevés de compte, utilisez également « Relevé bancaire en Excel », conçu pour séparer dates, débits, crédits et soldes.' },
-      { question: 'Mes tableaux financiers sont-ils stockés sur vos serveurs ?', answer: 'Jamais. Le traitement est temporaire sous TLS 1.3 et les fichiers sont automatiquement supprimés sous 60 minutes.' },
+      { question: 'Mes tableaux financiers sont-ils stockés sur vos serveurs ?', answer: 'Jamais. Le traitement est temporaire sous TLS 1.3 et les fichiers sont automatiquement supprimés immédiatement et toujours sous 60 minutes.' },
     ],
   },
   'sign-pdf': {
@@ -2071,10 +2036,10 @@ const frTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       'Téléchargez le PDF signé.',
     ],
     faqs: [
-      { question: 'Une signature électronique tracée ou tapée est-elle reconnue ?', answer: 'Oui. Au sens du règlement européen eIDAS (et de l’ESIGN Act), une signature électronique simple suffit pour la majorité des contrats, baux et formulaires.' },
+      { question: 'Une signature électronique tracée ou tapée est-elle reconnue ?', answer: 'Souvent, oui. Une signature électronique simple est couramment admise pour des accords courants. Certains actes exigent une signature qualifiée, que cet outil ne fournit pas.' },
       { question: 'Mes contrats sont-ils envoyés sur un serveur lors de la signature ?', answer: 'Non. L’apposition de la signature s’effectue à 100 % en local dans la mémoire de votre navigateur, sans aucun envoi externe.' },
       { question: 'Quelles méthodes sont disponibles pour créer ma signature ?', answer: 'Dessinez-la à la souris ou au doigt, tapez votre nom en écriture manuscrite ou importez une image PNG/JPG de votre signature papier.' },
-      { question: 'Puis-je ajouter une date ou du texte à côté de la signature ?', answer: 'Oui. Vous pouvez placer votre signature sur n’importe quelle page et y associer la date du jour ou des annotations.' },
+      { question: 'Puis-je ajouter une date à côté de la signature ?', answer: 'Oui. Vous pouvez placer votre signature sur n’importe quelle page et y associer une date.' },
     ],
   },
   'unlock-pdf': {
@@ -2104,7 +2069,7 @@ const frTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: 'Quel chiffrement utilise l’outil Protéger un PDF ?', answer: 'Le document est chiffré selon le standard AES afin d’empêcher toute ouverture ou lecture sans le mot de passe défini.' },
       { question: 'Le PDF chiffré s’ouvre-t-il dans Adobe Reader et sur smartphone ?', answer: 'Oui. Le fichier respecte la norme PDF standard et s’ouvre sur Windows, macOS, iOS, Android et navigateurs après saisie du mot de passe.' },
       { question: 'Que faire si j’oublie le mot de passe du PDF ?', answer: 'Aucune porte dérobée ni récupération n’existe : conservez votre mot de passe en lieu sûr, car le fichier reste illisible sans lui.' },
-      { question: 'PdfPixels enregistre-t-il mon mot de passe ou le document ?', answer: 'Non. Le mot de passe n’est jamais conservé et les fichiers temporaires sont purgés automatiquement sous 60 minutes.' },
+      { question: 'PdfPixels enregistre-t-il mon mot de passe ou le document ?', answer: 'Non. Le mot de passe n’est jamais conservé et les fichiers temporaires sont purgés automatiquement immédiatement et toujours sous 60 minutes.' },
     ],
   },
   'pdf-to-png': {
@@ -2122,7 +2087,7 @@ const frTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   'jpg-to-webp': {
     name: 'JPG en WebP',
     title: 'Convertir un JPG en WebP – gratuit, sans inscription',
-    description: 'Convertir des images JPG et JPEG en format moderne WebP et réduire la taille jusqu’à 80 % sans perte visuelle.',
+    description: 'Convertir des images JPG et JPEG en format moderne WebP et réduire nettement la taille avec une qualité visuelle proche.',
     howTitle: 'Convertir des photos JPG en WebP',
     intro: 'Le format WebP offre une compression remarquable pour accélérer le chargement des pages web et optimiser les signaux Core Web Vitals. Fichiers jusqu’à 25 Mo.',
     steps: [
@@ -2164,8 +2129,8 @@ const frTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
         answer: 'Non. La conversion Word en PDF est entièrement gratuite, sans inscription et sans aucun filigrane.',
       },
       {
-        question: 'Mes fichiers sont-ils protégés selon le RGPD ?',
-        answer: 'Oui. Les transferts sont chiffrés via HTTPS (TLS 1.3) et les fichiers temporaires sont automatiquement purgés dans les 60 minutes.',
+        question: 'Comment mes fichiers sont-ils protégés ?',
+        answer: 'Les transferts sont chiffrés via HTTPS (TLS 1.3) et les fichiers temporaires sont automatiquement purgés immédiatement après la réponse et toujours dans les 60 minutes.',
       },
       {
         question: 'Puis-je compresser ou fusionner le PDF juste après la conversion ?',
@@ -2229,7 +2194,7 @@ const frTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   },
   'redact-pdf': {
     name: 'Biffer un PDF',
-    title: 'Masquer et biffer un PDF en ligne – conforme RGPD, gratuit',
+    title: 'Masquer et biffer un PDF en ligne – gratuit',
     description: 'Masquez définitivement les données sensibles, IBAN, numéros fiscaux et informations personnelles dans vos fichiers PDF.',
     howTitle: 'Supprimer ou biffer des données sensibles dans un PDF',
     intro: 'Appliquez des zones de masquage irréversibles sur les informations confidentielles avant d’envoyer un dossier administratif ou un contrat.',
@@ -2239,10 +2204,10 @@ const frTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       'Téléchargez le PDF définitivement biffé.',
     ],
     faqs: [
-      { question: 'Le texte masqué reste-t-il copiable sous les rectangles noirs ?', answer: 'Non. PdfPixels rastérise les pages biffées à 150 DPI dans le navigateur et supprime intégralement les flux de texte sous-jacents.' },
+      { question: 'Le texte masqué reste-t-il copiable sous les rectangles noirs ?', answer: 'Non. PdfPixels rastérise toutes les pages jusqu’à 300 DPI dans le navigateur et supprime intégralement les flux de texte sous-jacents.' },
       { question: 'Mes documents confidentiels sont-ils envoyés sur un serveur ?', answer: 'Non. La détection automatique d’IBAN, e-mails ou numéros de téléphone et la biffure définitive tournent à 100 % en local dans votre navigateur.' },
-      { question: 'Puis-je détecter automatiquement les IBAN, cartes et coordonnées ?', answer: 'Oui. L’outil propose une détection en 1 clic des IBAN, cartes bancaires, e-mails, téléphones et mots-clés personnalisés.' },
-      { question: 'Cet outil répond-il aux exigences de minimisation du RGPD ?', answer: 'Oui. Comme aucun fichier ne quitte votre poste et que le texte original est détruit sous le masque, vous évitez toute fuite par copier-coller.' },
+      { question: 'Puis-je détecter automatiquement les IBAN, cartes et coordonnées ?', answer: 'Oui. L’outil détecte en 1 clic les IBAN, cartes bancaires, e-mails et téléphones dans le texte sélectionnable. Vérifiez le résultat et complétez à la main.' },
+      { question: 'Cet outil répond-il aux exigences de minimisation du RGPD ?', answer: 'Il peut y contribuer : le fichier reste sur votre poste et le texte masqué est supprimé. La conformité dépend de votre usage, alors relisez chaque page avant de partager.' },
     ],
   },
   'fill-pdf': {
@@ -2280,7 +2245,7 @@ const frTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'Convertir PDF en PDF/A en ligne – archivage légal ISO gratuit',
     description: 'Convertissez vos PDF standards au format normé ISO 19005 PDF/A pour Chorus Pro, les marchés publics, les greffes et l’archivage probant.',
     howTitle: 'Passer un PDF au format d’archivage PDF/A',
-    intro: 'Le profil colorimétrique sRGB et les métadonnées XMP conformes ISO 19005 sont intégrés pour garantir une lecture identique à long terme.',
+    intro: 'Le profil colorimétrique sRGB et les métadonnées XMP conformes ISO 19005 sont intégrés pour favoriser une lecture fidèle à long terme.',
     steps: [
       'Déposez votre PDF (jusqu’à 50 Mo).',
       'Lancez la conversion vers PDF/A.',
@@ -2288,9 +2253,9 @@ const frTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     ],
     faqs: [
       { question: 'Quelle norme PDF/A exacte est générée ?', answer: 'PdfPixels convertit votre document au format ISO 19005 PDF/A-2b avec profil colorimétrique sRGB intégré et métadonnées XMP conformes.' },
-      { question: 'Pourquoi les marchés publics et greffes exigent-ils le format PDF/A ?', answer: 'Le format PDF/A embarque toutes les polices et supprime les dépendances externes afin de garantir une restitution identique sur le long terme.' },
+      { question: 'Pourquoi les marchés publics et greffes exigent-ils le format PDF/A ?', answer: 'Le format PDF/A embarque toutes les polices et supprime les dépendances externes afin de préserver son apparence sur le long terme.' },
       { question: 'Puis-je convertir un PDF protégé par mot de passe en PDF/A ?', answer: 'Pas directement, car la norme ISO 19005 interdit le chiffrement actif. Retirez d’abord le mot de passe avec « Déverrouiller un PDF ».' },
-      { question: 'Combien de temps mes documents restent-ils sur le serveur ?', answer: 'Le traitement s’effectue sous chiffrement TLS 1.3 et les fichiers temporaires sont automatiquement supprimés dans les 60 minutes.' },
+      { question: 'Combien de temps mes documents restent-ils sur le serveur ?', answer: 'Le traitement s’effectue sous chiffrement TLS 1.3 et les fichiers temporaires sont automatiquement supprimés immédiatement après la réponse et toujours dans les 60 minutes.' },
     ],
   },
   'powerpoint-to-pdf': {
@@ -2307,41 +2272,41 @@ const frTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     faqs: [
       { question: 'La mise en page de mes diapositives est-elle conservée ?', answer: 'Oui. Chaque diapositive devient une page PDF en respectant les proportions, polices, graphiques et images.' },
       { question: 'Les anciens fichiers PPT sont-ils pris en charge ?', answer: 'Oui, nous acceptons à la fois le format moderne PPTX et le format classique PPT.' },
-      { question: 'Y a-t-il un filigrane ou une limite quotidienne ?', answer: 'Non. La conversion est illimitée, gratuite, sans compte et sans filigrane.' },
-      { question: 'Mes présentations confidentielles sont-elles supprimées ?', answer: 'Oui. Transfert chiffré TLS 1.3 et suppression automatique sous 60 minutes maximum.' },
+      { question: 'Y a-t-il un filigrane ou une limite quotidienne ?', answer: 'Pas de quota quotidien fixe. La conversion est gratuite, sans compte et sans filigrane.' },
+      { question: 'Mes présentations confidentielles sont-elles supprimées ?', answer: 'Oui. Transfert chiffré TLS 1.3 et suppression automatique immédiatement et toujours sous 60 minutes.' },
     ],
   },
   'pdf-to-pptx': {
     name: 'PDF en PowerPoint',
     title: 'Convertir PDF en PowerPoint (PPTX) – gratuit',
-    description: 'Convertissez vos pages PDF en diapositives PowerPoint (.pptx) modifiables en quelques secondes. Gratuit, rapide et sans inscription.',
+    description: 'Placez chaque page PDF comme image sur une diapositive PowerPoint (.pptx) en quelques secondes. Gratuit, rapide et sans inscription.',
     howTitle: 'Passer un PDF au format PowerPoint',
-    intro: 'Transforme chaque page de votre PDF en diapositive PPTX prête à ouvrir et modifier dans PowerPoint, Google Slides ou Keynote.',
+    intro: 'Place chaque page du PDF sous forme d’image sur une diapositive PPTX, à présenter dans PowerPoint, Google Slides ou Keynote. Le texte de la page n’est pas modifiable.',
     steps: [
       'Sélectionnez votre document PDF (jusqu’à 50 Mo).',
       'Lancez la conversion vers PPTX.',
-      'Téléchargez votre présentation modifiable.',
+      'Téléchargez votre présentation.',
     ],
     faqs: [
       { question: 'Puis-je ouvrir le PPTX dans PowerPoint et Google Slides ?', answer: 'Oui. Le fichier PPTX standard fonctionne sur Microsoft PowerPoint, Google Slides, Keynote et LibreOffice.' },
       { question: 'Chaque page PDF devient-elle une diapositive ?', answer: 'Oui, dans le même ordre et avec le format d’origine.' },
       { question: 'Faut-il créer un compte ?', answer: 'Non. Conversion directe, gratuite et sans inscription.' },
-      { question: 'Quelle est la politique de confidentialité ?', answer: 'Vos documents transitent en TLS 1.3 et sont supprimés automatiquement dans les 60 minutes.' },
+      { question: 'Quelle est la politique de confidentialité ?', answer: 'Vos documents transitent en TLS 1.3 et sont supprimés automatiquement immédiatement après la réponse et toujours dans les 60 minutes.' },
     ],
   },
   'delete-pdf-pages': {
     name: 'Supprimer des pages PDF',
     title: 'Supprimer pages PDF en ligne – gratuit',
-    description: 'Retirez une ou plusieurs pages d’un PDF directement dans votre navigateur, sans envoi sur serveur. 100 % privé, gratuit et sans inscription.',
+    description: 'Retirez une ou plusieurs pages d’un PDF en ligne avec chiffrement TLS et suppression automatique. Gratuit, sans filigrane et sans inscription.',
     howTitle: 'Retirer des pages inutiles d’un PDF',
-    intro: 'Supprimez les pages blanches, couvertures ou annexes superflues localement dans votre navigateur : aucun fichier ne quitte votre appareil.',
+    intro: 'Supprimez les pages blanches, couvertures ou annexes superflues en quelques secondes. Le traitement utilise HTTPS TLS 1.3 et supprime les fichiers temporaires dès la réponse (et toujours sous 60 minutes).',
     steps: [
-      'Ouvrez votre PDF localement dans le navigateur.',
-      'Cliquez sur les pages à supprimer ou indiquez une plage.',
+      'Importez votre fichier PDF (jusqu’à 50 Mo).',
+      'Sélectionnez les pages à supprimer ou indiquez une plage.',
       'Téléchargez le PDF nettoyé immédiatement.',
     ],
     faqs: [
-      { question: 'Mon PDF est-il envoyé sur un serveur ?', answer: 'Non. La suppression s’exécute 100 % côté client via WebAssembly dans votre navigateur.' },
+      { question: 'Mon PDF est-il conservé sur vos serveurs ?', answer: 'Non. Le fichier est transféré en HTTPS TLS 1.3 et supprimé automatiquement immédiatement après la réponse, et au plus tard sous 60 minutes.' },
       { question: 'Puis-je supprimer plusieurs pages à la fois ?', answer: 'Oui, sélectionnez toutes les vignettes ou plages souhaitées (ex. 1, 4-8) en une seule fois.' },
       { question: 'Les pages conservées perdent-elles en qualité ?', answer: 'Non. Le texte vectoriel et les images restent strictement identiques à l’original.' },
       { question: 'Cela fonctionne-t-il sur mobile ?', answer: 'Oui, sur Safari iOS et Chrome Android sans installer d’application.' },
@@ -2362,18 +2327,18 @@ const frTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: 'Mes documents restent-ils confidentiels ?', answer: 'Oui, tout se déroule localement dans votre navigateur sans aucun transfert serveur.' },
       { question: 'Puis-je inverser l’ordre d’un document scanné ?', answer: 'Oui, réordonnez ou inversez vos pages librement avant d’exporter.' },
       { question: 'Le texte reste-t-il sélectionnable ?', answer: 'Oui. Les objets PDF sont conservés sans rastérisation ni dégradation.' },
-      { question: 'Y a-t-il une limite de fichiers ?', answer: 'Aucune limite, 100 % gratuit et sans inscription.' },
+      { question: 'Y a-t-il une limite de fichiers ?', answer: 'L’outil est gratuit et sans inscription. Les très gros fichiers dépendent de la mémoire de votre appareil.' },
     ],
   },
   'add-watermark-pdf': {
     name: 'Filigrane PDF',
     title: 'Ajouter un filigrane à un PDF – gratuit',
-    description: 'Ajoutez un filigrane texte ou logo avec opacité, angle et position personnalisés à vos PDF dans le navigateur. 100 % local et sans inscription.',
-    howTitle: 'Insérer un filigrane texte ou image dans un PDF',
+    description: 'Ajoutez un filigrane texte avec opacité, angle et position personnalisés à vos PDF dans le navigateur. 100 % local et sans inscription.',
+    howTitle: 'Insérer un filigrane texte dans un PDF',
     intro: 'Protégez vos devis, justificatifs d’identité et brouillons en ajoutant votre propre filigrane (« CONFIDENTIEL », « SPECIMEN ») localement dans le navigateur.',
     steps: [
       'Ouvrez votre PDF (traitement 100 % local).',
-      'Saisissez votre texte ou logo et réglez opacité, police et angle.',
+      'Saisissez votre texte et réglez opacité, police et angle.',
       'Téléchargez le PDF protégé immédiatement.',
     ],
     faqs: [
@@ -2404,9 +2369,9 @@ const frTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   'crop-pdf': {
     name: 'Rogner un PDF',
     title: 'Rogner un PDF – supprimer les marges gratuit',
-    description: 'Recadrez vos pages PDF et supprimez les marges blanches visuellement dans le navigateur. 100 % privé sans envoi, gratuit et sans inscription.',
+    description: 'Recadrez vos pages PDF et supprimez les marges blanches en ligne avec chiffrement TLS et suppression automatique. Gratuit et sans inscription.',
     howTitle: 'Recadrer les marges d’un document PDF',
-    intro: 'Supprimez les marges blanches de vos scans, livres numériques ou étiquettes d’expédition directement dans votre navigateur sans perte de netteté.',
+    intro: 'Supprimez les marges blanches de vos scans, livres numériques ou étiquettes d’expédition sans perte de netteté.',
     steps: [
       'Chargez votre PDF pour afficher l’aperçu visuel.',
       'Définissez la zone de rognage sur une ou toutes les pages.',
@@ -2416,7 +2381,7 @@ const frTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: 'Puis-je rogner toutes les pages en une seule fois ?', answer: 'Oui, appliquez le même cadre de recadrage à l’ensemble du document en un clic.' },
       { question: 'La qualité du texte baisse-t-elle après recadrage ?', answer: 'Non. Le rognage met à jour la zone visible (CropBox) sans recompression destructive.' },
       { question: 'Est-ce adapté aux étiquettes Colissimo ou Mondial Relay ?', answer: 'Oui, vous pouvez isoler et recadrer proprement vos bordereaux d’expédition.' },
-      { question: 'Mes fichiers quittent-ils mon ordinateur ?', answer: 'Non, tout est traité localement dans votre navigateur.' },
+      { question: 'Mes fichiers sont-ils conservés après le rognage ?', answer: 'Non. Le traitement s’effectue en HTTPS TLS 1.3 et les fichiers temporaires sont supprimés immédiatement après la réponse, et toujours sous 60 minutes.' },
     ],
   },
   'compress-pdf-under-1mb': {
@@ -2434,7 +2399,7 @@ const frTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: 'Le texte reste-t-il net sous 1 Mo ?', answer: 'Oui. Le moteur optimise les images intégrées tout en préservant la netteté du texte vectoriel.' },
       { question: 'Que faire si un gros scan couleur reste légèrement au-dessus de 1 Mo ?', answer: 'Convertissez-le d’abord en niveaux de gris puis relancez la compression sous 1 Mo.' },
       { question: 'Est-ce utile pour impots.gouv, CAF ou candidatures ?', answer: 'Oui, cette cible répond aux plafonds stricts des démarches administratives et portails RH.' },
-      { question: 'Combien de temps le fichier reste-t-il stocké ?', answer: 'Chiffrement TLS 1.3 et suppression automatique garantie sous 60 minutes.' },
+      { question: 'Combien de temps le fichier reste-t-il stocké ?', answer: 'Chiffrement TLS 1.3 et suppression automatique immédiatement et toujours sous 60 minutes.' },
     ],
   },
 };
@@ -2455,7 +2420,7 @@ const jpTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: 'PDFを圧縮しても文字はくっきり読めますか？', answer: 'はい。Ghostscriptが文書内の画像だけを効率的に圧縮し、ベクター文字やフォントは鮮明なまま保持します。' },
       { question: 'e-Taxや応募書類にはどの圧縮レベルがおすすめですか？', answer: '通常は「推奨」が最適です。2MBや5MBなど厳しい容量制限があるオンライン申請には「最小」をお選びください。' },
       { question: 'すでに圧縮済みのPDFをアップロードするとどうなりますか？', answer: '十分な削減効果が得られない場合は、画質を無意味に落とすのではなく、その旨を正直にお知らせします。' },
-      { question: 'アップロードしたPDFのセキュリティは安全ですか？', answer: 'はい。通信はTLS 1.3で暗号化され、処理後の一時ファイルは最大60分以内にサーバーから自動消去されます。' },
+      { question: 'アップロードしたPDFのセキュリティは安全ですか？', answer: 'はい。通信はTLS 1.3で暗号化され、処理後の一時ファイルは応答直後に、遅くとも60分以内にサーバーから自動消去されます。' },
     ],
   },
   'merge-pdf': {
@@ -2475,7 +2440,7 @@ const jpTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'PDFを分割 – 無料、登録不要',
     description: 'ページの抽出、またはPDFを複数ファイルに分けます。',
     howTitle: '必要なページだけ取り出す',
-    intro: '範囲指定は新しいPDFになります。全ページモードはZIPで、20ページで打ち切ります。',
+    intro: '範囲指定は新しいPDFになります。全ページモードはZIPで、最大100ページです。',
     steps: [
       'PDFをアップロード（最大50MB）。',
       'ページを指定。抽出は50ページまで。',
@@ -2487,7 +2452,7 @@ const jpTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'PDFをJPGに変換 – 無料、登録不要',
     description: 'GhostscriptでPDFの各ページをJPG、PNG、WebPにします。',
     howTitle: 'ページを画像にする',
-    intro: '解像度は72から300DPI、初期値は150です。1回につき10ページまでです。',
+    intro: '解像度は72から300DPI、初期値は300です。1回につき25ページまでです。',
     steps: [
       'PDFをアップロード（最大50MB）。',
       '形式、画質、DPIを選ぶ。',
@@ -2521,19 +2486,19 @@ const jpTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   'ocr-pdf': {
     name: 'PDFをOCR',
     title: 'PDFをOCR – 無料、登録不要',
-    description: 'スキャンしたPDFからOCRで文字を認識し、検索・コピーできるテキストにします。',
+    description: 'スキャンしたPDFからOCRで文字を認識し、検索できるPDFとして保存します。',
     howTitle: 'スキャンページの文字を認識',
-    intro: '各ページを高解像度でレンダリングし、OCRで認識します。すでにテキスト層があるPDFはそのまま抽出します。1回につき10ページまでです。',
+    intro: '選択できないページだけを高解像度でOCRします。すでに文字があるページはそのまま残します。結果は透明なテキスト層付きPDFです。1回につき15ページまでです。',
     steps: [
       'スキャンしたPDFをアップロード（最大50MB）。',
       '認識を開始する。',
-      'テキストをコピー、またはTXTでダウンロード。',
+      '検索可能なPDFをダウンロード、またはTXTで保存。',
     ],
     faqs: [
-      { question: '1回の処理で何ページまでOCR認識できますか？', answer: '1回あたり最大10ページまで認識できます。ページ数が多い書類は先に「PDFを分割」で分けてからご利用ください。' },
+      { question: '1回の処理で何ページまでOCR認識できますか？', answer: '1回あたり最大15ページまで認識できます。ページ数が多い書類は先に「PDFを分割」で分けてからご利用ください。' },
       { question: '日本語や英語の文字認識精度はどのくらいですか？', answer: '鮮明にまっすぐスキャンされた印刷書類は高い精度で認識できます。傾きや手書き文字が含まれる場合は結果をご確認ください。' },
-      { question: 'OCR処理はブラウザ上で行われますか？', answer: 'はい。ブラウザ内実行（WebAssembly版Tesseract）に対応しており、恒久的なファイル保存は行いません。' },
-      { question: '認識したテキストをWordで編集できますか？', answer: '認識したテキストをコピー・TXT保存するか、すでにテキスト層があるPDFなら「PDFをWordに」をご利用いただけます。' },
+      { question: 'OCR処理はブラウザ上で行われますか？', answer: 'いいえ。PDFのOCRはサーバー上で実行されます。ファイルはこの処理のためだけに使われ、終了後に削除されます。' },
+      { question: '認識したテキストをWordで編集できますか？', answer: '検索可能なPDFをダウンロードするか、テキストをコピー／TXT保存できます。編集可能な文書が必要なら続けて「PDFをWordに」をご利用ください。' },
     ],
   },
   'split-pdf-by-size': {
@@ -2599,7 +2564,7 @@ const jpTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: '変換したWordファイルはMicrosoft WordやGoogleドキュメントで開けますか？', answer: 'はい。標準の.docx形式で出力するため、Microsoft Word、Googleドキュメント、LibreOffice、Pagesでそのまま編集できます。' },
       { question: 'スキャンPDFや複雑なレイアウトが崩れることはありますか？', answer: 'PDFは座標ベースのため、段落や単純な表はきれいに変換されますが、画像スキャンPDFは先に「PDFをOCR」でテキスト化する必要があります。' },
       { question: '透かし（ウォーターマーク）や利用登録は必要ですか？', answer: 'いいえ。1ファイル50MBまで完全無料、登録不要、透かしなしで変換できます。' },
-      { question: '契約書や履歴書を変換しても安全ですか？', answer: '通信はHTTPS（TLS 1.3）で保護され、一時ファイルは最大60分以内にサーバーから自動削除されます。' },
+      { question: '契約書や履歴書を変換しても安全ですか？', answer: '通信はHTTPS（TLS 1.3）で保護され、一時ファイルは応答直後に、遅くとも60分以内にサーバーから自動削除されます。' },
     ],
   },
   'remove-image-background': {
@@ -2641,7 +2606,7 @@ const jpTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: 'PDF内の表の行と列は正確にExcelへ変換されますか？', answer: 'はい。PDF内のテキスト座標を解析し、請求書や集計表の行・列構造を保ったままExcelシートへ変換します。' },
       { question: 'XLSXとCSVのどちらでダウンロードできますか？', answer: '数式や書式確認を行いたい場合はXLSX、会計ソフトやシステムへ直接取り込む場合はCSVをお選びいただけます。' },
       { question: '複数ページの銀行明細やクレジットカード明細にも対応していますか？', answer: 'はい。銀行・カード明細には入出金と残高の列分けに特化した「銀行明細PDFをExcelに」もご用意しています。' },
-      { question: '財務データや請求書がサーバーに保存されることはありますか？', answer: 'いいえ。TLS 1.3で暗号化処理を行い、変換後の一時ファイルは60分以内に自動消去されます。' },
+      { question: '財務データや請求書がサーバーに保存されることはありますか？', answer: 'いいえ。TLS 1.3で暗号化処理を行い、変換後の一時ファイルは応答直後に、遅くとも60分以内に自動消去されます。' },
     ],
   },
   'sign-pdf': {
@@ -2656,10 +2621,10 @@ const jpTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       '署名済みPDFをダウンロード。',
     ],
     faqs: [
-      { question: 'オンラインで作成した電子署名に法的効力はありますか？', answer: 'はい。一般的なビジネス契約書や申込書・同意書において、電子サインや署名画像の付与は広く利用されています（法定の電子証明書が必須な手続きを除く）。' },
+      { question: 'オンラインで作成した電子署名に法的効力はありますか？', answer: '場合によります。署名画像は日常的な書類で使われることがありますが、電子証明書付きの電子署名ではありません。重要な契約では必要な方式をご確認ください。' },
       { question: '署名時にPDFやサイン画像がサーバーへ送信されますか？', answer: 'いいえ。署名処理は100%ブラウザ内のローカルメモリで完結し、ファイルや署名データは外部に送信されません。' },
       { question: '署名はどのように作成できますか？', answer: 'マウス・タッチでの手書き描画、フォントを使った文字入力、または印影・サイン画像のアップロードの3通りに対応しています。' },
-      { question: '署名と一緒に日付やテキストを追記できますか？', answer: 'はい。任意のページに署名を配置し、日付や補足テキストも合わせて入力して保存できます。' },
+      { question: '署名と一緒に日付を入れられますか？', answer: 'はい。任意のページに署名を配置し、日付も合わせて保存できます。' },
     ],
   },
   'unlock-pdf': {
@@ -2689,7 +2654,7 @@ const jpTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: 'PDFのパスワード保護はどの暗号化方式を使っていますか？', answer: '業界標準のAES暗号化を適用し、正しいパスワードを入力しない限り文書を開いたり閲覧したりできないように保護します。' },
       { question: 'パスワード設定後のPDFはAdobe Readerやスマホでも開けますか？', answer: 'はい。標準PDF仕様に準拠しているため、Windows・Mac・iPhone・Androidの主要ビューアでパスワード入力後に閲覧できます。' },
       { question: '設定したパスワードを忘れた場合に復元できますか？', answer: 'いいえ。セキュリティ上バックドアや復元機能はないため、設定したパスワードは必ずパスワード管理ツール等に控えを残してください。' },
-      { question: 'パスワードやPDFファイルがサーバーに記録されますか？', answer: 'いいえ。パスワードは保存されず、処理用の一時ファイルも最大60分以内に自動消去されます。' },
+      { question: 'パスワードやPDFファイルがサーバーに記録されますか？', answer: 'いいえ。パスワードは保存されず、処理用の一時ファイルも応答直後に、遅くとも60分以内に自動消去されます。' },
     ],
   },
   'pdf-to-png': {
@@ -2697,7 +2662,7 @@ const jpTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'PDFをPNGに変換 – 無料、登録不要',
     description: 'PDFの各ページを高画質・可逆圧縮のPNG画像（72〜300 DPI）に変換します。',
     howTitle: 'PDFのページをPNGで保存',
-    intro: '各ページを高精細なPNG画像としてレンダリングします。図表やテキストをくっきり保存。1回あたり最大10ページ、個別またはZIPで一括ダウンロードできます。',
+    intro: '各ページを高精細なPNG画像としてレンダリングします。図表やテキストをくっきり保存。1回あたり最大25ページ、個別またはZIPで一括ダウンロードできます。',
     steps: [
       'PDFをアップロード（最大50MB）。',
       '解像度（72〜300 DPI）を選択。',
@@ -2731,7 +2696,7 @@ const jpTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   'word-to-pdf': {
     name: 'WordをPDFに',
     title: 'WordをPDFに変換 – 無料・登録不要・透かしなし',
-    description: 'Word文書（.docx）を文字配置やフォントを崩さず標準PDFに変換。履歴書・請求書・契約書の共有に最適です。',
+    description: 'Word文書（.docx）を標準PDFに変換。履歴書・請求書・契約書の共有に最適です。',
     howTitle: 'WordファイルをPDFとして保存する方法',
     intro: '履歴書や職務経歴書、請求書、契約書などのWord（.docx）をスマホでもPCでもレイアウトが崩れないPDFへ無料変換します。最大50MB対応・登録不要・透かしなしで、変換後にそのままプレビュー確認できます。',
     steps: [
@@ -2746,11 +2711,11 @@ const jpTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       },
       {
         question: 'アップロードしたWordファイルのセキュリティは安全ですか？',
-        answer: '通信はTLS 1.3で暗号化され、変換後の一時ファイルは最大60分以内にサーバーから自動消去されます。',
+        answer: '通信はTLS 1.3で暗号化され、変換後の一時ファイルは応答直後に、遅くとも60分以内にサーバーから自動消去されます。',
       },
       {
         question: 'Wordのレイアウトや段落構成はPDFでも保たれますか？',
-        answer: 'はい。見出し・段落・太字・改ページをISO 32000準拠の標準PDFとして出力するため、どの端末でも同じ見た目で確認できます。',
+        answer: '見出し・段落・太字・改ページは引き継がれます。複雑なレイアウトや特殊なフォントでは見た目が変わることがあるため、変換後にご確認ください。',
       },
       {
         question: '変換したPDFをそのまま圧縮したり結合したりできますか？',
@@ -2824,9 +2789,9 @@ const jpTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       '黒塗り済みのPDFをダウンロード。',
     ],
     faqs: [
-      { question: '黒塗りした部分の下にある文字をコピーや検索で復元できますか？', answer: 'いいえ。単なる黒い図形の重ね合わせではなく、ブラウザ内で150 DPI画像としてラスタライズし、元のテキストデータを完全に削除します。' },
+      { question: '黒塗りした部分の下にある文字をコピーや検索で復元できますか？', answer: 'いいえ。単なる黒い図形の重ね合わせではなく、ブラウザ内で全ページを最大300 DPIの画像としてラスタライズし、元のテキストデータを完全に削除します。' },
       { question: 'マイナンバーや口座番号を含むPDFはサーバーに送信されますか？', answer: 'いいえ。機密パターンの自動検出から黒塗り（墨消し）処理まで、すべてお使いのブラウザ上でローカル実行されます。' },
-      { question: 'メールアドレスや電話番号・口座情報などを自動検出できますか？', answer: 'はい。ワンクリックでメールアドレス、電話番号、カード番号、IBAN、任意のキーワードを検出して一括マスクできます。' },
+      { question: 'メールアドレスや電話番号・口座情報などを自動検出できますか？', answer: 'はい。選択可能なテキストからメールアドレス、電話番号、カード番号、IBANを検出できます。結果を確認し、漏れは手動で追加してください。' },
       { question: '社外共有や行政提出の情報漏えい対策として使えますか？', answer: 'はい。テキスト層そのものを除去したうえで出力するため、Ctrl+F検索やコピペによる情報漏えいを防げます。' },
     ],
   },
@@ -2875,7 +2840,7 @@ const jpTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: 'どのPDF/A規格に変換されますか？', answer: 'ISO 19005準拠のPDF/A-2b形式に変換し、sRGBカラープロファイル（OutputIntent）および標準XMPメタデータを埋め込みます。' },
       { question: 'なぜ電子帳簿保存や官公庁提出でPDF/Aが推奨されるのですか？', answer: 'フォントや色空間をすべてファイル内に埋め込むため、数十年後に別の環境で開いても文字化けやレイアウト崩れが起きないからです。' },
       { question: 'パスワード付きのPDFをそのままPDF/Aに変換できますか？', answer: 'ISO 19005規格では暗号化が禁止されているため、先に「PDFのロック解除」でパスワードを外してから変換してください。' },
-      { question: '変換にアップロードした書類はサーバーに残りますか？', answer: 'いいえ。TLS 1.3暗号化通信で処理され、一時ファイルは最大60分以内にサーバーから自動消去されます。' },
+      { question: '変換にアップロードした書類はサーバーに残りますか？', answer: 'いいえ。TLS 1.3暗号化通信で処理され、一時ファイルは応答直後に、遅くとも60分以内にサーバーから自動消去されます。' },
     ],
   },
   'powerpoint-to-pdf': {
@@ -2892,16 +2857,16 @@ const jpTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     faqs: [
       { question: 'スライドのレイアウトや画像は保持されますか？', answer: 'はい。各スライドの比率・図表・画像を保ったまま1ページずつPDFへ変換します。' },
       { question: '古いPPT形式にも対応していますか？', answer: 'はい。最新のPPTXだけでなく従来のPPTファイルにも対応しています。' },
-      { question: '透かしや回数制限はありますか？', answer: 'ありません。完全無料・登録不要・透かしなしで何度でも変換できます。' },
-      { question: '社内資料をアップロードしても安全ですか？', answer: 'はい。TLS 1.3で暗号化され、変換後の一時ファイルは最大60分以内に自動削除されます。' },
+      { question: '透かしや回数制限はありますか？', answer: 'ありません。完全無料・登録不要・透かしなしで変換できます。' },
+      { question: '社内資料をアップロードしても安全ですか？', answer: 'はい。TLS 1.3で暗号化され、変換後の一時ファイルは応答直後に、遅くとも60分以内に自動削除されます。' },
     ],
   },
   'pdf-to-pptx': {
     name: 'PDFをPowerPointに変換',
     title: 'PDFをPowerPoint(PPTX)に変換 – 無料',
-    description: 'PDFの各ページを編集可能なPowerPointスライド（.pptx）に無料変換。会議資料や授業スライドの再利用に最適。登録不要。',
+    description: 'PDFの各ページを画像としてPowerPointスライド（.pptx）に無料変換。会議や授業での投影に便利です。登録不要。',
     howTitle: 'PDFからPowerPointスライドを作成',
-    intro: 'PDFの各ページを標準のPPTXスライドに変換し、Microsoft PowerPointやGoogleスライド、Keynoteですぐに編集できるようにします。',
+    intro: 'PDFの各ページを画像として1枚ずつスライドに配置します。PowerPoint、Googleスライド、Keynoteで表示できますが、ページ内の文字は編集できません。',
     steps: [
       'PDFファイル（最大50MB）を選択してアップロード。',
       'PPTX変換を開始。',
@@ -2910,23 +2875,23 @@ const jpTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     faqs: [
       { question: 'GoogleスライドやKeynoteでも開けますか？', answer: 'はい。標準のPPTX形式で出力されるため、PowerPoint・Googleスライド・Keynoteすべてに対応しています。' },
       { question: 'PDFの1ページがスライド1枚になりますか？', answer: 'はい。元のページ順と比率を保ったまま各ページが1枚のスライドに変換されます。' },
-      { question: '無料で何度でも変換できますか？', answer: 'はい。アカウント登録不要・透かしなしで無料利用できます。' },
-      { question: 'ファイルは自動で削除されますか？', answer: 'はい。TLS暗号化通信で処理され、最大60分以内にサーバーから自動消去されます。' },
+      { question: '無料で変換できますか？', answer: 'はい。アカウント登録不要・透かしなしで無料利用できます。' },
+      { question: 'ファイルは自動で削除されますか？', answer: 'はい。TLS暗号化通信で処理され、応答直後に、遅くとも60分以内にサーバーから自動消去されます。' },
     ],
   },
   'delete-pdf-pages': {
     name: 'PDFページ削除',
-    title: 'PDFの不要ページを削除 – 無料・ローカル処理',
-    description: 'PDFから不要なページや白紙ページをブラウザ上で直接削除。サーバー送信なしの100%ローカル処理で安全・登録不要・無料。',
+    title: 'PDFの不要ページを削除 – 無料オンライン',
+    description: 'PDFから不要なページや白紙ページをオンラインで安全に削除。TLS暗号化・処理後即時削除で安心、登録不要・無料。',
     howTitle: 'PDFから指定ページを削除する',
-    intro: '表紙や白紙のスキャンページをブラウザ内（WebAssembly）で即座に削除。書類は外部サーバーに一切送信されません。',
+    intro: '表紙や白紙のスキャンページを数秒で削除。通信はHTTPS TLS 1.3で暗号化され、一時ファイルは処理完了後すぐ（最大60分以内）に自動削除されます。',
     steps: [
-      'PDFファイルをブラウザで開く（送信なし）。',
-      '削除したいページをクリックまたは範囲指定。',
-      '不要ページを取り除いたPDFを即座に保存。',
+      'PDFファイル（最大50 MB）をアップロード。',
+      '削除したいページ番号または範囲を指定。',
+      '不要ページを取り除いたPDFを即座にダウンロード。',
     ],
     faqs: [
-      { question: '機密PDFをサーバーにアップロードせずに削除できますか？', answer: 'はい。すべての処理がブラウザ内のローカルメモリで完結するため、ファイルは端末外に出ません。' },
+      { question: 'アップロードしたPDFはサーバーに保存されますか？', answer: 'いいえ。ファイルはTLS 1.3で暗号化転送され、レスポンス完了後すぐ（遅くとも60分以内）に自動削除されます。' },
       { question: '複数ページをまとめて削除できますか？', answer: 'はい。サムネイルをクリックするか「1, 4-8」のように範囲指定して一括削除できます。' },
       { question: '残したページの画質は劣化しますか？', answer: 'いいえ。残すページは元のテキストや画質を保ったまま無劣化で保存されます。' },
       { question: 'スマホからでも使えますか？', answer: 'はい。iPhoneのSafariやAndroidのChromeからアプリ不要で利用できます。' },
@@ -2953,12 +2918,12 @@ const jpTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   'add-watermark-pdf': {
     name: 'PDF透かし追加',
     title: 'PDFに透かし（ウォーターマーク）追加 – 無料',
-    description: 'PDFに「社外秘」「複製禁止」などのテキスト透かしやロゴ画像をブラウザ上で無料追加。透明度・角度調整対応、サーバー送信なし。',
-    howTitle: 'PDFにテキスト・画像透かしを入れる',
-    intro: '見積書・契約書・社外秘資料にオリジナル透かしをブラウザ内ローカル処理で一括挿入できます。',
+    description: 'PDFに「社外秘」「複製禁止」などのテキスト透かしをブラウザ上で無料追加。透明度・角度調整対応、サーバー送信なし。',
+    howTitle: 'PDFにテキスト透かしを入れる',
+    intro: '見積書・契約書・社外秘資料にオリジナルのテキスト透かしをブラウザ内ローカル処理で一括挿入できます。',
     steps: [
       'PDFを開く（ローカル処理でファイル送信なし）。',
-      '透かしテキストやロゴ画像、透明度・角度・位置を設定。',
+      '透かしテキスト、透明度・角度・位置を設定。',
       '透かし入りPDFを即座にダウンロード。',
     ],
     faqs: [
@@ -2989,9 +2954,9 @@ const jpTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   'crop-pdf': {
     name: 'PDFトリミング',
     title: 'PDFトリミング（余白カット）– 無料・登録不要',
-    description: 'PDFの不要な白い余白をプレビュー画面で直感的にトリミング。全ページ一括カット対応、サーバー送信なしの完全ローカル処理で無料。',
+    description: 'PDFの不要な白い余白をプレビュー画面で直感的にトリミング。全ページ一括カット対応、TLS暗号化・自動削除で安心、無料。',
     howTitle: 'PDFの余白をきれいにトリミングする',
-    intro: 'スキャン書類の余白、電子書籍ページ、配送ラベルなどをブラウザ内で視覚的に切り抜き。テキストの鮮明さを保ったまま保存できます。',
+    intro: 'スキャン書類の余白、電子書籍ページ、配送ラベルなどを視覚的に切り抜き。テキストの鮮明さを保ったまま保存できます。',
     steps: [
       'PDFを読み込み、ページプレビューを表示。',
       '切り抜き枠を調整し、単一または全ページへ適用。',
@@ -3001,7 +2966,7 @@ const jpTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: '全ページの余白を一括でカットできますか？', answer: 'はい。一度指定したトリミング範囲をすべてのページにまとめて適用できます。' },
       { question: 'トリミングすると文字がぼやけますか？', answer: 'いいえ。表示範囲（CropBox）を無劣化で調整するため、文字や図形はくっきり保たれます。' },
       { question: '配送ラベルやスキャン書類の余白削除にも使えますか？', answer: 'はい。不要な余白だけを素早く切り抜いて印刷用に最適化できます。' },
-      { question: 'ファイルは外部サーバーに送信されますか？', answer: 'いいえ。ブラウザ内でローカル完結するため安全です。' },
+      { question: 'ファイルはサーバーに保存されますか？', answer: 'いいえ。HTTPS TLS 1.3で処理され、一時ファイルは処理完了後すぐ（遅くとも60分以内）に自動削除されます。' },
     ],
   },
   'compress-pdf-under-1mb': {
@@ -3019,7 +2984,7 @@ const jpTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
       { question: '1MB以下にしても文字は読めますか？', answer: 'はい。埋め込み画像を優先的に最適化し、ベクター文字の鮮明さを維持します。' },
       { question: 'カラーのスキャンPDFが1MBを少し超える場合は？', answer: '先に「PDFをグレースケール変換」してから再圧縮すると、さらに大幅に軽量化できます。' },
       { question: '履歴書や官公庁フォームの1MB制限に使えますか？', answer: 'はい。就職・入試・各種Web申請の厳しい容量制限に合わせて設計されています。' },
-      { question: 'アップロードした書類は安全ですか？', answer: 'はい。TLS 1.3暗号化通信で処理され、最大60分以内に自動削除されます。' },
+      { question: 'アップロードした書類は安全ですか？', answer: 'はい。TLS 1.3暗号化通信で処理され、応答直後に、遅くとも60分以内に自動削除されます。' },
     ],
   },
 };
@@ -3039,7 +3004,7 @@ const itTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     faqs: [
       { question: 'Il testo rimane nitido dopo la compressione PDF?', answer: 'Sì. L’ottimizzazione agisce principalmente sulle immagini incorporate, preservando caratteri vettoriali e testo ricercabile.' },
       { question: 'Quale livello scegliere per PEC e portali PA?', answer: 'Il livello bilanciato riduce molto il peso mantenendo un’ottima resa per documenti legali. Per limiti severi sotto 1 MB o 2 MB scegli la compressione massima.' },
-      { question: 'I miei documenti restano archiviati sui server?', answer: 'No. La connessione è cifrata con TLS 1.3 e i file elaborati vengono eliminati automaticamente entro 60 minuti.' },
+      { question: 'I miei documenti restano archiviati sui server?', answer: 'No. La connessione è cifrata con TLS 1.3 e i file elaborati vengono eliminati automaticamente subito dopo la risposta e comunque entro 60 minuti.' },
     ],
   },
   'merge-pdf': {
@@ -3103,7 +3068,7 @@ const itTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'Converti foto HEIC iPhone in JPG gratis',
     description: 'Converti file HEIC di iPhone e iPad in JPG compatibili su Windows e portali web direttamente nel browser.',
     howTitle: 'Come convertire foto HEIC in JPG',
-    intro: 'Trasforma le foto scattate su iOS nel formato JPG universale accettato da siti governativi, software Windows e piattaforme e-commerce senza upload.',
+    intro: 'Trasforma le foto scattate su iOS nel formato JPG universale accettato da siti governativi, software Windows e piattaforme e-commerce.',
     steps: [
       'Seleziona una o più foto .heic o .heif.',
       'Regola la qualità di esportazione JPG.',
@@ -3113,17 +3078,19 @@ const itTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   'ocr-pdf': {
     name: 'OCR PDF',
     title: 'OCR PDF gratis – rendi il testo ricercabile',
-    description: 'Riconosci il testo italiano da PDF scansionati e immagini con motore OCR gratuito online.',
+    description: 'Riconosci il testo dei PDF scansionati e scarica un PDF ricercabile con testo selezionabile.',
     howTitle: 'Come eseguire l’OCR su un PDF',
-    intro: 'Trasforma scansioni, ricevute e documenti fotografati in testo selezionabile e ricercabile direttamente dal browser, facilitando ricerca e copia-incolla.',
+    intro: 'Trasforma scansioni, ricevute e documenti fotografati in un PDF ricercabile con testo selezionabile. L’OCR viene eseguito sul server e i file temporanei vengono eliminati dopo il lavoro.',
     steps: [
-      'Carica un PDF scansionato o un’immagine nitida.',
-      'Seleziona la lingua del testo (italiano o inglese) e avvia il riconoscimento.',
-      'Copia il testo estratto o scarica il documento risultante.',
+      'Carica un PDF scansionato.',
+      'Seleziona la lingua del testo e avvia il riconoscimento.',
+      'Scarica il PDF ricercabile o copia il testo estratto.',
     ],
     faqs: [
       { question: 'L’OCR riconosce accenti e caratteri italiani?', answer: 'Sì, selezionando la lingua italiana il motore riconosce lettere accentate e formattazione comune su documenti stampati.' },
       { question: 'Cosa influisce sulla precisione del riconoscimento?', answer: 'Scansioni diritte ad almeno 200–300 DPI con buon contrasto producono risultati nettamente più accurati rispetto a foto sfuocate.' },
+      { question: 'Quante pagine posso elaborare per volta?', answer: 'Fino a 15 pagine per esecuzione. Per documenti più lunghi, dividi prima il PDF e applica l’OCR a ogni parte.' },
+      { question: 'L’OCR viene eseguito nel browser?', answer: 'No. L’OCR PDF gira sul server. I file vengono elaborati solo per questo lavoro e poi eliminati.' },
     ],
   },
   'split-pdf-by-size': {
@@ -3198,10 +3165,10 @@ const itTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'Rimuovi sfondo immagine con AI gratis',
     description: 'Scontorna automaticamente persone e prodotti creando PNG trasparenti direttamente nel browser.',
     howTitle: 'Come rimuovere lo sfondo da una foto',
-    intro: 'Isola il soggetto principale della foto direttamente sul tuo dispositivo creando uno sfondo trasparente per e-commerce, presentazioni e fototessere.',
+    intro: 'Isola il soggetto principale della foto creando uno sfondo trasparente per e-commerce, presentazioni e fototessere.',
     steps: [
       'Carica la foto JPG, PNG o WebP.',
-      'Lascia che il modello locale isoli automaticamente il soggetto.',
+      'Lascia che il modello di IA isoli automaticamente il soggetto.',
       'Scarica il PNG scontornato con sfondo trasparente.',
     ],
   },
@@ -3248,7 +3215,7 @@ const itTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   'unlock-pdf': {
     name: 'Sblocca PDF',
     title: 'Rimuovi password da PDF gratis online',
-    description: 'Togli la password di apertura da documenti PDF di cui conosci il codice direttamente sul dispositivo.',
+    description: 'Togli la password di apertura da documenti PDF di cui conosci la password.',
     howTitle: 'Come rimuovere la password da un PDF',
     intro: 'Salva una copia senza password di cedolini, polizze o estratti conto protetti inserendo la password legittima nel modulo sicuro.',
     steps: [
@@ -3274,7 +3241,7 @@ const itTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'Converti PDF in PNG senza perdita gratis',
     description: 'Esporta pagine PDF come immagini PNG nitide e fedeli per documenti grafici, schemi e testo.',
     howTitle: 'Come convertire PDF in PNG',
-    intro: 'Ottieni immagini PNG senza artefatti di compressione da disegni tecnici, tabelle e slide PDF direttamente sul tuo dispositivo.',
+    intro: 'Ottieni immagini PNG senza artefatti di compressione da disegni tecnici, tabelle e slide PDF.',
     steps: [
       'Carica il PDF sorgente.',
       'Seleziona la risoluzione di uscita desiderata.',
@@ -3334,7 +3301,7 @@ const itTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'Converti WebP in PNG gratis nel browser',
     description: 'Trasforma immagini WebP in PNG standard modificabili con trasparenza intatta.',
     howTitle: 'Come convertire WebP in PNG',
-    intro: 'Rendi qualsiasi file .webp compatibile con vecchi editor, presentazioni Office o software di stampa convertendolo localmente in PNG.',
+    intro: 'Rendi qualsiasi file .webp compatibile con vecchi editor, presentazioni Office o software di stampa convertendolo in PNG.',
     steps: [
       'Carica una o più immagini WebP.',
       'Attendi la decodifica immediata nel browser.',
@@ -3367,10 +3334,10 @@ const itTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   },
   'redact-pdf': {
     name: 'Oscura PDF',
-    title: 'Oscura dati sensibili in PDF per GDPR',
+    title: 'Oscura dati sensibili in PDF gratis',
     description: 'Copri e oscura codici fiscali, IBAN, nomi o prezzi prima di condividere PDF pubblici o privati.',
     howTitle: 'Come oscurare dati in un PDF',
-    intro: 'Applica maschere scure sui campi riservati prima dell’invio di atti, offerte commerciali o pratiche soggette al GDPR.',
+    intro: 'Applica maschere scure sui campi riservati prima dell’invio di atti, offerte commerciali o pratiche amministrative.',
     steps: [
       'Carica il documento PDF nell’area sicura locale.',
       'Traccia i rettangoli di oscuramento sopra testo o immagini da nascondere.',
@@ -3410,11 +3377,11 @@ const itTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     steps: [
       'Carica il file PDF sorgente.',
       'Avvia la conversione nello standard PDF/A compatibile per archiviazione.',
-      'Scarica il file conforme verificando caratteri e resa.',
+      'Scarica il file verificando caratteri e resa.',
     ],
     faqs: [
       { question: 'Perché i portali PA e PEC chiedono il formato PDF/A?', answer: 'Lo standard ISO 19005 (PDF/A) incorpora font e profili necessari affinché il documento resti leggibile identico nel tempo senza dipendenze esterne.' },
-      { question: 'I font vengono incorporati durante la conversione?', answer: 'Sì. L’esportazione consolida le risorse essenziali del documento per l’archiviazione conforme.' },
+      { question: 'I font vengono incorporati durante la conversione?', answer: 'Sì. L’esportazione consolida le risorse essenziali del documento per l’archiviazione a lungo termine.' },
     ],
   },
   'powerpoint-to-pdf': {
@@ -3434,7 +3401,7 @@ const itTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'Converti PDF in PowerPoint (.pptx) gratis',
     description: 'Trasforma slide salvate in PDF in una presentazione PowerPoint (.pptx) riutilizzabile.',
     howTitle: 'Come convertire un PDF in PowerPoint',
-    intro: 'Ricava rapidamente diapositive .pptx da deck o materiali distribuiti esclusivamente in formato PDF per riutilizzarli in riunione.',
+    intro: 'Ricava rapidamente diapositive .pptx da deck o materiali distribuiti esclusivamente in formato PDF per mostrarli in riunione. Ogni pagina diventa un’immagine e il testo non è modificabile.',
     steps: [
       'Carica il PDF della presentazione.',
       'Avvia l’esportazione delle pagine in diapositive .pptx.',
@@ -3504,7 +3471,7 @@ const itTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   'compress-pdf-under-1mb': {
     name: 'Comprimi PDF sotto 1 MB',
     title: 'Comprimi PDF sotto 1 MB gratis per PEC',
-    description: 'Riduci PDF sotto 1 MB per bandi, università, portali INPS e invii rapidi senza perdite.',
+    description: 'Riduci PDF sotto 1 MB per bandi, università, portali INPS e invii rapidi.',
     howTitle: 'Come portare un PDF sotto 1 MB',
     intro: 'Comprime automaticamente immagini pesanti all’interno del PDF aiutandoti a rientrare nella soglia di 1 MB imposta da molti moduli online.',
     steps: [
@@ -3533,7 +3500,7 @@ const nlTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     faqs: [
       { question: 'Blijft tekst scherp en doorzoekbaar na het comprimeren?', answer: 'Ja. De compressie richt zich gericht op afbeeldingen in de PDF terwijl vectortekst, tabellen en formulieren haarscherp blijven.' },
       { question: 'Welke optie kies ik voor MijnOverheid of DUO?', answer: '‘Aanbevolen’ geeft de beste balans voor officiële formulieren. Voor strenge uploads onder 2 MB of 5 MB kies je het sterkste profiel.' },
-      { question: 'Wat gebeurt er met vertrouwelijke documenten?', answer: 'De overdracht verloopt versleuteld via TLS 1.3 en tijdelijke serverbestanden worden uiterlijk binnen 60 minuten automatisch gewist.' },
+      { question: 'Wat gebeurt er met vertrouwelijke documenten?', answer: 'De overdracht verloopt versleuteld via TLS 1.3 en tijdelijke serverbestanden worden direct na het antwoord en uiterlijk binnen 60 minuten automatisch gewist.' },
     ],
   },
   'merge-pdf': {
@@ -3597,7 +3564,7 @@ const nlTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'HEIC iPhone-foto naar JPG omzetten gratis',
     description: 'Zet iPhone-foto’s in HEIC-formaat direct om naar breed ondersteunde JPG’s in je browser.',
     howTitle: 'Hoe zet je HEIC om naar JPG?',
-    intro: 'Maak iOS-foto’s (.heic / .heif) lokaal bruikbaar voor Windows, webformulieren en overheidsportals zonder dat je foto’s hoeft te uploaden.',
+    intro: 'Maak iOS-foto’s (.heic / .heif) bruikbaar voor Windows, webformulieren en overheidsportals.',
     steps: [
       'Kies één of meer HEIC-bestanden van je apparaat.',
       'Stel desgewenst de JPG-compressie in.',
@@ -3607,17 +3574,19 @@ const nlTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   'ocr-pdf': {
     name: 'OCR PDF',
     title: 'OCR PDF gratis – tekst doorzoekbaar maken',
-    description: 'Herken Nederlandse tekst uit gescande PDF’s en afbeeldingen met gratis online OCR.',
+    description: 'Herken tekst in gescande PDF’s en download een doorzoekbare PDF met selecteerbare tekst.',
     howTitle: 'Hoe pas je OCR toe op een PDF?',
-    intro: 'Zet ingescande brieven, facturen en papieren archieven om in selecteerbare en kopieerbare tekst met ondersteuning voor Nederlands en Engels.',
+    intro: 'Zet ingescande brieven, facturen en papieren archieven om in een doorzoekbare PDF met selecteerbare tekst. OCR draait op de server; tijdelijke bestanden worden na de opdracht verwijderd.',
     steps: [
-      'Upload een gescande PDF of scherpe documentfoto.',
+      'Upload een gescande PDF.',
       'Kies de taal van de tekst en start de herkenning.',
-      'Kopieer de tekst of download het resultaat.',
+      'Download de doorzoekbare PDF of kopieer de herkende tekst.',
     ],
     faqs: [
       { question: 'Werkt OCR betrouwbaar voor Nederlandse teksten en trema’s?', answer: 'Ja, met de Nederlandse taalmodule herkent de OCR ook bijzondere tekens, cijfers en reguliere documentopmaak nauwkeurig.' },
       { question: 'Hoe krijg ik de hoogste tekstnauwkeurigheid?', answer: 'Rechte scans vanaf minimaal 200–300 DPI met scherp contrast leveren beduidend betere herkenning dan schuine smartphonefoto’s.' },
+      { question: 'Hoeveel pagina’s kan ik per keer herkennen?', answer: 'Maximaal 15 pagina’s per run. Splits langere documenten eerst en voer OCR per deel uit.' },
+      { question: 'Draait OCR in de browser?', answer: 'Nee. PDF-OCR draait op de server. Bestanden worden alleen voor deze opdracht verwerkt en daarna verwijderd.' },
     ],
   },
   'split-pdf-by-size': {
@@ -3650,9 +3619,9 @@ const nlTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   'compress-image': {
     name: 'Afbeelding comprimeren',
     title: 'Afbeeldingen JPG, PNG & WebP comprimeren',
-    description: 'Maak afbeeldingen kleiner voor snellere websites, e-mail en portals zonder zichtbaar kwaliteitsverlies.',
+    description: 'Maak afbeeldingen kleiner voor snellere websites, e-mail en portals met zo min mogelijk kwaliteitsverlies.',
     howTitle: 'Hoe comprimeer je afbeeldingen?',
-    intro: 'Verklein foto’s en webafbeeldingen lokaal in je browser om Core Web Vitals te versnellen of onder uploadlimieten te blijven.',
+    intro: 'Verklein foto’s en webafbeeldingen online om Core Web Vitals te versnellen of onder uploadlimieten te blijven.',
     steps: [
       'Upload een JPG-, PNG- of WebP-afbeelding.',
       'Schuif naar de gewenste kwaliteit of bestandsgrootte.',
@@ -3690,12 +3659,12 @@ const nlTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   'remove-image-background': {
     name: 'Achtergrond verwijderen',
     title: 'Achtergrond verwijderen met AI gratis',
-    description: 'Maak foto’s vrijstaand met een transparante PNG-achtergrond direct op je eigen apparaat.',
+    description: 'Maak foto’s vrijstaand met een transparante PNG-achtergrond.',
     howTitle: 'Hoe verwijder je een fotoachtergrond?',
     intro: 'Knip personen, producten en objecten automatisch los van de achtergrond in je browser, klaar voor webshops, cv’s of presentaties.',
     steps: [
       'Upload een JPG-, PNG- of WebP-foto.',
-      'Laat het lokale AI-model het onderwerp isoleren.',
+      'Laat het AI-model het onderwerp isoleren.',
       'Download het resultaat als transparante PNG.',
     ],
   },
@@ -3736,7 +3705,7 @@ const nlTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     ],
     faqs: [
       { question: 'Wordt mijn handtekening extern opgeslagen?', answer: 'Nee. Alles blijft volledig in het tijdelijke geheugen van jouw browser op je eigen toestel.' },
-      { question: 'Wanneer heb ik een gekwalificeerde eIDAS-handtekening nodig?', answer: 'Voor reguliere offertes, toestemmingsverklaringen en formulieren volstaat een visuele handtekening; voor notariële of wettelijk gekwalificeerde handtekeningen gebruik je een erkend certificaat of eHerkenning/DigiD.' },
+      { question: 'Wanneer heb ik een gekwalificeerde eIDAS-handtekening nodig?', answer: 'Voor eenvoudige offertes en formulieren volstaat vaak een visuele handtekening; voor notariële of wettelijk gekwalificeerde handtekeningen gebruik je een erkend certificaat of eHerkenning/DigiD.' },
     ],
   },
   'unlock-pdf': {
@@ -3756,7 +3725,7 @@ const nlTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'PDF beveiligen met AES-wachtwoord gratis',
     description: 'Versleutel vertrouwelijke PDF-bestanden met een wachtwoord voordat je ze deelt.',
     howTitle: 'Hoe zet je een wachtwoord op een PDF?',
-    intro: 'Bescherm salarisspecificaties, belastingstukken en contracten volgens AVG-principes met een sterk openingswachtwoord.',
+    intro: 'Bescherm salarisspecificaties, belastingstukken en contracten met een sterk openingswachtwoord.',
     steps: [
       'Kies het PDF-document dat je wilt versleutelen.',
       'Voer een sterk wachtwoord in en bevestig het.',
@@ -3778,7 +3747,7 @@ const nlTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   'jpg-to-webp': {
     name: 'JPG naar WebP',
     title: 'JPG naar WebP converteren voor web gratis',
-    description: 'Zet JPG-foto’s lokaal om naar snellere WebP-bestanden voor betere paginasnelheid en SEO.',
+    description: 'Zet JPG-foto’s om naar snellere WebP-bestanden voor betere paginasnelheid en SEO.',
     howTitle: 'Hoe zet je JPG om naar WebP?',
     intro: 'Halveer bestandsgroottes van websitefoto’s terwijl details scherp blijven — direct omgezet in je eigen browser.',
     steps: [
@@ -3861,8 +3830,8 @@ const nlTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
   },
   'redact-pdf': {
     name: 'PDF zwartlakken',
-    title: 'Gevoelige gegevens in PDF zwartlakken (AVG)',
-    description: 'Maskeer BSN, IBAN, persoonsgegevens en bedragen in PDF’s conform AVG-privacyrichtlijnen.',
+    title: 'Gevoelige gegevens in PDF zwartlakken',
+    description: 'Lak BSN, IBAN, persoonsgegevens en bedragen definitief zwart in PDF’s.',
     howTitle: 'Hoe lak je gegevens zwart in een PDF?',
     intro: 'Maak gevoelige informatie onleesbaar in dossiers, contracten en openbare stukken voordat je ze deelt — direct uitgevoerd in je browser.',
     steps: [
@@ -3904,7 +3873,7 @@ const nlTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     steps: [
       'Upload je bron-PDF.',
       'Start de conversie naar archiveringsformaat PDF/A.',
-      'Download het conforme archiefbestand.',
+      'Download het archiefbestand.',
     ],
     faqs: [
       { question: 'Waarom vragen archieven en gemeenten om PDF/A?', answer: 'De ISO 19005-standaard (PDF/A) verankert benodigde lettertypes en weergavegegevens zodat stukken in de toekomst identiek leesbaar blijven.' },
@@ -3928,7 +3897,7 @@ const nlTools: Record<LocalizedToolSlug, LocalizedToolCopy> = {
     title: 'PDF naar PowerPoint (.pptx) omzetten gratis',
     description: 'Maak van een PDF-presentatie weer een PowerPoint-bestand (.pptx) per dia.',
     howTitle: 'Hoe zet je een PDF om naar PowerPoint?',
-    intro: 'Zet PDF-sheets snel terug om naar PowerPoint-dia’s (.pptx) voor verdere bewerking of presentatie tijdens overleg.',
+    intro: 'Zet PDF-sheets snel terug om naar PowerPoint-dia’s (.pptx) om te presenteren. Elke pagina wordt een afbeelding; de tekst is niet bewerkbaar.',
     steps: [
       'Upload de PDF met presentatiepagina’s.',
       'Start de omzetting naar .pptx-dia’s.',
@@ -4020,19 +3989,19 @@ const packs: Record<LocaleCode, LocalePack> = {
     homeLabel: 'Startseite',
     hubLabel: 'Deutsch',
     stepPrefix: 'Schritt',
-    limitNote: 'Passwortgeschützte PDFs müssen zuerst entsperrt werden. Die Dateien werden nur zur Verarbeitung gehalten und innerhalb von 60 Minuten gelöscht.',
+    limitNote: 'Passwortgeschützte PDFs müssen zuerst entsperrt werden. Browser-Tools behalten Dateien auf Ihrem Gerät. Server-Tools löschen Dateien sofort nach der Antwort und innerhalb von 60 Minuten.',
     englishLabel: 'English',
     featuresTitle: 'Warum PdfPixels wählen?',
     featureCards: [
       { title: '100% kostenlos & ohne Anmeldung', detail: 'Sofort starten ohne Konto, Abo oder Kreditkarte.' },
-      { title: 'DSGVO-orientierter Datenschutz', detail: 'Browser-Verarbeitung oder automatische Löschung innerhalb von 60 Minuten.' },
+      { title: 'DSGVO-orientierter Datenschutz', detail: 'Browser-Verarbeitung oder automatische Löschung sofort nach der Antwort und innerhalb von 60 Minuten.' },
       { title: 'Keine Wasserzeichen', detail: 'Saubere, druckfertige Dokumente für Bewerbungen, Verträge und Ämter.' },
       { title: 'Direkte Weiterverarbeitung', detail: 'Ergebnisse mit 1 Klick komprimieren, zusammenfügen oder schützen.' },
     ],
     specsTitle: 'Technische Spezifikationen',
     specsRows: [
       { label: 'Verschlüsselung', value: 'TLS 1.3 (HTTPS) / lokale Browser-Ausführung' },
-      { label: 'Dateispeicherung', value: 'Keine dauerhafte Speicherung (max. 60 Min. Löschung)' },
+      { label: 'Dateispeicherung', value: 'Keine dauerhafte Speicherung (sofort gelöscht, spätestens nach 60 Min.)' },
       { label: 'Kompatibilität', value: 'Windows, macOS, Linux, iOS, Android' },
       { label: 'Standard', value: 'ISO 32000 PDF-kompatible Ausgabe' },
     ],
@@ -4050,7 +4019,7 @@ const packs: Record<LocaleCode, LocalePack> = {
       },
       {
         question: 'Wie werden meine Dateien nach der Verarbeitung geschützt?',
-        answer: 'Browser-basierte Schritte verlassen Ihr Gerät überhaupt nicht; servergestützte Konvertierungen werden verschlüsselt übertragen und automatisch innerhalb von 60 Minuten gelöscht.',
+        answer: 'Browser-basierte Schritte verlassen Ihr Gerät überhaupt nicht; servergestützte Konvertierungen werden verschlüsselt übertragen und automatisch sofort nach der Antwort und innerhalb von 60 Minuten gelöscht.',
       },
     ],
     tools: deTools,
@@ -4062,19 +4031,19 @@ const packs: Record<LocaleCode, LocalePack> = {
     homeLabel: 'Accueil',
     hubLabel: 'Français',
     stepPrefix: 'Étape',
-    limitNote: 'Un PDF protégé par mot de passe doit d’abord être déverrouillé. Les fichiers ne sont gardés que le temps du traitement et sont effacés dans les 60 minutes.',
+    limitNote: 'Un PDF protégé par mot de passe doit d’abord être déverrouillé. Les outils navigateur gardent les fichiers sur votre appareil. Les outils serveur effacent les fichiers immédiatement après la réponse et toujours dans les 60 minutes.',
     englishLabel: 'English',
     featuresTitle: 'Pourquoi utiliser PdfPixels ?',
     featureCards: [
       { title: '100% gratuit sans inscription', detail: 'Utilisez chaque outil immédiatement sans compte ni carte bancaire.' },
-      { title: 'Confidentialité conforme RGPD', detail: 'Traitement local dans le navigateur ou suppression automatique sous 60 minutes.' },
+      { title: 'Confidentialité des fichiers', detail: 'Traitement local dans le navigateur ou suppression automatique immédiatement et toujours sous 60 minutes.' },
       { title: 'Aucun filigrane', detail: 'Des documents propres pour vos dossiers administratifs, CV et contrats.' },
       { title: 'Enchaînement en 1 clic', detail: 'Compressez, fusionnez ou protégez le résultat sans réimporter le fichier.' },
     ],
     specsTitle: 'Spécifications techniques',
     specsRows: [
       { label: 'Sécurité transfert', value: 'TLS 1.3 (HTTPS) / traitement local navigateur' },
-      { label: 'Rétention fichiers', value: 'Zéro stockage permanent (purge sous 60 min)' },
+      { label: 'Rétention fichiers', value: 'Zéro stockage permanent (suppression immédiate, au plus tard sous 60 min)' },
       { label: 'Appareils compatibles', value: 'Windows, Mac, Linux, iPhone, Android' },
       { label: 'Norme', value: 'Sortie conforme ISO 32000' },
     ],
@@ -4087,12 +4056,12 @@ const packs: Record<LocaleCode, LocalePack> = {
         answer: `${copy.intro} Importez votre document, cliquez pour lancer le traitement puis récupérez votre fichier prêt à l’emploi en quelques secondes.`,
       },
       {
-        question: `Y a-t-il une limite de fichiers ou un filigrane sur ${copy.name} ?`,
-        answer: 'Non. Vous pouvez utiliser cet outil librement sans création de compte et sans aucun filigrane ajouté.',
+        question: `Y a-t-il un filigrane sur ${copy.name} ?`,
+        answer: 'Non. Vous pouvez utiliser cet outil sans créer de compte et sans aucun filigrane ajouté.',
       },
       {
         question: 'Comment la confidentialité de mes documents est-elle assurée ?',
-        answer: 'Les transferts utilisent le chiffrement TLS 1.3 et les fichiers temporaires sont automatiquement effacés dans un délai maximum de 60 minutes.',
+        answer: 'Les transferts utilisent le chiffrement TLS 1.3 et les fichiers temporaires sont automatiquement effacés immédiatement et toujours dans un délai maximum de 60 minutes.',
       },
     ],
     tools: frTools,
@@ -4104,19 +4073,19 @@ const packs: Record<LocaleCode, LocalePack> = {
     homeLabel: 'ホーム',
     hubLabel: '日本語',
     stepPrefix: 'ステップ',
-    limitNote: 'パスワード付きPDFは、先にロック解除が必要です。ファイルは処理中だけ保持し、60分以内に削除します。',
+    limitNote: 'パスワード付きPDFは、先にロック解除が必要です。ブラウザツールはファイルを端末内に留めます。サーバーツールは応答直後、遅くとも60分以内に削除します。',
     englishLabel: 'English',
     featuresTitle: 'PdfPixelsが選ばれる理由',
     featureCards: [
       { title: '完全無料・登録不要', detail: 'アカウント作成やソフトウェアのインストールなしですぐ使えます。' },
-      { title: 'プライバシー最優先', detail: 'ブラウザ完結処理、またはサーバー一時ファイルは60分以内に自動削除。' },
+      { title: 'プライバシー最優先', detail: 'ブラウザ完結処理、またはサーバー一時ファイルは応答直後に、遅くとも60分以内に自動削除。' },
       { title: '透かしなし・高品質', detail: '提出書類やビジネス文書も透かしを入れずきれいに仕上げます。' },
       { title: '1クリック連続処理', detail: '変換後に再アップロード不要で圧縮・結合・保護へすぐ進めます。' },
     ],
     specsTitle: '技術仕様・セキュリティ',
     specsRows: [
       { label: '通信・処理方式', value: 'TLS 1.3暗号化 / ブラウザローカル実行対応' },
-      { label: 'データ保持', value: '恒久保存なし（最大60分以内に自動消去）' },
+      { label: 'データ保持', value: '恒久保存なし（応答直後に、遅くとも60分以内に自動消去）' },
       { label: '対応端末', value: 'Windows, Mac, iPhone, Android, iPad' },
       { label: '出力仕様', value: 'ISO 32000準拠PDF出力' },
     ],
@@ -4134,7 +4103,7 @@ const packs: Record<LocaleCode, LocalePack> = {
       },
       {
         question: 'アップロードしたファイルの安全性は大丈夫ですか？',
-        answer: 'はい。暗号化通信（TLS 1.3）を使用し、処理後は最大60分以内にファイルが自動消去されます。',
+        answer: 'はい。暗号化通信（TLS 1.3）を使用し、処理後は応答直後に、遅くとも60分以内にファイルが自動消去されます。',
       },
     ],
     tools: jpTools,
@@ -4146,19 +4115,19 @@ const packs: Record<LocaleCode, LocalePack> = {
     homeLabel: 'Inicio',
     hubLabel: 'Español',
     stepPrefix: 'Paso',
-    limitNote: 'Los PDF protegidos con contraseña deben desbloquearse primero. Los archivos se conservan solo durante el procesamiento y se eliminan en un plazo de 60 minutos.',
+    limitNote: 'Los PDF protegidos con contraseña deben desbloquearse primero. Las herramientas del navegador conservan los archivos en su dispositivo. Las herramientas de servidor los eliminan de inmediato y siempre en un plazo de 60 minutos.',
     englishLabel: 'English',
     featuresTitle: '¿Por qué elegir PdfPixels?',
     featureCards: [
       { title: '100 % gratis y sin registro', detail: 'Sin cuentas obligatorias, suscripciones ni tarjetas para usar las herramientas.' },
-      { title: 'Privacidad y cumplimiento RGPD', detail: 'Proceso local en tu navegador o borrado automático del servidor en menos de 60 minutos.' },
+      { title: 'Privacidad de tus archivos', detail: 'Proceso local en tu navegador o borrado automático del servidor de inmediato y siempre en menos de 60 minutos.' },
       { title: 'Sin marcas de agua', detail: 'Resultados limpios para trámites oficiales, currículums, contratos e informes.' },
       { title: 'Flujo encadenado en 1 clic', detail: 'Pasa el archivo terminado a Comprimir, Unir o Firmar sin volver a subirlo.' },
     ],
     specsTitle: 'Especificaciones técnicas y seguridad',
     specsRows: [
       { label: 'Cifrado y ejecución', value: 'HTTPS TLS 1.3 o procesamiento 100 % local en navegador' },
-      { label: 'Retención de archivos', value: 'Cero almacenamiento permanente (purga automática en 60 min)' },
+      { label: 'Retención de archivos', value: 'Cero almacenamiento permanente (borrado inmediato, máximo 60 min)' },
       { label: 'Dispositivos compatibles', value: 'Windows, Mac, Linux, iPhone, iPad y Android' },
       { label: 'Estándar documental', value: 'PDF compatible con ISO 32000-2' },
     ],
@@ -4172,11 +4141,11 @@ const packs: Record<LocaleCode, LocalePack> = {
       },
       {
         question: `¿${copy.name} es gratis y sin marcas de agua?`,
-        answer: 'Sí. Todas las funciones principales son gratuitas y tus archivos se descargan limpios, sin marcas de agua ni límites escondidos.',
+        answer: 'Sí. Todas las funciones principales son gratuitas y tus archivos se descargan limpios, sin marcas de agua.',
       },
       {
         question: '¿Cómo se protegen mis documentos privados?',
-        answer: 'Las herramientas locales procesan el archivo dentro de la memoria de tu propio navegador; las conversiones de servidor usan HTTPS TLS 1.3 y se eliminan automáticamente en menos de 60 minutos.',
+        answer: 'Las herramientas locales procesan el archivo dentro de la memoria de tu propio navegador; las conversiones de servidor usan HTTPS TLS 1.3 y se eliminan automáticamente de inmediato y siempre en menos de 60 minutos.',
       },
     ],
     tools: esTools,
@@ -4188,19 +4157,19 @@ const packs: Record<LocaleCode, LocalePack> = {
     homeLabel: 'Início',
     hubLabel: 'Português',
     stepPrefix: 'Passo',
-    limitNote: 'PDFs protegidos por senha precisam ser desbloqueados primeiro. Os arquivos ficam retidos apenas durante o processamento e são excluídos em até 60 minutos.',
+    limitNote: 'PDFs protegidos por senha precisam ser desbloqueados primeiro. As ferramentas do navegador mantêm os arquivos no seu dispositivo. As ferramentas de servidor excluem os arquivos imediatamente após a resposta e sempre em até 60 minutos.',
     englishLabel: 'English',
     featuresTitle: 'Por que escolher o PdfPixels?',
     featureCards: [
       { title: '100% grátis e sem cadastro', detail: 'Use imediatamente sem criar conta ou instalar programas pesados.' },
-      { title: 'Privacidade e exclusão automática', detail: 'Processamento no navegador ou remoção automática no servidor em até 60 minutos.' },
+      { title: 'Privacidade e exclusão automática', detail: 'Processamento no navegador ou remoção automática no servidor imediatamente após a resposta e sempre em até 60 minutos.' },
       { title: 'Sem marca d’água', detail: 'Documentos prontos para Gov.br, tribunais (PJe), concursos e trabalho.' },
       { title: 'Próxima etapa em 1 clique', detail: 'Comprima, junte ou proteja o resultado sem reenviar o arquivo.' },
     ],
     specsTitle: 'Especificações técnicas',
     specsRows: [
       { label: 'Segurança de dados', value: 'Criptografia TLS 1.3 / execução local no navegador' },
-      { label: 'Retenção', value: 'Sem armazenamento permanente (exclusão em 60 min)' },
+      { label: 'Retenção', value: 'Sem armazenamento permanente (exclusão imediata, até 60 min)' },
       { label: 'Plataformas', value: 'Windows, Mac, Linux, iPhone e Android' },
       { label: 'Padrão', value: 'PDF compatível com ISO 32000' },
     ],
@@ -4218,7 +4187,7 @@ const packs: Record<LocaleCode, LocalePack> = {
       },
       {
         question: 'Meus arquivos ficam salvos no servidor?',
-        answer: 'Não mantemos cópias permanentes. As ferramentas locais não enviam nada e os arquivos processados no servidor são excluídos em até 60 minutos.',
+        answer: 'Não mantemos cópias permanentes. As ferramentas locais não enviam nada e os arquivos processados no servidor são excluídos imediatamente após a resposta e sempre em até 60 minutos.',
       },
     ],
     tools: ptTools,
@@ -4230,19 +4199,19 @@ const packs: Record<LocaleCode, LocalePack> = {
     homeLabel: 'Home',
     hubLabel: 'Strumenti Italia',
     stepPrefix: 'Passaggio',
-    limitNote: 'Elaborato nel browser o eliminato automaticamente entro 60 minuti',
+    limitNote: 'I PDF protetti da password vanno prima sbloccati. Gli strumenti nel browser tengono i file sul dispositivo. Gli strumenti server eliminano i file subito dopo la risposta e comunque entro 60 minuti.',
     englishLabel: 'English (Internazionale)',
     featuresTitle: 'Perché scegliere PdfPixels?',
     featureCards: [
       { title: '100% gratis e senza registrazione', detail: 'Usa ogni strumento subito dal browser senza creare account.' },
-      { title: 'Privacy ed eliminazione automatica', detail: 'Elaborazione locale sul dispositivo o pulizia automatica su server entro 60 minuti.' },
+      { title: 'Privacy ed eliminazione automatica', detail: 'Elaborazione locale sul dispositivo o pulizia automatica su server subito dopo la risposta e comunque entro 60 minuti.' },
       { title: 'Senza filigrana', detail: 'Documenti puliti pronti per PEC, SPID, INPS, università e aziende.' },
       { title: 'Flusso continuo in 1 clic', detail: 'Passa subito il file da una compressione a un’unione o firma senza ricaricarlo.' },
     ],
     specsTitle: 'Specifiche tecniche',
     specsRows: [
       { label: 'Sicurezza dati', value: 'Cifratura TLS 1.3 / elaborazione locale in browser' },
-      { label: 'Conservazione', value: 'Nessun archivio permanente (pulizia max 60 min)' },
+      { label: 'Conservazione', value: 'Nessun archivio permanente (cancellazione immediata, max 60 min)' },
       { label: 'Dispositivi', value: 'Windows, Mac, Linux, iPhone e Android' },
       { label: 'Standard', value: 'PDF compatibile ISO 32000 & PDF/A' },
     ],
@@ -4260,7 +4229,7 @@ const packs: Record<LocaleCode, LocalePack> = {
       },
       {
         question: 'I documenti caricati restano salvati sui server?',
-        answer: 'No. Gli strumenti locali elaborano tutto sul tuo dispositivo e i file gestiti via server vengono rimossi automaticamente entro 60 minuti.',
+        answer: 'No. Gli strumenti locali elaborano tutto sul tuo dispositivo e i file gestiti via server vengono rimossi automaticamente subito dopo la risposta e comunque entro 60 minuti.',
       },
     ],
     tools: itTools,
@@ -4272,19 +4241,19 @@ const packs: Record<LocaleCode, LocalePack> = {
     homeLabel: 'Home',
     hubLabel: 'Nederlandse tools',
     stepPrefix: 'Stap',
-    limitNote: 'Verwerkt in je browser of automatisch verwijderd binnen 60 minuten',
+    limitNote: 'Met een wachtwoord beveiligde PDF’s moeten eerst worden ontgrendeld. Browsertools houden bestanden op uw apparaat. Servertools verwijderen bestanden direct na het antwoord en altijd binnen 60 minuten.',
     englishLabel: 'English (Internationaal)',
     featuresTitle: 'Waarom kiezen voor PdfPixels?',
     featureCards: [
       { title: '100% gratis zonder account', detail: 'Direct in je browser te gebruiken zonder registratie of installatie.' },
-      { title: 'Privacy & automatische verwijdering', detail: 'Lokale verwerking in de browser of automatische serveropruiming binnen 60 minuten.' },
+      { title: 'Privacy & automatische verwijdering', detail: 'Lokale verwerking in de browser of automatische serveropruiming direct na het antwoord en altijd binnen 60 minuten.' },
       { title: 'Geen watermerk', detail: 'Schone bestanden voor MijnOverheid, Belastingdienst, DUO en zakelijk gebruik.' },
       { title: 'Vervolgstap met 1 klik', detail: 'Ga direct door naar comprimeren, samenvoegen of ondertekenen zonder opnieuw te uploaden.' },
     ],
     specsTitle: 'Technische specificaties',
     specsRows: [
       { label: 'Gegevensbeveiliging', value: 'TLS 1.3-versleuteling / lokale browseruitvoering' },
-      { label: 'Bewaartermijn', value: 'Geen permanente opslag (max 60 min opgeruimd)' },
+      { label: 'Bewaartermijn', value: 'Geen permanente opslag (direct gewist, max 60 min)' },
       { label: 'Apparaten', value: 'Windows, Mac, Linux, iPhone en Android' },
       { label: 'Standaard', value: 'ISO 32000 PDF & PDF/A-compatibel' },
     ],
@@ -4302,28 +4271,12 @@ const packs: Record<LocaleCode, LocalePack> = {
       },
       {
         question: 'Worden mijn bestanden blijvend opgeslagen?',
-        answer: 'Nee. Browsertools draaien lokaal op je apparaat en serververwerkte bestanden worden binnen 60 minuten automatisch gewist.',
+        answer: 'Nee. Browsertools draaien lokaal op je apparaat en serververwerkte bestanden worden direct na het antwoord en altijd binnen 60 minuten automatisch gewist.',
       },
     ],
     tools: nlTools,
   },
 };
-
-export function isLocaleCode(value: string): value is LocaleCode {
-  return (
-    value === 'de' ||
-    value === 'fr' ||
-    value === 'jp' ||
-    value === 'es' ||
-    value === 'pt' ||
-    value === 'it' ||
-    value === 'nl'
-  );
-}
-
-export function isLocalizedToolSlug(slug: string): slug is LocalizedToolSlug {
-  return (LOCALIZED_TOOL_SLUGS as readonly string[]).includes(slug);
-}
 
 export function getLocalePack(locale: LocaleCode): LocalePack {
   return packs[locale];

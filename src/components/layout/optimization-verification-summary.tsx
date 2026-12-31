@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, FileCheck2, ShieldCheck, Sparkles, Timer } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { getToolById } from '@/lib/tools-data';
+import { useToolMeta } from '@/hooks/use-tool-catalog';
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { getUiDictionary } from '@/lib/locale-ui';
 import { useWorkflowStore } from '@/store/workflow-store';
@@ -52,6 +52,9 @@ function inferFormatFromInfo(
     if (toolId.includes('csv')) return 'CSV';
     if (toolId.includes('word')) return 'DOCX';
     if (toolId.includes('pptx')) return 'PPTX';
+    if (toolId === 'pdf-to-html') return 'HTML';
+    if (toolId === 'pdf-to-markdown') return 'MD';
+    if (toolId === 'pdf-to-text' || toolId === 'summarize-pdf') return 'TXT';
     if (toolId.includes('png') || toolId === 'remove-background' || toolId === 'blur-background' || toolId === 'blur-face') return 'PNG';
     if (toolId.includes('webp')) return 'WEBP';
     if (toolId.includes('avif')) return 'AVIF';
@@ -84,7 +87,7 @@ export function OptimizationVerificationSummary({
   });
 
   const resolvedToolId = activeTool?.id || latestOutput?.toolId;
-  const toolMeta = resolvedToolId ? getToolById(resolvedToolId) : undefined;
+  const toolMeta = useToolMeta(resolvedToolId);
   const isClientTool = toolMeta?.processing === 'client';
 
   // Run a clean 4-second live verification check every time a new result mounts/changes
@@ -170,7 +173,7 @@ export function OptimizationVerificationSummary({
       ? '300 DPI'
       : resolvedFormat === 'PDF'
         ? 'ISO-32000 PDF'
-        : 'Lossless Header');
+        : ui.result.losslessHeader);
 
   const isVerified = elapsedMs >= VERIFICATION_DURATION_MS;
   const progressValue = Math.min(100, Math.round((elapsedMs / VERIFICATION_DURATION_MS) * 100));
@@ -191,7 +194,7 @@ export function OptimizationVerificationSummary({
     <div
       data-verification-state={isVerified ? 'verified' : 'verifying'}
       className={cn(
-        'rounded-2xl border border-border/60 bg-background/85 p-4 text-left shadow-soft',
+        '@container rounded-2xl border border-border/60 bg-background/85 p-4 text-left shadow-soft',
         className,
       )}
     >
@@ -246,7 +249,7 @@ export function OptimizationVerificationSummary({
         </div>
       )}
 
-      <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <div className="mt-3 grid grid-cols-2 gap-2.5 @xl:grid-cols-4">
         <div className="rounded-xl border border-border/50 bg-card/70 px-3 py-2">
           <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{ui.result.originalSize}</p>
           <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">

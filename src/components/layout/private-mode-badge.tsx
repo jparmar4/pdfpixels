@@ -4,7 +4,10 @@ import Link from 'next/link';
 import { Lock, MonitorSmartphone, ShieldCheck, Wifi, WifiOff } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useLiveOnlineStatus } from '@/hooks/use-pro-tool-shortcuts';
+import { useActiveTool } from '@/hooks/use-active-tool';
+import { getUiDictionary } from '@/lib/locale-ui';
 import { cn } from '@/lib/utils';
+import { getOfflineDeps } from '@/lib/offline-tools';
 
 interface PrivateModeBadgeProps {
   className?: string;
@@ -17,9 +20,12 @@ interface PrivateModeBadgeProps {
  */
 export function PrivateModeBadge({
   className,
-  description = 'Your files stay strictly in browser memory and never touch any external server.',
+  description,
 }: PrivateModeBadgeProps) {
   const isOnline = useLiveOnlineStatus();
+  const { activeTool } = useActiveTool();
+  const ui = getUiDictionary(activeTool?.locale);
+  const copy = ui.privateMode;
 
   return (
     <div
@@ -36,26 +42,27 @@ export function PrivateModeBadge({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-emerald-700 dark:text-emerald-300">
-              100% Client-Side Private Mode (Zero Server Upload)
+              {copy.title}
             </span>
             <Badge
               variant="outline"
               className="border-emerald-500/35 bg-background/70 px-1.5 py-0 text-[9.5px] font-semibold text-emerald-700 dark:text-emerald-300"
             >
               <Lock className="mr-1 h-2.5 w-2.5" />
-              Zero Retention
+              {copy.zeroRetention}
             </Badge>
           </div>
           <p className="text-[11px] leading-4 text-muted-foreground">
-            {description}{' '}
+            {description || copy.defaultDescription}{' '}
             <Link href="/privacy#processing-matrix" className="font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-800 dark:text-emerald-300">
-              Verify full tool map
+              {copy.verifyMap}
             </Link>
           </p>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
+        {getOfflineDeps(activeTool?.id) && (
         <span
           data-testid="offline-proof-pill"
           className={cn(
@@ -66,13 +73,12 @@ export function PrivateModeBadge({
           )}
         >
           {isOnline ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
-          {isOnline
-            ? 'Works 100% offline'
-            : 'Offline / Airplane Mode — Verified'}
+          {isOnline ? copy.offlineReady : copy.offlineActive}
         </span>
+        )}
         <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-background/80 px-2 py-0.5 text-[10.5px] font-medium text-emerald-700 dark:text-emerald-300">
           <MonitorSmartphone className="h-3 w-3" />
-          Runs Locally
+          {copy.runsLocally}
         </span>
       </div>
     </div>

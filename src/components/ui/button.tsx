@@ -5,27 +5,27 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold tracking-[-0.01em] transition-[transform,background-color,box-shadow,color,border-color] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 disabled:active:scale-100 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold tracking-[-0.01em] transition-[translate,scale,background-color,box-shadow,color,border-color,opacity] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none disabled:active:scale-100 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
   {
     variants: {
       variant: {
         default:
-          "bg-[linear-gradient(180deg,#3b82f6,#1d4ed8)] text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.28),inset_0_-1px_0_rgba(15,23,42,0.18),0_10px_22px_-10px_rgba(29,78,216,0.7)] hover:brightness-105 hover:-translate-y-0.5 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.34),0_16px_30px_-10px_rgba(29,78,216,0.75)] active:translate-y-0 active:brightness-95",
+          "bg-brand bg-[linear-gradient(180deg,rgba(255,255,255,0.1),rgba(255,255,255,0)_55%,rgba(8,16,48,0.12))] text-white shadow-(--elev-brand) hover:bg-brand-hover hover:-translate-y-px hover:shadow-(--elev-brand-hover) active:translate-y-px active:shadow-(--elev-brand-active) motion-reduce:hover:translate-y-0",
         destructive:
-          "bg-destructive text-white shadow-xs hover:bg-destructive/90 active:bg-destructive/80 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
+          "bg-[#c81e1e] bg-[linear-gradient(180deg,rgba(255,255,255,0.1),rgba(255,255,255,0)_55%,rgba(8,16,48,0.12))] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),inset_0_-2px_0_rgba(60,0,0,0.2),0_1px_2px_rgba(60,0,0,0.3)] hover:bg-[#b01a1a] active:translate-y-px focus-visible:outline-destructive",
         outline:
-          "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground hover:-translate-y-0.5 active:translate-y-0 active:bg-accent/80 dark:bg-input/30 dark:border-input dark:hover:bg-input/50",
+          "border border-border bg-card bg-[linear-gradient(180deg,var(--control-top),var(--control-bottom))] text-foreground shadow-(--control-shadow) hover:border-primary/40 hover:bg-accent hover:bg-none hover:text-accent-foreground hover:shadow-(--control-shadow-hover) active:translate-y-px active:shadow-(--field-shadow) dark:border-input",
         secondary:
-          "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80 hover:-translate-y-0.5 active:translate-y-0 active:bg-secondary/70",
+          "bg-secondary text-secondary-foreground shadow-(--control-shadow) hover:bg-accent hover:text-accent-foreground active:translate-y-px active:shadow-(--field-shadow)",
         ghost:
-          "hover:bg-accent hover:text-accent-foreground active:bg-accent/80 dark:hover:bg-accent/50",
+          "hover:bg-accent hover:text-accent-foreground active:bg-primary/15",
         link: "text-primary underline-offset-4 hover:underline active:opacity-80",
       },
       size: {
         default: "h-10 px-4 py-2 has-[>svg]:px-3",
-        sm: "h-9 rounded-lg gap-1.5 px-3 has-[>svg]:px-2.5",
-        lg: "h-11 rounded-xl px-6 has-[>svg]:px-4",
-        icon: "size-10 rounded-xl",
+        sm: "h-9 rounded-md gap-1.5 px-3 has-[>svg]:px-2.5",
+        lg: "h-11 rounded-lg px-6 has-[>svg]:px-5",
+        icon: "size-10 rounded-lg",
       },
     },
     defaultVariants: {

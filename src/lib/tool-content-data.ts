@@ -18,7 +18,7 @@ export const toolContentMap: Record<string, ToolContent> = {
     // ═══════════════════════════════════════════════════════════════════════
     'compress-image': {
         about: 'Compress Image reduces a photo to a target file size — useful for government forms, job portals, and email. Upload one JPG, PNG, WebP, or HEIC file, set a target in KB, and download the result. Compression runs on our servers for this tool (not in the browser). There is no signup and no watermark. Very aggressive targets can soften photos; preview before you download.',
-        directAnswer: 'The Compress Image tool by PdfPixels instantly reduces your photo file sizes without visible quality loss. Just upload your image, specify a target size (like 50 KB or 200 KB), and download the perfectly optimized result for free.',
+        directAnswer: 'Compress Image reduces the file size of a JPG, PNG, WebP, or HEIC photo. Enter a target such as 50 KB or 200 KB, preview the result, and download it.',
         features: [
             'Set a target size in KB (for example 50 KB or 200 KB)',
             'Works with JPG, PNG, WebP, and HEIC after conversion',
@@ -41,25 +41,25 @@ export const toolContentMap: Record<string, ToolContent> = {
         steps: [
             { title: 'Upload your photo', description: 'Drag and drop your JPG, PNG, WebP or HEIC image into the dropzone.' },
             { title: 'Set compression target', description: 'Enter a target file size such as 100 KB, or pick a preset.' },
-            { title: 'Preview and download', description: 'Process the image, check the preview, then download.' }
+            { title: 'Preview and download', description: 'Process the image, check the preview, then download.' },
         ],
         commonProblems: [
             { problem: 'Image looks too blurry after compression', solution: 'If your target file size is extremely small (like under 20 KB) for a large photo, it will become blurry. Try reducing the image dimensions (resize) first, then compress.' },
-            { problem: 'File size didn\'t decrease', solution: 'If the original is already small, pick a lower target in KB. Converting a PNG photo to JPEG first can also help.' }
+            { problem: 'File size didn\'t decrease', solution: 'If the original is already small, pick a lower target in KB. Converting a PNG photo to JPEG first can also help.' },
         ],
         supportedFormats: 'JPG, JPEG, PNG, WebP, HEIC',
-        relatedTools: ['resize-image', 'increase-image-size-in-kb', 'convert-dpi', 'png-to-jpeg'],
+        relatedTools: ['resize-image', 'resize-signature', 'png-to-jpeg', 'increase-image-size-in-kb', 'convert-dpi'],
     },
 
     'resize-image': {
-        about: 'Resize Image changes photographic dimensions with sub-pixel precision across pixels, centimeters, and inches. Modern digital cameras produce files with resolutions exceeding 6000×4000 pixels, which crash email attachments and exceed strict upload constraints on university admissions, civil service forms, and job application portals. This tool offers pre-configured dimension presets for major social media platforms (Instagram posts and stories, YouTube thumbnails, LinkedIn banners) and official passport photo formats (35×45mm, 2×2 inches). You can lock the aspect ratio to prevent unnatural distortion or unlock it to meet exact portal specifications. Resampling uses high-quality bicubic canvas interpolation, and your files process privately in your browser.',
+        about: 'Resize Image changes the dimensions of a photo in pixels, centimeters, or inches. Presets cover Instagram posts and stories, YouTube thumbnails, LinkedIn banners, and common passport sizes. Keep the aspect ratio locked, or unlock it and choose whether to crop to fill, fit inside with padding, or stretch. You can also scale by percentage.',
         directAnswer: 'Upload an image, enter width and height in pixels, centimeters, or inches, and download the resized file.',
         features: [
-            'Resize in pixels, centimeters, or inches with custom DPI',
+            'Resize in pixels, centimeters, or inches, with DPI choices from 72 to 600',
             'Presets for Instagram, YouTube, LinkedIn, and passport sizes',
             'Lock or unlock aspect ratio to prevent image stretching',
             'Percentage scale for fast proportional resizing',
-            'Bicubic canvas interpolation ensuring smooth, sharp edges',
+            'Fit options: crop to fill, fit inside, or stretch',
         ],
         useCases: [
             'Creating passport-size photos (35×45mm) for visa and ID applications',
@@ -76,26 +76,26 @@ export const toolContentMap: Record<string, ToolContent> = {
         ],
         steps: [
             { title: 'Upload image', description: 'Select the image you want to resize from your device.' },
-            { title: 'Set dimensions', description: 'Choose your measurement unit (Pixels, CM, MM, Inches) and enter the new width and height, or select a preset.' },
-            { title: 'Download resized photo', description: 'Click process to apply the new dimensions and download your resized file instantly.' }
+            { title: 'Set dimensions', description: 'Choose pixels, centimeters, or inches and enter the new size, or pick a preset.' },
+            { title: 'Download resized photo', description: 'Click process to apply the new dimensions and download your resized file instantly.' },
         ],
         commonProblems: [
-            { problem: 'Image looks stretched or squished', solution: 'This happens when you resize to exact dimensions without locking the aspect ratio. To prevent distortion, make sure the "Lock Aspect Ratio" icon is enabled so the image scales proportionally.' },
-            { problem: 'Image dimensions changed, but print size still looks small.', solution: 'Print size depends on DPI metadata. Set DPI to 300 in the tool to ensure the printed output matches your physical inch or centimeter targets.' }
+            { problem: 'Image looks stretched or squished', solution: 'Choose “Crop to fill” or “Fit inside” instead of “Stretch to exact size,” or lock the aspect ratio.' },
+            { problem: 'Image dimensions changed, but print size still looks small.', solution: 'Print size depends on DPI metadata. Set DPI to 300 in the tool to ensure the printed output matches your physical inch or centimeter targets.' },
         ],
-        supportedFormats: 'JPG, JPEG, PNG, WebP, GIF, BMP, TIFF, HEIC',
+        supportedFormats: 'Input: JPG, PNG, WebP, HEIC | Output: same format (HEIC becomes JPG)',
         relatedTools: ['compress-image', 'crop-image', 'convert-dpi', 'passport-size-photo'],
     },
 
     'remove-image-background': {
-        about: 'Remove Background uses advanced AI-powered machine learning to instantly detect the subject in your photo and remove the background, producing a clean transparent PNG. The AI model accurately handles complex edges like hair, fur, and semi-transparent objects that manual editing would take hours to perfect. Ideal for creating product photography with white backgrounds, professional headshots, marketing materials, and social media graphics. The entire process takes just 10-30 seconds and works with photos of people, products, animals, and objects.',
-        directAnswer: 'The AI Background Remover perfectly isolates the main subject of your photo by erasing the background in seconds. It outputs a high-quality transparent PNG ideal for product listings, headshots, or graphic design.',
+        about: 'Remove Background uses an AI segmentation model to find the main subject in a photo and make everything behind it transparent. You get a PNG cutout with no manual selection. It works best on people, products, pets, and objects that stand out from their background. Fine hair, fur, and see-through objects are harder and may need a touch-up. Upload images up to 20 MB.',
+        directAnswer: 'Remove Background uses AI to separate the main subject of your photo from its background and gives you a transparent PNG, with no manual selection.',
         features: [
-            'AI-powered edge detection for hair, fur, and complex boundaries',
+            'Automatic subject detection with soft edges',
             'Instant transparent PNG output with alpha channel',
             'Works with people, products, animals, and objects',
             'No manual selection or masking required',
-            'High-resolution output up to 4096×4096 pixels',
+            'Output up to 4096 px on the long edge',
         ],
         useCases: [
             'E-commerce sellers creating product photos with white/transparent backgrounds',
@@ -104,29 +104,30 @@ export const toolContentMap: Record<string, ToolContent> = {
             'Social media creators making stickers, memes, and overlay graphics',
         ],
         faqs: [
-            { question: 'How accurate is the AI background removal?', answer: 'Our AI model achieves over 95% accuracy on most images, including complex edges like hair and fur. It uses deep learning trained on millions of images to distinguish foreground subjects from backgrounds with precision.' },
+            { question: 'How accurate is the AI background removal?', answer: 'Results depend on the photo. Clear subjects against a contrasting background work best. Fine hair, glass, and subjects that blend into the background can need touch-ups.' },
             { question: 'Can I remove the background from product photos?', answer: 'Yes! The AI works excellently with product photography. Upload your product image and get a clean transparent PNG perfect for e-commerce listings on Amazon, Shopify, eBay, and other marketplaces.' },
             { question: 'What output format do I get after background removal?', answer: 'The output is always a PNG file with transparency (alpha channel). This allows you to place the subject on any background in design tools like Canva, Photoshop, or Figma.' },
-            { question: 'Are my personal portrait photos uploaded to external training servers?', answer: 'No. Your photos are processed exclusively for background removal during your active session and are never retained, indexed, or used for AI training. Once processing completes and you leave or reset the tool, transient data is immediately discarded.' },
+            { question: 'Are my photos uploaded or used for training?', answer: 'Your photo is sent over HTTPS to our server only to remove the background. Temporary files are deleted after the response, and always within 60 minutes. Photos are not kept or used to train models.' },
         ],
         steps: [
             { title: 'Upload your image', description: 'Select a photo of a person, animal, or product that you want to isolate.' },
             { title: 'AI Processing', description: 'Wait a few seconds while our AI detects the subject and erases the background automatically.' },
-            { title: 'Download PNG', description: 'Download the result as a transparent PNG, ready to place on any new background.' }
+            { title: 'Download PNG', description: 'Download the result as a transparent PNG, ready to place on any new background.' },
         ],
         commonProblems: [
             { problem: 'Parts of the subject were removed', solution: 'The AI might struggle if the subject is the exact same color as the background. Try uploading a photo with higher contrast between foreground and background.' },
-            { problem: 'Edges look jagged or have a slight halo around the subject.', solution: 'If the subject was photographed against an intricately patterned or textured wall, slight edge artifacts can occur. Use a photo taken against a contrasting, plain backdrop for the cleanest alpha-channel cutout.' }
+            { problem: 'Edges look jagged or have a slight halo around the subject.', solution: 'If the subject was photographed against an intricately patterned or textured wall, slight edge artifacts can occur. Use a photo taken against a contrasting, plain backdrop for the cleanest alpha-channel cutout.' },
         ],
         supportedFormats: 'JPG, JPEG, PNG, WebP, HEIC — Output: Transparent PNG',
-        relatedTools: ['blur-background', 'increase-image-quality', 'compress-image', 'beautify-image'],
+        relatedTools: ['freehand-crop', 'blur-background', 'increase-image-quality', 'compress-image', 'circle-crop'],
     },
 
     'passport-size-photo': {
-        about: 'Passport Photo Maker resizes a portrait to common ID dimensions at 300 DPI — 35×45 mm (many passports) or 2×2 inches (US). It uses the same resize workspace: pick a preset, check the pixel size, and download. It does not detect faces, change backgrounds, or print a 4×6 contact sheet. You still need a plain background and even lighting for official submissions.',
-        directAnswer: 'Resize a portrait to common passport and ID sizes such as 35×45 mm or 2×2 inches at 300 DPI. This is a dimension tool, not a studio that guarantees official acceptance.',
+        about: 'Passport Photo Maker resizes a portrait to common ID dimensions at 300 DPI — 35×45 mm (many passports) or 2×2 inches (US). Pick a preset and the tool finds your face and frames the head automatically. It does not change backgrounds or print a 4×6 contact sheet. You still need a plain background and even lighting for official submissions.',
+        directAnswer: 'Crop and resize a portrait around your face to common passport and ID sizes such as 35×45 mm or 2×2 inches at 300 DPI.',
         features: [
-            'Presets for 35×45 mm and 2×2 inch photos at 300 DPI',
+            'Automatic face detection and head framing',
+            'Presets for 35 × 45 mm, 2 × 2 inch, and 3 × 4 cm photos at 300 DPI',
             'Same resize controls: pixels, centimeters, or inches',
             'Print-oriented DPI so the file is large enough for a photo lab',
             'Download a single resized photo — no contact sheet',
@@ -136,33 +137,33 @@ export const toolContentMap: Record<string, ToolContent> = {
             'Travelers creating passport photos at home for visa applications',
             'Students preparing ID photos for exam hall tickets and admissions',
             'HR departments generating employee ID badge photos',
-            'Immigration consultants processing bulk passport photos for clients',
+            'Applicants preparing several ID photos one at a time',
         ],
         faqs: [
-            { question: 'What passport photo sizes are supported?', answer: 'The current presets are 35×45 mm (common for the UK, EU/Schengen, Canada, and Australia) and 2×2 inches (US). You can also type custom centimeters or inches at 300 DPI if your form lists a different size.' },
+            { question: 'What passport photo sizes are supported?', answer: 'Presets include 35 × 45 mm (used in the UK, the EU, and many other countries), 2 × 2 inches (US), and 3 × 4 cm. You can also type custom centimeters or inches. Check your country’s rules, since some differ. Canada, for example, uses 50 × 70 mm.' },
             { question: 'Can I print passport photos at home?', answer: 'You download one resized photo at 300 DPI. Print it on photo paper yourself, or take the file to a pharmacy or photo shop. The tool does not lay out a 4×6 sheet of copies.' },
-            { question: 'Will my passport photo be accepted by the government?', answer: 'We only match the pixel size for the preset. Acceptance still depends on lighting, expression, background, and head position. Use a plain light wall and even lighting, then check the official rules for your country.' },
+            { question: 'Will my passport photo be accepted by the government?', answer: 'The tool matches the size and frames your face, but it does not check compliance. Acceptance still depends on lighting, expression, background, and head position. Use a plain light wall and even lighting, then check the official rules for your country.' },
             { question: 'What file size should my passport photo be for online visa portals?', answer: 'Most government and visa portals impose strict file size limits, typically between 20 KB and 200 KB. After resizing your photo to the mandated dimensions with this tool, you can pass it through our Compress Image tool to hit the exact kilobyte threshold requested by the portal.' },
         ],
         steps: [
             { title: 'Upload portrait', description: 'Take a photo of yourself against a plain wall and upload it.' },
             { title: 'Pick a size', description: 'Choose 35×45 mm or 2×2 inches, or enter custom dimensions at 300 DPI.' },
-            { title: 'Download', description: 'Download the single resized photo and print or upload it where the form asks.' }
+            { title: 'Download', description: 'Download the single resized photo and print or upload it where the form asks.' },
         ],
         commonProblems: [
             { problem: 'Photo was rejected by official agency', solution: 'Ensure you took the photo with flat, even lighting (no shadows across the face), a neutral expression, and a plain light background. Tool dimensions are exact, but lighting is often the cause of rejection.' },
-            { problem: 'The photo file is too large for the portal upload limit.', solution: 'Passport portals frequently cap uploads at 50 KB or 100 KB. Run the 300 DPI exported image through our Compress Image tool and set a target size to fit the portal ceiling.' }
+            { problem: 'The photo file is too large for the portal upload limit.', solution: 'Passport portals frequently cap uploads at 50 KB or 100 KB. Run the 300 DPI exported image through our Compress Image tool and set a target size to fit the portal ceiling.' },
         ],
-        supportedFormats: 'JPG, JPEG, PNG, WebP, HEIC — Output: JPG at 300+ DPI',
-        relatedTools: ['resize-image', 'compress-image', 'crop-image', 'remove-image-background'],
+        supportedFormats: 'Input: JPG, PNG, WebP, HEIC | Output: resized image at 300 DPI',
+        relatedTools: ['merge-photo-and-signature', 'resize-signature', 'compress-image', 'crop-image', 'convert-dpi'],
     },
 
     'image-to-pdf': {
-        about: 'Image to PDF converts one or multiple images into a single, organized PDF document. Upload JPG, PNG, or WebP images, drag to reorder pages, choose your page size (A4, Letter, Legal, or fit-to-image), set orientation, and generate a professional PDF in seconds. Perfect for creating photo albums, document scans, portfolios, and multi-page reports from image files. The tool preserves image quality during conversion and supports both portrait and landscape orientations with smart auto-detection. Full walkthrough: https://www.pdfpixels.com/blog/convert-jpg-to-pdf-online-no-software',
-        directAnswer: 'Easily combine multiple JPG, PNG, or WebP photos into a single PDF document. Just upload your images, drag them to rearrange the page order, choose a page size like A4, and download your consolidated PDF. Guide: https://www.pdfpixels.com/blog/convert-jpg-to-pdf-online-no-software',
+        about: 'Image to PDF converts one or more images into a single PDF. Add JPG, PNG, WebP, or HEIC files, put them in order, choose a page size such as A4, Letter, or Fit to Image, set the orientation, and create the PDF. It is handy for scanned notes, receipts, portfolios, and application uploads. JPG and PNG files are embedded at their original quality.',
+        directAnswer: 'Image to PDF combines JPG, PNG, WebP, or HEIC images into one PDF. Put the images in order, choose a page size like A4, and download the file.',
         features: [
             'Convert multiple images to a single multi-page PDF',
-            'Drag and drop to reorder pages before conversion',
+            'Reorder pages before conversion',
             'Page size options: A4, Letter, Legal, A3, A5, and Fit to Image',
             'Auto-detect orientation or force portrait/landscape',
             'Image fit modes: contain (no crop) or fill (auto crop)',
@@ -176,26 +177,26 @@ export const toolContentMap: Record<string, ToolContent> = {
         faqs: [
             { question: 'How many images can I combine into one PDF?', answer: 'Up to 30 images per run, 15 MB each, and 120 MB combined. Split a larger set into groups if you hit that cap.' },
             { question: 'Can I choose the page size for the PDF?', answer: 'Yes! Choose from A4, Letter, Legal, A3, A5, or "Fit to Image" which automatically sizes each page to match the image dimensions. You can also set portrait, landscape, or auto-detect orientation.' },
-            { question: 'Will the image quality be preserved in the PDF?', answer: 'Yes, images are embedded at their original resolution. The output PDF maintains the full quality of your source images with no additional compression applied.' },
+            { question: 'Will the image quality be preserved in the PDF?', answer: 'JPG and PNG images are embedded at their original resolution without extra compression. Other formats such as WebP and HEIC are converted to high-quality JPEG or PNG first.' },
             { question: 'What is the difference between "Contain" and "Fill" fit modes?', answer: 'Contain shrinks the whole image to fit inside the page with no cropping — you may see white margins. Fill enlarges the image to cover the entire page and crops the overflow — no margins, but edges are trimmed.' },
-            { question: 'Should I resize images before converting to PDF?', answer: 'Only if you need to. Photos straight from a phone camera print sharply at A4 because they carry plenty of pixels. Resize first when the images are oversized for an upload limit or when every page must match specific dimensions.' }
+            { question: 'Should I resize images before converting to PDF?', answer: 'Only if you need to. Photos straight from a phone camera print sharply at A4 because they carry plenty of pixels. Resize first when the images are oversized for an upload limit or when every page must match specific dimensions.' },
         ],
         steps: [
-            { title: 'Upload images', description: 'Select one or more images (JPG, PNG, WebP) you want to include in your PDF.' },
-            { title: 'Arrange and configure', description: 'Drag and drop the thumbnails to reorder pages. Select your page size and orientation settings.' },
-            { title: 'Generate PDF', description: 'Click process to embed the images into a single PDF document and save it.' }
+            { title: 'Upload images', description: 'Select one or more JPG, PNG, WebP, or HEIC images.' },
+            { title: 'Arrange and configure', description: 'Use the arrow buttons to put pages in order, then choose page size and orientation.' },
+            { title: 'Generate PDF', description: 'Click process to embed the images into a single PDF document and save it.' },
         ],
         commonProblems: [
             { problem: 'Images are cut off in the PDF', solution: 'If your images are cut off, try changing the "Fit" setting to "Contain" so the entire image shrinks to fit the page without cropping.' },
             { problem: 'The PDF is too large to upload', solution: 'Photos embedded at full resolution make heavy PDFs. Run the finished PDF through Compress PDF, or compress the images before converting — compressing images first gives finer control per page.' },
-            { problem: 'My HEIC photos are rejected', solution: 'Convert HEIC files to JPG first with the HEIC to JPG tool, then bring the JPGs here. HEIC is not a direct input format for this tool.' }
+            { problem: 'An iPhone photo will not load', solution: 'HEIC photos are accepted and converted automatically. If one still fails, convert it with HEIC to JPG first.' },
         ],
-        supportedFormats: 'Input: JPG, JPEG, PNG, WebP, BMP — Output: PDF',
-        relatedTools: ['compress-image', 'resize-image', 'merge-pdf', 'compress-pdf'],
+        supportedFormats: 'Input: JPG, PNG, WebP, HEIC | Output: PDF',
+        relatedTools: ['compress-pdf-to-300kb', 'compress-pdf', 'merge-pdf', 'compress-image', 'join-images-online'],
     },
 
     'increase-image-size-in-kb': {
-        about: 'Increase Image Size in KB expands an image\'s storage footprint to satisfy strict minimum upload thresholds enforced by government recruitment systems, university entrance exams, and civil service portals. Web forms frequently reject photos smaller than 20 KB or 50 KB under the assumption that smaller files lack sufficient resolution. Instead of degrading visual fidelity, this tool intelligently raises the encoded byte size through subtle JPEG quantization matrix padding and safe container metadata embedding. The underlying pixel dimensions (width and height), color gamut, and visual sharpness remain identical to your original image. Files are processed on our servers for this request (up to 25 MB, 50 megapixels max) and temporary files are purged automatically within 60 minutes, making it suitable for job applicants, visa applicants, and exam candidates who need a compliant file fast.',
+        about: 'Increase Image Size in KB expands an image\'s storage footprint to satisfy strict minimum upload thresholds enforced by government recruitment systems, university entrance exams, and civil service portals. Web forms frequently reject photos smaller than 20 KB or 50 KB under the assumption that smaller files lack sufficient resolution. Instead of degrading visual fidelity, this tool intelligently raises the encoded byte size through subtle JPEG quantization matrix padding and safe container metadata embedding. The underlying pixel dimensions (width and height), color gamut, and visual sharpness remain identical to your original image. Files are processed on our servers for this request (up to 25 MB, 50 megapixels max) and temporary files are deleted immediately after the response, and always within 60 minutes, making it suitable for job applicants, visa applicants, and exam candidates who need a compliant file fast.',
         directAnswer: 'The Increase Image Size in KB tool pads an image\'s file size up to your required threshold (such as 20 KB, 50 KB, or 100 KB) without altering pixel dimensions, visual clarity, or image resolution, ensuring rejection-free uploads to official forms.',
         steps: [
             { title: 'Upload image', description: 'Select your JPG, PNG, or WebP photo that falls below the portal threshold.' },
@@ -211,7 +212,7 @@ export const toolContentMap: Record<string, ToolContent> = {
             'Visual quality and pixel dimensions remain identical to the original',
             'Works with JPG, PNG, and WebP image formats',
             'Meets strict minimum file size criteria for government and exam portals',
-            'Server-side processing (up to 25 MB) with automatic file purging within 60 minutes',
+            'Server-side processing (up to 25 MB) with files deleted immediately after the response, and always within 60 minutes',
         ],
         useCases: [
             'Students uploading photos to exam portals with minimum size requirements (e.g., 50 KB)',
@@ -223,92 +224,84 @@ export const toolContentMap: Record<string, ToolContent> = {
             { question: 'Why would a website require a minimum image file size?', answer: 'Many recruitment and government portals enforce a minimum file size (e.g., 50 KB to 200 KB) as an automated filter to prevent applicants from submitting tiny, pixelated thumbnail photos.' },
             { question: 'Does increasing file size alter image dimensions or sharpness?', answer: 'No. Pixel dimensions, color balance, and perceived sharpness are 100% preserved. The file size is enlarged using lossless metadata and encoding parameter adjustments.' },
             { question: 'Can I target an exact file size in KB or MB?', answer: 'Yes. Specify your exact target threshold in KB (e.g., 100 KB), and the tool recalculates file padding to closely hit or exceed your required boundary.' },
-            { question: 'Is my personal ID photo secure when using this tool?', answer: 'Yes. Your file is sent over encrypted HTTPS, processed on our servers for this single request, and temporary files are purged automatically within 60 minutes. Files are never used for advertising or model training.' },
+            { question: 'Is my personal ID photo secure when using this tool?', answer: 'Yes. Your file is sent over encrypted HTTPS, processed on our servers for this single request, and temporary files are deleted immediately after the response, and always within 60 minutes. Files are never used for advertising or model training.' },
         ],
         supportedFormats: 'JPG, JPEG, PNG, WebP',
         relatedTools: ['compress-image', 'resize-image', 'passport-size-photo', 'convert-dpi'],
     },
 
     'increase-image-quality': {
-        about: 'Increase Image Quality is a free online tool that makes a blurry, dark, grainy, or heavily compressed picture look sharp again — no software install, no account, no watermark. Upload a photo from a phone, camera, screenshot, scan, or old family album and the AI raises perceived quality in three ways: it recovers edge detail that lossy compression flattened, it clears ISO grain from low-light shots, and it rebalances exposure and color so faces and text read clearly. Because the original file is never overwritten, you can enhance a copy and keep the source untouched. The same pass works before you upload to WhatsApp, Instagram, a job portal, or a school form, where a soft photo is usually the reason the picture is rejected or looks bad in the preview. If you also need more pixels for printing, run Upscale Image after this step.',
-        directAnswer: 'Increase Image Quality employs neural network models to restore contrast, suppress ISO noise, recover fine edge detail, and balance exposure across under-lit or degraded photos in seconds.',
+        about: 'Increase Image Quality is a free image enhancer for photos that look flat, dull, or slightly blurry. It sharpens edges, improves contrast automatically, and lifts brightness and color in one step. Choose Natural for a subtle enhancement or Vivid for a stronger one, then compare before and after. The enhancer uses standard image adjustments, so results stay true to your original. It cannot fully unblur a badly out-of-focus or motion-blurred shot. To enhance a whole PDF, use the Upscale PDF tool.',
+        directAnswer: 'Increase Image Quality enhances photos by sharpening slightly blurry edges, improving contrast, and lifting brightness and color. Choose Natural or Vivid and compare the result.',
         steps: [
-            { title: 'Upload low-quality photo', description: 'Drag and drop your JPG, PNG, WebP, or HEIC image into the enhancement workspace.' },
-            { title: 'Neural analysis & enhancement', description: 'The algorithm automatically evaluates ISO grain, exposure curves, and edge sharpness to apply balanced enhancement.' },
-            { title: 'Compare and download', description: 'Inspect the side-by-side before-and-after preview and download your sharpened, color-balanced photo.' }
+            { title: 'Upload a photo', description: 'Drop in a JPG, PNG, WebP, or HEIC image up to 20 MB.' },
+            { title: 'Choose Natural or Vivid', description: 'Natural is subtle. Vivid adds more contrast, color, and sharpening.' },
+            { title: 'Compare and download', description: 'Check the before-and-after preview and save the enhanced copy.' },
         ],
         commonProblems: [
-            { problem: 'Photo appears over-sharpened with visible halos', solution: 'If an image was already compressed multiple times, edge enhancement can exaggerate compression artifacts. Try running a mild noise reduction or resizing the image before applying sharpening.' },
-            { problem: 'Facial details appear overly smooth', solution: 'For close-up portraits, moderate enhancement levels preserve natural skin texture and eyelash definition while balancing tone and removing shadow grain.' },
-            { problem: 'The enhanced photo looks good but is still small in pixels', solution: 'This tool improves sharpness, color, and noise without changing pixel dimensions. If you need a larger file for print, run Upscale Image afterwards to multiply the resolution.' }
+            { problem: 'Edges look harsh or grain is more visible', solution: 'Sharpening also brings out noise and compression artifacts. Switch to Natural mode.' },
+            { problem: 'The photo is still blurry', solution: 'Sharpening only helps mild softness. Heavy motion blur or an out-of-focus subject cannot be restored.' },
+            { problem: 'The photo is still too small', solution: 'This tool keeps the same dimensions. Use Upscale Image to enlarge it about 2×.' },
         ],
         features: [
-            'AI-driven luminance recovery, edge sharpening, and color grading',
-            'Advanced chroma and luminance noise reduction for low-light smartphone shots',
-            'Recovers edge definition without introducing harsh ringing or edge halos',
-            'Automatic white balance correction for warm indoor and cold outdoor lighting',
-            'Optimized for portraits, scanned vintage memories, product photos, and graphics',
-            'Works on iPhone HEIC, Android, screenshots, scans, and camera JPEGs — up to 20 MB',
+            'Automatic contrast balancing for flat or hazy photos',
+            'Edge sharpening with a very light softening pass',
+            'Brightness and saturation lift',
+            'Natural and Vivid modes with a before-and-after preview',
+            'Works with HEIC photos from iPhone, up to 20 MB',
         ],
         useCases: [
-            'Restoring vintage family photo prints and scanned historical records',
-            'Correcting dark, grainy smartphone photos taken in low-light evening conditions',
-            'Upgrading product listings on Amazon, Shopify, and eBay to look clean and professional',
-            'Sharpening screenshot slides, text graphics, and diagram captures for presentations',
-            'Cleaning up a soft photo before uploading it to WhatsApp, Instagram, or a job application form',
-            'Making passport, ID, and exam application photos look crisp before the portal rejects them',
+            'Reviving faded scans of old family photos',
+            'Adding punch to flat product photos',
+            'Making a dull phone photo pop before sharing',
+            'Improving contrast on a washed-out screenshot or scan',
         ],
         faqs: [
-            { question: 'How does AI image enhancement restore degraded photos?', answer: 'Our AI model evaluates pixel neighborhood gradients to identify compression artifacts, sensor noise, and motion blur. By matching degraded features against deep visual models trained on millions of high-resolution images, it infers missing textures and sharpens boundaries while removing grain.' },
-            { question: 'Can this tool fix severely blurred or pixelated images?', answer: 'AI enhancement excels at fixing mild to moderate blur, sensor noise, and underexposure. However, if a subject is completely illegible or captured at very tiny dimensions (e.g. 50x50 pixels), true original information cannot be perfectly hallucinated from scratch.' },
-            { question: 'Does enhancing an image increase its file size?', answer: 'Yes, enhanced images often have slightly larger file sizes because recovered textures, finer edges, and cleaner gradients contain more high-frequency entropy than muddy, low-quality compression blocks.' },
-            { question: 'Are my uploaded personal or family photos kept private?', answer: 'Yes. Processed files are held in temporary memory solely for the enhancement operation and are automatically deleted immediately after download or permanently purged within 60 minutes. We never store, publish, or train models on user images.' },
-            { question: 'What is the difference between Increase Image Quality and Upscale Image?', answer: 'Increase Image Quality enhances sharpness, lighting, color, and noise without necessarily changing pixel dimensions. Upscale Image increases resolution and size (e.g. 2x) for large prints. If your photo looks blurry or dark, start here; if you need more pixels for printing, run Upscale Image after enhancing.' },
-            { question: 'How can I increase the quality of a photo without losing the original?', answer: 'Download the enhanced copy and leave the source file alone. This tool never edits or overwrites your upload — it returns a new JPG or PNG, so the original stays in your gallery exactly as it was.' },
-            { question: 'How do I increase image quality on my iPhone or Android phone?', answer: 'Open this page in your mobile browser, tap the upload area, and pick the photo from your gallery. HEIC files from iPhones are converted automatically, so there is no app to install and no separate converter to run first.' },
-            { question: 'How do I make a blurry picture clear before sending it on WhatsApp or Instagram?', answer: 'Upload the photo here first, let the enhancement run, then download the sharpened file and send that instead. Both apps compress aggressively, so starting from a sharper source is the only way to keep the final post looking clean.' },
-            { question: 'Can I increase the image quality of a scanned document or an old photograph?', answer: 'Yes. Scans and old prints usually suffer from low DPI, paper grain, and yellowing. The enhancement pass sharpens text edges, reduces scan noise, and corrects color cast, which makes faded documents and vintage photos readable again.' },
-            { question: 'Does increasing image quality change the pixel size of my photo?', answer: 'No. Dimensions stay exactly the same — only sharpness, exposure, color, and noise are adjusted. Use Resize Image to change dimensions, or Upscale Image when you need both more pixels and more detail.' },
+            { question: 'How do I increase the quality of an image online?', answer: 'Upload the photo, choose Natural or Vivid, and run the enhancement. It sharpens edges, balances contrast, and lifts color.' },
+            { question: 'Can this unblur a photo?', answer: 'It can sharpen a slightly soft or blurry photo. It cannot fix heavy motion blur or a badly out-of-focus shot.' },
+            { question: 'How do I enhance the quality of a PDF?', answer: 'Drop the PDF here and it opens in Upscale PDF, which whitens backgrounds, removes shadows, reduces noise, and sharpens text on scanned pages.' },
+            { question: 'Does enhancing change the pixel size?', answer: 'Usually not. Photos over 4096 px on the long edge are scaled down. Use Upscale Image if you need a larger image.' },
+            { question: 'Is my photo uploaded to a server?', answer: 'Yes. The photo is sent over HTTPS to our server for this request only. Temporary files are deleted after the response, and always within 60 minutes. Photos are not kept or used to train models.' },
         ],
-        supportedFormats: 'JPG, JPEG, PNG, WebP, HEIC',
-        relatedTools: ['upscale-image', 'remove-image-background', 'beautify-image', 'convert-dpi', 'retouch-photo'],
+        supportedFormats: 'Input: JPG, PNG, WebP, HEIC (up to 20 MB) | Output: PNG, or JPG for very large files',
+        relatedTools: ['upscale-pdf', 'upscale-image', 'beautify-image', 'retouch-photo', 'convert-dpi'],
     },
 
     // ═══════════════════════════════════════════════════════════════════════
     // BASIC EDITING TOOLS
     // ═══════════════════════════════════════════════════════════════════════
     'crop-image': {
-        about: 'Crop Image frames and trims photographs to emphasize key subjects, correct photographic composition, or adapt images to specific display aspect ratios. Whether trimming distracting background elements, removing unsightly scanner borders, or aligning compositions to the photographic rule of thirds, this tool provides intuitive interactive crop handles alongside standardized aspect ratio presets (16:9 widescreen, 4:3 standard, 1:1 square, 3:2 landscape). Cropping discards unselected edge pixels without recompressing the remaining area, maintaining 100% of the original visual quality. Browser-based execution ensures standard JPG, PNG, and WebP files process locally on your device with complete privacy.',
+        about: 'Crop Image frames and trims photographs to emphasize key subjects, correct photographic composition, or adapt images to specific display aspect ratios. Whether trimming distracting background elements, removing unsightly scanner borders, or aligning compositions to the photographic rule of thirds, this tool provides intuitive interactive crop handles alongside standardized aspect ratio presets (16:9 widescreen, 4:3 standard, 1:1 square, 3:2, 2:3, and 9:16). Cropping discards unselected edge pixels without recompressing the remaining area, maintaining 100% of the original visual quality. Browser-based execution ensures standard JPG, PNG, and WebP files process locally on your device with complete privacy.',
         directAnswer: 'Crop Image trims unwanted edges using aspect-ratio presets and a drag box. For an exact pixel size, crop first, then open Resize Image.',
         steps: [
             { title: 'Upload Image', description: 'Drag and drop your photo into the crop area or click to browse files from your device.' },
             { title: 'Select Crop Region', description: 'Choose a preset ratio like 16:9, or freely drag the corners of the crop box to frame your desired area.' },
-            { title: 'Apply & Download', description: 'Click the crop button to process instantly, then download the newly framed image to your device.' }
+            { title: 'Apply & Download', description: 'Click the crop button to process instantly, then download the newly framed image to your device.' },
         ],
         commonProblems: [
             { problem: 'My cropped image looks blurry.', solution: 'Ensure you are not zooming in too much on a low-resolution original photo. Cropping reduces the overall pixel count.' },
-            { problem: 'I need an exact 800x600 size.', solution: 'Crop with the closest aspect ratio, then open Resize Image and enter 800×600 pixels.' }
+            { problem: 'I need an exact 800x600 size.', solution: 'Crop with the closest aspect ratio, then open Resize Image and enter 800×600 pixels.' },
         ],
         features: [
-            'Preset aspect ratios: 16:9 widescreen, 4:3 standard, 1:1 square, 3:2 landscape',
+            'Aspect ratios: free, 1:1, 4:3, 16:9, 3:2, 2:3, and 9:16',
             'Interactive drag handles for freeform boundary framing',
             'Browser canvas processing for instant, private cropping of JPG, PNG, and WebP',
             'Lossless coordinate slicing preserving native pixel quality in the retained area',
-            'Download directly with original color profile and depth preserved'
+            'PNG output',
         ],
         useCases: [
             'Removing unwanted borders or distracting background elements from photos',
             'Cropping product images to consistent dimensions for e-commerce stores',
             'Preparing social media posts with platform-specific aspect ratios',
-            'Reframing compositions to follow professional photographic rules'
+            'Reframing compositions to follow professional photographic rules',
         ],
         faqs: [
             { question: 'Can I crop to an exact pixel size?', answer: 'Not in this crop box. Use an aspect-ratio preset or free drag, then Resize Image if you need an exact width and height.' },
             { question: 'Is cropping done on my device or uploaded?', answer: 'JPG, PNG, and WebP crops run in the browser. HEIC photos are converted on our servers first, then cropped locally.' },
             { question: 'Does cropping an image cause quality loss in the retained area?', answer: 'No. The cropped area retains its exact original pixel sharpness and color fidelity. No lossy recompression is introduced to the cropped region.' },
-            { question: 'Can I undo or reset my crop box before exporting?', answer: 'Yes. You can drag the corner and edge handles to re-expand the frame at any time, or click the reset button to restore the original uncropped dimensions.' },
+            { question: 'Can I adjust the crop before saving?', answer: 'Yes. Drag inside the box to move it or drag a corner to resize it.' },
         ],
-        supportedFormats: 'JPG, JPEG, PNG, WebP, GIF, BMP',
+        supportedFormats: 'Input: JPG, PNG, WebP | Output: PNG',
         relatedTools: ['circle-crop', 'square-image-cropper', 'freehand-crop', 'resize-image'],
     },
 
@@ -318,24 +311,24 @@ export const toolContentMap: Record<string, ToolContent> = {
         steps: [
             { title: 'Upload Your Photo', description: 'Select the image you want to turn into a circle from your computer or phone.' },
             { title: 'Position the Circle', description: 'Drag the circular crop mask over your subject and resize it to fit perfectly.' },
-            { title: 'Save as PNG', description: 'Download the final image. It will save as a transparent PNG so the corners remain invisible.' }
+            { title: 'Save as PNG', description: 'Download the final image. It will save as a transparent PNG so the corners remain invisible.' },
         ],
         commonProblems: [
             { problem: 'The corners are white instead of transparent.', solution: 'The tool automatically exports as a PNG to preserve transparency. If you convert it to JPG later, the transparent corners will turn white.' },
-            { problem: 'The circle is cutting off my face.', solution: 'Before cropping, make sure your original image has enough padding around the subject to fit a perfect circle.' }
+            { problem: 'The circle is cutting off my face.', solution: 'Before cropping, make sure your original image has enough padding around the subject to fit a perfect circle.' },
         ],
         features: [
             'Perfect circle cropping with clean transparent alpha-channel background',
             'Interactive circular mask with draggable positioning and radius scaling',
             'Exported in lossless PNG format for seamless graphic overlays',
             '100% client-side canvas processing for complete document confidentiality',
-            'Works seamlessly across high-resolution phone portraits and camera scans'
+            'Works seamlessly across high-resolution phone portraits and camera scans',
         ],
         useCases: [
             'Creating round profile avatars for Slack, GitHub, Twitter, and messaging apps',
             'Designing circular logo badges and vector sticker elements',
             'Preparing circular staff portraits for company website "About Us" pages',
-            'Creating round digital medals, tokens, and printable scrapbooking decals'
+            'Creating round digital medals, tokens, and printable scrapbooking decals',
         ],
         faqs: [
             { question: 'What format is the circle-cropped image?', answer: 'The output is PNG with transparency. Areas outside the circle are transparent, allowing the image to blend seamlessly onto any background.' },
@@ -344,42 +337,42 @@ export const toolContentMap: Record<string, ToolContent> = {
             { question: 'Are my private avatar photos uploaded to your servers?', answer: 'No. The circular clipping mask is rendered directly on your local device via HTML5 Canvas. Your photos never leave your computer.' },
         ],
         supportedFormats: 'Input: JPG, PNG, WebP — Output: Transparent PNG',
-        relatedTools: ['crop-image', 'square-image-cropper', 'remove-image-background', 'resize-image'],
+        relatedTools: ['freehand-crop', 'square-image-cropper', 'remove-image-background', 'crop-image'],
     },
 
     'square-image-cropper': {
-        about: 'Square Image Cropper converts rectangular photos into 1:1 square crops, ideal for Instagram feed grids, profile pictures, and e-commerce product catalogs. Modern camera sensors capture in 4:3 or 16:9 aspect ratios, requiring cropping to fit square containers without ugly pillarboxing or distorted stretching. This tool locks the crop boundary to a 1:1 aspect ratio while allowing you to reposition the frame over the most compelling part of your subject. The output preserves the maximum possible resolution based on the image\'s shorter dimension, exporting clean, uncompressed squares in seconds directly through client-side browser execution.',
+        about: 'Square Image Cropper converts rectangular photos into 1:1 square crops, ideal for Instagram feed grids, profile pictures, and e-commerce product catalogs. Modern camera sensors capture in 4:3 or 16:9 aspect ratios, requiring cropping to fit square containers without ugly pillarboxing or distorted stretching. This tool locks the crop boundary to a 1:1 aspect ratio while allowing you to reposition the frame over the most compelling part of your subject. Drag a corner to change the size. The selected area is exported at its original resolution as a PNG, and the image stays in your browser.',
         directAnswer: 'The Square Image Cropper quickly transforms any rectangular photo into a perfect 1:1 square. It simplifies formatting pictures for Instagram feeds, profile avatars, and product thumbnails without stretching or distorting the original image.',
         steps: [
             { title: 'Choose an Image', description: 'Upload a picture that you need formatted into a perfect square.' },
             { title: 'Adjust the Square Frame', description: 'Move the locked 1:1 ratio box to highlight the most important part of your photo.' },
-            { title: 'Download Square Image', description: 'Process the crop and save your perfectly proportioned square photo.' }
+            { title: 'Download Square Image', description: 'Process the crop and save your perfectly proportioned square photo.' },
         ],
         commonProblems: [
-            { problem: 'I want to add white borders instead of cropping.', solution: 'This tool cuts off the excess edges. To keep the whole image and add borders, use our Add Margin or Resize tools instead.' },
-            { problem: 'The crop box cuts out too much.', solution: 'Square cropping requires removing either the sides or top/bottom of a rectangular image. Try resizing the box to its maximum limit.' }
+            { problem: 'I want to add white borders instead of cropping.', solution: 'This tool trims the edges. To keep the whole picture, use Resize Image with a square size and the “Fit inside” option.' },
+            { problem: 'The crop box cuts out too much.', solution: 'Square cropping requires removing either the sides or top/bottom of a rectangular image. Try resizing the box to its maximum limit.' },
         ],
         features: [
             'Strictly locked 1:1 square aspect ratio crop',
             'Free draggable positioning across the entire canvas',
             'Instant client-side rendering with zero server latency',
-            'Retains maximum native camera resolution within the square boundary',
-            'Zero quality degradation or lossy recompression artifacts'
+            'Exports at the original resolution of the selected area',
+            'Lossless PNG output',
         ],
         useCases: [
             'Standardizing product photography for Shopify, Amazon, and Etsy catalogs',
             'Cropping travel and lifestyle photography for Instagram feed uniformity',
             'Creating square profile photos and company logo icons',
-            'Formatting photos for square ceramic tiles and customized photo gifts'
+            'Formatting photos for square ceramic tiles and customized photo gifts',
         ],
         faqs: [
-            { question: 'What size is the square output?', answer: 'The square output matches the smaller dimension of your original image by default. For example, a 1200×800 pixel image will produce an 800×800 square. You can also specify a custom square size.' },
+            { question: 'What size is the square output?', answer: 'The output matches the area you select, at the image’s original resolution. The largest square possible equals the shorter side, so a 1200 × 800 image gives up to 800 × 800. Use Resize Image afterward for an exact size like 1080 × 1080.' },
             { question: 'Is this different from regular cropping with 1:1 ratio?', answer: 'It works similarly but is optimized for the square use case with a simpler interface. One click gives you a perfect square with no need to manually set aspect ratios.' },
-            { question: 'How do I prevent cropping out important parts of a wide panoramic photo?', answer: 'A 1:1 square crop inherently removes the outer edges of wide images. If you need to preserve the entire wide photo in a square format, consider adding border margins instead of cropping.' },
+            { question: 'How do I prevent cropping out important parts of a wide panoramic photo?', answer: 'A square crop always trims a wide photo. To keep everything, use Resize Image with a square size and the “Fit inside” option.' },
             { question: 'Does square cropping change the image sharpness or color?', answer: 'No. Cropping only discards outer pixels; every pixel inside the square boundary retains its native camera sharpness and color values.' },
         ],
-        supportedFormats: 'JPG, JPEG, PNG, WebP, GIF, BMP',
-        relatedTools: ['crop-image', 'circle-crop', 'resize-image', 'compress-image'],
+        supportedFormats: 'Input: JPG, PNG, WebP | Output: PNG',
+        relatedTools: ['freehand-crop', 'circle-crop', 'crop-image', 'resize-image'],
     },
 
     'freehand-crop': {
@@ -388,67 +381,69 @@ export const toolContentMap: Record<string, ToolContent> = {
         steps: [
             { title: 'Open Your Image', description: 'Load the picture containing the object you want to manually cut out.' },
             { title: 'Draw the Outline', description: 'Use your cursor or finger to carefully trace a continuous line around your subject.' },
-            { title: 'Extract and Save', description: 'Close the shape to remove the background, then download the isolated object as a transparent PNG.' }
+            { title: 'Extract and Save', description: 'Close the shape to remove the background, then download the isolated object as a transparent PNG.' },
         ],
         commonProblems: [
-            { problem: 'My drawn lines are too jagged.', solution: 'Try drawing slower for better precision, or zoom in on the image before you start tracing your shape.' },
-            { problem: 'The background isn\'t transparent.', solution: 'Ensure you download the final image in PNG format, as JPG does not support transparent backgrounds.' }
+            { problem: 'My drawn lines are too jagged.', solution: 'Draw more slowly and clear the outline to try again. For small subjects, crop closer to the subject with Crop Image first so it fills more of the canvas.' },
+            { problem: 'The background looks white or black in another app.', solution: 'The download is always a transparent PNG. Some viewers show transparency as white or black, and converting the file to JPG removes it. Keep the PNG when you place it in a design.' },
         ],
         features: [
             'Draw any arbitrary polygon or freeform shape to define crop boundaries',
             'Full alpha transparency rendered outside the traced polygon',
-            'Interactive control point editing for precision boundary fine-tuning',
+            'Release to close the shape automatically; redraw any time before exporting',
             'Lossless PNG export mode preserving sharp cutout edges',
-            'Works seamlessly with mouse, trackpad, or touch stylus input'
+            'Works seamlessly with mouse, trackpad, or touch stylus input',
         ],
         useCases: [
             'Isolating irregular objects, animals, and items from cluttered backgrounds',
-            'Creating custom digital stickers and vinyl decal cut lines',
+            'Creating custom digital stickers and cutouts',
             'Extracting individual faces and figures from group event photography',
-            'Preparing irregular collage elements for scrapbooks and digital art'
+            'Preparing irregular collage elements for scrapbooks and digital art',
         ],
         faqs: [
             { question: 'How do I draw the freehand crop area?', answer: 'Click and drag your mouse (or use your finger on touch screens) to trace the outline of the area you want to keep. When you release, the shape closes automatically and everything outside is removed.' },
-            { question: 'Can I edit the shape after drawing it?', answer: 'Yes, you can adjust control points after drawing to fine-tune the crop boundary. Use undo/redo to correct mistakes.' },
+            { question: 'Can I edit the shape after drawing it?', answer: 'Not point by point. Clear the outline or draw again to replace it, then export when the shape looks right.' },
             { question: 'Can I use Freehand Crop on mobile phones and tablets?', answer: 'Yes! You can use your finger or an Apple Pencil / stylus on touchscreens to trace smooth, precise outlines around your subjects.' },
             { question: 'What software can I use the exported cutout image in?', answer: 'Because the cutout is saved as a transparent PNG, you can drop it directly into Canva, Photoshop, PowerPoint, Google Slides, or website builders with zero white background box.' },
+            { question: 'How do I crop an irregular shape online?', answer: 'Upload your photo, hold and drag around the irregular outline, and release. The area outside the outline becomes transparent, and you download the cutout as a PNG trimmed to the shape.' },
         ],
         supportedFormats: 'Input: JPG, PNG, WebP — Output: Transparent PNG',
-        relatedTools: ['crop-image', 'circle-crop', 'remove-image-background', 'censor-photo'],
+        relatedTools: ['circle-crop', 'square-image-cropper', 'crop-image', 'remove-image-background', 'censor-photo'],
     },
 
     'rotate-image': {
-        about: 'Rotate Image provides loss-free 90-degree orthogonal turns as well as continuous fractional-degree angle rotation directly inside your browser. Digital cameras and smartphone sensors frequently record orientation metadata (EXIF tags) rather than physically rotating the pixel grid, leading to photos appearing sideways or upside down when uploaded to legacy websites, email clients, or PDF generators. This tool rewires the underlying pixel array or re-encodes rotation natively, ensuring the corrected angle is permanently baked into the image matrix. Custom fractional rotation features bicubic pixel resampling and optional canvas expansion, allowing you to level tilted horizons, straighten skewed receipts, or align architectural scans with sub-pixel precision.',
-        directAnswer: 'The Rotate Image tool instantly straightens tilted photos or rotates pictures by 90°, 180°, 270°, or any custom degree, permanently correcting orientation without server uploads or quality loss.',
+        about: 'Rotate Image turns a sideways or tilted picture the right way up. Use the quick buttons for 90° or 180°, or set any whole-degree angle from -180° to 180° with the slider. You can flip horizontally or vertically in the same step. The canvas expands so corners are not cut off, and you can save as JPG, PNG, or WebP.',
+        directAnswer: 'Rotate Image turns pictures by 90°, 180°, or any angle between -180° and 180°, and can flip them too, all in your browser.',
         steps: [
-            { title: 'Upload image or scan', description: 'Select the photo, receipt, or document that needs orientation correction.' },
-            { title: 'Set rotation angle', description: 'Click 90° clockwise/counterclockwise buttons or use the degree slider to level tilted horizons.' },
-            { title: 'Export straightened image', description: 'Download your permanently oriented image in JPG, PNG, or WebP format.' }
+            { title: 'Upload an image', description: 'Choose the photo or scan to rotate.' },
+            { title: 'Set the angle', description: 'Click 90°, 180°, or -90°, or drag the slider.' },
+            { title: 'Apply and download', description: 'Pick JPG, PNG, or WebP in the output settings if you want, then save.' },
         ],
         commonProblems: [
-            { problem: 'Custom rotation adds triangular empty space at the corners.', solution: 'Rotating at non-90° angles tilts the rectangular frame. The canvas expands to avoid clipping corners. Use our Crop Image tool afterward to trim the excess border.' },
-            { problem: 'My phone still displays the image in the old orientation.', solution: 'Some mobile photo galleries cache obsolete EXIF tags. The downloaded file contains permanently re-encoded pixels; opening it in any browser or document viewer shows the corrected orientation.' }
+            { problem: 'Empty corners appear after rotating', solution: 'Angled rotation leaves triangular gaps. They are white in JPG and transparent in PNG. Trim them with Crop Image.' },
+            { problem: 'My phone still displays the image in the old orientation.', solution: 'Some mobile photo galleries cache obsolete EXIF tags. The downloaded file contains permanently re-encoded pixels; opening it in any browser or document viewer shows the corrected orientation.' },
         ],
         features: [
-            'Quick rotate: 90° clockwise, counterclockwise, and 180° flips',
-            'Custom fractional angle rotation with degree slider and numerical input',
-            'Maintains original pixel clarity and full resolution upon export',
-            'Client-side canvas processing ensures immediate results and zero uploads',
-            'Compatible with JPG, PNG, WebP, GIF, and BMP files'
+            'Quick 90°, 180°, and -90° buttons',
+            'Any angle from -180° to 180° in 1° steps',
+            'Horizontal and vertical flip',
+            'JPG, PNG, or WebP output with adjustable quality',
+            'Runs in your browser, so your image is not uploaded',
         ],
         useCases: [
             'Fixing sideways phone photos and digital camera captures',
             'Straightening tilted document scans, invoices, and receipts',
             'Leveling crooked landscape horizons before publishing',
-            'Correcting orientation before uploading to strict job and visa portals'
+            'Correcting orientation before uploading to strict job and visa portals',
         ],
         faqs: [
-            { question: 'Is 90-degree rotation completely lossless?', answer: 'Yes. Rotating at 90°, 180°, or 270° rearranges pixel coordinates across the canvas grid without resampling, preserving the exact visual quality of the original file.' },
-            { question: 'Can I rotate by exact fractions of a degree to straighten a horizon?', answer: 'Yes. Use the fine-tuning slider or enter exact numerical degrees (e.g., 2.5° or -1.8°) to straighten crooked horizon lines or tilted document scans.' },
+            { question: 'Does rotating reduce quality?', answer: 'Choose PNG output to avoid compression loss. JPG and WebP are re-encoded, which causes a small loss at the default 92% quality.' },
+            { question: 'Can I rotate by a fraction of a degree?', answer: 'No. The slider moves in whole degrees.' },
+            { question: 'How do I rotate 270°?', answer: 'Click -90°, which gives the same result.' },
             { question: 'Why do smartphone photos frequently appear sideways?', answer: 'Smartphones often save photos in their raw sensor orientation and attach an EXIF metadata tag indicating device tilt. If a website ignores EXIF tags, the image looks sideways. This tool permanently rotates the actual pixel grid.' },
-            { question: 'Are rotated images processed privately on my computer?', answer: 'Yes. Rotation runs locally in your web browser via HTML5 Canvas. Your personal photos, identity cards, and receipts are never uploaded to any remote server.' },
+            { question: 'Is my image uploaded?', answer: 'No. Processing happens in your browser. Only HEIC photos are converted on our server first.' },
         ],
-        supportedFormats: 'JPG, JPEG, PNG, WebP, GIF, BMP',
+        supportedFormats: 'Input: JPG, PNG, WebP | Output: JPG, PNG, WebP',
         relatedTools: ['flip-image', 'crop-image', 'resize-image'],
     },
 
@@ -523,37 +518,39 @@ export const toolContentMap: Record<string, ToolContent> = {
     },
 
     'add-text-to-image': {
-        about: 'Add Text to Image overlays custom typography, titles, captions, and annotations onto photographs and graphics directly in your browser. Whether creating engaging social media quote graphics, adding descriptive labels to technical diagrams, designing YouTube thumbnail titles, or adding copyright text, this tool gives you complete control over font family, font size, text color, stroke outlines, and background highlights. Text is rendered directly onto the client canvas with anti-aliasing to ensure crisp legibility at any resolution. You can drag and position the text box anywhere across the canvas, apply opacity controls, and export the composite in PNG, JPG, or WebP format with zero server uploads.',
-        directAnswer: 'Add Text to Image lets you easily overlay custom typography onto your photos. You can design memes, YouTube thumbnails, and social media quotes by adjusting fonts, colors, borders, and shadows right in your browser.',
+        about: 'Add Text to Image lets you place as many captions as you like on a photo. Each one can span several lines and has its own font, color, size, weight, and alignment. Choose an outline, a drop shadow, or a background box to keep text readable, then drag it into place. The result is saved at the original resolution.',
+        directAnswer: 'Add Text to Image places multiple captions on a photo with a choice of fonts, colors, outlines, shadows, and background boxes.',
         steps: [
-            { title: 'Upload Background Photo', description: 'Select the image you want to use as the base for your text.' },
-            { title: 'Type and Style Text', description: 'Enter your message, select a font, pick a color, and add effects like shadows or outlines for readability.' },
-            { title: 'Position and Save', description: 'Drag the text to the perfect spot, then download your newly captioned image.' }
+            { title: 'Upload an image', description: 'Choose the photo you want to caption.' },
+            { title: 'Type and style', description: 'Enter your text and pick a font, color, size, and style. Add more items as needed.' },
+            { title: 'Position and save', description: 'Drag each caption into place and download.' },
         ],
         commonProblems: [
-            { problem: 'The text is hard to read against the background.', solution: 'Try adding a text outline (stroke) or a drop shadow. Alternatively, use a contrasting color.' },
-            { problem: 'Text wraps weirdly when I resize it.', solution: 'Use the text box handles to adjust the width of the text area, which will control how the words wrap to the next line.' }
+            { problem: 'The text is hard to read', solution: 'Switch to the Outline or Box style, or move it to a plainer area.' },
+            { problem: 'The text runs off the edge', solution: 'Press Enter to break the line or reduce the size.' },
+            { problem: 'A font looks different on my phone', solution: 'The tool uses fonts installed on your device, so some styles fall back to a similar one.' },
         ],
         features: [
-            'Custom typography with font size, color, stroke outline, and opacity controls',
-            'Interactive draggable text box with multi-line word wrapping',
-            'Rich web font stack support ensuring crisp readability on any screen',
-            '100% client-side canvas processing for instant results and zero file uploads',
-            'Export to JPG, PNG, or WebP with original image dimensions preserved'
+            'Multiple text items with line breaks',
+            'Six font styles, including serif, impact, and handwriting',
+            'Outline, shadow, box, or plain',
+            'Drag to position, with alignment and bold controls',
+            'Full-resolution output',
+            'Runs in your browser, so your image is not uploaded',
         ],
         useCases: [
-            'Creating quote graphics for Instagram, Facebook, and LinkedIn',
-            'Adding descriptive captions, step numbers, and labels to tutorial photos',
-            'Designing eye-catching video thumbnails and promotional banners',
-            'Building customized memes and captioned viral graphics'
+            'Creating quote graphics for social media',
+            'Labeling steps in tutorial photos',
+            'Making video thumbnails and banners',
+            'Building memes with top and bottom captions',
         ],
         faqs: [
-            { question: 'Can I add multiple text elements to one image?', answer: 'The current tool places one caption at a time. Add text, download, then upload that result if you need a second line in a different style.' },
-            { question: 'What fonts are available?', answer: 'Text is drawn with the standard web font stack in your browser. Pick color, size, and placement to keep it readable.' },
-            { question: 'How can I ensure my text is readable over busy photographic backgrounds?', answer: 'Use high-contrast text colors (such as white text over dark areas), add a text outline (stroke), or enable a semi-transparent background box behind the typography.' },
-            { question: 'Are my photos and text messages uploaded to your servers?', answer: 'No. All typography rendering happens locally within your browser using HTML5 Canvas. Your photos and text entries remain completely private.' },
+            { question: 'Can I add more than one text?', answer: 'Yes. Click Add text for each caption and style them separately.' },
+            { question: 'Which fonts are available?', answer: 'Sans serif, serif, impact, typewriter, handwriting, and rounded.' },
+            { question: 'Can I add a background box or shadow?', answer: 'Yes. Each caption can have an outline, shadow, background box, or no effect.' },
+            { question: 'Is my image uploaded?', answer: 'No. Processing happens in your browser. Only HEIC photos are converted on our server first.' },
         ],
-        supportedFormats: 'JPG, JPEG, PNG, WebP, GIF, BMP',
+        supportedFormats: 'Input: JPG, PNG, WebP | Output: JPG for JPG input, otherwise PNG',
         relatedTools: ['watermark-image', 'add-logo-to-image', 'resize-image'],
     },
 
@@ -735,105 +732,104 @@ export const toolContentMap: Record<string, ToolContent> = {
         relatedTools: ['blur-background', 'blur-face', 'motion-blur', 'censor-photo'],
     },
     'blur-background': {
-        about: 'Blur Background simulates shallow depth of field (bokeh) on standard smartphone photography using semantic foreground segmentation algorithms. Professional DSLR lenses utilize wide physical apertures (such as f/1.4 or f/2.8) to create buttery, out-of-focus background blur while maintaining razor-sharp focus on the subject. Most mobile phone lenses feature small sensors that render entire scenes flatly in focus. This tool detects people, pets, and foreground objects, generating an intelligent depth mask that applies progressive Gaussian blur strictly to background pixels. The subject remains crisp and isolated, turning casual snapshots into professional studio-quality headshots and commercial product showcases in seconds.',
+        about: 'Blur Background simulates shallow depth of field (bokeh) on standard smartphone photography using semantic foreground segmentation algorithms. Professional DSLR lenses utilize wide physical apertures (such as f/1.4 or f/2.8) to create buttery, out-of-focus background blur while maintaining razor-sharp focus on the subject. Most mobile phone lenses feature small sensors that render entire scenes flatly in focus. This tool detects people, pets, and foreground objects, creating a mask that separates subject from background and applying Gaussian blur to the background. The subject remains crisp and isolated, turning casual snapshots into professional studio-quality headshots and commercial product showcases in seconds.',
         directAnswer: 'Blur Background uses artificial intelligence to identify the main subject of your photo and applies a soft bokeh blur exclusively to the background. This instantly gives ordinary pictures a professional portrait-mode appearance.',
         steps: [
             { title: 'Upload a portrait or product photo', description: 'Select an image with a clear main subject.' },
             { title: 'Adjust background blur', description: 'Once the AI detects the subject, use the slider to change how out-of-focus the background appears.' },
-            { title: 'Save your portrait', description: 'Download the finished image with its new depth-of-field effect.' }
+            { title: 'Save your portrait', description: 'Download the finished image with its new depth-of-field effect.' },
         ],
         commonProblems: [
-            { problem: "The AI didn't blur the background correctly around complex edges like hair.", solution: 'Try uploading an image with better contrast between the subject and the background, or adjust the blur intensity to make edge imperfections less noticeable.' },
-            { problem: 'The wrong part of the image was kept in focus.', solution: 'Our AI looks for prominent subjects like people or products. If the wrong area is focused, try cropping the image to make the intended subject more central and prominent.' }
+            { problem: 'The AI didn\'t blur the background correctly around complex edges like hair.', solution: 'Try uploading an image with better contrast between the subject and the background, or adjust the blur intensity to make edge imperfections less noticeable.' },
+            { problem: 'The wrong part of the image was kept in focus.', solution: 'Our AI looks for prominent subjects like people or products. If the wrong area is focused, try cropping the image to make the intended subject more central and prominent.' },
         ],
         features: [
             'Semantic foreground segmentation isolating subjects from background scenery',
             'Adjustable bokeh blur slider from subtle environmental focus to creamy blur',
-            'Foreground subjects retain 100% optical sharpness and contrast',
+            'The detected subject is kept sharp while the background is blurred',
             'Works effectively on portrait headshots, pet photography, and product captures',
-            'In-browser processing ensuring personal photographs remain strictly confidential'
+            'Subject detection runs on our server; temporary files are deleted afterward',
         ],
         useCases: [
             'Creating portrait-mode depth of field on photos taken without high-end DSLR cameras',
             'Isolating e-commerce products from busy warehouse or retail backgrounds',
             'Elevating executive headshots for corporate websites, resumes, and LinkedIn',
-            'Softening distracting crowds and signs in vacation and family travel photography'
+            'Softening distracting crowds and signs in vacation and family travel photography',
         ],
         faqs: [
             { question: 'How does AI detect the subject?', answer: 'Our AI model uses deep learning semantic segmentation to identify and separate the foreground subject from the background. It works accurately with people, animals, and products.' },
             { question: 'Can I control how much the background is blurred?', answer: 'Yes! Use the blur intensity slider to adjust from a subtle soft focus to a heavy bokeh effect.' },
             { question: 'How can I get cleaner edges around hair and fine clothing strands?', answer: 'Upload a photo with high lighting contrast between the subject and the background. Clean separation helps the segmentation algorithm preserve delicate flyaway hair strands.' },
-            { question: 'Does blurring the background reduce the sharpness of my subject?', answer: 'No. The foreground subject is masked out from the convolution filter, keeping the person or product at 100% native camera sharpness.' },
+            { question: 'Does blurring the background reduce the sharpness of my subject?', answer: 'The detected subject is not blurred. Photos larger than 4096 px on the long edge are scaled down to that size.' },
         ],
-        supportedFormats: 'JPG, JPEG, PNG, WebP, HEIC',
+        supportedFormats: 'Input: JPG, PNG, WebP, HEIC (up to 20 MB) | Output: PNG, or JPG for very large files',
         relatedTools: ['remove-image-background', 'blur-image', 'blur-face', 'beautify-image'],
     },
     'blur-face': {
-        about: 'Blur Face provides automated facial anonymization using computer vision detection models to detect and obscure human faces across photographs. When sharing photography captured in public spaces, street scenes, corporate events, school activities, or medical case studies, protecting individual identity is required by global privacy regulations including GDPR, CCPA, and COPPA. This tool automatically identifies multiple facial profiles—even at tilted angles or partial profile views—and overlays a heavy privacy blur over facial features while preserving the clarity of the surrounding scene. The blurred pixels are flattened into the downloaded file, ensuring irreversible anonymization without transmitting images to external servers.',
-        directAnswer: 'Blur Face is an automated privacy tool that uses AI to detect and blur human faces in photographs. It allows you to quickly anonymize people in your images while keeping the rest of the picture sharp and clear.',
+        about: 'Blur Face finds faces in a photo with a face-detection model and covers them with blur or pixelation. Set the strength, choose a style, and check how many faces were found. Detection works best on clear, front-facing faces. Small, turned, or partly hidden faces can be missed, so always review the result before sharing.',
+        directAnswer: 'Blur Face automatically detects faces in a photo and blurs or pixelates them, with adjustable strength. Review the result before you share it.',
         steps: [
-            { title: 'Upload photo with faces', description: 'Select an image containing people whose identities you need to protect.' },
-            { title: 'Customize face blur', description: 'Review the automatically detected faces and adjust the blur intensity for each to ensure proper anonymization.' },
-            { title: 'Export the anonymized photo', description: 'Save the image securely; the original sharp faces cannot be recovered from the downloaded file.' }
+            { title: 'Upload a photo', description: 'Choose an image up to 20 MB.' },
+            { title: 'Choose style and strength', description: 'Pick blur or pixelate and set how strong it should be.' },
+            { title: 'Review and download', description: 'Make sure every face is covered, then save.' },
         ],
         commonProblems: [
-            { problem: 'The AI missed a face in the background.', solution: 'Faces that are extremely small, heavily obscured, or at extreme angles might be missed. You can use our Censor Photo tool to manually obscure any undetected faces.' },
-            { problem: 'The blur is not strong enough for privacy compliance.', solution: 'Increase the blur intensity slider until facial features are completely unrecognizable to ensure full GDPR or CCPA compliance.' }
+            { problem: 'A face was missed', solution: 'Small, side-on, or covered faces are harder to detect. Cover them manually with Censor Photo.' },
+            { problem: 'A face is still recognizable', solution: 'Raise the strength or use the strongest privacy preset.' },
         ],
         features: [
-            'Automated multi-face detection handling group photos, street scenes, and crowds',
-            'Adjustable privacy blur radius ensuring complete facial anonymization',
-            'Preserves background scene, clothing, and surrounding environment sharpness',
-            'GDPR and CCPA privacy compliant: underlying biometric data is irreversibly destroyed',
-            'Local client-side execution ensures sensitive photos are never sent to external servers'
+            'Automatic detection of multiple faces',
+            'Blur or pixelate styles',
+            'Adjustable strength',
+            'Reports how many faces were found',
+            'Processed on our server for this request only',
         ],
         useCases: [
-            'Anonymizing bystanders in street photography and urban documentary captures',
-            'Complying with GDPR, CCPA, and child privacy laws in educational publications',
-            'Obscuring patient faces in medical case presentations and clinical research papers',
-            'Sanitizing crowd photography before publishing to corporate marketing channels'
+            'Hiding bystanders in street photos',
+            'Sharing event or classroom photos more carefully',
+            'Obscuring people in screenshots and listings',
+            'Preparing images for internal presentations',
         ],
         faqs: [
-            { question: 'How many faces can it detect at once?', answer: 'The AI can detect and blur multiple faces in a single image — there is no practical limit. It works with front-facing, profile, and partially obscured faces.' },
-            { question: 'Is this GDPR compliant?', answer: 'Blurring faces helps meet GDPR requirements for anonymizing personal data in images. For full compliance, ensure faces are sufficiently blurred to be unrecognizable.' },
-            { question: 'Can an AI facial recognition model reverse the face blur on the output photo?', answer: 'No. When exported, the facial features are permanently averaged and destroyed on the canvas layer. The underlying biometric data is unrecoverable.' },
-            { question: 'What if the tool misses a face in the deep background?', answer: 'Very distant or partially obstructed faces can be manually censored using our complementary Censor Photo tool to ensure 100% anonymization compliance.' },
+            { question: 'How many faces can it blur?', answer: 'Up to 40 in one image, though crowded scenes are more likely to have misses.' },
+            { question: 'Does blurring make a photo anonymous or GDPR compliant?', answer: 'Not by itself. People can still be identified by clothing, tattoos, or surroundings, and light blur may not hide a face well. Check your own legal requirements.' },
+            { question: 'Can the blur be undone?', answer: 'The original pixels are not stored in the downloaded file, but weak blur or pixelation can leave enough detail to recognize someone. Use a strong setting.' },
+            { question: 'Is my photo uploaded?', answer: 'Yes. Detection runs on our server, and temporary files are deleted after processing.' },
         ],
-        supportedFormats: 'JPG, JPEG, PNG, WebP, HEIC',
+        supportedFormats: 'Input: JPG, PNG, WebP, HEIC | Output: PNG or JPG',
         relatedTools: ['censor-photo', 'blur-background', 'blur-image', 'pixelate-image'],
     },
     'pixelate-image': {
-        about: 'Pixelate Image applies a classic uniform mosaic rasterization effect across an entire photograph or graphic. By downsampling contiguous clusters of neighboring pixels and recalculating each block as a single averaged RGB color tile, this tool transforms fine digital gradations into bold, stylized grid blocks. Adjusting the block radius lets you dial in everything from subtle low-resolution video game aesthetics to aggressive obfuscation suitable for concealing background environments, license plates, or industrial equipment in demonstration captures. The pixelation algorithm computes directly on the HTML5 Canvas in client memory, meaning no unedited original images ever leave your workstation or touch external servers.',
-        directAnswer: 'The Pixelate Image tool transforms your photos into stylized retro mosaic tiles or completely obscures full-frame details for privacy by enlarging pixel block sizes directly in your browser.',
+        about: 'Pixelate Image turns a whole picture into a grid of square blocks for a retro or mosaic look. Adjust the block size from about 3 to 40 pixels or pick a preset, watch the live preview, and download a PNG. Pixelation is a visual effect. Do not rely on it to hide passwords or other sensitive text.',
+        directAnswer: 'Pixelate Image applies a mosaic effect to an entire picture, with adjustable block sizes and a live preview in your browser.',
         steps: [
-            { title: 'Upload source photo', description: 'Select the screenshot, illustration, or photo you want to pixelate.' },
-            { title: 'Tune mosaic block size', description: 'Adjust the block slider to increase tile dimensions from fine 4px grids to coarse 50px blocks.' },
-            { title: 'Export pixelated file', description: 'Download the mosaic image in crisp PNG or JPG format with zero quality loss beyond the intended styling.' }
+            { title: 'Upload an image', description: 'Choose a photo or graphic.' },
+            { title: 'Set the block size', description: 'Use the slider or the Fine, Medium, Blocky, and Heavy presets.' },
+            { title: 'Download', description: 'Save the result as a PNG.' },
         ],
         commonProblems: [
-            { problem: 'Fine text is still partially readable through the mosaic.', solution: 'Increase the block size slider to at least 25–40 pixels to ensure all letterforms and glyphs are completely broken down.' },
-            { problem: 'I only need to pixelate one specific section or face.', solution: 'This tool applies a global canvas mosaic. To selectively obscure specific bounding boxes, use our dedicated Censor Photo or Blur Face tools.' }
+            { problem: 'The blocks look tiny on a large photo', solution: 'Blocks top out at 40 pixels. Resize the photo smaller first for a chunkier look.' },
+            { problem: 'I only want to pixelate one area', solution: 'Use Censor Photo to select specific areas.' },
         ],
         features: [
-            'Adjustable mosaic tile dimension from subtle 4px blocks to heavy 64px censorship grids',
-            'Instant real-time rendering on browser canvas without server round-trips',
-            'Preserves overall color composition and tonal balance while eliminating fine details',
-            'Ideal for retro 8-bit aesthetic styling and background environmental obscuration',
-            'Compatible with all standard web raster formats including JPG, PNG, WebP, and BMP'
+            'Block sizes from about 3 to 40 pixels',
+            'Four presets and a fine slider',
+            'Live preview',
+            'Full-size PNG output',
+            'Runs in your browser, so your image is not uploaded',
         ],
         useCases: [
-            'Anonymizing private background details and identifiable surroundings in photos',
-            'Generating stylized retro 8-bit game textures and pixelated profile avatars',
-            'Complying with privacy policies by obfuscating full-frame sensitive screenshots',
-            'Creating artistic graphic design backgrounds and abstract mosaic illustrations'
+            'Retro and 8-bit style graphics',
+            'Abstract mosaic backgrounds',
+            'Teaser images that hide most of a reveal',
+            'Low-resolution design effects',
         ],
         faqs: [
-            { question: 'Can the original unpixelated image be reconstructed from the download?', answer: 'No. The pixelation algorithm permanently collapses multi-pixel regions into single averaged color values. The high-frequency data is destroyed and cannot be reversed.' },
-            { question: 'How do I choose the right block size for privacy?', answer: 'For standard web screenshots, a block size of 20px to 35px is recommended to ensure text and identifying markers are completely illegible.' },
-            { question: 'Can I pixelate only an isolated area instead of the whole picture?', answer: 'This tool applies mosaic filtering globally. For targeted redaction over faces or passwords, use our Censor Photo tool.' },
-            { question: 'Are my confidential documents uploaded to external servers?', answer: 'No. The pixelation calculations execute locally in your web browser. No image data is transmitted across the internet.' },
+            { question: 'Is pixelation safe for hiding sensitive text?', answer: 'No. Pixelated text can sometimes be recovered. Crop the information out or cover it with a solid shape in an image editor.' },
+            { question: 'Can I pixelate only part of an image?', answer: 'This tool covers the whole image. Censor Photo pixelates only the areas you select.' },
+            { question: 'Is my image uploaded?', answer: 'No. Processing happens in your browser. Only HEIC photos are converted on our server first.' },
         ],
-        supportedFormats: 'JPG, JPEG, PNG, WebP, GIF, BMP',
+        supportedFormats: 'Input: JPG, PNG, WebP | Output: PNG',
         relatedTools: ['blur-image', 'censor-photo', 'picture-to-pixel-art', 'grayscale-image'],
     },
     'grayscale-image': {
@@ -871,37 +867,38 @@ export const toolContentMap: Record<string, ToolContent> = {
         relatedTools: ['turn-image-to-black-and-white', 'sepia-filter', 'invert-image-colors'],
     },
     'turn-image-to-black-and-white': {
-        about: 'Turn Image to Black and White converts continuous-tone photographs and graphics into binary two-tone silhouettes consisting strictly of pure black (RGB 0,0,0) and pure white (RGB 255,255,255) pixels. By eliminating intermediate gray midtones through a dynamic luminance thresholding engine, this tool isolates high-contrast contours, stencils, and bold graphic outlines. You can interactively tune the threshold cutoff value between 0 and 255 to control whether subtle shadow details are absorbed into solid black or blown out into crisp white negative space. Ideal for preparing digital art for vinyl plotters, laser engravers, silk-screen stencils, stamp makers, and CNC routers, all processing runs locally on your device.',
-        directAnswer: 'Turn Image to Black and White transforms photos into high-contrast, pure two-tone binary artwork (strictly pure black and pure white) with customizable threshold sliders for laser cutting, stencils, and stamps.',
+        about: 'Turn Image to Black and White offers four ways to convert a color image. Grayscale keeps smooth tones for photos. Threshold makes every pixel pure black or pure white, with an automatic cutoff you can fine-tune. Dithered imitates shading with black and white dots. Document evens out shadows and lighting on photographed pages. Contrast, brightness, and invert controls update a live preview.',
+        directAnswer: 'Convert an image to grayscale or pure black and white with an adjustable threshold, dithering, or a document cleanup mode.',
         steps: [
-            { title: 'Upload image or sketch', description: 'Select the graphic, drawing, or photo you wish to threshold.' },
-            { title: 'Adjust threshold slider', description: 'Move the threshold control in real-time to define the exact cutoff point between black and white.' },
-            { title: 'Export binary artwork', description: 'Download your crisp, high-contrast monochrome graphic in PNG or JPG format.' }
+            { title: 'Upload an image', description: 'Choose a photo, drawing, or scan.' },
+            { title: 'Pick a mode', description: 'Choose Grayscale, Threshold, Dithered, or Document and adjust the sliders.' },
+            { title: 'Convert and download', description: 'Save the full-size result.' },
         ],
         commonProblems: [
-            { problem: 'The image is almost completely solid black or white.', solution: 'Adjust the threshold slider toward the center (around 128). An extreme setting forces almost all pixels to one side of the binary cutoff.' },
-            { problem: 'Edges appear jagged or pixelated on high-resolution prints.', solution: 'Binary thresholding removes anti-aliasing gray pixels. Upload a higher resolution source image or export as PNG to maintain clean edge definition.' }
+            { problem: 'Light text disappears', solution: 'Raise the threshold, or use Document mode for unevenly lit pages.' },
+            { problem: 'The background turns gray or speckled', solution: 'In Threshold mode, lower the threshold until the background is clean.' },
         ],
         features: [
-            'Interactive luminance thresholding with real-time browser preview',
-            'Binary 1-bit pixel mapping: strictly pure black (#000000) and pure white (#FFFFFF)',
-            'Fine slider control across the full 0–255 grayscale range',
-            'Perfect output for CNC cutters, laser engravers, vinyl plotters, and stencil art',
-            'Zero server uploads: all calculations execute client-side on HTML5 Canvas'
+            'True grayscale conversion',
+            'Pure black and white threshold with automatic detection',
+            'Floyd–Steinberg dithering',
+            'Document mode that removes shadows',
+            'Contrast, brightness, and invert',
+            'Runs in your browser, so your image is not uploaded',
         ],
         useCases: [
-            'Preparing logos and illustrations for laser engraving, CNC routing, and wood burning',
-            'Creating custom screen-printing stencils and rubber stamp impressions',
-            'Generating bold graphic novel ink silhouettes and minimalist wall art',
-            'Cleaning up scanned handwritten signatures and line drawings for vectorization'
+            'Giving portraits a classic monochrome look',
+            'Cleaning up photos of documents and receipts',
+            'Preparing artwork for stamps, stencils, and laser engraving',
+            'Making images ready for black and white printing',
         ],
         faqs: [
-            { question: 'What is the difference between this tool and Grayscale Image?', answer: 'Grayscale maintains 256 subtle shades of gray for photographic realism. This tool uses a binary cutoff where every pixel is either 100% black or 100% white, with zero gray midtones.' },
-            { question: 'How does the threshold slider determine black and white pixels?', answer: 'Each pixel\'s brightness (0–255) is compared to your chosen threshold. Pixels darker than the threshold become solid black; pixels equal or brighter become solid white.' },
-            { question: 'Which file format is best for exporting binary two-tone art?', answer: 'PNG is strongly recommended because its lossless compression keeps high-contrast black-white boundaries razor sharp without the fuzzy ringing artifacts of JPEG.' },
-            { question: 'Are my uploaded artwork and signature scans kept private?', answer: 'Yes. All thresholding operations take place within your browser session. Your drawings, signatures, and files never leave your computer.' },
+            { question: 'What is the difference between grayscale and black and white?', answer: 'Grayscale keeps 256 shades of gray. True black and white uses only two colors, which is what Threshold mode produces.' },
+            { question: 'Can I set the threshold myself?', answer: 'Yes. A value is chosen automatically and you can move the slider from 1 to 254.' },
+            { question: 'Which mode is best for scanned documents?', answer: 'Document mode, because it corrects shadows and uneven lighting.' },
+            { question: 'Is my image uploaded?', answer: 'No. Processing happens in your browser. Only HEIC photos are converted on our server first.' },
         ],
-        supportedFormats: 'JPG, JPEG, PNG, WebP, GIF, BMP',
+        supportedFormats: 'Input: JPG, PNG, WebP | Output: PNG, or JPG for grayscale from a JPG',
         relatedTools: ['grayscale-image', 'sepia-filter', 'invert-image-colors'],
     },
     'sepia-filter': {
@@ -977,25 +974,25 @@ export const toolContentMap: Record<string, ToolContent> = {
         directAnswer: 'Motion Blur applies directional linear smearing along any angle and intensity vector to simulate high-speed movement, camera panning, and cinematic action trails directly in your browser.',
         steps: [
             { title: 'Upload static photo', description: 'Select the vehicle, athlete, or background image you wish to energize.' },
-            { title: 'Configure vector angle & radius', description: 'Align the directional angle with the subject movement path and set the blur radius slider.' },
-            { title: 'Export dynamic photo', description: 'Download your motion-blurred image in high-resolution JPG or PNG format.' }
+            { title: 'Set direction and amount', description: 'Choose a direction from 0° to 360° and set the strength with the slider or the Soft, Medium, and Strong presets.' },
+            { title: 'Export dynamic photo', description: 'Download the result as a PNG.' },
         ],
         commonProblems: [
-            { problem: 'The blur streak direction clashes with subject orientation.', solution: 'Adjust the angle slider in 5° increments until the streak vector aligns parallel to the subject\'s direction of motion.' },
-            { problem: 'The subject becomes completely indistinguishable.', solution: 'Decrease the blur radius slider. Moderate blur (8–18px) communicates speed while preserving subject silhouettes and recognition.' }
+            { problem: 'The blur streak direction clashes with subject orientation.', solution: 'Move the Direction slider in 15° steps until the streaks run along the subject’s path.' },
+            { problem: 'The subject becomes completely indistinguishable.', solution: 'Lower the Motion amount or choose the Soft preset.' },
         ],
         features: [
             '360-degree vector angle control for precise horizontal, vertical, or diagonal motion trails',
-            'Adjustable convolution kernel radius from subtle optical shutter drag to heavy abstract streaking',
-            'Real-time GPU-accelerated canvas preview with instantaneous parameter feedback',
-            'Maintains original aspect ratio, color depth, and canvas dimensions upon download',
-            'Complete client-side privacy ensuring zero server uploads or external network requests'
+            'Adjustable strength with Soft, Medium, and Strong presets',
+            'Live preview while you adjust the settings',
+            'Full-size PNG output',
+            'Complete client-side privacy ensuring zero server uploads or external network requests',
         ],
         useCases: [
             'Adding dynamic speed streaks to static automotive, motorsport, and bicycle photography',
             'Creating dramatic sports action shots simulating high-speed athletic movements',
             'Simulating cinematic background camera pans to emphasize central subject velocity',
-            'Generating abstract light streak backgrounds and futuristic graphic design textures'
+            'Generating abstract light streak backgrounds and futuristic graphic design textures',
         ],
         faqs: [
             { question: 'How do I choose the correct angle for motion blur?', answer: 'Match the angle to your subject\'s trajectory: use 0° (or 180°) for horizontal motion, 90° (or 270°) for vertical motion, or diagonal angles (like 45°) to match a downhill skier or tilting vehicle.' },
@@ -1003,41 +1000,42 @@ export const toolContentMap: Record<string, ToolContent> = {
             { question: 'Can I apply motion blur to only the background?', answer: 'This tool blurs the entire image. For isolated background motion blur, use our Remove Image Background tool to isolate your foreground subject, blur the background plate, and composite them.' },
             { question: 'Are my action photos uploaded to remote servers?', answer: 'No. The directional convolution algorithm runs entirely inside your web browser via HTML5 Canvas. Your photos never leave your device.' },
         ],
-        supportedFormats: 'JPG, JPEG, PNG, WebP, GIF, BMP',
+        supportedFormats: 'Input: JPG, PNG, WebP | Output: PNG',
         relatedTools: ['blur-image', 'blur-background', 'pixelate-image'],
     },
     'censor-photo': {
-        about: 'Censor Photo provides interactive client-side redaction to permanently obscure sensitive, proprietary, or identifying information within photographs, screenshots, and document scans. Whether redacting government identity numbers, credit card details, residential addresses, license plates, or human faces, this tool allows you to draw multiple rectangular redaction zones with precision. Choose between high-radius Gaussian blur, destructive pixelation mosaic blocks, or solid opaque black redaction bars. Crucially, Censor Photo permanently replaces underlying pixel data within the selected bounding boxes during canvas rasterization; unlike superficial PDF annotations that can be highlighted and copied, our output burns the redaction irrevocably into the image matrix, ensuring complete compliance with privacy standards like GDPR and HIPAA.',
-        directAnswer: 'Censor Photo permanently redacts sensitive information—such as faces, passwords, credit cards, and addresses—by rasterizing solid black bars, heavy pixelation, or Gaussian blur directly onto selected image areas.',
+        about: 'Censor Photo hides any number of areas in a photo or screenshot. Drag over each area and choose a solid bar, blur, or pixelation for it. You can move, resize, or restyle every area with a live preview, then export at the original resolution. The covered pixels are replaced in the saved file and its metadata is dropped. Use a solid bar for passwords, account numbers, and addresses, because blurred or pixelated text can sometimes be recovered.',
+        directAnswer: 'Censor Photo covers multiple areas of an image with solid black bars, blur, or pixelation and exports the result at full resolution.',
         steps: [
-            { title: 'Upload confidential image', description: 'Load the screenshot, document scan, or photo containing sensitive data.' },
-            { title: 'Draw redaction boxes', description: 'Click and drag bounding boxes over private information and select black bar, pixelate, or blur.' },
-            { title: 'Download redacted image', description: 'Export your safe, sanitized image with underlying sensitive pixels permanently destroyed.' }
+            { title: 'Open an image', description: 'Choose a photo or screenshot.' },
+            { title: 'Cover each area', description: 'Pick Solid bar, Blur, or Pixelate and drag over everything you want to hide.' },
+            { title: 'Apply and download', description: 'Check the preview, apply, and save the full-size image.' },
         ],
         commonProblems: [
-            { problem: 'Redacted text remains faintly legible under blur.', solution: 'For absolute legal compliance and zero legibility risk, select the solid black bar redaction style rather than semi-transparent or low-radius blur.' },
-            { problem: 'I drew a censor box in the wrong position.', solution: 'Select the unwanted bounding box and click delete or drag its corner control handles to resize and reposition it accurately.' }
+            { problem: 'Details are still recognizable', solution: 'Raise the strength, enlarge the area, or switch to a solid bar.' },
+            { problem: 'I covered the wrong spot', solution: 'Drag the area to move it, pull its corner to resize, or remove it from the list.' },
         ],
         features: [
-            'Three redaction modes: solid opaque black bars, mosaic pixelation, and Gaussian blur',
-            'Multi-region bounding box support for redacting multiple sensitive targets simultaneously',
-            'Destructive pixel rasterization: original underlying data cannot be recovered by third-party viewers',
-            'Real-time interactive canvas selection with adjustable handles and deletion options',
-            '100% client-side execution in your browser ensuring confidential files never leave your machine'
+            'Unlimited areas, each with its own style',
+            'Solid bars in black, white, gray, or a custom color',
+            'Blur and pixelation with adjustable strength',
+            'Move, resize, and undo',
+            'Full-resolution export without metadata',
+            'Runs in your browser, so your image is not uploaded',
         ],
         useCases: [
-            'Sanitizing screenshots of software dashboards, API keys, and bank statements before sharing',
-            'Redacting personal phone numbers, emails, and home addresses on public document scans',
-            'Concealing license plates, house numbers, and bystander faces in published social media photos',
-            'Complying with privacy mandates (GDPR, CCPA, HIPAA) in legal discovery and HR records'
+            'Blacking out account numbers and addresses in screenshots',
+            'Hiding bystanders in a group photo',
+            'Covering license plates before posting',
+            'Masking personal details on a scanned document',
         ],
         faqs: [
-            { question: 'Can someone undo or remove the redaction from the downloaded image?', answer: 'No. When you export the image, the redacted regions are permanently flattened and underlying pixel values are overwritten. The original data does not exist in the output file.' },
-            { question: 'Which censorship style is safest for legal or financial documents?', answer: 'Solid black bars are the safest industry standard because they completely replace text with solid color (#000000), leaving zero residual edge patterns for optical character recognition (OCR).' },
-            { question: 'Can I censor multiple sections on a single document?', answer: 'Yes. You can click and drag to create as many separate rectangular redaction zones as needed across the document.' },
-            { question: 'Are my confidential documents transmitted to your servers?', answer: 'No. Redaction happens exclusively in your browser sandbox using HTML5 Canvas. Your sensitive financial, medical, and personal documents never touch our servers.' },
+            { question: 'Which style is safest for sensitive text?', answer: 'A solid bar. It replaces the pixels completely, while blurred or pixelated text can sometimes be reconstructed.' },
+            { question: 'Can I censor several areas?', answer: 'Yes. Draw as many as you need and give each one its own style.' },
+            { question: 'Does it lower the resolution?', answer: 'No. The areas are applied to the full-size image.' },
+            { question: 'Is my image uploaded?', answer: 'No. Processing happens in your browser. Only HEIC photos are converted on our server first.' },
         ],
-        supportedFormats: 'JPG, JPEG, PNG, WebP, GIF, BMP',
+        supportedFormats: 'Input: JPG, PNG, WebP | Output: JPG for JPG input, otherwise PNG',
         relatedTools: ['blur-face', 'pixelate-image', 'blur-image'],
     },
     'picture-to-pixel-art': {
@@ -1075,182 +1073,189 @@ export const toolContentMap: Record<string, ToolContent> = {
         relatedTools: ['pixelate-image', 'grayscale-image', 'resize-image'],
     },
     'beautify-image': {
-        about: 'Beautify Image applies intelligent photographic portrait enhancements designed to refine facial lighting, balance skin tones, and reduce under-eye fatigue shadows while rigorously preserving natural skin micro-textures. Standard phone beauty filters frequently over-blur facial surfaces, resulting in an artificial plastic appearance that strips away pores and character. This tool uses tonal frequency separation algorithms to isolate high-frequency skin textures from low-frequency color variations, allowing gentle evening of blotchy undertones, softening of fine lines, and brightening of iris highlights without flattening photographic depth. Ideal for polishing professional LinkedIn headshots, resumes, graduation albums, and model portfolio proofs, processing runs with complete confidentiality.',
-        directAnswer: 'Beautify Image enhances portraits by evening skin tones, balancing highlights, and brightening eyes through natural frequency separation retouching that preserves authentic skin pores and realism.',
+        about: 'Beautify Image is a free online photo beautifier that gives a portrait or selfie a light, one-click polish. It softly smooths the whole photo, lifts brightness and color a little, balances contrast, and adds gentle sharpening. Choose Natural for a subtle result or Vivid for a stronger one, then compare before and after. The same adjustment is applied across the entire image. It does not detect faces, reshape features, whiten teeth, or remove individual blemishes.',
+        directAnswer: 'Beautify Image polishes a photo in one click with light smoothing, a small brightness and color lift, and balanced contrast. Choose Natural or Vivid and download the result.',
         steps: [
-            { title: 'Upload portrait photograph', description: 'Select a front-facing selfie, graduation picture, or professional headshot.' },
-            { title: 'Automatic tone & lighting balance', description: 'The algorithm analyzes facial luminance, gently evening out tone while protecting authentic skin texture.' },
-            { title: 'Export polished headshot', description: 'Download your polished portrait in high-resolution JPG or PNG format.' }
+            { title: 'Upload a photo', description: 'Choose a selfie, headshot, or group photo up to 20 MB.' },
+            { title: 'Pick Natural or Vivid', description: 'Natural keeps the change subtle. Vivid adds more smoothing, brightness, and color.' },
+            { title: 'Compare and download', description: 'Check the before-and-after preview, then save the polished copy.' },
         ],
         commonProblems: [
-            { problem: 'The enhancement looks over-processed or unnatural.', solution: 'Ensure the source image is well lit. Harsh direct sunlight or intense flash can cause aggressive tonal adjustments; soft natural light yields the most lifelike results.' },
-            { problem: 'Specific isolated acne marks or scars were not removed.', solution: 'Beautify Image focuses on general facial luminance and overall skin tone smoothing. To remove specific individual blemishes, use our dedicated Retouch Photo tool.' }
+            { problem: 'The result looks too strong.', solution: 'Switch from Vivid to Natural and process the photo again.' },
+            { problem: 'A spot or blemish is still visible.', solution: 'This tool adjusts the whole image evenly and cannot erase individual spots. Use a dedicated spot-healing editor for that.' },
         ],
         features: [
-            'Advanced frequency separation retouching preserving natural skin pores and textures',
-            'Balanced facial luminance correction softening harsh shadows under eyes and chin',
-            'Subtle iris brightening and sclera clarification for engaging portrait contact',
-            'Eliminates the unnatural plastic blur common in aggressive smartphone beauty filters',
-            'Privacy-aware processing: files handled ephemerally with automatic purging within 60 minutes'
+            'One-click light smoothing across the whole photo',
+            'Small brightness and color lift with automatic contrast balancing',
+            'Natural and Vivid strength options',
+            'Before-and-after preview',
+            'Processed on our server for this request only; temporary files are deleted afterward',
         ],
         useCases: [
-            'Refining executive headshots for LinkedIn profiles, corporate directories, and conference programs',
-            'Polishing actor and model comp cards and professional casting portfolio submissions',
-            'Enhancing graduation, wedding, and family milestone photographs for heirloom albums',
-            'Preparing clean, well-lit portrait photos for passport, visa, and professional identity badges'
+            'Brightening a dull selfie before posting',
+            'Giving a headshot a quick, even polish',
+            'Lifting color in flat indoor portraits',
+            'Tidying up group photos with one adjustment',
         ],
         faqs: [
-            { question: 'Will my enhanced portrait look artificial or fake?', answer: 'No. The algorithm uses frequency separation to maintain fine skin pores, hair strands, and natural facial contours, avoiding the waxy look of typical mobile beauty apps.' },
-            { question: 'What image resolution is recommended for portrait beautification?', answer: 'High-resolution images (1080p and higher) yield the finest results because the texture-isolation engine has sufficient pixel data to differentiate pores from blemishes.' },
-            { question: 'Can I use this tool on group photos?', answer: 'Yes. The algorithm evaluates tonal gradients across the entire canvas, balancing skin tones for multiple individuals in the same frame.' },
-            { question: 'Are my private portrait photos uploaded to remote servers?', answer: 'No. Facial retouching algorithms process images inside your local browser session. Your photos remain completely confidential on your device.' },
+            { question: 'What does Beautify Image actually change?', answer: 'It applies light smoothing, gentle sharpening, a small increase in brightness and saturation, and automatic contrast balancing to the whole photo.' },
+            { question: 'Does it reshape faces or remove blemishes?', answer: 'No. It does not detect or edit facial features and cannot remove individual spots.' },
+            { question: 'Can I use it on group photos?', answer: 'Yes. The adjustment covers the entire image, so everyone in the frame gets the same treatment.' },
+            { question: 'Can I use a beautified photo for a passport or visa?', answer: 'Avoid it. Many passport and visa authorities reject edited or filtered photos. Submit an unedited original.' },
+            { question: 'Is my photo uploaded to a server?', answer: 'Yes. The photo is sent over HTTPS to our server for this request only. Temporary files are deleted after the response, and always within 60 minutes. Photos are not kept or used to train models.' },
         ],
-        supportedFormats: 'JPG, JPEG, PNG, WebP, HEIC',
-        relatedTools: ['retouch-photo', 'increase-image-quality', 'remove-image-background'],
+        supportedFormats: 'Input: JPG, PNG, WebP, HEIC (up to 20 MB) | Output: PNG, or JPG for very large files',
+        relatedTools: ['retouch-photo', 'increase-image-quality', 'blur-background', 'remove-image-background'],
     },
     'retouch-photo': {
-        about: 'Retouch Photo delivers targeted blemish eradication, skin clearing, and spot removal for portraiture using texture-aware inpainting algorithms. Skin imperfections such as temporary acne flares, ingrown hairs, surface blemishes, and dust spots on camera lenses can distract from an otherwise compelling photograph. Rather than indiscriminately blurring the subject\'s face, this tool analyzes surrounding non-blemished skin matrices—synthesizing matching pore patterns, micro-gradients, and pigment variations to seamlessly bridge over the target area. The resulting repairs blend indistinguishably into adjacent skin contours with zero blur halos or color discoloration. The tool delivers studio-grade retouching in seconds directly within your secure browser session.',
-        directAnswer: 'Retouch Photo removes acne, blemishes, surface spots, and lens dust from portrait photos using intelligent texture inpainting that seamlessly clones adjacent skin patterns for invisible repairs.',
+        about: 'Retouch Photo is an automatic one-click photo touch up for portraits and everyday photos. It lightly softens fine texture, balances contrast, adds a little brightness and color, and finishes with gentle sharpening. Pick Natural or Vivid and compare the result with the original. The adjustment covers the whole image. There is no brush, and the tool does not detect or erase individual blemishes, spots, or objects.',
+        directAnswer: 'Retouch Photo applies a one-click touch-up that lightly softens texture, balances contrast, and lifts brightness and color across the whole photo.',
         steps: [
-            { title: 'Upload portrait photo', description: 'Select the headshot or photograph containing blemishes or spots to correct.' },
-            { title: 'Target blemish zones', description: 'The tool detects surface spots or lets you pinpoint blemishes for texture-matched inpainting.' },
-            { title: 'Download flawless photo', description: 'Export the retouched image with natural skin pores and realistic lighting fully preserved.' }
+            { title: 'Upload a photo', description: 'Choose a portrait or other photo up to 20 MB.' },
+            { title: 'Choose Natural or Vivid', description: 'Start with Natural for photos that were already edited.' },
+            { title: 'Compare and download', description: 'Review the before-and-after preview and save the new copy.' },
         ],
         commonProblems: [
-            { problem: 'The retouched spot appears smudged or blurry.', solution: 'Blemishes near high-contrast edges (like eyelids, eyebrows, or lips) require smaller brush sampling to avoid pulling hair or lip color into the skin patch.' },
-            { problem: 'Large birthmarks or deep scars leave unnatural textures.', solution: 'Inpainting is optimized for small, localized spots (10–30px). Large textural variations may require professional multi-layer photo editing software.' }
+            { problem: 'A blemish or object is still there.', solution: 'This tool cannot remove specific spots or objects. Use a spot-healing or object-removal editor for targeted fixes.' },
+            { problem: 'The photo looks over-processed.', solution: 'Switch to Natural mode. Avoid running the same photo through several enhancement tools in a row.' },
         ],
         features: [
-            'Texture-aware inpainting synthesizing authentic skin pores and micro-gradients',
-            'Invisible blemish removal for acne, razor burn, lens dust, and temporary redness',
-            'Preserves natural facial contours without global blurring or plastic smoothing',
-            'Precision brush controls for targeting both tiny sensor specks and prominent spots',
-            'Browser-based execution ensuring personal portrait photos remain completely confidential'
+            'One-click touch-up with no manual selection',
+            'Light texture softening followed by gentle sharpening',
+            'Automatic contrast balancing with a small brightness and color lift',
+            'Natural and Vivid modes with a before-and-after preview',
+            'Processed on our server for this request only; temporary files are deleted afterward',
         ],
         useCases: [
-            'Removing temporary acne, pimples, and shaving irritation from professional headshots',
-            'Eliminating sensor dust spots and lens specks from high-aperture photography',
-            'Touching up graduation, school, and yearbook portraiture for lasting keepsakes',
-            'Cleaning up cosmetic and skincare product photography before e-commerce publication'
+            'Touching up a headshot before adding it to a profile',
+            'Giving school or event portraits a quick refresh',
+            'Lifting flat, low-contrast photos',
+            'Preparing a cleaner-looking team photo',
         ],
         faqs: [
-            { question: 'How does texture inpainting differ from regular clone stamping?', answer: 'Clone stamping blindly copies pixels from point A to point B, often creating mismatched lighting. Texture inpainting samples surrounding grain while adapting to local lighting and skin tones.' },
-            { question: 'Can I remove sensor dust spots from landscape photos with this tool?', answer: 'Yes! The inpainting engine works equally well on dust spots and sensor smudges against blue skies, smooth walls, and uniform backgrounds.' },
-            { question: 'Will retouching change my original photo file?', answer: 'No. The tool non-destructively outputs a new edited copy when you click download, leaving your original camera file completely untouched.' },
-            { question: 'Are my personal photos stored on any server?', answer: 'No. All blemish removal and inpainting algorithms operate locally on your computer in the web browser. Your private pictures are never uploaded.' },
+            { question: 'Does Retouch Photo remove acne or blemishes?', answer: 'No. It softens fine texture across the whole image, which can make minor unevenness slightly less noticeable, but it does not erase individual blemishes.' },
+            { question: 'How is it different from Beautify Image?', answer: 'Both adjust the whole photo. Retouch Photo uses lighter smoothing and a bit more sharpening, while Beautify Image smooths and brightens a little more.' },
+            { question: 'Will retouching change my original file?', answer: 'No. You download a new copy and the original stays untouched.' },
+            { question: 'Is my photo uploaded to a server?', answer: 'Yes. The photo is sent over HTTPS to our server for this request only. Temporary files are deleted after the response, and always within 60 minutes. Photos are not kept or used to train models.' },
         ],
-        supportedFormats: 'JPG, JPEG, PNG, WebP, HEIC',
-        relatedTools: ['beautify-image', 'increase-image-quality', 'remove-image-background'],
+        supportedFormats: 'Input: JPG, PNG, WebP, HEIC (up to 20 MB) | Output: PNG, or JPG for very large files',
+        relatedTools: ['beautify-image', 'increase-image-quality', 'upscale-image', 'blur-background'],
     },
 
     // ═══════════════════════════════════════════════════════════════════════
     // DPI & QUALITY
     // ═══════════════════════════════════════════════════════════════════════
     'convert-dpi': {
-        about: 'The DPI Converter changes the resolution metadata (DPI — dots per inch) of your images to ensure compliance with commercial printing specifications and digital submission standards. Digital cameras and smartphone sensors capture images as raw pixel grids (such as 3000 × 2000 pixels) and typically embed a default screen display resolution tag of 72 or 96 DPI. However, commercial print shops, magazine publishers, academic journals, and government visa portals mandate an explicit 300 DPI or 600 DPI density tag so printing equipment accurately translates digital pixels into physical inches without jagged rasterization. This tool enables you to inspect the existing JFIF or EXIF resolution metadata header and instantly convert to standard print values (72 DPI for web, 150 DPI for newspaper proofing, 300 DPI for high-definition photography, and 600 DPI for fine art prints) or specify custom values, with options to adjust metadata directly or resample pixel dimensions accordingly.',
-        directAnswer: 'The DPI Converter changes the dots per inch (DPI/PPI) resolution tag of your images to meet strict commercial printing and portal submission requirements, supporting standard values like 300 DPI for high-definition prints without compromising pixel clarity.',
+        about: 'The DPI Converter reads the resolution currently stored in an image and changes it to any value you need. Pick 72, 96, 150, 200, 300, or 600, or type a custom number. By default only the DPI tag is rewritten, so the pixels and file quality stay exactly the same and the print size changes instead. The tool shows that print size in inches and centimeters before you convert. If you prefer to keep the print size, switch to resampling and the pixel dimensions are scaled to match.',
+        directAnswer: 'The DPI Converter shows an image’s current DPI and changes it to 200, 300, or any custom value, without recompressing the image.',
         steps: [
-            { title: 'Upload image file', description: 'Select the photograph, graphic, or document scan whose DPI you need to verify or change.' },
-            { title: 'Select target DPI standard', description: 'Choose standard 300 DPI for high-definition print, 150 DPI for proofing, 72 DPI for screen, or enter a custom value.' },
-            { title: 'Convert and save', description: 'Apply the updated resolution density header and download your print-ready file instantly.' }
+            { title: 'Open an image', description: 'Choose a JPG, PNG, or WebP. Its current DPI is shown right away.' },
+            { title: 'Choose the new DPI', description: 'Pick a preset such as 200 or 300, or type your own value.' },
+            { title: 'Convert and download', description: 'Save the image and check the confirmed DPI.' },
         ],
         commonProblems: [
-            { problem: 'My commercial print shop says the image is still low resolution even after changing to 300 DPI.', solution: 'Updating DPI changes the metadata density tag (how many pixels are placed per physical inch). If your source image only has 300 × 300 total pixels, printing at 300 DPI yields a print of only 1 square inch. To enlarge low-pixel images, use our AI Upscale Image tool first to increase total pixel count before setting 300 DPI.' },
-            { problem: 'The image file size expanded significantly after conversion.', solution: 'If you selected the pixel resampling option, the tool interpolated new pixels to maintain physical print dimensions, increasing byte size. If you only want to fulfill print shop submission checks without inflating file size, update only the metadata density tag.' }
+            { problem: 'The print shop still says the image is low resolution', solution: 'Changing only the DPI value adds no pixels. A 600 × 600 image prints at just 2 × 2 inches at 300 DPI. Start from a larger original.' },
+            { problem: 'Current DPI shows “Not set”', solution: 'Many screenshots and web images store no DPI. Most apps then assume 72 or 96.' },
+            { problem: 'Another app ignores the DPI of my WebP', solution: 'Few programs read DPI from WebP. Convert to JPG or PNG first if that matters.' },
         ],
         features: [
-            'Inspects and displays existing embedded DPI/PPI EXIF and JFIF metadata tags',
-            'One-click presets for industry standards: 72 DPI (web), 150 DPI (draft), 300 DPI (print), and 600 DPI (archival)',
-            'Custom numerical DPI input field supporting non-standard print reproduction ratios',
-            'Flexible mode selection: update resolution metadata headers or resample canvas pixel dimensions',
-            'Completely browser-based execution ensuring photographic assets remain private on your computer'
+            'Reads the current DPI',
+            'Presets for 72, 96, 150, 200, 300, and 600, plus any custom value',
+            'Lossless change that leaves pixels untouched',
+            'Optional resampling to keep the same print size',
+            'Print size preview in inches and centimeters',
+            'Runs in your browser',
         ],
         useCases: [
-            'Preparing digital photography for commercial photo labs and framing requiring 300 DPI specifications',
-            'Satisfying academic journal, scientific paper, and book publishing submission guidelines for figure resolution',
-            'Formatting passport, visa, and government recruitment portal photos requiring exact 200 or 300 DPI density',
-            'Inspecting client-provided graphic assets before sending them to large-format offset printers'
+            'Setting 200 or 300 DPI for an exam or job application',
+            'Preparing photos for a print shop or photo lab',
+            'Meeting a journal or publisher resolution requirement',
+            'Checking the DPI of an existing image',
         ],
         faqs: [
-            { question: 'What is the practical difference between DPI and PPI?', answer: 'PPI (pixels per inch) refers to the digital density of pixels displayed on screens or captured by digital sensors. DPI (dots per inch) refers to physical ink dots deposited onto paper by commercial printing presses and inkjet printers. In digital image files, the terms are used interchangeably within EXIF and JFIF metadata headers to indicate intended physical output scaling.' },
-            { question: 'What DPI resolution setting should I choose for high-quality printing?', answer: 'For standard handheld photographic prints, books, brochures, and marketing collateral, 300 DPI is the universal benchmark for crisp, continuous-tone output. For large-format posters, banners, and billboards viewed from several feet away, 150 DPI is standard. For fine art prints, archival photography, and high-detail line drawings, 600 DPI is recommended.' },
-            { question: 'Does changing the DPI tag alter the visual sharpness or file size of my image on screen?', answer: 'If you only update the DPI metadata tag without resampling pixels, your image file size and pixel dimensions remain completely identical, and the image will look unchanged on computer monitors. The tag only instructs hardware printers and layout software (like InDesign or Photoshop) how large to physically render each pixel on paper.' },
-            { question: 'Why do printers reject 72 DPI images even if they look clear and sharp on my monitor?', answer: 'Computer monitors typically display images between 96 and 144 PPI, making even modest resolution images appear sharp on screen. A 72 DPI image containing 720 × 480 pixels spans half a monitor screen, but printed at 300 DPI on paper it measures only 2.4 × 1.6 inches. Print shops check for 300 DPI to prevent customers from printing heavily pixelated results.' }
+            { question: 'How do I convert an image to 300 DPI?', answer: 'Open the image, select 300, and click Change DPI. The pixel dimensions stay the same unless you choose resampling.' },
+            { question: 'How do I check the DPI of an image?', answer: 'Open it here. The current value appears immediately.' },
+            { question: 'Does changing DPI improve image quality?', answer: 'No. The DPI value only tells printers and layout apps how large to print the pixels. Resampling adds pixels but no new detail.' },
+            { question: 'Which DPI should I use?', answer: '300 DPI is standard for print. Many application forms ask for 200 DPI. Follow the value your form specifies.' },
+            { question: 'Can I convert the DPI of a PDF?', answer: 'This tool works on images. To export PDF pages at a chosen resolution, use PDF to JPG.' },
         ],
-        supportedFormats: 'JPG, JPEG, PNG, WebP, TIFF, BMP',
-        relatedTools: ['resize-image', 'compress-image', 'upscale-image', 'increase-image-quality'],
+        supportedFormats: 'Input: JPG, PNG, WebP | Output: same format with updated DPI',
+        relatedTools: ['upscale-image', 'resize-image', 'upscale-pdf', 'resize-signature', 'compress-image'],
     },
     'upscale-image': {
-        about: 'AI Upscale Image doubles photographic resolution by performing intelligent 2× super-resolution upsampling directly on your digital pictures. Traditional nearest-neighbor or bilinear interpolation simply duplicates pixels or blurs intermediate spaces when blowing up small images, producing blocky pixelation, jagged diagonal edges, and fuzzy halos. This tool evaluates local image gradients, edge trajectories, and luminance vectors to reconstruct missing high-frequency micro-details, sharpening contours while suppressing digital sensor noise. Ideal for enlarging low-resolution smartphone snapshots, product catalog thumbnails, vintage family scans, and web-downloaded graphics prior to printing or display on high-DPI screens, the tool delivers balanced 2× enlargement without creating an unnatural artificial painted texture.',
-        directAnswer: 'AI Upscale Image enlarges low-resolution photos by 2× using intelligent super-resolution upsampling to sharpen edges and reconstruct fine details without pixelation or blur.',
+        about: 'Upscale Image enlarges a photo about 2× with Lanczos resampling, then sharpens edges so small pictures look cleaner on large screens. It does not run a generative super-resolution model, and it cannot invent missing detail in an extremely tiny or heavily damaged source. Use it for product thumbnails, older phone photos, and graphics you need to print or place in a PDF. For a whole scanned document, use Upscale PDF.',
+        directAnswer: 'Upscale Image enlarges a photo about 2× and sharpens edges. Upload a JPG, PNG, or WebP, process the file, and download a larger image.',
         steps: [
             { title: 'Upload low-resolution photo', description: 'Select the small, compressed, or thumbnail photo you want to enlarge.' },
-            { title: 'Execute 2× super-resolution', description: 'The intelligent upscaling engine interpolates edge vectors and reconstructs high-frequency details.' },
-            { title: 'Download high-res image', description: 'Save your 2× enlarged photo in full resolution, ready for printing or high-DPI displays.' }
+            { title: 'Enlarge about 2×', description: 'The photo is resampled with Lanczos and then sharpened so edges look cleaner at the larger size.' },
+            { title: 'Download high-res image', description: 'Save your 2× enlarged photo in full resolution, ready for printing or high-DPI displays.' },
         ],
         commonProblems: [
-            { problem: 'The upscaled photo still looks somewhat soft.', solution: 'Upscaling reconstructs missing edges based on existing data. If your original image is extremely tiny (under 100px) or severely pixelated, consider running our Increase Image Quality tool afterward.' },
-            { problem: 'The output file size is much larger than the original.', solution: 'Doubling dimensions quadruples total pixel count (e.g. 1 MP becomes 4 MP). If the file is too heavy for email, process it through our Compress Image tool.' }
+            { problem: 'The upscaled photo still looks somewhat soft.', solution: 'Resampling enlarges the pixels you already have and cannot add real detail. Very small or heavily pixelated sources will stay somewhat soft.' },
+            { problem: 'The output file size is much larger than the original.', solution: 'Doubling dimensions quadruples total pixel count (e.g. 1 MP becomes 4 MP). If the file is too heavy for email, process it through our Compress Image tool.' },
         ],
         features: [
-            'Intelligent 2× super-resolution upsampling recovering sharp edge contours',
-            'Prevents pixelation, jagged staircasing, and fuzzy blur typical of bilinear resizing',
-            'Preserves natural textures without injecting waxy, over-processed synthetic artifacts',
-            'Optimized for vintage photo scans, e-commerce thumbnails, and mobile snapshots',
-            'Fast in-browser processing keeping your personal photographic memories confidential'
+            'About 2× enlargement with Lanczos resampling and edge sharpening',
+            'Cleaner than simple bilinear stretching on small photos and thumbnails',
+            'Output is capped at 4096 px on the long edge',
+            'Useful for product thumbnails, older phone photos, and graphics going into a PDF',
+            'Processed for this request only; temporary files are deleted after the response',
         ],
         useCases: [
             'Enlarging vintage family album photos for framing and large-format archival printing',
             'Upscaling small e-commerce product thumbnails for high-definition storefront displays',
             'Preparing low-resolution social media graphics and screenshots for PDF presentation slides',
-            'Enhancing low-megapixel digital camera shots taken on older smartphones or sensors'
+            'Enhancing low-megapixel digital camera shots taken on older smartphones or sensors',
         ],
         faqs: [
-            { question: 'How is super-resolution upscaling different from regular image resizing?', answer: 'Standard resizing stretches pixels and averages colors, causing blur. Super-resolution upscaling analyzes edge directions and tonal gradients to synthesize crisp boundaries and clean texture transitions.' },
-            { question: 'What is the maximum upscale factor supported?', answer: 'The tool provides a balanced 2× linear resolution increase (doubling width and height, quadrupling total pixel count). This ensures realistic clarity without generating synthetic artifacts.' },
-            { question: 'Can I upscale heavily compressed JPEG images?', answer: 'Yes. The algorithm handles standard JPEG compression noise, smoothing block boundaries while restoring clean edge lines.' },
-            { question: 'Are my private photos uploaded to external training servers?', answer: 'No. Your photo is sent over encrypted HTTPS for this single upscaling request (up to 20 MB), processed ephemerally, and temporary files are purged automatically within 60 minutes. Photos are never retained, indexed, or used for AI training.' },
+            { question: 'How is this different from regular image resizing?', answer: 'Resize Image changes dimensions you choose. Upscale Image always enlarges about 2× with Lanczos resampling and sharpening. It is not a generative model and cannot invent missing text or faces.' },
+            { question: 'What is the maximum upscale factor supported?', answer: 'Up to 2× in width and height. The output is capped at 4096 px on the long edge, so images wider or taller than 2048 px are enlarged by less.' },
+            { question: 'Can I upscale heavily compressed JPEG images?', answer: 'Yes, but sharpening can make existing JPEG blockiness more visible. Natural mode uses gentler sharpening than Vivid.' },
+            { question: 'Are my private photos uploaded to external training servers?', answer: 'No. Your photo is sent over encrypted HTTPS for this single upscaling request (up to 20 MB), processed ephemerally, and temporary files are deleted immediately after the response, and always within 60 minutes. Photos are never retained, indexed, or used for AI training.' },
+            { question: 'Can I upscale a PDF?', answer: 'Yes. Drop the PDF here and it opens in Upscale PDF, which cleans up and sharpens scanned pages in your browser and keeps any existing searchable text.' },
         ],
-        supportedFormats: 'JPG, JPEG, PNG, WebP',
-        relatedTools: ['increase-image-quality', 'convert-dpi', 'resize-image', 'compress-image'],
+        supportedFormats: 'Input: JPG, PNG, WebP, HEIC (up to 20 MB) | Output: PNG, or JPG for very large files',
+        relatedTools: ['upscale-pdf', 'increase-image-quality', 'convert-dpi', 'resize-image', 'compress-image'],
     },
 
     // ═══════════════════════════════════════════════════════════════════════
     // FORMAT CONVERSION
     // ═══════════════════════════════════════════════════════════════════════
     'png-to-jpeg': {
-        about: 'The PNG to JPEG converter transforms large, lossless PNG images into universally compatible, lightweight JPEG files with granular compression quality controls. PNG files use lossless DEFLATE compression and support full 8-bit alpha transparency channels, making them the standard for logos, screenshots, and vector graphics. However, when storing continuous-tone photographs or high-resolution desktop captures, PNG files are frequently 5 to 10 times larger in byte weight than necessary. JPEG utilizes discrete cosine transforms (DCT) and perceptual chroma subsampling (YCbCr) to eliminate high-frequency spatial details that are invisible to the human eye, slashing storage footprints by 70% to 90%. Because JPEG does not support transparency, our converter lets you specify a custom background color (defaulting to pure white) to seamlessly flatten transparent pixels without fringing. Conversion runs directly within your browser using client-side canvas rasterization, guaranteeing complete document privacy with no server uploads.',
-        directAnswer: 'The PNG to JPEG tool converts large PNG graphics and screenshots into compact, universally compatible JPEG images with customizable quality levels and background color fills, reducing file sizes by up to 90% without server uploads.',
+        about: 'PNG to JPEG converts PNG images into smaller JPG files that open almost anywhere. Photos and detailed screenshots saved as PNG are often several times larger than the same picture as a JPEG. Upload a PNG, set the quality between 10% and 100%, and compare the result before downloading. JPEG cannot store transparency, so transparent areas are filled with white or any background color you pick. Dimensions stay the same.',
+        directAnswer: 'PNG to JPEG converts a PNG image into a compact JPG with adjustable quality. Transparent areas get a background color you choose, and the dimensions stay the same.',
         steps: [
-            { title: 'Upload PNG image', description: 'Select the PNG file, screenshot, or graphic asset you want to convert.' },
-            { title: 'Configure quality and background', description: 'Adjust the JPEG compression slider (e.g. 85%) and select a background fill color for transparent regions.' },
-            { title: 'Convert and download', description: 'Encode the image as an optimized JPEG file and save it directly to your device.' }
+            { title: 'Upload a PNG', description: 'Choose one PNG file up to 25 MB.' },
+            { title: 'Set quality and background', description: 'Lower the quality for a smaller file, and pick the color that fills transparent areas.' },
+            { title: 'Convert and download', description: 'Compare the result with the original and save the JPG.' },
         ],
         commonProblems: [
-            { problem: 'Transparent areas turned solid white or black after conversion.', solution: 'The JPEG image specification does not include an alpha transparency channel. Any transparent background pixels must be flattened against a solid backdrop. If you do not want white, choose a custom background color before clicking convert, or keep the image in PNG/WebP format.' },
-            { problem: 'The converted JPEG appears blurry or shows blocky compression noise.', solution: 'Your JPEG quality setting was likely set below 70%. Increase the quality slider to 85%–92% to achieve an optimal balance between visual clarity and file size savings without visible discrete cosine transform artifacts.' }
+            { problem: 'Transparent areas turned white.', solution: 'JPEG has no transparency, so those areas are filled with white. Keep PNG or convert to WebP if you need transparency.' },
+            { problem: 'Text looks fuzzy.', solution: 'Raise the quality to 90% or higher. For screenshots that are mostly text, PNG or WebP often looks cleaner.' },
         ],
         features: [
-            'Adjustable JPEG compression quality slider (1% to 100%) for fine-tuned file size optimization',
-            'Custom color picker to cleanly blend transparent alpha channels without dark outline fringing',
-            'Drastic file size reduction (typically 70% to 90% smaller than uncompressed PNG sources)',
-            'Full client-side browser execution preserving total privacy for personal screenshots and invoices',
-            'Preserves essential image dimensions and aspect ratios without accidental downsampling'
+            'Custom background color for transparent areas',
+            'Quality slider from 10% to 100%',
+            'Transparent areas filled with white',
+            'Before-and-after comparison',
+            'Keeps the original dimensions',
+            'Processed on our server for this request only; temporary files are deleted afterward',
         ],
         useCases: [
-            'Compressing massive uncompressed operating system screenshots for web sharing and documentation',
+            'Compressing large screenshots for web sharing and documentation',
             'Converting digital camera PNG exports into lightweight JPEG files for quick email attachments',
             'Meeting portal file size limits on university, job recruitment, and government submission portals',
-            'Optimizing blog post and landing page image assets to improve Google Core Web Vitals loading speed'
+            'Optimizing blog post and landing page image assets to improve Google Core Web Vitals loading speed',
         ],
         faqs: [
-            { question: 'What happens to transparent backgrounds when converting PNG to JPEG?', answer: 'Because the JPEG format cannot store an alpha transparency channel, all transparent and semi-transparent pixels are composited onto a solid background color. Our tool defaults to clean white, but you can select black or any custom hex color code to match your target website or document theme.' },
-            { question: 'How much file size reduction will I get by converting PNG to JPEG?', answer: 'For continuous-tone images such as digital photographs, landscape renders, and complex desktop screenshots, converting from PNG to JPEG typically achieves a 70% to 90% reduction in byte size at 85% quality with zero perceptible degradation in visual quality.' },
-            { question: 'What JPEG quality setting should I use?', answer: 'A quality setting between 80% and 88% provides the sweet spot between crisp image clarity and aggressive file compression. For professional print portfolios or archival framing, use 92% to 95%. For website thumbnails or mobile messaging, 70% to 75% offers maximum bandwidth savings.' },
-            { question: 'Will converting PNG to JPEG create noticeable compression artifacts?', answer: 'At standard settings (80%–90%), JPEG compression artifacts like high-contrast ringing or 8×8 pixel blockiness are virtually undetectable. Artifacts only become noticeable when quality is dropped below 60% or when re-compressing an already degraded lossy file multiple times.' }
+            { question: 'What happens to transparency when I convert PNG to JPEG?', answer: 'JPEG cannot store transparency, so transparent areas are filled with a solid color. White is the default, and you can choose black or any custom color.' },
+            { question: 'How much smaller will the JPEG be?', answer: 'It depends on the image and quality setting. Photographs usually shrink a lot, while flat graphics and simple screenshots may shrink little or even grow.' },
+            { question: 'Which quality setting should I use?', answer: 'Around 80–90% suits most photos. Use 90–95% when detail matters most.' },
+            { question: 'Is PNG to JPEG the same as PNG to JPG?', answer: 'Yes. JPG and JPEG are two names for the same format.' },
+            { question: 'Can I convert several PNGs at once?', answer: 'This tool converts one image at a time.' },
         ],
-        supportedFormats: 'Input: PNG — Output: JPG/JPEG',
-        relatedTools: ['jpeg-to-png', 'webp-to-jpg', 'compress-image', 'resize-image'],
+        supportedFormats: 'Input: PNG | Output: JPG/JPEG',
+        relatedTools: ['compress-image', 'jpeg-to-png', 'png-to-webp', 'resize-image'],
     },
     'jpeg-to-png': {
         about: 'JPEG to PNG converts lossy JPEG images into the lossless Portable Network Graphics (PNG) format, establishing an uncompressed baseline for downstream graphic design, print publishing, and photo editing. While JPEG uses discrete cosine transforms and chroma subsampling that introduce irreversible loss and compression artifacts with every subsequent save, PNG uses lossless DEFLATE compression. Converting to PNG freezes your image quality, preventing further generational compression degradation when repeatedly opening, modifying, and saving assets in design software. Additionally, PNG supports full 8-bit alpha transparency channels, making it the required destination format prior to background removal, graphic layering, or icon creation. Processing executes instantly inside your browser runtime.',
@@ -1346,8 +1351,8 @@ export const toolContentMap: Record<string, ToolContent> = {
         relatedTools: ['webp-to-jpg', 'png-to-jpeg', 'compress-image'],
     },
     'image-to-text': {
-        about: 'The Image to Text (OCR) tool extracts editable, searchable alphanumeric text from photographs, scanned paperwork, financial receipts, whiteboard diagrams, and book pages. Powered by optical character recognition algorithms running directly in your browser through WebAssembly, the engine performs adaptive thresholding, baseline deskewing, and contrast normalization before matching letterforms against neural-trained language models. The recognition system supports a broad spectrum of world languages and scripts, including Latin (English, Spanish, French, German, Italian, Portuguese), Cyrillic (Russian, Ukrainian), Devanagari (Hindi, Marathi), Arabic, and CJK (Chinese, Japanese, Korean). Because the OCR pipeline processes files locally within your client session, sensitive legal contracts, medical reports, and tax receipts remain private on your computer without being uploaded to remote data harvesting servers.',
-        directAnswer: 'The Image to Text tool uses Optical Character Recognition (OCR) to convert scanned images, receipts, and photos of documents into editable, searchable digital text directly in your web browser with zero server uploads.',
+        about: 'The Image to Text (OCR) tool extracts editable, searchable alphanumeric text from photographs, scanned paperwork, financial receipts, whiteboard diagrams, and book pages. Recognition runs in the browser with Tesseract.js. High Accuracy Mode is on by default and first uploads the image for contrast and sharpening on our servers; HEIC photos are also converted on the server before recognition. JPG, PNG, and WebP stay on the device when High Accuracy Mode is turned off. The recognition system supports English, French, German, Spanish, Italian, Portuguese, Simplified Chinese, Japanese, Korean, Arabic, Hindi, and Russian. Server-side files are deleted immediately after the response, and always within 60 minutes.',
+        directAnswer: 'The Image to Text tool uses Optical Character Recognition (OCR) to convert scanned images, receipts, and photos of documents into editable text. Recognition runs in the browser. High Accuracy Mode and HEIC conversion upload the image for that step.',
         steps: [
             { title: 'Upload image or scan', description: 'Select a clear photo or document scan containing printed or typeset text.' },
             { title: 'Select document language', description: 'Choose the matching language script (e.g. English, Spanish, German, Hindi, Japanese) to load the appropriate dictionary model.' },
@@ -1358,7 +1363,7 @@ export const toolContentMap: Record<string, ToolContent> = {
             { problem: 'The tool struggles to transcribe my cursive handwriting.', solution: 'Standard OCR models are trained primarily on printed typefaces, serif/sans-serif fonts, and book typesetting. While neat block printing can be transcribed, irregular cursive handwriting exhibits lower accuracy. For handwritten forms, high-contrast black ink on white paper yields the highest recognition rates.' }
         ],
         features: [
-            'Client-side WebAssembly OCR engine providing rapid document transcription with zero server uploads',
+            'Browser OCR with Tesseract.js; High Accuracy Mode and HEIC conversion upload the image for that step',
             'Comprehensive multilingual support including Latin, Cyrillic, CJK, Devanagari, and Arabic scripts',
             'Integrated image binarization and thresholding optimizing contrast for low-light smartphone captures',
             'One-click clipboard copying and plain text (.txt) file export for seamless note-taking workflows',
@@ -1368,15 +1373,15 @@ export const toolContentMap: Record<string, ToolContent> = {
             'Digitizing printed paper invoices, expense receipts, and bills for accounting and spreadsheet entry',
             'Extracting research quotes and citations from printed academic textbooks, journals, and physical books',
             'Transcribing brainstorming notes and diagram labels captured from conference room whiteboards',
-            'Converting non-selectable scanned PDF pages into editable, searchable digital text documents'
+            'Converting photos of printed pages into editable digital text documents'
         ],
         faqs: [
-            { question: 'Which languages and alphabetic scripts are supported by the OCR engine?', answer: 'The OCR engine supports major world languages and scripts, including English, Spanish, French, German, Portuguese, Italian, Russian, Hindi, Arabic, Simplified Chinese, Traditional Chinese, Japanese, and Korean. Selecting the exact language of your document before extraction significantly increases spelling and vocabulary accuracy.' },
+            { question: 'Which languages and alphabetic scripts are supported by the OCR engine?', answer: 'Choose English, French, German, Spanish, Italian, Portuguese, Simplified Chinese, Japanese, Korean, Arabic, Hindi, or Russian. Selecting the exact language of your document before extraction significantly increases spelling and vocabulary accuracy.' },
             { question: 'Can the OCR tool transcribe handwritten notes or cursive writing?', answer: 'The engine is optimized primarily for machine-printed text, laser printouts, signs, books, and receipts. It can recognize neat, separated block handwriting, but freehand cursive handwriting and irregular penmanship may yield lower accuracy and require manual proofreading.' },
-            { question: 'Is my document text and image data kept secure and private?', answer: 'Yes. The default OCR process executes locally inside your web browser sandbox using client-side WebAssembly (Tesseract.js). Your documents and sensitive data are processed on your device and are never sent to external servers or logged in any database.' },
+            { question: 'Is my document text and image data kept secure and private?', answer: 'Recognition runs in the browser with Tesseract.js. JPG, PNG, and WebP stay on your device when High Accuracy Mode is off. High Accuracy Mode and HEIC conversion upload the image over HTTPS for that step only; those temporary files are deleted immediately after the response, and always within 60 minutes.' },
             { question: 'How can I achieve the highest possible OCR transcription accuracy?', answer: 'Ensure your source image has sharp focus, even ambient lighting, and high contrast between text and background. Avoid glare or heavy folds. Cropping the image to include only the text area before running OCR removes background clutter and boosts accuracy.' }
         ],
-        supportedFormats: 'JPG, JPEG, PNG, WebP, BMP, TIFF',
+        supportedFormats: 'JPG, JPEG, PNG, WebP, BMP, TIFF, HEIC',
         relatedTools: ['compress-image', 'resize-image', 'convert-dpi'],
     },
 
@@ -1384,362 +1389,368 @@ export const toolContentMap: Record<string, ToolContent> = {
     // SIGNATURE TOOLS
     // ═══════════════════════════════════════════════════════════════════════
     'generate-signature': {
-        about: 'The Signature Maker creates clean, professional digital signatures for electronic documents, PDF contracts, and email sign-offs through three distinct creation modes: freehand canvas drawing, cursive type-to-sign generation, and paper signature photo extraction. The freehand drawing canvas incorporates Bézier curve stroke-smoothing algorithms that eliminate jagged hand jitter when drawing with a mouse, trackpad, stylus, or touchscreen fingertip, accurately replicating natural fountain pen ink dynamics. The type-to-sign engine translates your typed name into an assortment of elegant handwritten calligraphic styles. The upload mode allows you to photograph an existing pen-and-paper signature and automatically isolates the ink lines while discarding uneven paper grain, shadows, and off-white backgrounds. Signatures are exported with an alpha transparency channel (transparent PNG), enabling you to overlay your signature directly onto document lines without clumsy white bounding boxes.',
-        directAnswer: 'The Signature Maker allows you to generate a professional digital signature by drawing with smooth ink curves, typing your name in calligraphic handwriting fonts, or digitizing a paper signature, exporting a transparent PNG ready for PDF contracts.',
+        about: 'Signature Maker creates a signature image you can place on documents. Draw it with a mouse, finger, or stylus, or type your name and choose a font. Pick an ink color and pen thickness, then download a transparent PNG trimmed to the signature. Everything stays in your browser.',
+        directAnswer: 'Signature Maker lets you draw a signature or type your name in a script font and download it as a transparent PNG for documents.',
         steps: [
-            { title: 'Select signature mode', description: 'Choose whether to draw on the smooth digital canvas, type your name using handwriting fonts, or upload a photo of your paper signature.' },
-            { title: 'Customize stroke and color', description: 'Adjust pen stroke thickness, line smoothing, and select your preferred ink color (classic blue, formal black, or custom).' },
-            { title: 'Download transparent PNG', description: 'Export your signature as a crisp, transparent PNG file ready to insert into PDFs, Word documents, or email templates.' }
+            { title: 'Draw or type', description: 'Sign on the pad, or switch to Type and enter your name.' },
+            { title: 'Choose color and style', description: 'Set the ink color and pen size, or pick a font for a typed signature.' },
+            { title: 'Save and download', description: 'Save the signature, then download the transparent PNG.' },
         ],
         commonProblems: [
-            { problem: 'My freehand mouse signature looks jagged or uneven.', solution: 'Drawing with a desktop mouse is difficult. Enable high stroke smoothing in the canvas options, switch to a touchscreen smartphone or tablet with your fingertip/stylus, or use our Type-to-Sign mode to generate an elegant calligraphic script.' },
-            { problem: 'The signature appears with a white background when inserted into my document.', solution: 'Ensure you save the output as a transparent PNG rather than JPEG. Transparent PNG preserves the alpha channel so only the ink strokes appear over your document background.' }
+            { problem: 'My drawn signature looks shaky', solution: 'Draw larger and slower, use a touchscreen, or type it instead.' },
+            { problem: 'A font looks different on another device', solution: 'Typed signatures use fonts installed on your device, so some styles fall back to a similar one.' },
         ],
         features: [
-            'Three flexible creation modes: freehand canvas drawing, cursive type-to-sign, and paper photo extraction',
-            'Pressure-responsive stroke smoothing simulating authentic ballpoint and fountain pen ink dynamics',
-            'Export as high-resolution transparent PNG eliminating unsightly white background bounding boxes',
-            'Customizable ink color palette including standard formal black, legal blue, and customizable hex tones',
-            'Completely private client-side processing ensuring your personal signature is never transmitted to servers'
+            'Draw with mouse, touch, or stylus',
+            'Type your name and choose from several fonts',
+            'Preset ink colors plus a custom color picker',
+            'Transparent PNG trimmed around the signature',
+            'Created in your browser and never uploaded',
         ],
         useCases: [
             'Signing PDF lease agreements, non-disclosure agreements, and employment contracts electronically',
             'Adding a consistent professional handwritten signature to email footers and business correspondences',
             'Inserting verified visual signatures into Google Docs, Microsoft Word invoices, and tax returns',
-            'Creating transparent signature watermarks for digital certificates, artwork, and formal approvals'
+            'Creating transparent signature watermarks for digital certificates, artwork, and formal approvals',
         ],
         faqs: [
-            { question: 'Are signatures generated with this tool legally binding?', answer: 'In many jurisdictions (such as under the US ESIGN Act and EU eIDAS regulations), an electronic image of a signature placed on a contract with clear intent to sign can constitute a legally binding electronic signature for general commercial agreements. However, for specialized legal filings (such as court proceedings, wills, or regulated deeds), advanced cryptographic digital signatures (PKI) may be required.' },
-            { question: 'Why is the signature exported as a transparent PNG instead of JPEG?', answer: 'PNG supports an 8-bit alpha transparency channel, which means the space around the ink strokes has zero opacity. When you place a transparent PNG onto a document or PDF form, the text, rules, and background paper show through cleanly, whereas a JPEG would stamp a distracting white rectangular block over the contract lines.' },
-            { question: 'Can I change the ink color and pen stroke thickness?', answer: 'Yes. You can toggle between traditional contract ink colors—such as formal midnight black and legal dark blue—or choose any custom hue. You can also adjust stroke width from ultra-fine ballpoint to bold fountain pen weighting.' },
-            { question: 'Does PdfPixels save, store, or log my signature?', answer: 'No. The signature canvas and font rendering execute entirely within your client-side browser runtime using HTML5 Canvas APIs. No stroke coordinates, signature images, or names are ever uploaded to, logged by, or stored on our servers.' }
+            { question: 'Can I use this signature on a contract?', answer: 'In many places a signature image can count as an electronic signature when you intend to sign. Some documents, such as wills or court filings, have stricter rules, so check what applies to you.' },
+            { question: 'How do I put the signature on a PDF?', answer: 'Download the PNG and add it with Sign PDF, or sign directly inside that tool.' },
+            { question: 'Can I upload a photo of my handwritten signature?', answer: 'Not in this tool. Merge Photo and Signature accepts a photo of a signature on paper.' },
+            { question: 'Is my signature stored?', answer: 'No. It is created in your browser and is not sent to our servers.' },
         ],
         supportedFormats: 'Output: Transparent PNG',
         relatedTools: ['resize-signature', 'merge-photo-and-signature', 'add-text-to-image'],
     },
     'resize-signature': {
-        about: 'Resize Signature formats your digital handwritten signature to the exact physical dimensions or pixel specifications demanded by official application portals, banking paperwork, and notarized filings. Passport offices, licensing boards, and financial institutions frequently enforce strict signature dimensions—most commonly 6.0 cm × 2.0 cm, 3.5 cm × 1.5 cm, or 140 × 60 pixels—along with tight file size constraints (often between 10 KB and 20 KB). Our signature resizer lets you select millimeter, centimeter, or pixel units with custom DPI scaling, keeping signature pen strokes crisp, continuous, and legible without horizontal distortion or blurring.',
-        directAnswer: 'Resize Signature scales your digital signature image to exact millimeter, centimeter, or pixel dimensions, specifically calibrated to satisfy strict guidelines for government, banking, and exam forms.',
+        about: 'Resize Signature prepares a signature for online forms. Upload a photo or scan and the tool trims empty margins, cleans the paper background, and centers the signature in the size you choose without stretching it. Pick a preset such as 140 × 60 px, 4 × 2 cm, or 6 × 2 cm, or enter custom pixels. Save a JPG on white within a minimum and maximum file size, for example 10–20 KB, or a PNG with a transparent background.',
+        directAnswer: 'Resize Signature fits a signature to preset or custom dimensions and saves a JPG within your KB range, such as 10–20 KB, or a transparent PNG.',
         steps: [
-            { title: 'Upload signature photo', description: 'Upload a clear photo or scan of your handwritten signature on plain white paper.' },
-            { title: 'Set exact dimensions', description: 'Choose your unit (pixels, cm, or mm) and enter required portal dimensions (e.g. 6cm x 2cm or 140x60px).' },
-            { title: 'Download compliant signature', description: 'Export the resized signature, perfectly formatted and ready for immediate online submission.' }
+            { title: 'Upload your signature', description: 'Choose a photo or scan on plain paper, or a transparent PNG.' },
+            { title: 'Set size and KB range', description: 'Pick a preset or enter custom pixels, then choose a file size range.' },
+            { title: 'Resize and download', description: 'Check the resulting file size and save.' },
         ],
         commonProblems: [
-            { problem: 'Signature appears squished or horizontally stretched', solution: 'If the portal requires an aspect ratio different from your original photo, crop the signature tightly around the handwritten strokes before resizing, or maintain proportional aspect ratio scaling.' },
-            { problem: 'File size in KB exceeds the portal upload limit', solution: 'Resize the physical dimensions here first, then open our Compress Image tool to reduce the file size to under 20 KB or 10 KB without altering width and height.' }
+            { problem: 'Shadows or marks appear around the signature', solution: 'Use a photo taken in even light on plain white paper, and crop close to the signature.' },
+            { problem: 'The file cannot get under my limit', solution: 'Choose smaller dimensions. Very low KB limits need fewer pixels.' },
+            { problem: 'My form asks for a size in centimeters', solution: 'Multiply centimeters by DPI and divide by 2.54. For example, 4 cm at 200 DPI is 315 px.' },
         ],
         features: [
-            'Preset dimensions for major government exams (6×2cm, 3.5×1.5cm, 140×60px)',
-            'Custom dimensional input in pixels, centimeters, or millimeters',
-            'Advanced anti-aliased resampling to preserve fine ink pen strokes',
-            'Full support for transparent PNG and high-contrast white-background JPG files',
-            'Client-side processing ensuring signatures remain private on your device',
+            'Presets including 140 × 60 px, 4 × 2 cm, 6 × 2 cm, and 3 × 1 cm',
+            'Custom width and height in pixels',
+            'Minimum and maximum file size in KB',
+            'JPG on white or transparent PNG',
+            'Automatic trimming and paper cleanup',
+            'Runs in your browser; your signature is not uploaded',
         ],
         useCases: [
-            'Resizing handwritten signatures for civil service, university admission, and licensing portals',
-            'Formatting digital signatures for employment contracts, onboarding, and NDA forms',
-            'Preparing official signatures for passport, visa, and driver license online renewals',
-            'Creating scaled signature assets for PDF document signing software and email footers',
+            'Meeting a 10–20 KB signature limit on an exam form',
+            'Preparing a bank or job application upload',
+            'Making a transparent signature for documents',
+            'Sizing a signature for an email footer',
         ],
         faqs: [
-            { question: 'What is the standard signature size for government application forms?', answer: 'Most civil service, visa, and institutional portals specify a signature box around 6.0 cm width by 2.0 cm height or 3.5 cm × 1.5 cm (approximately 140 × 60 px at 200 DPI), typically with a JPEG file size between 10 KB and 20 KB.' },
-            { question: 'How do I ensure my signature does not look pixelated or faint?', answer: 'Sign on clean white unlined paper using a dark blue or black ink pen. Crop out excess shadows before resizing, and use our tool to resample with smooth anti-aliasing so thin pen strokes remain unbroken.' },
-            { question: 'Can I keep a transparent background on my resized signature?', answer: 'Yes! If you upload a transparent PNG signature, our tool maintains the alpha channel during resizing so you can place the signature cleanly over lines in digital documents.' },
-            { question: 'Is it safe to process my personal signature on this website?', answer: 'Yes. The signature resize tool operates entirely client-side in your web browser. Your signature image is processed locally in your device memory and is never transmitted to or stored on our servers.' },
+            { question: 'How do I resize a signature to 10–20 KB?', answer: 'Choose the 140 × 60 px preset or set the 10–20 KB range, then resize. The tool adjusts JPG quality to land inside the range.' },
+            { question: 'What if my signature is smaller than the minimum?', answer: 'The tool raises quality and, if needed, pads the file up to the minimum so the portal accepts it.' },
+            { question: 'Can I enter my own dimensions?', answer: 'Yes. Choose Custom pixels and type the width and height.' },
+            { question: 'Can I get a transparent background?', answer: 'Yes. Choose PNG. The paper background is removed.' },
+            { question: 'Is my signature uploaded?', answer: 'No. Resizing happens in your browser.' },
         ],
-        supportedFormats: 'Input: PNG, JPG — Output: PNG, JPG',
-        relatedTools: ['generate-signature', 'merge-photo-and-signature', 'resize-image', 'compress-image'],
+        supportedFormats: 'Input: PNG, JPG, WebP | Output: JPG or PNG',
+        relatedTools: ['merge-photo-and-signature', 'compress-image', 'generate-signature', 'resize-image', 'png-to-jpeg'],
     },
     'merge-photo-and-signature': {
-        about: 'Merge Photo and Signature combines an applicant passport-size portrait and handwritten signature into a unified composite image file. Numerous national examination boards, public service commissions, and online recruitment portals require applicants to upload a single consolidated file containing both credentials arranged in a vertical layout (passport photo positioned cleanly on top, with the signature centered beneath in an official demarcated box). Our tool automates this assembly: upload both images, adjust vertical spacing and borders, ensure high-contrast white backgrounds, and export a compliant composite that meets portal dimensional specifications with zero manual graphic design work.',
-        directAnswer: 'Merge Photo and Signature combines your passport photograph and handwritten signature into a single, perfectly formatted composite image required by government exam and job application portals.',
+        about: 'Merge Photo and Signature combines both into a single image. By default the signature goes in a white strip below the photo, the layout many application forms ask for. You can also place it on top of the photo and set its size, opacity, and position. Draw your signature, type it, or upload a photo of it on paper, which is cleaned automatically. Save as JPG within a KB range or as PNG.',
+        directAnswer: 'Merge Photo and Signature puts your signature below or on top of your photo and saves one JPG or PNG, with an optional KB limit.',
         steps: [
-            { title: 'Upload photo and signature', description: 'Select your passport photograph and your cropped signature image file.' },
-            { title: 'Adjust framing and spacing', description: 'Configure vertical alignment, boundary borders, and proportional sizing between photo and signature.' },
-            { title: 'Download consolidated file', description: 'Export the unified composite image, formatted to upload smoothly to your application portal.' }
+            { title: 'Upload your photo', description: 'Choose the photo for your form.' },
+            { title: 'Add the signature', description: 'Draw it, type it, or upload a photo of your signature on white paper.' },
+            { title: 'Choose layout and size', description: 'Place it below or on the photo, set a KB range, and download.' },
         ],
         commonProblems: [
-            { problem: 'Signature box appears disproportionately small or large', solution: 'Use the individual scaling sliders to adjust the signature width until it spans approximately 80% to 90% of the photo width for a balanced, official appearance.' },
-            { problem: 'Application portal rejects composite for exceeding maximum KB', solution: 'Recruitment portals commonly enforce a 50 KB or 100 KB file cap. After merging, use our Compress Image tool to compress the composite image to the exact KB target required.' }
+            { problem: 'Leftover marks appear around the signature', solution: 'Paper removal works best on plain white paper in even light. Retake the photo or draw the signature instead.' },
+            { problem: 'The file cannot get under my limit', solution: 'Resize the photo smaller first, then merge again.' },
+            { problem: 'My form needs exact pixel dimensions', solution: 'Crop the photo to the right shape first, or resize the combined image afterward.' },
         ],
         features: [
-            'Automated vertical photo-over-signature composite generation',
-            'Pre-configured layout templates matching official examination specifications',
-            'Custom margin, divider line, and background color controls',
-            'Supports transparent and white-background signature scans',
-            'Instant high-resolution export in JPG and PNG formats',
+            'Signature in a strip below the photo',
+            'Optional overlay with size, opacity, and position',
+            'Draw, type, or upload a signature',
+            'Automatic paper background removal',
+            'JPG within a KB range, or PNG',
+            'Runs in your browser; nothing is uploaded',
         ],
         useCases: [
-            'Preparing consolidated application photos for civil service, licensing, and visa portals',
-            'Assembling student verification cards for university semester exam registrations',
-            'Generating combined identification records for corporate employee badges and security passes',
-            'Meeting strict consolidated image guidelines for state licensure and legal certifications',
+            'Uploading one combined photo and signature to an application form',
+            'Preparing exam and recruitment registrations',
+            'Signing a scanned document saved as an image',
+            'Marking your own photography with a signature',
         ],
         faqs: [
-            { question: 'What is the required ratio between photo and signature?', answer: 'In standard official composites, the passport photo typically occupies approximately 70% to 75% of the total vertical height, with the signature occupying the lower 25% to 30%, separated by a subtle border or clean white space.' },
-            { question: 'Should the background of the merged image be white?', answer: 'Yes. Virtually all official recruitment portals require clean white backgrounds for both the passport photograph and the signature region to ensure optical clarity during identity verification.' },
-            { question: 'Can I adjust the final dimensions to match portal rules?', answer: 'Yes. You can specify exact target dimensions (such as 3.5 cm × 6.0 cm or specific pixel dimensions like 413 × 708 px) to match the portal requirements exactly.' },
-            { question: 'Are my uploaded identification photos and signatures stored?', answer: 'No. The merging process runs in your browser memory or temporary volatile server storage with zero permanent retention. Files are automatically expunged from memory within 60 minutes.' },
+            { question: 'Can the signature go below the photo?', answer: 'Yes. That is the default layout. The signature is centered in a white strip under the photo.' },
+            { question: 'Can I keep the file under a KB limit?', answer: 'Yes. Choose JPG and set a minimum or maximum size, such as 20–50 KB.' },
+            { question: 'What size is the result?', answer: 'In the stacked layout the photo keeps its width up to 1200 px and the strip is added below. The overlay layout keeps the original dimensions.' },
+            { question: 'Are my photo and signature uploaded?', answer: 'No. Merging happens in your browser.' },
         ],
-        supportedFormats: 'Input: JPG, PNG — Output: JPG, PNG',
-        relatedTools: ['generate-signature', 'resize-signature', 'passport-size-photo', 'compress-image'],
+        supportedFormats: 'Input: JPG, PNG, WebP | Output: JPG or PNG',
+        relatedTools: ['resize-signature', 'join-images-online', 'generate-signature', 'passport-size-photo', 'compress-image'],
     },
 
     // ═══════════════════════════════════════════════════════════════════════
     // METADATA TOOLS
     // ═══════════════════════════════════════════════════════════════════════
     'photo-metadata-viewer': {
-        about: 'Photo Metadata Viewer extracts, categorizes, and displays all embedded metadata tags concealed inside digital image files, including EXIF (Exchangeable Image File Format), IPTC-IIM, and Adobe XMP structures. Whenever a photo is captured by a smartphone or digital camera, the device automatically records extensive technical parameters—such as camera manufacturer, camera model, lens specifications, exposure time, aperture (f-number), ISO sensitivity, focal length, color space, and capture timestamp. Many cameras also record precise GPS coordinates and altitude. Our viewer decodes these header segments in your browser using local binary parsers, giving you a comprehensive technical readout without uploading your photos to external servers.',
-        directAnswer: 'Photo Metadata Viewer extracts and displays hidden EXIF, IPTC, and GPS metadata embedded in your digital images, revealing camera hardware, exposure settings, and location coordinates with complete client-side privacy.',
+        about: 'View Metadata reads the EXIF data stored in JPG, PNG, and WebP images. It shows the camera make, model, and lens, the date the photo was taken, exposure settings such as shutter speed, aperture, ISO, and focal length, and GPS coordinates with altitude when they are present. It also lists dimensions, DPI, orientation, author, and copyright, and notes whether XMP or IPTC data is embedded. You can export the details as JSON or save a copy with the metadata removed.',
+        directAnswer: 'View Metadata shows a photo’s GPS location, camera, lens, capture date, and exposure settings like ISO, aperture, and shutter speed, all in your browser.',
         steps: [
-            { title: 'Upload image file', description: 'Drag and drop your JPG, PNG, TIFF, or HEIC photograph into the viewer.' },
-            { title: 'Automatic header extraction', description: 'The tool reads binary metadata segments (EXIF, IPTC, XMP) in real time.' },
-            { title: 'Inspect technical parameters', description: 'Browse organized sections for camera settings, timestamps, lens data, and GPS coordinates.' }
+            { title: 'Open an image', description: 'Choose a JPG, PNG, or WebP photo.' },
+            { title: 'Read the details', description: 'Camera, date, exposure, and location fields appear grouped in a list.' },
+            { title: 'Export or clean', description: 'Save the details as JSON, or remove the metadata and download a clean copy.' },
         ],
         commonProblems: [
-            { problem: 'No GPS coordinates appear for smartphone photos', solution: 'Location data is only present if camera location services were enabled when the shot was taken. Furthermore, messaging apps like WhatsApp and social platforms automatically strip GPS metadata upon upload.' },
-            { problem: 'Viewer displays "No EXIF data found"', solution: 'If the image was downloaded from social media, edited in an image optimizer, or saved via "Save for Web", metadata was likely stripped to reduce file size or protect user privacy.' }
+            { problem: 'No camera or location details appear', solution: 'Screenshots, edited exports, and images saved from social or messaging apps usually have no EXIF data.' },
+            { problem: 'HEIC photos show fewer fields', solution: 'HEIC photos are converted to JPG before reading, and some fields may be dropped.' },
         ],
         features: [
-            'Comprehensive EXIF parameter parsing: exposure, shutter speed, aperture, and ISO',
-            'Detailed camera hardware identification: manufacturer, model, lens, and firmware',
-            'Precise GPS geolocation coordinates (latitude, longitude, altitude) with map link support',
-            'Full date and time stamps: capture time, modification time, and digitize time',
-            '100% client-side binary execution — your photographs never leave your computer',
+            'GPS latitude, longitude, and altitude with a map link',
+            'Camera make, model, lens, and serial number',
+            'Shutter speed, aperture, ISO, focal length, and flash',
+            'Capture date, DPI, orientation, and dimensions',
+            'Export to JSON or remove metadata in one click',
+            'Read in your browser, so your image is not uploaded',
         ],
         useCases: [
-            'Photographers reviewing shutter speeds, apertures, and ISO ratings across shoot portfolios',
-            'Verifying the original date, camera model, and authenticity of digital evidence or journalistic photos',
-            'Checking personal photos for sensitive embedded GPS coordinates before publishing online',
-            'Inspecting color space profiles (sRGB vs Adobe RGB) and physical print resolution (DPI)',
+            'Checking whether a photo reveals your location',
+            'Finding where and when a photo was taken',
+            'Looking up the camera settings behind a shot',
+            'Confirming dimensions and DPI before uploading',
         ],
         faqs: [
-            { question: 'What specific metadata tags can this viewer read?', answer: 'The viewer parses all standard EXIF 2.3 tags (camera make/model, focal length, f-stop, exposure bias, metering mode, flash status, ISO), IPTC editorial tags (copyright, creator, title), and GPS location tags (latitude, longitude, altitude).' },
-            { question: 'Does opening an image in this viewer send my GPS location to your servers?', answer: 'No. The metadata parser runs 100% inside your local web browser using JavaScript binary ArrayBuffers. Your photos, timestamps, and GPS coordinates never leave your machine.' },
-            { question: 'Why do images downloaded from Facebook or Instagram have no metadata?', answer: 'Major social networks deliberately strip EXIF metadata (especially GPS coordinates) upon upload to protect user privacy and reduce server storage costs.' },
-            { question: 'Can I view metadata from raw camera files (CR2, NEF, ARW)?', answer: 'This web tool supports standard universal formats: JPG, JPEG, PNG, WebP, TIFF, and HEIC. For proprietary RAW camera files, convert the embedded preview to JPEG first.' },
+            { question: 'Does it show GPS location?', answer: 'Yes, when the photo contains it. You see the coordinates and can open them on a map. The coordinates are only sent to the map site if you click that link.' },
+            { question: 'Which camera settings can I see?', answer: 'Make, model, lens, shutter speed, aperture, ISO, focal length, exposure bias, flash, and white balance, when the camera recorded them.' },
+            { question: 'Why do social media images have no metadata?', answer: 'Most social networks and messaging apps remove EXIF data when you upload.' },
+            { question: 'Is my image uploaded?', answer: 'No. Processing happens in your browser. Only HEIC photos are converted on our server first.' },
         ],
-        supportedFormats: 'JPG, JPEG, PNG, WebP, TIFF, HEIC',
+        supportedFormats: 'JPG, PNG, WebP',
         relatedTools: ['photo-exif-editor', 'remove-image-metadata', 'convert-dpi'],
     },
     'photo-exif-editor': {
-        about: 'Photo EXIF Editor enables photographers, digital archivists, and content creators to modify, add, or correct embedded metadata tags within image files. Digital cameras frequently record erroneous timestamps when traveling across international time zones or when camera internal clock batteries deplete. Furthermore, publishing professional photography requires embedding copyright notices, creator contact details, and licensing terms directly into the file headers. Our editor allows you to update capture dates (DateTimeOriginal), photographer artist credits, copyright declarations, image descriptions, and camera model parameters, embedding the updated metadata into the image container without altering the underlying visual pixels.',
-        directAnswer: 'Photo EXIF Editor allows you to modify or add metadata tags within your images, such as correcting photo capture dates, updating photographer copyright notices, or editing camera descriptions.',
+        about: 'Edit Metadata writes a title, author, copyright notice, description, and software name into an image. JPG and WebP files store them as standard EXIF and XMP fields, and PNG files store them as text fields. The picture itself is not recompressed. Saving replaces the earlier metadata, so camera details, capture dates, and GPS location are removed from the new copy.',
+        directAnswer: 'Edit Metadata adds a title, author, copyright, and description to a JPG, PNG, or WebP image without recompressing it.',
         steps: [
-            { title: 'Upload photo to edit', description: 'Select the JPG, PNG, or TIFF image containing metadata you wish to update.' },
-            { title: 'Edit metadata fields', description: 'Modify timestamps, artist name, copyright notice, image title, or camera model tags in the editing form.' },
-            { title: 'Download updated image', description: 'Save the image with your revised EXIF metadata cleanly embedded in the file headers.' }
+            { title: 'Open an image', description: 'Choose a JPG, PNG, or WebP. Existing author and copyright values are filled in.' },
+            { title: 'Enter your details', description: 'Type a title, author, copyright notice, and description.' },
+            { title: 'Save and download', description: 'Download a copy with the new fields embedded.' },
         ],
         commonProblems: [
-            { problem: 'Photo management software does not show edited capture dates', solution: 'Some photo catalog apps cache initial metadata in a local database. Rescan the folder or re-import the updated file to force the application to read the revised EXIF header.' },
-            { problem: 'Certain proprietary camera tags cannot be changed', solution: 'Proprietary camera manufacturer MakerNotes (such as custom sensor calibration data) are protected from modification to prevent file corruption. Standard EXIF, IPTC, and TIFF tags are fully editable.' }
+            { problem: 'Some apps do not show the new fields', solution: 'Not every viewer reads every field. Author, copyright, and description are the most widely supported.' },
+            { problem: 'My camera and date details are gone', solution: 'Saving replaces earlier metadata. Keep the original if you need those details.' },
         ],
         features: [
-            'Edit standard EXIF timestamps (DateTimeOriginal, DateTimeDigitized)',
-            'Update copyright notices, artist credits, and licensing statements',
-            'Modify image title, description, and keyword tags for digital asset management',
-            'Correct camera manufacturer and model descriptors',
-            'Client-side processing ensuring image files remain private during editing',
+            'Title, author, copyright, description, and software fields',
+            'Standard EXIF and XMP in JPG and WebP',
+            'Text fields in PNG',
+            'No recompression of the image',
+            'Runs in your browser',
         ],
         useCases: [
-            'Correcting photo capture dates after international travel across multiple time zones',
-            'Embedding legal copyright notices and artist credits before submitting photos to clients',
-            'Standardizing photo library metadata across multi-camera wedding and event shoots',
-            'Adding descriptive keywords and captions to scanned vintage family photo albums',
+            'Adding a copyright notice before sending photos to a client',
+            'Crediting the photographer inside the file',
+            'Adding a caption to a scanned family photo',
+            'Labeling images for a website or archive',
         ],
         faqs: [
-            { question: 'Can I change the exact date and time a photo was taken?', answer: 'Yes. You can edit DateTimeOriginal, DateTimeDigitized, and DateTime tags to reflect the true historical capture time, which is especially helpful for scanned prints or cameras with dead internal batteries.' },
-            { question: 'Will editing EXIF metadata compress or degrade image quality?', answer: 'No. EXIF tags reside in header segments outside the compressed image data payload. Editing metadata modifies only the header bytes, leaving the image pixels 100% untouched with zero re-compression.' },
-            { question: 'Can I add my copyright information to protect my work?', answer: 'Yes. You can populate the Artist and Copyright fields with your name or business identity. Many image search engines and publishing platforms read these tags to attribute proper authorship.' },
-            { question: 'Does this tool work on mobile devices?', answer: 'Yes. You can upload photos directly from your smartphone or tablet browser, adjust metadata fields, and download the updated image file directly to your camera roll.' },
+            { question: 'Can I change the capture date, camera, or GPS?', answer: 'No. This editor writes descriptive fields only, and earlier camera, date, and location data is removed.' },
+            { question: 'Will editing reduce image quality?', answer: 'No. For JPG, PNG, and WebP only the metadata is rewritten.' },
+            { question: 'Does a copyright tag protect my photo?', answer: 'It records your claim inside the file, but others can remove it and many platforms strip it.' },
+            { question: 'Is my image uploaded?', answer: 'No. Processing happens in your browser. Only HEIC photos are converted on our server first.' },
         ],
-        supportedFormats: 'JPG, JPEG, PNG, WebP, TIFF',
+        supportedFormats: 'Input: JPG, PNG, WebP | Output: same format',
         relatedTools: ['photo-metadata-viewer', 'remove-image-metadata', 'convert-dpi'],
     },
     'remove-image-metadata': {
-        about: 'Remove Image Metadata strips all embedded EXIF, IPTC, and XMP metadata structures from photographs to safeguard your personal privacy and location security. When you snap a photo with an iPhone, Android phone, or digital camera, the file secretly records your precise GPS coordinates, home or workplace address, exact timestamp, device model, serial numbers, and camera settings. Sharing these un-sanitized files on blogs, forums, classified ads, or customer support tickets exposes your physical whereabouts. Our tool surgically purges all header metadata segments while keeping 100% of the visual image data intact, delivering a completely sanitized, anonymous file safe for public sharing.',
-        directAnswer: 'Remove Image Metadata strips all hidden EXIF tags, GPS coordinates, camera serial numbers, and personal timestamps from your photos, protecting your privacy before sharing files online.',
+        about: 'Remove Metadata strips hidden information from a photo, including GPS location, capture date, camera or phone model, serial numbers, and editing history. As soon as you open a file it lists what was found and warns you if a location is stored. For JPG, PNG, and WebP it deletes the EXIF, IPTC, XMP, and comment blocks without recompressing the picture, so the pixels stay identical and the file keeps its original format. Only the color profile, rotation flag, and print resolution are kept, so the photo looks the same.',
+        directAnswer: 'Remove Metadata deletes GPS, dates, and camera details from JPG, PNG, and WebP images in your browser, keeping the original format and pixels.',
         steps: [
-            { title: 'Upload image to sanitize', description: 'Select the photo containing sensitive location or device metadata.' },
-            { title: 'Instant metadata purge', description: 'The tool strips all EXIF, GPS, IPTC, and XMP data segments without re-compressing the image.' },
-            { title: 'Download privacy-safe photo', description: 'Save your sanitized photo, completely free of location tracking data and camera fingerprints.' }
+            { title: 'Choose a photo', description: 'Open a JPG, PNG, or WebP image.' },
+            { title: 'Review what it contains', description: 'Camera, date, and location fields are listed, with a warning when GPS data is present.' },
+            { title: 'Remove and download', description: 'Click Remove All Metadata and save the clean copy in the same format.' },
         ],
         commonProblems: [
-            { problem: 'The image file size only dropped by a small amount', solution: 'Metadata headers typically occupy only 10 KB to 50 KB of data. Stripping metadata removes private tracking info, not image pixels. If you need a smaller overall file size, run the sanitized photo through our Compress Image tool.' },
-            { problem: 'A printed date stamp on the image itself did not disappear', solution: 'Visible date numbers stamped directly onto the photo pixels are part of the image artwork itself. Metadata removal purges hidden EXIF header tags, not pixels painted on the photo canvas.' }
+            { problem: 'A date printed on the photo is still visible', solution: 'Text drawn into the picture is part of the image. Crop it out or cover it with Censor Photo.' },
+            { problem: 'My file came out as PNG', solution: 'Formats other than JPG, PNG, and WebP cannot be cleaned in place, so a clean PNG is created.' },
+            { problem: 'My computer still shows a date', solution: 'File managers show their own created and modified dates. Those are not stored inside the image.' },
         ],
         features: [
-            'Completely strips GPS coordinates (latitude, longitude, altitude, and direction)',
-            'Purges camera serial numbers, device model, and firmware version identifiers',
-            'Removes capture date, time, and timezone offset markers',
-            'Zero visual degradation — image pixel data is preserved without lossy re-encoding',
-            '100% client-side execution ensures sensitive location data never leaves your computer',
+            'Removes GPS coordinates, camera details, serial numbers, and dates',
+            'Strips EXIF, IPTC, XMP, comments, and embedded previews',
+            'Lossless: pixels are not recompressed',
+            'Keeps the original JPG, PNG, or WebP format',
+            'Preserves color profile and rotation',
+            'Runs in your browser with no upload',
         ],
         useCases: [
-            'Removing home and workplace GPS coordinates before posting marketplace classifieds (Craigslist, eBay)',
-            'Sanitizing photos of children, family members, or vehicles before sharing on public forums',
-            'Stripping device serial numbers and camera fingerprints for investigative and anonymous reporting',
-            'Preparing clean image assets for corporate websites to reduce header bloat and protect employee privacy',
+            'Hiding your location before posting a marketplace listing',
+            'Sharing family photos without location data',
+            'Cleaning photos before emailing or uploading them to a website',
+            'Removing device details from screenshots and scans',
         ],
         faqs: [
-            { question: 'Why is it dangerous to share photos containing EXIF metadata?', answer: 'Smartphones embed high-precision GPS coordinates in photo headers. Anyone who downloads your photo can extract those coordinates and pinpoint your home, workplace, or children\'s school on a map with street-level accuracy.' },
-            { question: 'Does removing metadata affect image visual quality?', answer: 'Not at all. Metadata is stored in separate header segments (like APP1 markers in JPEG). Our tool strips these descriptive markers without touching or re-compressing the actual image pixels.' },
-            { question: 'Do social media platforms already remove metadata?', answer: 'While platforms like Twitter and Instagram strip metadata during upload, email attachments, cloud sharing links (Google Drive, Dropbox), messaging services (Telegram uncompressed, AirDrop), and personal websites share files in their raw state with all GPS data exposed.' },
-            { question: 'Can removed metadata ever be recovered from the sanitized file?', answer: 'No. The metadata header segments are completely removed from the file binary. Once sanitized, there is no way for anyone to recover the deleted GPS or camera tags from that downloaded file.' },
+            { question: 'Why remove metadata from photos?', answer: 'Phone photos can store the GPS coordinates where they were taken, along with the date and device. Anyone with the original file can read them.' },
+            { question: 'Does removing metadata reduce quality?', answer: 'No. For JPG, PNG, and WebP only the metadata blocks are removed and the image data is copied unchanged.' },
+            { question: 'Will my JPG stay a JPG?', answer: 'Yes. JPG, PNG, and WebP files keep their format.' },
+            { question: 'Is my image uploaded?', answer: 'No. Processing happens in your browser. Only HEIC photos are converted on our server first.' },
+            { question: 'Can removed metadata be recovered?', answer: 'Not from the cleaned copy. Your original file still contains it, so share only the new one.' },
         ],
-        supportedFormats: 'JPG, JPEG, PNG, WebP, TIFF',
-        relatedTools: ['photo-metadata-viewer', 'photo-exif-editor', 'compress-image', 'censor-photo'],
+        supportedFormats: 'Input: JPG, PNG, WebP | Output: same format',
+        relatedTools: ['photo-metadata-viewer', 'compress-image', 'png-to-jpeg', 'censor-photo'],
     },
 
     // ═══════════════════════════════════════════════════════════════════════
     // PDF TOOLS
     // ═══════════════════════════════════════════════════════════════════════
     'compress-pdf': {
-        about: 'Compress PDF significantly reduces large PDF file sizes while preserving razor-sharp text legibility, vector line art, and visual balance. Modern PDF documents frequently swell to 30MB–80MB due to uncompressed smartphone camera scans, multi-layer graphic designs, and embedded TrueType font subsets. This causes frustrating bouncebacks on email gateways (like Gmail\'s 25MB attachment limit and Microsoft Outlook\'s 10MB threshold) and upload failures on government, academic, and municipal submission portals. PdfPixels utilizes an intelligent multi-stage compression engine conforming to ISO 32000-1 and ISO 32000-2 standards. It isolates individual PDF object streams: textual content and vector geometries are compressed using lossless FlateDecode (deflate algorithms) so characters never degrade, while high-resolution raster image XObjects undergo adaptive downsampling (bicubic resampling to 150 DPI for balanced viewing or 72 DPI for compact screen display) with perceptual DCT (JPEG) re-quantization. Unreferenced cross-reference (XRef) table entries, redundant embedded metadata streams, and duplicate font subroutines are systematically pruned. Whether preparing legal briefs for federal court e-filing (CM/ECF PACER), submitting USCIS immigration packets, or sharing corporate financial audits, our three compression tiers (Low, Medium, and High) ensure your document strictly complies with destination upload limits.',
-        directAnswer: 'Compress PDF drastically reduces the file size of heavy PDF documents by optimizing internal image streams and stripping redundant structural metadata while preserving 100% crisp, selectable text.',
+        about: 'Compress PDF significantly reduces large PDF file sizes while preserving razor-sharp text legibility, vector line art, and visual balance. Modern PDF documents frequently swell to 30MB–80MB due to uncompressed smartphone camera scans, multi-layer graphic designs, and embedded TrueType font subsets. This causes frustrating bouncebacks on email gateways (like Gmail\'s 25MB attachment limit and Outlook.com\'s 25MB limit) and upload failures on government, academic, and municipal submission portals. PdfPixels utilizes an intelligent multi-stage compression engine conforming to ISO 32000-1 and ISO 32000-2 standards. It isolates individual PDF object streams: textual content and vector geometries stay as vector commands so characters never degrade, while high-resolution raster image XObjects undergo adaptive downsampling with perceptual JPEG re-quantization. The workspace offers three named tiers that match the engine: High quality (~300 DPI color, ~92% JPEG) for print-adjacent sharing, Recommended (~150 DPI color, ~76% JPEG) for email and everyday uploads, and Smallest size (~110 DPI color, ~58% JPEG) for strict portal caps. You can also set an optional target size. Unreferenced cross-reference (XRef) table entries, redundant embedded metadata streams, and duplicate font subroutines are systematically pruned. Whether preparing legal briefs for federal court e-filing (CM/ECF PACER), submitting USCIS immigration packets, or sharing corporate financial audits, pick the tier that matches the destination upload limit.',
+        directAnswer: 'Compress PDF reduces heavy PDF file size by optimizing internal image streams and stripping redundant structural metadata while preserving crisp, selectable text. Choose High quality, Recommended, or Smallest size.',
         steps: [
             { title: 'Upload your PDF document', description: 'Select any heavy multi-page contract, scanned packet, or report (up to 50 MB) from your computer, tablet, or phone.' },
-            { title: 'Select compression tier', description: 'Choose Low (best image quality, subtle reduction), Medium (balanced 60–80% reduction for email), or High (maximum compression for strict portal caps).' },
-            { title: 'Real-time optimization', description: 'Our ISO-compliant engine compacts image XObjects, cleans cross-reference tables, and compresses font subsets.' },
-            { title: 'Download optimized PDF', description: 'Save your compressed PDF, fully verified for fast web viewing, email delivery, and portal compliance.' }
+            { title: 'Select compression tier', description: 'Choose High quality (~300 DPI color) for the sharpest photos, Recommended (~150 DPI) for email and forms, or Smallest size (~110 DPI) for strict portal caps.' },
+            { title: 'Compress', description: 'Images inside the PDF are downsampled and re-encoded while text stays as text.' },
+            { title: 'Download optimized PDF', description: 'Compare the before and after preview, then save the smaller PDF.' },
         ],
         commonProblems: [
             { problem: 'PDF didn\'t compress significantly', solution: 'Text-only documents exported directly from Word or Google Docs already store typography as lightweight vector commands, leaving little raster data to compress. Compression achieves massive 70–90% reductions primarily on PDFs containing photographic scans or embedded raster imagery. If you must reduce a text file further, use Split PDF to remove extraneous appendices.' },
-            { problem: 'Scanned document photos look blurry on High compression', solution: 'High compression resamples raster imagery to ~72 DPI for extreme file size reduction. If your document requires fine photographic detail or high-resolution architectural blueprints, select the Medium (150 DPI) or Low setting instead.' },
+            { problem: 'Scanned document photos look blurry on Smallest size', solution: 'Smallest size resamples color imagery to about 110 DPI for the strongest file-size cut. If the document needs fine photographic detail or high-resolution drawings, switch to Recommended (150 DPI) or High quality (300 DPI).' },
             { problem: 'File upload fails with encrypted error', solution: 'Password-protected or certificate-encrypted PDFs cannot be parsed directly. Unlock the document first using our Unlock PDF tool, then upload the unlocked file for compression.' },
-            { problem: 'Need to hit an exact file cap like 200KB or 500KB', solution: 'Start with High compression. If a massive 50-page document remains over your target, convert it to grayscale first using our Grayscale PDF tool to eliminate color data channels, then run compression.' }
+            { problem: 'Need to hit an exact file cap like 200KB or 500KB', solution: 'Enter a target size before compressing. If the file is still too large, remove pages or convert it with Grayscale PDF first. Reaching an exact size cannot be guaranteed.' },
         ],
         features: [
-            'Three precision compression profiles: Low (print preservation), Medium (email standard), and High (portal cap)',
-            'Lossless FlateDecode text compression ensuring typography and vector lines remain 100% sharp',
-            'Bicubic image resampling with adaptive DCT (JPEG) quantization targeting 150 DPI or 72 DPI',
-            'Full compliance with ISO 32000 document standards and Federal Court CM/ECF e-filing guidelines',
-            'Removes unreferenced XRef entries, duplicate embedded font glyphs, and bloated XML metadata',
-            'Server-side processing (up to 50 MB) with ephemeral handling and automatic file purging within 60 minutes'
+            'Three named compression profiles: High quality (300 DPI color), Recommended (150 DPI), and Smallest size (110 DPI)',
+            'Vector text stays sharp and selectable; only embedded images are resampled',
+            'Optional target size in KB or MB',
+            'Before and after preview',
+            'Batch mode for up to 15 PDFs',
+            'Server-side processing (up to 50 MB) with ephemeral handling and files deleted immediately after the response, and always within 60 minutes',
         ],
         useCases: [
             'Attorneys compressing court motions and exhibit packets to satisfy Federal PACER (CM/ECF) 35MB limits',
             'Job candidates compressing illustrated portfolio decks and resumes to meet 2MB employer portal caps',
             'Real estate professionals and mortgage applicants optimizing tax returns and bank statements for secure loan portals',
             'Immigration applicants reducing passport scans and civil status certificates for USCIS and consular portals (under 12MB)',
-            'Small businesses and freelancers preparing multi-page invoices and proposals for standard email attachments'
+            'Small businesses and freelancers preparing multi-page invoices and proposals for standard email attachments',
         ],
         faqs: [
-            { question: 'How much can I expect my PDF file size to decrease?', answer: 'Reduction depends directly on document architecture. Documents containing high-resolution 300+ DPI scanner photos typically shrink by 60% to 90% (e.g., a 40MB scan frequently drops to 3MB–5MB). Text-heavy PDFs exported from Word or LaTeX contain vector fonts rather than raster photos, typically shrinking by 10% to 30% through structural XRef cleanup.' },
+            { question: 'How much can I expect my PDF file size to decrease?', answer: 'It depends on the file. PDFs full of high-resolution photos or scans often shrink substantially. Text-only PDFs are already compact and may barely change.' },
             { question: 'Will compressed PDFs still be readable and searchable?', answer: 'Yes, completely. Our compression engine distinguishes between vector text streams and raster images. The vector text layer is never rasterized or degraded; characters remain 100% sharp, highlightable, selectable, and searchable by screen readers and OCR systems.' },
             { question: 'Does compressing a PDF invalidate existing electronic or digital signatures?', answer: 'Re-compressing or modifying internal PDF stream structures can invalidate cryptographic digital signatures (X.509 cryptographic certificates) because the file\'s cryptographic hash changes. If you must sign a document, always compress the PDF first, and apply electronic or digital signatures as the final step.' },
-            { question: 'What compression setting should I choose for email attachments?', answer: 'For standard email providers (Gmail has a 25MB ceiling; Outlook and corporate servers often limit attachments to 10MB), Medium compression is the industry sweet spot. It delivers 60–80% size savings while preserving 150 DPI image clarity.' },
-            { question: 'What are the official PDF requirements for Federal Court CM/ECF e-filing?', answer: 'The U.S. Federal Court CM/ECF and PACER systems generally mandate black-and-white or grayscale scanned documents at 300 DPI resolution, with per-file size limits typically between 35MB and 50MB. Using our Low or Medium compression setting keeps documents well within federal court compliance.' },
-            { question: 'Is my data secure when compressing sensitive legal or financial documents?', answer: 'Yes. All data transmissions are protected via end-to-end TLS 1.3 encryption. Uploaded files reside only in temporary volatile execution storage and are automatically expunged upon session completion or via automated 60-minute cleanup daemons. We never store, inspect, or share your documents.' }
+            { question: 'What compression setting should I choose for email attachments?', answer: 'Gmail and Outlook.com both allow 25 MB, and some work servers allow less. Recommended is a good starting point. Use High quality when photos matter most.' },
+            { question: 'Can I use this for court or government filings?', answer: 'Yes, but check the receiving office’s own rules for file size and scan resolution, since they vary. High quality keeps the most detail.' },
+            { question: 'Is my data secure when compressing sensitive legal or financial documents?', answer: 'Yes. All data transmissions are protected via end-to-end TLS 1.3 encryption. Uploaded files reside only in temporary volatile execution storage and are deleted immediately after the response completes, and always within 60 minutes. We never store, inspect, or share your documents.' },
         ],
-        supportedFormats: 'Input: PDF | Output: PDF (Optimized ISO 32000)',
+        supportedFormats: 'Input: PDF | Output: PDF',
         relatedTools: ['merge-pdf', 'split-pdf', 'compress-pdf-to-200kb', 'compress-pdf-under-1mb', 'grayscale-pdf'],
     },
     'merge-pdf': {
-        about: 'Merge PDF combines multiple separate PDF documents into a single, cohesive, unified PDF file with effortless drag-and-drop sequencing. When preparing legal case filings, academic dissertations, tax packets, business proposals, or corporate audit binders, files frequently originate from disparate sources—such as scanned paper receipts, spreadsheet exports, digital Word contracts, and PowerPoint presentation decks. PdfPixels merges these individual files without rasterizing or re-compressing your pages. Our document assembly engine parses the underlying PDF object trees (`/Catalog`, `/Pages`, and `/Page` nodes), consolidating cross-reference tables and resource dictionaries while preserving embedded OpenType/TrueType fonts, high-resolution vector artwork, and document color spaces. Crucially, mixed page orientations (combining portrait agreements with landscape financial tables) and varied physical dimensions (such as standard US Letter 8.5×11" pages alongside international ISO A4 or legal-sized 8.5×14" sheets) are preserved with 100% geometric fidelity. Merged files are assembled in seconds, providing the ideal foundation before applying continuous pagination, digital signatures, or final web optimization.',
-        directAnswer: 'Merge PDF seamlessly combines two or more PDF files into a single, unified document. Drag and drop to arrange files in your exact desired sequence and download the combined PDF instantly with zero quality loss.',
+        about: 'Merge PDF combines several PDF files into one. Add your files, put them in order, and download a single document. Pages are copied without recompression, and each page keeps its own size and orientation, so portrait and landscape pages can sit together. Merging happens in your browser.',
+        directAnswer: 'Merge PDF combines up to 20 PDF files into one document. Put the files in order and download the merged PDF with no loss of quality.',
         steps: [
-            { title: 'Upload source PDF files', description: 'Select up to 20 individual PDF documents, scanned records, or reports from your computer or mobile device.' },
-            { title: 'Arrange document sequence', description: 'Drag and drop file thumbnails into your precise preferred reading or filing order.' },
-            { title: 'Unified assembly', description: 'Our engine reconstructs the combined document catalog, unifying page trees and resource dictionaries.' },
-            { title: 'Download merged PDF', description: 'Save your combined PDF packet, immediately ready for printing, email distribution, or archiving.' }
+            { title: 'Add your PDFs', description: 'Select up to 20 files.' },
+            { title: 'Set the order', description: 'Move files up or down until they are in the right sequence.' },
+            { title: 'Merge and download', description: 'Create the combined PDF and save it.' },
         ],
         commonProblems: [
             { problem: 'The merged PDF file size is larger than expected', solution: 'Combining several multi-page or scanned PDFs adds their individual file weights together. To make the combined packet lightweight for email or web portal uploads, run the final document through our Compress PDF tool.' },
             { problem: 'Page numbering is duplicated or inconsistent across sections', solution: 'Each uploaded PDF retains its original printed page numbers (e.g., three documents numbered 1–5 will have three sets of pages 1–5). To create a single unified sequence from page 1 to the end, use our Add Page Numbers tool or Bates Numbering tool on the merged file.' },
             { problem: 'One or more files fail to combine', solution: 'Protected or permission-locked PDFs cannot be merged directly. Run encrypted documents through Unlock PDF first to remove owner restrictions, then upload the unlocked versions for merging.' },
-            { problem: 'Pages within an individual file are out of order', solution: 'Use our Reorder PDF Pages or Split PDF tool to organize or extract pages before performing the final merge.' }
+            { problem: 'Pages within an individual file are out of order', solution: 'Use our Reorder PDF Pages or Split PDF tool to organize or extract pages before performing the final merge.' },
         ],
         features: [
             'Combine up to 20 PDF files and hundreds of pages into a single document in one pass',
-            'Interactive visual drag-and-drop reordering with live page count and size indicators',
+            'Reorder files with page counts and sizes shown',
             'Full support for mixed page orientations (portrait & landscape) and mixed sheet dimensions (A4, Letter, Legal)',
-            'Preserves embedded font subroutines, hyperlinks, and vector line sharpness without rasterization',
-            'Server-side assembly (up to 20 files, 50 MB each, 100 MB total, 1000 pages) with ephemeral processing and automatic file purging',
-            'Completely free with no software installation, no watermarks, and no mandatory registration'
+            'Pages are copied without recompression',
+            'Browser assembly (up to 20 files, 50 MB each, 100 MB total, 1000 pages) with no server upload',
+            'Completely free with no software installation, no watermarks, and no mandatory registration',
         ],
         useCases: [
             'Legal professionals consolidating pleadings, discovery requests, and court exhibits into a single e-filing appendix',
             'Loan applicants compiling W-2s, pay stubs, bank statements, and tax returns into a unified mortgage application packet',
             'Students and researchers assembling journal articles, laboratory data, and bibliographies into a completed thesis',
             'Corporate accountants creating monthly financial reporting books combining P&L, balance sheets, and receipts',
-            'Freelancers and agencies pairing project proposals, terms of service, and signed statements of work'
+            'Freelancers and agencies pairing project proposals, terms of service, and signed statements of work',
         ],
         faqs: [
             { question: 'What is the maximum number of PDF files I can merge at once?', answer: 'You can merge up to 20 PDF files in a single operation, with each file supporting up to 50MB and a combined batch size of up to 100MB. If you have larger archives, simply merge in batches and join the resulting compilations.' },
             { question: 'Does merging PDFs reduce or degrade the visual quality of my pages?', answer: 'Not at all. Merging is a structural stream concatenation process. The visual contents, embedded photographic XObjects, and vector fonts are transferred losslessly without re-compression or rasterization.' },
-            { question: 'Can I merge PDF files that have different page sizes and orientations?', answer: 'Yes. The PDF specification (ISO 32000) stores independent `/MediaBox` and `/CropBox` definitions for every individual page. Merging a portrait Letter document with a landscape spreadsheet table retains the distinct dimensions and orientations of each page seamlessly.' },
-            { question: 'Should I compress my documents before or after merging?', answer: 'We strongly recommend merging your documents first, then applying our Compress PDF tool to the final unified file. Optimizing once across the assembled document enables global font dictionary deduplication, yielding a much smaller final file size than compressing each piece separately.' },
-            { question: 'What happens to bookmarks, outlines, and interactive form fields?', answer: 'Visual content and text are always 100% preserved. For interactive AcroForms with conflicting field names across multiple documents, we recommend flattening the forms with our Flatten PDF tool before merging to avoid form field data collisions.' },
-            { question: 'Are my confidential documents private and secure during merging?', answer: 'Yes. Communications are secured via TLS 1.3 encryption. Document payloads are processed exclusively in volatile memory to complete the assembly and are wiped immediately upon download. We never store, log, or inspect your documents.' }
+            { question: 'Can I merge PDF files that have different page sizes and orientations?', answer: 'Yes. Each page keeps its original size and orientation.' },
+            { question: 'Should I compress my documents before or after merging?', answer: 'Merging first is usually simpler, because you compress once to reach your final target. If the merged file would exceed 50 MB, compress the large files first.' },
+            { question: 'What happens to bookmarks, outlines, and interactive form fields?', answer: 'Bookmarks are generally not carried over, and form fields can conflict. Flatten fillable forms with Flatten PDF before merging.' },
+            { question: 'Are my confidential documents private and secure during merging?', answer: 'Yes. Merge PDF combines files in your browser with pdf-lib. The PDFs stay on your device and are not uploaded to our servers.' },
         ],
         supportedFormats: 'Input: PDF (Multiple) | Output: PDF (Single Unified Document)',
         relatedTools: ['split-pdf', 'compress-pdf', 'reorder-pdf-pages', 'add-page-numbers-to-pdf', 'flatten-pdf'],
     },
     'split-pdf': {
-        about: 'Split PDF provides surgical page extraction and document partitioning for large, multi-section PDF files. When handling corporate financial binders, legal discovery filings, university course readers, or technical equipment manuals, you frequently only need specific exhibits, single chapters, or signature pages. Rather than sharing an overwhelming 100-page document or sending confidential appendices to third parties, Split PDF lets you extract exact pages or burst entire documents into standalone single-page files. Our ISO 32000-compliant engine parses the document\'s internal `/Pages` tree, copying referenced page dictionaries and required font and image resources into a newly minted, independent PDF container. Page geometries, vector text clarity, and embedded graphic resolutions are preserved with 100% fidelity. Two flexible extraction modes are supported: Range Extraction (allowing syntax such as `1-3, 5, 8-12` to compile chosen pages into a new compact PDF) and Burst/Explode Mode (which splits every page into individual numbered files packaged into an instant ZIP archive). This workflow is also the standard first defense when preparing documents for strict portal limits: splitting out unneeded pages provides a lean baseline before final compression.',
-        directAnswer: 'Split PDF lets you extract specific pages, page ranges, or explode an entire PDF into individual single-page documents. Extract pages with zero quality loss and download them instantly.',
+        about: 'Split PDF pulls the pages you need out of a larger document. Extract a single page or a set of ranges such as 1-3, 5, 8-12 into one new PDF, split every page into its own file, or divide the document into parts under a size limit. Pages are copied as they are, so text and images keep their quality. Everything runs in your browser.',
+        directAnswer: 'Split PDF extracts chosen pages into a new PDF, splits every page into separate files, or divides a document by file size, without losing quality.',
         steps: [
-            { title: 'Upload your multi-page PDF', description: 'Select the document, report, or contract (up to 50 MB) requiring page extraction.' },
-            { title: 'Define extraction mode', description: 'Enter specific page numbers or ranges (e.g., 1-4, 7, 10-15), or select "Extract All Pages" to burst into individual files.' },
-            { title: 'Isolate page dictionaries', description: 'Our engine extracts the specified `/Page` nodes and dependencies into a brand-new PDF container.' },
-            { title: 'Download extracted PDF or ZIP', description: 'Save your customized PDF document or download all burst pages in a unified ZIP archive.' }
+            { title: 'Upload your PDF', description: 'Choose a file up to 50 MB.' },
+            { title: 'Choose how to split', description: 'Pick every page, a page range, a single page, or a maximum file size.' },
+            { title: 'Download', description: 'Save the new PDF, or a ZIP when there are several files.' },
         ],
         commonProblems: [
             { problem: 'Document rejected due to password encryption', solution: 'PDFs with owner or user passwords cannot have pages extracted directly. Run the document through our Unlock PDF tool first to remove security restrictions, then proceed with splitting.' },
-            { problem: 'Printed page numbers don\'t match physical page positions', solution: 'The tool counts absolute physical sheets (sheet 1 is the cover). If a book has introductory Roman numerals (i–iv) before page 1, verify the thumbnail preview numbers before entering ranges.' },
+            { problem: 'Printed page numbers don\'t match physical page positions', solution: 'The tool counts from the first page of the file. If a book has front matter, add those pages to the printed page number.' },
             { problem: 'Extracted PDF file still seems large', solution: 'Extracting pages copies their embedded images and font definitions. If the extracted selection contains high-resolution scan images, run the new file through Compress PDF to reduce its weight.' },
-            { problem: 'Need to remove only a few unwanted pages', solution: 'If you want to keep almost the entire document and only drop 1 or 2 blank or duplicate sheets, our Delete PDF Pages tool is faster than specifying all remaining ranges.' }
+            { problem: 'Need to remove only a few unwanted pages', solution: 'If you want to keep almost the entire document and only drop 1 or 2 blank or duplicate sheets, our Delete PDF Pages tool is faster than specifying all remaining ranges.' },
         ],
         features: [
-            'Flexible custom page range syntax supporting individual pages, commas, and hyphens (e.g., 1-5, 8, 11-14)',
-            'Burst/Explode mode splitting every page into an individual numbered PDF, packaged in a single ZIP download',
-            'Full visual thumbnail preview enabling click-to-select page extraction across documents',
-            'Maintains 100% original text sharpness, color profiles, and embedded vector graphic definitions',
-            'Server-side extraction (up to 50 MB per file; burst mode ZIP truncated at 20 pages, range extract up to 50 pages) with automatic file purging',
-            'Completely free with no forced email signups and no advertising watermarks'
+            'Extract ranges and single pages, such as 1-5, 8, 11-14',
+            'Split every page into its own PDF in one ZIP (up to 100 pages)',
+            'Split by file size, from 0.1 to 25 MB per part',
+            'Pages are copied without recompression',
+            'Runs in your browser for files up to 50 MB',
         ],
         useCases: [
             'Attorneys isolating specific deposition exhibits or signature pages for court filing attachments',
             'Students and professors extracting single journal articles or textbook chapters for reading assignments',
             'Accountants extracting quarterly tax schedules or individual employee W-2s from bulk payroll PDFs',
             'Real estate agents separating the signed contract page from boilerplate property disclosure packets',
-            'Job applicants extracting individual recommendation letters or certificates from portfolio binders'
+            'Job applicants extracting individual recommendation letters or certificates from portfolio binders',
         ],
         faqs: [
-            { question: 'Can I extract non-consecutive pages into a single PDF document?', answer: 'Yes! You can specify any combination of consecutive and non-consecutive pages using commas and hyphens—such as `1-3, 7, 12-15`. All selected pages will be extracted and merged in order into a single new PDF document.' },
+            { question: 'Can I extract non-consecutive pages into a single PDF document?', answer: 'Yes! You can specify any combination of consecutive and non-consecutive pages using commas and hyphens—such as 1-3, 7, 12-15. All selected pages will be extracted and merged in order into a single new PDF document.' },
             { question: 'What is the difference between Split PDF and Delete PDF Pages?', answer: 'Split PDF is designed to pull out a small selection of pages you need (e.g., extracting 3 pages out of 50). Delete PDF Pages is designed to discard a few unwanted pages while keeping the rest (e.g., removing a blank cover or accidental duplicate page). Choose whichever requires clicking fewer pages.' },
             { question: 'Does splitting a PDF reduce the file quality or alter the text?', answer: 'Not at all. Split PDF performs lossless structural object extraction. The text, vector graphics, embedded fonts, and photographic XObjects are transferred intact into the new file without re-encoding or rasterization.' },
-            { question: 'How do I split an entire PDF book into separate chapters?', answer: 'You can extract each chapter\'s page range sequentially (e.g., run 1–15 for Chapter 1, 16–35 for Chapter 2), or use "Split Every Page" to generate individual single-page PDFs packaged neatly in a ZIP archive.' },
-            { question: 'What happens to hyperlinks and bookmarks in extracted pages?', answer: 'Internal page links pointing to destinations within the extracted range remain fully functional. Links pointing to omitted pages are safely ignored to prevent viewer errors.' },
-            { question: 'Are my uploaded documents safe and private?', answer: 'Yes. All uploads are encrypted with TLS 1.3, processed in ephemeral volatile environments, and automatically purged within 60 minutes. We never store, read, or share your document contents.' }
+            { question: 'How do I split an entire PDF book into separate chapters?', answer: 'Extract each chapter as its own range, for example 1-15 and then 16-35.' },
+            { question: 'Are bookmarks and links kept?', answer: 'External web links usually survive. Bookmarks and links between pages may be lost, so check them in the new file.' },
+            { question: 'Are my documents safe and private?', answer: 'Yes. Split PDF runs in your browser. The file stays on your device and is not uploaded to our servers.' },
         ],
-        supportedFormats: 'Input: PDF | Output: PDF (Custom Selection) or ZIP (Individual Pages)',
+        supportedFormats: 'Input: PDF | Output: PDF or ZIP',
         relatedTools: ['merge-pdf', 'compress-pdf', 'delete-pdf-pages', 'reorder-pdf-pages', 'extract-pdf-pages'],
     },
     'pdf-to-jpg': {
-        about: 'PDF to JPG converts each page of your PDF document into high-quality JPG or PNG images. Set the output resolution and quality, then download individual page images or all pages as a ZIP file. Resolution works exactly like scanning in reverse: 150 DPI renders each page crisp enough for screens and email, while 300 DPI produces print-sharp images at roughly four times the pixel count and file size. Pick JPG for photographs and everyday sharing; pick PNG when a page contains sharp text, line art, or transparency that must stay pixel-perfect. Because each page becomes a standalone image, this is also the reliable way to put a PDF page into a slide deck, a message thread, or a platform that only accepts image uploads.',
-        directAnswer: 'PDF to JPG extracts every page of your PDF document and converts them into high-quality JPEG images, perfect for sharing document previews on social media.',
+        about: 'PDF to JPG converts each page of your PDF document into high-quality JPG, PNG, or WebP images. The default export is 300 DPI at 95% JPEG quality so text stays sharp for print, forms, and zoomed reading. Convert every page or enter a range such as 1, 3-5. One page downloads as an image, and several pages come in a ZIP file. You can still drop to 150 DPI when a portal only needs a compact preview. Pick JPG for photographs and everyday sharing; pick PNG when a page contains sharp text or line art that must stay pixel-perfect. Because each page becomes a standalone image, this is also the reliable way to put a PDF page into a slide deck, a message thread, or a platform that only accepts image uploads.',
+        directAnswer: 'PDF to JPG rasterizes every page of your PDF into high-quality images. The default is 300 DPI at 95% quality for print-sharp text.',
         steps: [
             { title: 'Upload PDF', description: 'Select the PDF document you wish to convert into image files.' },
-            { title: 'Set Quality', description: 'Choose your desired output resolution (e.g., 150 DPI for web, 300 DPI for print).' },
-            { title: 'Download Images', description: 'Download individual pages as JPGs or grab the entire set at once in a ZIP archive.' }
+            { title: 'Choose Pages and Quality', description: 'Leave the page range blank to convert all pages, or enter specific pages. The converter starts at 300 DPI and 95% quality. Lower DPI only if you need a smaller preview.' },
+            { title: 'Download Images', description: 'Download a single page as an image, or several pages together in a ZIP archive.' }
         ],
         commonProblems: [
-            { problem: 'Text looks blurry in the JPG.', solution: 'The default resolution might be too low. Increase the DPI setting to 300 for crisp, readable text.' },
-            { problem: 'Transparent backgrounds turned black.', solution: 'JPG doesn\'t support transparency. If your PDF has transparent elements, try converting to PNG instead.' },
-            { problem: 'The images are too large to upload.', solution: 'Lower the DPI (150 is plenty for screens) or run the downloaded images through Compress Image to hit a specific KB target.' }
+            { problem: 'Text looks blurry in the JPG.', solution: 'Keep the default 300 DPI, or raise quality toward 100%. Avoid dropping below 200 DPI if the page contains small type.' },
+            { problem: 'The page background is white.', solution: 'Every page is rendered on a white background in JPG, PNG, and WebP. To cut out a logo or subject afterward, run the image through Remove Background.' },
+            { problem: 'The images are too large to upload.', solution: 'Lower the DPI to 150 for a compact screen preview, or run the downloaded images through Compress Image to hit a specific KB target.' }
         ],
-        features: ['Convert each PDF page to JPG or PNG', 'Adjustable output resolution and quality', 'Download converted pages as a ZIP', 'Up to 25 pages per run', 'Encrypted PDFs need Unlock first'],
+        features: ['Convert each PDF page to JPG, PNG, or WebP', 'Default 300 DPI and 95% JPEG quality', 'Convert all pages or a custom range', 'Single image or ZIP download', 'Up to 25 pages per run', 'Encrypted PDFs need Unlock first'],
         useCases: ['Extracting pages as images for presentations', 'Converting PDF reports to images for social media sharing', 'Creating image previews of PDF documents', 'Converting PDF certificates and diplomas to image format'],
         faqs: [
-            { question: 'What resolution are the output images?', answer: 'You can set the output resolution. Higher DPI produces larger, sharper images. 150 DPI is good for screen viewing, 300 DPI for printing.' },
-            { question: 'Should I choose JPG or PNG output?', answer: 'JPG for photo-like pages and everyday sharing — smaller files. PNG for pages that are mostly text, line art, or logos, and anywhere transparency matters — sharper edges but larger files.' },
-            { question: 'How many pages can I convert at once?', answer: 'Up to 25 pages per run. For longer documents, split the PDF into chunks first, convert each chunk, and combine the downloads.' },
+            { question: 'What resolution are the output images?', answer: 'The default is 300 DPI at 95% quality, which is print-sharp for most documents. You can choose 72, 150, 200, or 300 DPI. Higher DPI produces larger, sharper images. Very large pages or heavy multi-page exports are saved at a lower DPI so they finish, and the result shows the DPI used.' },
+            { question: 'Should I choose JPG or PNG output?', answer: 'JPG for photo-like pages and everyday sharing — smaller files. PNG for pages that are mostly text, line art, or logos — sharper edges but larger files.' },
+            { question: 'How many pages can I convert at once?', answer: 'Up to 25 pages per run. For longer documents, enter a page range such as 1-25, then convert 26-50 in the next run.' },
             { question: 'Is a page image searchable like the PDF?', answer: 'No — an image is a picture of the page, so text inside it is not selectable or searchable. If you need the text rather than a picture of it, use an OCR (image to text) tool instead.' }
         ],
-        supportedFormats: 'Input: PDF — Output: JPG, PNG',
+        supportedFormats: 'Input: PDF — Output: JPG, PNG, WebP',
         relatedTools: ['image-to-pdf', 'compress-pdf', 'split-pdf'],
     },
     'rotate-pdf': {
@@ -1747,7 +1758,7 @@ export const toolContentMap: Record<string, ToolContent> = {
         directAnswer: 'Rotate PDF permanently modifies the orientation of upside-down or sideways pages in your PDF document by 90, 180, or 270 degrees, ensuring they display and print right-side up everywhere.',
         steps: [
             { title: 'Upload orientation-flawed PDF', description: 'Select the PDF document containing sideways or upside-down scanned pages.' },
-            { title: 'Rotate specific or all pages', description: 'Use individual thumbnail rotation controls to fix specific pages, or click rotate all for batch corrections.' },
+            { title: 'Rotate specific or all pages', description: 'Choose 90°, 180°, or 270°, then keep Pages to rotate on All or type a range such as 1, 3-5.' },
             { title: 'Save permanently corrected file', description: 'Download the restructured PDF. The new orientation is permanently embedded into the document code.' }
         ],
         commonProblems: [
@@ -1759,7 +1770,7 @@ export const toolContentMap: Record<string, ToolContent> = {
             'Independent per-page rotation (90° CW, 180°, 90° CCW)',
             'Batch one-click rotation for entire multi-page documents',
             'Preserves all vector graphics, selectable text, and hyperlinks intact',
-            'High-speed processing with automatic file purging within 60 minutes',
+            'Runs locally in your browser with zero server upload',
         ],
         useCases: [
             'Fixing sideways phone scans and automated sheet-feeder scanner inversions',
@@ -1769,7 +1780,7 @@ export const toolContentMap: Record<string, ToolContent> = {
         ],
         faqs: [
             { question: 'Why does my PDF keep reverting to sideways when I email it to others?', answer: 'Most desktop PDF readers only change the temporary visual display when you click their rotate button, without saving the changes to the underlying file. Our Rotate PDF tool permanently edits the internal PDF page metadata so the file opens correctly for anyone on any device.' },
-            { question: 'Can I rotate only a single page in a 50-page document?', answer: 'Yes! Our visual editor displays individual thumbnails for every page. You can click the rotation arrow on just page 14 or page 27 while leaving all other pages in their original orientation.' },
+            { question: 'Can I rotate only a single page in a 50-page document?', answer: 'Yes. Keep Pages to rotate on All Pages or type the page numbers you want, such as 14 or 27, then apply the chosen angle.' },
             { question: 'Will rotating my PDF reduce document text quality or compress images?', answer: 'No. Rotating a PDF is a completely lossless metadata transformation. It simply instructs PDF renderers how many degrees to turn the coordinate matrix. No images are re-compressed and no text is rasterized.' },
             { question: 'Can I rotate password-encrypted PDF files?', answer: 'If a PDF requires a password to open, you must first unlock the document using our Unlock PDF tool before the page tree can be accessed and rotated.' },
         ],
@@ -1864,7 +1875,7 @@ export const toolContentMap: Record<string, ToolContent> = {
             { question: 'Do I need to know the original password to unlock a PDF?', answer: 'Yes. Decrypting a modern AES-encrypted PDF requires the authorized password. Our tool does not bypass, crack, or brute-force unknown passwords; it safely strips the encryption envelope using your verified password so you no longer need to type it each time.' },
             { question: 'What is the difference between an Open Password and a Permissions Password?', answer: 'An Open (User) password blocks unauthorized users from viewing the document contents entirely. A Permissions (Owner) password allows users to open and read the file, but prevents printing, copying text, or modifying pages. Our tool removes both types once authorized.' },
             { question: 'Does unlocking a PDF affect its visual layout or text formatting?', answer: 'No. Decryption extracts the raw document streams without re-rendering or modifying any page elements. Vector lines, embedded fonts, high-resolution photos, and digital signatures remain completely unaltered.' },
-            { question: 'Is it safe to enter confidential financial passwords into this tool?', answer: 'Yes. All data transmissions are guarded by TLS 1.3 encryption. Passwords and decrypted files are held only temporarily in volatile memory for the duration of the request and are permanently purged within 60 minutes. We never log or store passwords.' },
+            { question: 'Is it safe to enter confidential financial passwords into this tool?', answer: 'Yes. All data transmissions are guarded by TLS 1.3 encryption. Passwords and decrypted files are held only temporarily in volatile memory for the duration of the request and are deleted immediately after the response, and always within 60 minutes. We never log or store passwords.' },
         ],
         supportedFormats: 'Input/Output: PDF',
         relatedTools: ['protect-pdf', 'compress-pdf', 'merge-pdf', 'delete-pdf-pages'],
@@ -1904,20 +1915,20 @@ export const toolContentMap: Record<string, ToolContent> = {
         relatedTools: ['split-pdf', 'merge-pdf', 'delete-pdf-pages', 'rotate-pdf'],
     },
     'delete-pdf-pages': {
-        about: 'Delete PDF Pages removes unwanted, blank, or sensitive pages from any PDF document while reconstructing the internal cross-reference table (XRef) and page tree. When printing double-sided scans or downloading online reports, documents frequently contain accidental blank separator sheets, outdated disclaimers, or cover pages that bloat document size and clutter reader navigation. Our visual deletion tool renders full-fidelity page thumbnails in your browser so you can preview, select, and prune specific page indices with single-click precision. The resulting output retains all original vector paths, embedded fonts, hyperlinks, and bookmarks from the retained pages while cleanly expunging removed pages without corrupting document structure.',
-        directAnswer: 'Delete PDF Pages lets you quickly remove blank, duplicate, or unwanted pages from your document by selecting visual page thumbnails and exporting a clean, restructured PDF.',
+        about: 'Delete PDF Pages removes unwanted, blank, or sensitive pages from any PDF document while reconstructing the internal cross-reference table (XRef) and page tree. When printing double-sided scans or downloading online reports, documents frequently contain accidental blank separator sheets, outdated disclaimers, or cover pages that bloat document size and clutter reader navigation. After upload, numbered page buttons and an optional manual range field let you mark the pages to remove. The resulting output retains all original vector paths, embedded fonts, hyperlinks, and bookmarks from the retained pages while cleanly expunging removed pages without corrupting document structure.',
+        directAnswer: 'Delete PDF Pages lets you quickly remove blank, duplicate, or unwanted pages from your document by selecting numbered page buttons or typing a range, then exporting a clean, restructured PDF.',
         steps: [
             { title: 'Upload PDF document', description: 'Select the multi-page PDF file containing pages you wish to remove.' },
-            { title: 'Select pages to delete', description: 'Review the high-resolution page thumbnails and click the trash icon on any page you want removed.' },
-            { title: 'Rebuild and download', description: 'Click process to rebuild the PDF page catalog and download your sanitized, optimized document.' }
+            { title: 'Select pages to delete', description: 'Click the numbered page buttons, or type a range such as 1, 3, 5-7 in the manual field.' },
+            { title: 'Rebuild and download', description: 'Click Delete selected pages to rebuild the PDF page catalog and download the updated document.' }
         ],
         commonProblems: [
-            { problem: 'Accidentally marked the wrong page for deletion', solution: 'The tool operates non-destructively on your local copy. Simply click the undo button on the thumbnail or re-upload the original document to reset the page index.' },
+            { problem: 'Accidentally marked the wrong page for deletion', solution: 'Click the numbered page button again to deselect it, or re-upload the original document. Your source file on this device stays unchanged.' },
             { problem: 'Document size did not drop dramatically after deleting pages', solution: 'If the deleted pages contained only plain text, the file size reduction will be modest. If pages contained large embedded photos or scanned images, the output size will drop significantly.' }
         ],
         features: [
-            'Visual thumbnail grid showing full-fidelity previews of every page',
-            'Multi-page batch deletion with single-click selection toggles',
+            'Numbered page buttons for every page in the uploaded PDF',
+            'Manual page-range entry such as 1, 3, 5-7',
             'Reconstructs PDF page tree catalog and cross-reference table cleanly',
             'Preserves embedded fonts, vector illustrations, and hyperlinks on retained pages',
             'Fast processing with strict zero-retention privacy protocols',
@@ -1931,8 +1942,8 @@ export const toolContentMap: Record<string, ToolContent> = {
         faqs: [
             { question: 'Will deleting pages damage bookmarks or clickable hyperlinks in the PDF?', answer: 'No. The tool cleanly updates the document page catalog. Hyperlinks and vector assets located on remaining pages stay fully functional. Links pointing directly to deleted pages will simply navigate to the nearest valid page.' },
             { question: 'Is page deletion permanent or can it be undone?', answer: 'The processed file you download has the selected pages permanently expunged. However, your original source file on your computer remains completely untouched and safe. We always recommend keeping your original file as a backup.' },
-            { question: 'Can I delete pages from password-protected PDF files?', answer: 'If a PDF requires an open password, you must first unlock the document using our Unlock PDF tool before pages can be viewed and deleted in the visual editor.' },
-            { question: 'Are my confidential document pages stored on your server?', answer: 'No. Server-side processing runs in temporary volatile memory and all files are automatically deleted immediately after processing or permanently purged within 60 minutes. We never store or inspect your document contents.' },
+            { question: 'Can I delete pages from password-protected PDF files?', answer: 'If a PDF requires an open password, you must first unlock the document using our Unlock PDF tool before numbered page buttons become available.' },
+            { question: 'Are my confidential document pages stored on your server?', answer: 'No. Server-side processing runs in temporary volatile memory and all files are deleted immediately after the response, and always within 60 minutes. We never store or inspect your document contents.' },
         ],
         supportedFormats: 'Input/Output: PDF',
         relatedTools: ['reorder-pdf-pages', 'split-pdf', 'merge-pdf', 'rotate-pdf'],
@@ -1966,7 +1977,7 @@ export const toolContentMap: Record<string, ToolContent> = {
             { question: 'Does adding page numbers flatten or alter existing document text?', answer: 'No. Page numbers are inserted as an independent vector text layer positioned over the existing page canvas. All underlying text, vector charts, and images remain selectable and 100% vector-sharp.' },
             { question: 'Can I choose where page numbering starts?', answer: 'By default, numbering begins sequentially from page 1 of the uploaded document through the final page. To skip cover pages, consider splitting the document first, numbering the body section, and merging the cover back.' },
             { question: 'Will page numbers work properly on mixed orientation documents?', answer: 'Yes. The pagination processor calculates the bounding box for each individual page sheet, ensuring footers appear along the correct edge whether a page is portrait (Letter/A4) or landscape.' },
-            { question: 'Are files kept confidential and encrypted?', answer: 'Yes. All uploads use HTTPS TLS 1.3 encryption, and documents are automatically deleted from server memory within 60 minutes of processing.' },
+            { question: 'Are files kept confidential and encrypted?', answer: 'Yes. All uploads use HTTPS TLS 1.3 encryption, and documents are deleted immediately after the response completes, and always within 60 minutes.' },
         ],
         supportedFormats: 'Input/Output: PDF',
         relatedTools: ['add-watermark-pdf', 'merge-pdf', 'reorder-pdf-pages', 'rotate-pdf'],
@@ -2022,7 +2033,7 @@ export const toolContentMap: Record<string, ToolContent> = {
             'Composites transparent areas cleanly onto crisp white backgrounds',
             'Custom resolution scaling up to 4096 pixels wide for sharp print output',
             'Adjustable JPEG compression quality slider to balance visual clarity and file size',
-            'Secure processing with automatic cleanup of temporary files within 60 minutes',
+            'Secure processing with temporary files deleted immediately after the response, and always within 60 minutes',
         ],
         useCases: [
             'Uploading vector logos to job boards, visa portals, and profile picture forms',
@@ -2034,7 +2045,7 @@ export const toolContentMap: Record<string, ToolContent> = {
             { question: 'Why does my transparent SVG background turn white in JPG?', answer: 'The JPEG image specification is designed specifically for photographic content and lacks an alpha channel for transparency. Any transparent or translucent regions in your vector art are automatically filled with white during conversion.' },
             { question: 'Should I convert my SVG to JPG or PNG?', answer: 'If your image contains transparency (like a logo or floating icon) or fine sharp text, convert to PNG. If your vector graphic is a full-bleed illustration with a solid background and you need a compact file size for email or web uploads, JPG is the better choice.' },
             { question: 'Will the converted JPG lose visual sharpness?', answer: 'By setting the output resolution to match your intended display size before conversion, the vector curves render razor-sharp. At quality settings of 90% and above, visual difference from the original vector is imperceptible.' },
-            { question: 'Are my proprietary vector designs kept confidential?', answer: 'Yes. File transmissions are protected by TLS 1.3 encryption, and temporary files are automatically deleted after processing and wiped from memory within 60 minutes.' },
+            { question: 'Are my proprietary vector designs kept confidential?', answer: 'Yes. File transmissions are protected by TLS 1.3 encryption, and temporary files are deleted immediately after the response, and always within 60 minutes.' },
         ],
         supportedFormats: 'Input: SVG | Output: JPG',
         relatedTools: ['svg-to-png', 'webp-to-jpg', 'compress-image', 'resize-image'],
@@ -2108,24 +2119,24 @@ export const toolContentMap: Record<string, ToolContent> = {
         relatedTools: ['compress-pdf', 'merge-pdf', 'split-pdf'],
     },
     'sign-pdf': {
-        about: 'Sign PDF enables electronic signing of PDF documents directly in your web browser. Under the United States Electronic Signatures in Global and National Commerce Act (ESIGN Act), the Uniform Electronic Transactions Act (UETA), and the European Union eIDAS Regulation (Regulation EU 910/2014), electronic signatures carry the same legal validity and enforceability as traditional wet-ink pen signatures on paper. This tool provides three flexible creation modes: drawing your signature on a responsive HTML5 touch canvas with variable pressure strokes, typing your name or initials across elegant calligraphic and script typography styles, or uploading a photo or scanned transparent PNG of your handwritten signature. Once created, you place the signature stamp interactively onto any page, drag to reposition, resize with bounding box handles, and append automated date stamps. Processing runs locally with zero third-party tracking, ensuring sensitive contracts, lease agreements, non-disclosure agreements (NDAs), and employment offer letters remain 100% private.',
-        directAnswer: 'Sign PDF lets you create and place legally binding electronic signatures on contracts, agreements, and tax forms for free. Draw, type, or upload your signature, position it on any page, and download the signed document instantly.',
+        about: 'Sign PDF enables visual electronic signing of PDF documents directly in your web browser. Drawn, typed, and image signatures are commonly used for everyday commercial agreements, leases, NDAs, and internal forms where all parties agree to sign electronically; for regulated filings that require cryptographic PKI certificates or an eIDAS Qualified Electronic Signature (QES), use a certified digital signature provider. This tool provides three creation modes: drawing your signature on an HTML5 touch canvas, typing your name or initials in script typography, or uploading a transparent PNG of your handwritten signature. Once created, you place the signature stamp interactively onto any page, drag to reposition, resize with bounding box handles, and append optional date stamps and a local SHA-256 hash summary page. Processing runs locally in your browser with zero server upload.',
+        directAnswer: 'Sign PDF lets you draw, type, or upload a visual electronic signature and place it on contracts, agreements, and forms directly in your browser for free, with optional date stamps and a local SHA-256 summary page.',
         steps: [
             { title: 'Upload PDF agreement', description: 'Drag and drop the contract, lease, or PDF form you need to sign.' },
             { title: 'Create your signature', description: 'Draw on the canvas, type your legal name in script fonts, or upload a photo of your signature.' },
             { title: 'Position & date stamp', description: 'Place the signature onto the signature line, adjust dimensions, and toggle the date stamp.' },
-            { title: 'Download signed PDF', description: 'Export the completed document with embedded electronic signatures and timestamp metadata.' }
+            { title: 'Download signed PDF', description: 'Export the completed document with embedded visual signature and optional SHA-256 summary page.' }
         ],
         commonProblems: [
             { problem: 'Signature background is white instead of transparent', solution: 'When uploading an image of your signature, use a transparent PNG or use our Draw/Type tabs which generate crisp transparent vector signatures automatically.' },
             { problem: 'Signature looks too small on printouts', solution: 'Use the width and height sliders to enlarge the signature bounding box before clicking Sign & Export.' }
         ],
         features: [
-            '100% compliant with US ESIGN Act, UETA, and EU eIDAS electronic signature standards',
+            'Visual e-signature placement with optional local SHA-256 hash summary page (not a PKI / QES certificate)',
             'Three signature modes: smooth canvas draw, typed calligraphy fonts, or image upload',
             'Interactive drag-and-drop placement with adjustable width, height, and date stamps',
             'Multi-page navigation allowing signatures to be placed on any page of the document',
-            'Server-side signing (up to 50 MB) with ephemeral processing and automatic file purging within 60 minutes'
+            'Browser signing (up to 50 MB) with no server upload'
         ],
         useCases: [
             'Signing residential lease agreements, rental applications, and tenant contracts',
@@ -2134,7 +2145,7 @@ export const toolContentMap: Record<string, ToolContent> = {
             'Submitting employee onboarding paperwork, W-9 forms, and direct deposit authorizations'
         ],
         faqs: [
-            { question: 'Are electronic signatures created on PdfPixels legally binding?', answer: 'Yes. In the United States (ESIGN Act and UETA), United Kingdom, European Union (eIDAS), Canada, and Australia, electronic signatures have the same legal weight as handwritten pen signatures for commercial contracts, employment agreements, and leases.' },
+            { question: 'Are electronic signatures created on PdfPixels legally binding?', answer: 'Visual electronic signatures (drawn, typed, or uploaded images) are widely accepted for routine commercial agreements, leases, and internal approvals where all parties consent to sign electronically. They are not cryptographic PKI certificates or eIDAS Qualified Electronic Signatures (QES), so check local rules or use a qualified trust provider when a deed, court filing, or regulated contract requires one.' },
             { question: 'Do I need to create an account or pay to sign a PDF?', answer: 'No. PdfPixels allows you to sign documents completely free with no account registration, no credit card required, and no hidden monthly subscription limits.' },
             { question: 'Are my confidential documents uploaded or stored on your servers?', answer: 'No. The signature creation and placement is performed locally in your web browser. Your confidential contracts and signatures are never stored, logged, or shared with third parties.' },
             { question: 'Can I add a date stamp alongside my signature?', answer: 'Yes. Toggle the "Include Date Stamp" option to automatically append today\'s date underneath your signature block.' },
@@ -2144,73 +2155,78 @@ export const toolContentMap: Record<string, ToolContent> = {
         relatedTools: ['fill-pdf', 'flatten-pdf', 'protect-pdf', 'generate-signature'],
     },
     'redact-pdf': {
-        about: 'Redact PDF provides permanent, irreversible security sanitization for confidential and sensitive documents. Unlike superficial viewer annotations or black highlight boxes that simply draw a visual shape over text—leaving the underlying characters selectable, searchable, and extractable via copy-paste—PdfPixels permanently obliterates redacted content. In compliance with Department of Justice (DOJ), National Institute of Standards and Technology (NIST SP 800-88), and HIPAA Privacy Rule guidelines, our redaction engine draws opaque blackout boxes and locks document form streams so underlying text layers cannot be decompiled, inspected in PDF syntax analyzers, or recovered. Crucial for legal teams producing courtroom exhibits, healthcare professionals redacting patient medical records, accountants protecting Social Security Numbers (SSNs), and government agencies responding to Freedom of Information Act (FOIA) public records requests.',
-        directAnswer: 'Redact PDF permanently obliterates sensitive text, SSNs, credit card numbers, and confidential data. Blackout boxes are permanently burned into the document so underlying text cannot be selected, copied, or recovered.',
+        about: 'Redact PDF provides permanent, irreversible blackout redaction directly in your browser. Unlike superficial viewer annotations or black highlight boxes that simply draw a shape over text—leaving the underlying characters selectable, searchable, and extractable via copy-paste—PdfPixels rasterizes every page at up to 300 DPI with burned-in opaque blackout boxes and strips PDF metadata so masked text cannot be selected or copied. Built for privacy-sensitive legal, healthcare, accounting, and public-records workflows; always review the exported PDF against your organization’s compliance requirements before release. Search for any names or phrases to cover every occurrence at once, or auto-detect emails, phone numbers, card numbers, IBANs, and ID numbers such as SSN, Aadhaar, PAN, CPF, and DNI.',
+        directAnswer: 'Redact PDF permanently burns opaque blackout boxes into rasterized PDF pages in your browser so underlying text cannot be selected, copied, or searched.',
         steps: [
             { title: 'Upload sensitive document', description: 'Select the legal brief, medical record, or financial PDF requiring redaction.' },
-            { title: 'Add blackout boxes', description: 'Click "Add Blackout Box" to place redaction rectangles over confidential text on any page.' },
+            { title: 'Find or add areas to hide', description: 'Search for names or words, scan for common personal data such as emails and card numbers, or add blackout boxes yourself.' },
             { title: 'Position and resize', description: 'Drag the boxes over names, social security numbers, banking details, or sensitive clauses.' },
-            { title: 'Apply permanent redaction', description: 'Download the secured PDF with permanently eliminated text layers and locked form fields.' }
+            { title: 'Apply permanent redaction', description: 'Download the secured PDF with permanently eliminated text layers and stripped metadata.' },
         ],
         commonProblems: [
-            { problem: 'Underlying text can still be selected in Adobe Acrobat after redaction', solution: 'PdfPixels permanently strips the underlying text layers and flattens the document during redaction so text cannot be highlighted, selected, or searched.' },
-            { problem: 'Redaction box does not cover the full sentence', solution: 'Adjust the width and height sliders in the active box settings panel to ensure complete coverage before applying.' }
+            { problem: 'Automatic detection missed something', solution: 'Detection only finds known patterns in selectable text. It cannot read scanned pages, so review every page and add boxes by hand.' },
+            { problem: 'Redaction box does not cover the full sentence', solution: 'Adjust the width and height sliders in the active box settings panel to ensure complete coverage before applying.' },
         ],
         features: [
-            'Permanent, irreversible blackout redaction compliant with DOJ and HIPAA standards',
-            'Strips underlying text stream bytes so redacted text cannot be copied or recovered',
-            'Flattens form fields and metadata to prevent hidden data leaks in court filings',
+            'Find and redact custom names or terms across every page',
+            'Permanent canvas raster-scrubbing at up to 300 DPI, built for privacy-sensitive redaction workflows',
+            'Optional scan for emails, phone numbers, card numbers, and similar data',
+            'Removes underlying text stream bytes so redacted text cannot be copied or searched',
+            'Strips PDF Info metadata and rebuilds pages locally in browser memory',
             'Interactive drag-and-drop bounding boxes with per-page tracking and dimension sliders',
-            'Completely private processing with zero permanent file retention or cloud logging'
+            'Runs 100% in your browser with zero server upload or cloud logging',
         ],
         useCases: [
             'Attorneys redacting trade secrets and privileged communications for court discovery',
-            'Healthcare clinics sanitizing patient charts and medical records for HIPAA compliance',
+            'Healthcare clinics removing patient identifiers before sharing PDF records',
             'HR departments concealing Social Security Numbers (SSNs) and salary data in audit files',
-            'Journalists and government offices sanitizing documents for FOIA public record releases'
+            'Journalists and public offices preparing documents for FOIA public record releases',
         ],
         faqs: [
+            { question: 'Can I search for a name and redact every occurrence?', answer: 'Yes. Enter one or more terms separated by commas. Matching ignores case, can be limited to whole words, and covers every page with selectable text.' },
             { question: 'Is redacting text on PdfPixels permanent and secure?', answer: 'Yes. Unlike simple black markers in preview apps that merely draw a shape on top, our tool securely flattens the redacted regions, rendering underlying text unrecoverable even if the file is decompiled.' },
             { question: 'Can someone copy and paste text from underneath a redaction box?', answer: 'No. The redaction process eliminates the underlying text glyphs and form streams, making copy-paste impossible.' },
-            { question: 'Does redaction remove hidden document metadata?', answer: 'Yes. Interactive form annotations and widget fields covering the redacted coordinates are locked and sanitized to eliminate hidden data leaks.' },
-            { question: 'How do I redact multiple pages in a document?', answer: 'Use the page navigation buttons (Page 1 of N) to move between pages. You can place independent blackout boxes on any page throughout the entire document.' }
+            { question: 'Does redaction remove hidden document metadata?', answer: 'Yes. The output is a new PDF built only from page images, so the original metadata, form fields, and attachments are left out.' },
+            { question: 'How do I redact multiple pages in a document?', answer: 'Use the page navigation buttons (Page 1 of N) to move between pages. You can place independent blackout boxes on any page throughout the entire document.' },
+            { question: 'Will the rest of the text stay selectable?', answer: 'No. Every page becomes an image. Run OCR PDF on the redacted copy if you need searchable text again.' },
         ],
         supportedFormats: 'Input: PDF | Output: PDF',
         relatedTools: ['flatten-pdf', 'protect-pdf', 'sign-pdf', 'grayscale-pdf'],
     },
     'flatten-pdf': {
-        about: 'Flatten PDF transforms dynamic, fillable PDF documents into static, read-only files by merging all interactive AcroForm fields, digital signatures, checkboxes, radio buttons, and annotations directly into the base vector graphics layer. When fillable PDF forms are opened in different PDF readers, web browsers, or mobile operating systems, interactive form values often fail to render, display as blank fields, or reset to default states. Furthermore, government filing portals, state licensing boards, university admissions offices, and the United States Federal Court Case Management/Electronic Case Files (CM/ECF and PACER) systems strictly mandate that all submitted PDFs be flattened prior to upload. Flattening locks all entered values permanently into the document structure, guaranteeing that every recipient sees the exact same data while eliminating the possibility of unauthorized tampering or accidental form resets.',
-        directAnswer: 'Flatten PDF locks all fillable form fields, checkboxes, and digital signatures into permanent page graphics. Essential for US Court (PACER) filings, IRS tax submissions, and university applications.',
+        about: 'Flatten PDF merges fillable form fields and markups into the page itself. Text fields, checkboxes, radio buttons, and dropdowns become fixed content, and stamps, highlights, drawings, and text boxes that carry an appearance are merged too. This stops values from disappearing or looking different in other viewers and printers, and prevents accidental edits. Links stay clickable. Many court, licensing, and admissions portals ask for flattened files.',
+        directAnswer: 'Flatten PDF turns fillable form fields, stamps, and markups into fixed page content so the document looks the same in every viewer.',
         steps: [
-            { title: 'Upload fillable PDF', description: 'Select the completed form, court petition, or interactive PDF application.' },
-            { title: 'Inspect form fields', description: 'Our engine automatically detects all interactive AcroForm fields, signatures, and widgets.' },
-            { title: 'Flatten form layers', description: 'Click "Flatten PDF Form Fields" to merge interactive elements into static page vectors.' },
-            { title: 'Download compliant PDF', description: 'Save the read-only, tamper-proof document ready for court or government portal submission.' }
+            { title: 'Upload a PDF', description: 'Choose a completed form or annotated document.' },
+            { title: 'Check the detected fields', description: 'The tool counts the interactive form fields it found.' },
+            { title: 'Flatten and download', description: 'Save a copy with fields and markups merged into the pages.' },
         ],
         commonProblems: [
-            { problem: 'Form fields appeared blank after emailing the PDF to a colleague', solution: 'Recipient software often cannot render unflattened form layers. Flattening burns all entered text into the page so it renders reliably everywhere.' },
-            { problem: 'Court portal (PACER) rejected my upload with a form field error', solution: 'PACER requires read-only flattened files. Run your PDF through Flatten PDF and re-upload the flattened copy.' }
+            { problem: 'Form fields look blank in another app', solution: 'Some viewers cannot draw form layers. Flattening puts the values on the page so they display and print reliably.' },
+            { problem: 'A portal rejects my fillable form', solution: 'Some filing systems refuse interactive forms. Flatten the file and upload the new copy.' },
+            { problem: 'A comment or note is still editable', solution: 'Annotations without a stored appearance are left in place so nothing is lost.' },
         ],
         features: [
-            'Full compliance with US Federal Court (CM/ECF / PACER) document filing requirements',
-            'Locks interactive text boxes, dropdowns, checkboxes, and radio buttons into permanent graphics',
-            'Protects completed contracts from post-signing field alterations and data tampering',
-            'Prevents blank form fields when documents are viewed on mobile devices or printed',
-            'Reduces document complexity and eliminates viewer rendering incompatibilities'
+            'Flattens text fields, checkboxes, radio buttons, and dropdowns',
+            'Merges stamps, highlights, drawings, and text boxes',
+            'Keeps links clickable',
+            'Text stays sharp and selectable',
+            'Handles non-Latin text in form fields',
         ],
         useCases: [
-            'Legal assistants flattening court pleadings and evidence exhibits for PACER e-filing',
-            'Taxpayers submitting completed IRS tax forms (W-9, W-4, 1040) to financial institutions',
-            'Students submitting admissions applications and financial aid forms to university portals',
-            'Real estate agents locking buyer counteroffers and lease agreements before closing'
+            'Submitting completed forms to government and court portals',
+            'Sending signed agreements without editable fields',
+            'Locking in review markups before sharing',
+            'Printing forms that otherwise come out blank',
         ],
         faqs: [
-            { question: 'What does flattening a PDF actually do?', answer: 'Flattening merges all interactive elements—such as form text fields, checkboxes, dropdown lists, and digital signatures—directly into the static page background, making the document completely read-only.' },
-            { question: 'Why does the court (PACER) require flattened PDFs?', answer: 'Unflattened PDFs contain active script and form objects that can cause security vulnerabilities or display blank fields in judicial archives. Flattening ensures the document cannot be altered and renders identically for all parties.' },
-            { question: 'Can a flattened PDF be unflattened later?', answer: 'No. Flattening is a permanent conversion that turns form elements into vector curves. Keep a copy of your original fillable file if you need to edit field values later.' },
-            { question: 'Does flattening reduce PDF file size?', answer: 'Yes. By removing interactive AcroForm dictionaries, XFA scripts, and widget annotations, flattened PDFs often have a smaller byte footprint.' }
+            { question: 'What does flattening a PDF do?', answer: 'It draws the contents of form fields and annotations onto the page and removes the interactive controls.' },
+            { question: 'Does flattening make a PDF tamper-proof?', answer: 'No. It prevents casual edits in form fields, but anyone with a PDF editor can still change the content.' },
+            { question: 'Can a flattened PDF be unflattened?', answer: 'No. Keep your original if you may need to edit the fields again.' },
+            { question: 'What happens to digital signatures?', answer: 'The visible signature is kept, but a certificate-based digital signature is no longer valid after flattening.' },
+            { question: 'Does flattening reduce file size?', answer: 'Sometimes slightly. The main benefit is consistent display.' },
         ],
-        supportedFormats: 'Input: PDF | Output: PDF',
+        supportedFormats: 'Input: PDF up to 50 MB | Output: flattened PDF',
         relatedTools: ['sign-pdf', 'fill-pdf', 'redact-pdf', 'compress-pdf'],
     },
     'crop-pdf': {
@@ -2249,36 +2265,36 @@ export const toolContentMap: Record<string, ToolContent> = {
         relatedTools: ['split-pdf', 'compress-pdf', 'rotate-pdf', 'extract-pdf-pages'],
     },
     'extract-pdf-pages': {
-        about: 'Extract PDF Pages enables you to isolate, select, and pull specific pages or custom ranges from large multi-page PDF documents into a brand new standalone file. While the standard Split PDF tool is designed for cutting files in half or bursting every page into separate documents, Extract PDF Pages is tailored for selective curation. Whether you need to extract Page 1, 4, 7, and 12-15 from a 200-page corporate financial report, save a specific certificate from an educational transcript binder, or pull out only signed signature pages from a lengthy legal contract, our tool provides an intuitive visual page grid. You can toggle page thumbnails with a single click, type complex comma-separated ranges (such as 1, 4-8, 15), or apply instant batch presets (Select All, Invert, Odd Pages, Even Pages). The extraction runs losslessly with zero quality degradation.',
-        directAnswer: 'Extract PDF Pages pulls selected pages from any PDF into a new consolidated document. Click thumbnail cards or enter page ranges (e.g. 1, 3-5, 8) to extract pages in seconds.',
+        about: 'Extract PDF Pages enables you to isolate, select, and pull specific pages or custom ranges from large multi-page PDF documents into a brand new standalone file. It is built for picking pages visually. Whether you need to extract Page 1, 4, 7, and 12-15 from a long corporate financial report, save a specific certificate from an educational transcript binder, or pull out only signed signature pages from a lengthy legal contract, our tool provides a visual page grid with live page previews. You can toggle page cards with a single click, type comma-separated ranges (such as 1, 4-8, 15), or apply batch presets (Select All, Odd Pages, Even Pages). Each run extracts up to 50 selected pages.',
+        directAnswer: 'Extract PDF Pages pulls selected pages from any PDF into a new consolidated document. Click page preview cards or enter page ranges (e.g. 1, 3-5, 8) to extract up to 50 pages in seconds.',
         steps: [
             { title: 'Upload multi-page PDF', description: 'Select the ebook, binder, contract, or report containing pages you want to extract.' },
-            { title: 'Select pages visually', description: 'Click page thumbnail cards or enter a page range like "1, 4-7, 12" in the input bar.' },
+            { title: 'Select pages visually', description: 'Click page preview cards or enter a page range like "1, 4-7, 12" in the input bar.' },
             { title: 'Review selection', description: 'Check the live page count badge to confirm your selected page set.' },
-            { title: 'Extract and download', description: 'Download your new consolidated PDF containing exclusively your chosen pages.' }
+            { title: 'Extract and download', description: 'Download your new consolidated PDF containing exclusively your chosen pages.' },
         ],
         commonProblems: [
             { problem: 'Typed range did not select pages', solution: 'Ensure numbers are formatted correctly with commas or hyphens (e.g. "1, 3, 5-8") and do not exceed the document total page count.' },
-            { problem: 'Extracted PDF is missing bookmarks or hyperlinks', solution: 'Page extraction copies the underlying page objects and fonts; document-level outline trees pointing to excluded pages are pruned for stability.' }
+            { problem: 'Extracted PDF is missing bookmarks or hyperlinks', solution: 'Page extraction copies the underlying page objects and fonts; document-level outline trees pointing to excluded pages are pruned for stability.' },
         ],
         features: [
-            'Visual thumbnail grid allowing one-click page selection across documents of any length',
+            'Visual page preview grid with one-click selection',
             'Flexible range parser supporting comma-separated lists and ranges (e.g. 1, 4-8, 12)',
             'One-click batch selection presets: Select All, Clear Selection, Odd Pages, and Even Pages',
             'Lossless page extraction preserving all vector shapes, high-resolution photos, and fonts',
-            'Server-side extraction (up to 50 MB per file) with automatic file purging within 60 minutes'
+            'Server-side extraction (up to 50 MB per file and 50 selected pages per run) with files deleted immediately after the response, and always within 60 minutes',
         ],
         useCases: [
             'Extracting specific signed contract pages and addendums for email distribution',
             'Isolating tax returns, W-2 forms, and pay stubs from multi-year financial archives',
             'Pulling individual chapters or reading assignments from heavy digital textbooks',
-            'Saving single certificates and diploma sheets from academic portfolio dossiers'
+            'Saving single certificates and diploma sheets from academic portfolio dossiers',
         ],
         faqs: [
-            { question: 'What is the difference between "Split PDF" and "Extract PDF Pages"?', answer: '"Split PDF" divides a document into equal parts or bursts every page into individual files. "Extract PDF Pages" lets you cherry-pick specific non-consecutive pages (e.g. pages 2, 7, and 14) and combine them into a single new document.' },
+            { question: 'What is the difference between "Split PDF" and "Extract PDF Pages"?', answer: 'Both can pull chosen pages into a new PDF. Extract PDF Pages gives you a thumbnail grid to click through. Split PDF works from typed ranges, runs in your browser, and can also split every page or split by size.' },
             { question: 'Will extracting pages reduce the quality of embedded photos or text?', answer: 'No. Page extraction is completely lossless. The internal page objects, font subsets, and image bitmaps are copied verbatim into the new PDF structure.' },
             { question: 'Can I extract pages from password-protected PDFs?', answer: 'If the PDF has an open password, use our Unlock PDF tool first to remove the restriction, then upload the file to Extract PDF Pages.' },
-            { question: 'Is there a limit on how many pages I can extract at once?', answer: 'No. You can extract as many pages as you wish, from a single page to hundreds of pages across large publications.' }
+            { question: 'Is there a limit on how many pages I can extract at once?', answer: 'Yes. Each run can extract up to 50 selected pages from a PDF up to 50 MB. For larger selections, extract in batches or split the document first.' },
         ],
         supportedFormats: 'Input: PDF | Output: PDF',
         relatedTools: ['split-pdf', 'merge-pdf', 'reorder-pdf-pages', 'delete-pdf-pages'],
@@ -2336,7 +2352,7 @@ export const toolContentMap: Record<string, ToolContent> = {
             'Saves up to 80% on office and commercial printing costs by eliminating color toner passes',
             'Compliant with federal court, patent office (USPTO), and government monochrome mandates',
             'Preserves 100% of vector text sharpness and searchability without raster degradation',
-            'Fast processing with automated temporary file destruction within 60 minutes'
+            'Fast processing with temporary files deleted immediately after the response, and always within 60 minutes'
         ],
         useCases: [
             'Converting presentation handouts and training manuals before mass classroom printing',
@@ -2354,36 +2370,36 @@ export const toolContentMap: Record<string, ToolContent> = {
         relatedTools: ['compress-pdf', 'flatten-pdf', 'pdf-to-pdfa', 'split-pdf'],
     },
     'pdf-to-text': {
-        about: 'PDF to Text extracts plain, selectable text from PDF documents with instant character decoding and layout reconstruction. PDFs are complex binary graphic containers designed for visual rendering rather than text editing, meaning extracting content manually through copy-paste often introduces broken line breaks, scrambled words, and missing characters. Our text extraction engine analyzes PDF content streams, text matrix operators (Tm, Td), and font character maps (ToUnicode CMap tables) to extract clean, formatted plain text paragraphs. You can inspect the extracted text immediately in our responsive viewer, view live word and character counts, copy the entire text to your clipboard with a single click, or download a standardized plain text (.txt) file.',
-        directAnswer: 'PDF to Text extracts clean selectable text from PDF documents. Copy extracted content to your clipboard with one click or download a formatted .txt file in seconds.',
+        about: 'PDF to Text pulls the selectable text out of a PDF and gives it back as plain text. It reads the text layer stored in the file, shows word and character counts, and lets you copy the result or download a .txt file. Formatting, images, and table layout are not kept. Scanned PDFs have no text layer, so use OCR PDF for those.',
+        directAnswer: 'PDF to Text extracts the selectable text from a PDF as plain text. Check the word count, then copy it or download a .txt file.',
         steps: [
-            { title: 'Upload PDF document', description: 'Select the ebook, research paper, report, or contract you want to extract text from.' },
-            { title: 'Extract text streams', description: 'Our engine parses content streams and decodes character encoding tables across all pages.' },
-            { title: 'Inspect & review', description: 'View the extracted text in the live editor with real-time word and character statistics.' },
-            { title: 'Copy or download .TXT', description: 'Copy text to your clipboard or download a clean plain text (.txt) file.' }
+            { title: 'Upload a PDF', description: 'Choose a PDF up to 50 MB.' },
+            { title: 'Extract the text', description: 'The text layer from every page is read into one block.' },
+            { title: 'Copy or download', description: 'Copy the text or save it as a .txt file.' },
         ],
         commonProblems: [
-            { problem: 'Extracted text appears garbled or shows question marks', solution: 'Some PDFs use custom non-standard font encodings without embedded ToUnicode CMaps. For scanned documents, try our Image to Text (OCR) tool.' },
-            { problem: 'No text was extracted from the document', solution: 'If the PDF is a scanned photo of a physical page without a digital text layer, the document must be processed with OCR to recognize letters.' }
+            { problem: 'The text looks garbled', solution: 'Some PDFs use fonts without a proper character map. Try OCR PDF on those files.' },
+            { problem: 'No text was found', solution: 'The PDF is probably a scan. Use OCR PDF to recognize the text.' },
         ],
         features: [
-            'Instant digital text stream extraction preserving paragraph breaks and word boundaries',
-            'Real-time word count and character count statistics displayed directly in the workspace',
-            'One-click "Copy to Clipboard" for rapid pasting into Word, Notion, Google Docs, or AI tools',
-            'Direct download of standardized UTF-8 plain text (.txt) files',
-            'Server-side text extraction (up to 50 MB, 500 pages max) with automatic file purging within 60 minutes'
+            'Plain text from every page in one result',
+            'Word and character counts',
+            'One-click copy',
+            'UTF-8 .txt download',
+            'Up to 50 MB and 500 pages',
         ],
         useCases: [
             'Extracting article text from academic PDF papers for citation, research, and analysis',
             'Feeding document text into LLM prompts and AI tools (ChatGPT, Claude, Gemini)',
             'Converting legal agreements and transcripts into lightweight plain text archives',
-            'Pulling customer lists, product catalogs, and text data from PDF reports into databases'
+            'Pulling customer lists, product catalogs, and text data from PDF reports into databases',
         ],
         faqs: [
-            { question: 'Why does copying text directly from a PDF sometimes scramble words?', answer: 'PDFs store characters at absolute graphical coordinates rather than in sequential text sentences. PDF to Text analyzes spatial positions and character offsets to reconstruct natural reading order and paragraph flow.' },
-            { question: 'Does this tool work on scanned PDF documents?', answer: 'If the PDF contains digital text, extraction is instantaneous. For scanned photo PDFs without digital text streams, use our Image to Text (OCR) tool which recognizes letters visually.' },
-            { question: 'Can I extract text from multi-page PDFs?', answer: 'Yes. The tool extracts text across all pages in the document and compiles it into a single clean text view with page indicators.' },
-            { question: 'Is there a limit on how many words I can extract?', answer: 'No. You can process extensive reports, ebooks, and documents of any length completely free.' }
+            { question: 'Why does copied PDF text sometimes come out jumbled?', answer: 'PDFs store text by position on the page. Columns and complex layouts can be read in an unexpected order.' },
+            { question: 'Does it work on scanned PDFs?', answer: 'No. Use OCR PDF, which recognizes text in scanned pages.' },
+            { question: 'Are page breaks marked?', answer: 'No. Text from all pages is joined into one continuous result.' },
+            { question: 'Is there a length limit?', answer: 'Yes. Up to 500 pages and 2 million characters per file.' },
+            { question: 'Is my file kept after processing?', answer: 'No. It is sent over HTTPS for this request, and temporary files are deleted after the response, and always within 60 minutes.' },
         ],
         supportedFormats: 'Input: PDF | Output: TXT',
         relatedTools: ['image-to-text', 'pdf-to-word', 'pdf-to-excel', 'fill-pdf'],
@@ -2459,36 +2475,37 @@ export const toolContentMap: Record<string, ToolContent> = {
         relatedTools: ['pdf-to-word', 'compress-pdf', 'sign-pdf', 'protect-pdf'],
     },
     'pdf-to-word': {
-        about: 'PDF to Word Converter transforms locked, read-only PDF documents into fully editable Microsoft Word documents (.docx). While PDFs are ideal for sharing finished documents, modifying their contents—whether correcting a typo, updating financial figures, rewriting contract clauses, or repurposing text for a new proposal—is notoriously difficult in standard PDF readers. Our converter reconstructs PDF text streams into an ECMA-376 OpenXML Word package, organizing content into editable paragraphs, headings, and styled text blocks. The resulting .docx file opens natively in Microsoft Word 2016+, Office 365, Google Docs, Apple Pages, and LibreOffice Writer with zero formatting locks.',
-        directAnswer: 'PDF to Word converts locked PDF documents into editable Microsoft Word (.docx) files. Modify text, fix typos, and edit contracts in Word or Google Docs with ease.',
+        about: 'PDF to Word Converter turns PDF documents into editable Microsoft Word documents (.docx). While PDFs are ideal for sharing finished documents, modifying their contents—whether correcting a typo, updating financial figures, rewriting contract clauses, or repurposing text for a new proposal—is notoriously difficult in standard PDF readers. Our converter reconstructs PDF text streams into an ECMA-376 OpenXML Word package, organizing content into editable paragraphs, headings, and styled text blocks. Scanned PDFs go through OCR for up to 10 pages. The resulting .docx file opens natively in Microsoft Word 2016+, Office 365, Google Docs, Apple Pages, and LibreOffice Writer with zero formatting locks.',
+        directAnswer: 'PDF to Word converts PDF files into editable Word (.docx) documents, with OCR for scanned pages, so you can edit them in Word or Google Docs.',
         steps: [
             { title: 'Upload PDF document', description: 'Select the PDF contract, report, resume, or article you want to edit.' },
             { title: 'Extract & reconstruct text', description: 'Our engine extracts text blocks and organizes them into structured Word paragraphs.' },
             { title: 'Build OpenXML document', description: 'The text is compiled into a standardized Microsoft Word (.docx) package.' },
-            { title: 'Download editable Word file', description: 'Open the converted .docx file in Microsoft Word or Google Docs and begin editing.' }
+            { title: 'Download editable Word file', description: 'Open the converted .docx file in Microsoft Word or Google Docs and begin editing.' },
         ],
         commonProblems: [
             { problem: 'Converted document opened in Word as read-only', solution: 'Click "Enable Editing" in the yellow bar at the top of Microsoft Word to begin editing the text.' },
-            { problem: 'Scanned document produced empty Word file', solution: 'If your PDF is an image scan of paper without selectable text, use our Image to Text (OCR) tool to recognize the letters first.' }
+            { problem: 'A scanned PDF converted poorly or only partly', solution: 'OCR covers up to 10 pages. Split longer scans first, and start from a sharp, straight scan.' },
         ],
         features: [
             'Converts read-only PDF files into fully editable Microsoft Word (.docx) documents',
-            'Reconstructs paragraph boundaries, heading hierarchies, and font weights',
+            'Rebuilds paragraphs, headings, and simple tables',
             'Native OpenXML format compatible with Office 365, Google Docs, and LibreOffice',
-            'Eliminates the need for expensive Adobe Acrobat Pro or third-party conversion software',
-            'Completely private processing with immediate automated file deletion'
+            'Automatic OCR for up to 10 scanned pages',
+            'Files up to 50 MB, deleted after processing',
         ],
         useCases: [
             'Editing old contracts, proposals, and agreements where the original Word file was lost',
             'Updating dates, employer details, and skills on existing PDF resumes and CVs',
             'Repurposing published whitepapers and research reports for new marketing content',
-            'Translating PDF documentation into other languages using Word\'s built-in translation tools'
+            'Translating PDF documentation into other languages using Word\'s built-in translation tools',
         ],
         faqs: [
             { question: 'Can I edit the converted document in Microsoft Word?', answer: 'Yes. The downloaded file is a standard Microsoft Word .docx document. You can edit text, change fonts, delete paragraphs, and add new content just like any normal Word file.' },
             { question: 'Does PDF to Word work with Google Docs?', answer: 'Yes. You can upload the converted .docx file directly to Google Drive and open it in Google Docs with full editing capabilities.' },
+            { question: 'Can I convert a scanned PDF to Word?', answer: 'Yes. When a PDF has no selectable text, OCR reads up to 10 pages.' },
             { question: 'Will I need an account to convert my PDF?', answer: 'No. PdfPixels is completely free with no registration, no email capture, and no subscription fees.' },
-            { question: 'How does this compare to Adobe Acrobat Pro\'s export?', answer: 'Our converter produces clean, lightweight OpenXML Word documents without requiring a $239/year Adobe Creative Cloud subscription.' }
+            { question: 'Will the layout look exactly the same?', answer: 'Not always. Simple documents convert well, while complex layouts may need manual cleanup.' },
         ],
         supportedFormats: 'Input: PDF | Output: DOCX',
         relatedTools: ['word-to-pdf', 'pdf-to-text', 'pdf-to-excel', 'fill-pdf'],
@@ -3118,7 +3135,7 @@ export const toolContentMap: Record<string, ToolContent> = {
         faqs: [
             { question: 'What is Bates numbering and why is it required in legal practice?', answer: 'Bates numbering is a method of labeling each page of a legal document collection with a unique sequential identifier (e.g. "PLTF-000452"). It ensures lawyers and judges can pinpoint exact evidentiary pages during proceedings without ambiguity.' },
             { question: 'Can I add a prefix like "DEF-EXHIBIT-" before the number?', answer: 'Yes. You can enter any custom alphanumeric prefix, which will be prepended to the padded sequential number on every page.' },
-            { question: 'Does Bates stamping alter the underlying text of my PDF?', answer: 'No. The stamp is overlaid into the document margin without altering the underlying text, vector graphics, or embedded digital signatures.' },
+            { question: 'Does Bates stamping alter the underlying text of my PDF?', answer: 'No. The stamp is overlaid into the document margin without altering the underlying text or graphics. Adding a stamp does invalidate certificate-based digital signatures.' },
             { question: 'Can I stamp multi-hundred-page productions?', answer: 'Yes. The Bates numbering engine processes large documents quickly across hundreds of pages.' }
         ],
         supportedFormats: 'Input: PDF | Output: PDF',
@@ -3178,7 +3195,7 @@ export const toolContentMap: Record<string, ToolContent> = {
             'Dual upload dropzone for effortless Version 1 (Original) and Version 2 (Revised) comparison',
             'Line-level redline highlighting (Green = Added, Red = Deleted)',
             'Change breakdown dashboard showing total additions, deletions, and percentage similarity',
-            'Scrollable text comparison; images, layout, and formatting are not compared',
+            'Scrollable text comparison plus a visual pixel comparison',
             'Zero account creation required with fully private, temporary document analysis'
         ],
         useCases: [
@@ -3190,7 +3207,7 @@ export const toolContentMap: Record<string, ToolContent> = {
         faqs: [
             { question: 'How does the PDF comparison engine detect changes?', answer: 'The engine extracts selectable text in page order and compares added and removed lines. Large inputs are rejected rather than silently truncated.' },
             { question: 'How does redline diffing help in contract negotiation?', answer: 'In contract law and commercial agreements, counter-parties often send back revised agreements without turning on "Track Changes". Our redline diff instantly exposes every altered clause, changed payment term, or omitted warranty, protecting you against hidden counter-party edits.' },
-            { question: 'Does Compare PDF show visual image and diagram differences?', answer: 'Compare PDF focuses on text stream analysis, detecting line-by-line wording alterations, modified numbers, and clause insertions. For visual image changes or graphical edits, viewing the two pages side-by-side or exporting pages to image format provides complementary inspection.' },
+            { question: 'Does Compare PDF show visual image and diagram differences?', answer: 'Yes. Switch to the visual comparison tab to highlight pixel differences between pages, including images, stamps, and layout shifts.' },
             { question: 'Can I compare contracts with different page counts?', answer: 'Yes. The comparison engine is content-driven rather than page-bound, meaning it accurately identifies added or deleted clauses even if pagination has shifted.' },
             { question: 'Is my confidential contract data secure during comparison?', answer: 'Yes. Files are sent to the server over HTTPS and processed for this request. Comparison responses are marked no-store.' },
             { question: 'Can I download the redline comparison as a report?', answer: 'Yes. Use Copy Redline to copy the text changes, then paste them into your own report.' }
@@ -3199,36 +3216,36 @@ export const toolContentMap: Record<string, ToolContent> = {
         relatedTools: ['pdf-to-text', 'pdf-to-word', 'bates-numbering-pdf', 'sign-pdf'],
     },
     'cmyk-pdf-converter': {
-        about: 'CMYK PDF Converter prepares digital PDF files for commercial offset printing, Amazon KDP publishing, and professional prepress production by converting RGB color spaces into standard 4-color DeviceCMYK (Cyan, Magenta, Yellow, Key/Black). Digital cameras, scanners, and design apps (like Canva, Google Slides, and web-based tools) export graphics in RGB (Red, Green, Blue) color space, which is designed for illuminated screens. When RGB files are sent directly to commercial printing presses or print-on-demand services, the automatic color conversion often produces muddy, washed-out, or wildly inaccurate colors. CMYK PDF Converter converts all embedded vector shapes, photographs, and text into balanced DeviceCMYK color channels with high-fidelity color matching, ensuring your printed brochures, book covers, and business cards match professional print standards.',
-        directAnswer: 'CMYK PDF Converter transforms RGB documents into prepress-ready CMYK color space with 300 DPI preservation for flawless commercial and Amazon KDP printing.',
+        about: 'CMYK PDF Converter changes the colors in a PDF from RGB to CMYK, the four-ink model used in commercial printing. It uses Ghostscript’s standard conversion on text, vector shapes, and images across every page. Some print shops ask for CMYK files. Others, and many print-on-demand services, accept RGB, so check your printer’s guidelines first. The tool does not let you choose a specific ICC profile and does not produce certified PDF/X.',
+        directAnswer: 'CMYK PDF Converter changes RGB colors in a PDF to CMYK for printers that request it. Text and vector graphics stay vector.',
         steps: [
-            { title: 'Upload RGB PDF document', description: 'Select the book cover, brochure, poster, flyer, or business card PDF.' },
-            { title: 'Select prepress profile', description: 'Choose DeviceCMYK color conversion with 300 DPI resolution preservation.' },
-            { title: 'Process color separation', description: 'Our Ghostscript prepress engine separates RGB channels into calibrated Cyan, Magenta, Yellow, and Black.' },
-            { title: 'Download print-ready PDF', description: 'Save the CMYK PDF ready for upload to Amazon KDP, VistaPrint, MOO, or local print shops.' }
+            { title: 'Upload an RGB PDF', description: 'Choose a file up to 50 MB.' },
+            { title: 'Convert', description: 'All pages are converted to CMYK in one step.' },
+            { title: 'Download and check', description: 'Review the colors and confirm the file meets your printer’s requirements.' },
         ],
         commonProblems: [
-            { problem: 'Vibrant neon green or bright blue looks slightly darker', solution: 'The CMYK physical ink gamut is smaller than the digital RGB screen gamut. Our perceptual rendering intent minimizes color shift while remaining strictly within printable ink limits.' },
-            { problem: 'Small black text turned into 4-color composite black', solution: 'Our engine preserves pure 100% K black for typography, preventing registration blur on commercial presses.' }
+            { problem: 'Bright colors look duller', solution: 'CMYK inks cannot reproduce the brightest screen colors, especially vivid greens, blues, and oranges.' },
+            { problem: 'Black text prints with several inks', solution: 'Converted black can become a mix of inks. If your printer requires pure black text, set that in your design app.' },
         ],
         features: [
-            'Converts all DeviceRGB and sRGB elements into calibrated DeviceCMYK color channels',
-            'Preserves 300 DPI high-resolution bitmap assets and razor-sharp vector typography',
-            'Fully compliant with Amazon KDP, IngramSpark, VistaPrint, and Blurb submission requirements',
-            'Prevents expensive printing press rejects and unwanted color shifting on paper',
-            'Robust Ghostscript prepress engine ensuring industry-grade color space compliance'
+            'Converts RGB text, vectors, and images to CMYK',
+            'Processes every page',
+            'Keeps text and vector graphics as vectors',
+            'Powered by Ghostscript',
+            'Files up to 50 MB',
         ],
         useCases: [
-            'Independent authors formatting book covers and interior pages for Amazon KDP print-on-demand',
-            'Marketing agencies preparing promotional flyers, brochures, and catalogs for offset press runs',
-            'Designers converting Canva exports (which default to RGB) into print-ready CMYK PDFs',
-            'Commercial print shops validating and converting customer-submitted PDF artwork'
+            'Preparing flyers and brochures for a local printer',
+            'Converting exports from apps that only save RGB',
+            'Supplying a CMYK file when a print shop requests one',
+            'Checking how colors shift before printing',
         ],
         faqs: [
-            { question: 'Why do commercial print shops require CMYK instead of RGB?', answer: 'Physical printing presses use four ink plates: Cyan, Magenta, Yellow, and Black (CMYK). RGB is an additive light model for screens. Sending RGB to a press forces uncalibrated on-the-fly conversion that frequently ruins color accuracy.' },
-            { question: 'Will converting to CMYK satisfy Amazon KDP requirements?', answer: 'Yes! Amazon KDP strongly recommends CMYK color mode for paperback and hardcover interiors and covers to prevent unexpected color shifts.' },
-            { question: 'Does CMYK conversion reduce text sharpness or image resolution?', answer: 'No. Vector fonts and lines remain scalable vectors, and images are preserved at full 300 DPI resolution.' },
-            { question: 'Can I convert multi-page PDF catalogs to CMYK?', answer: 'Yes. The converter processes all pages of your publication uniformly.' }
+            { question: 'Why do some printers ask for CMYK?', answer: 'Presses print with cyan, magenta, yellow, and black ink. Supplying CMYK lets you see likely color shifts before printing.' },
+            { question: 'Does Amazon KDP require CMYK?', answer: 'KDP accepts common PDF exports and its guidance changes over time, so check KDP’s current file guidelines before converting.' },
+            { question: 'Can I choose an ICC profile like FOGRA39 or GRACoL?', answer: 'No. The tool uses one standard conversion. Use prepress software if your printer specifies a profile.' },
+            { question: 'Does conversion affect quality?', answer: 'Text and vectors stay sharp. Embedded images may be recompressed during conversion.' },
+            { question: 'Is my file kept after processing?', answer: 'No. It is sent over HTTPS for this request, and temporary files are deleted after the response, and always within 60 minutes.' },
         ],
         supportedFormats: 'Input: PDF | Output: PDF (CMYK)',
         relatedTools: ['grayscale-pdf', 'compress-pdf', 'crop-pdf', 'pdf-to-pdfa'],
@@ -3269,38 +3286,38 @@ export const toolContentMap: Record<string, ToolContent> = {
         relatedTools: ['heic-to-jpg', 'image-to-pdf', 'compress-pdf', 'merge-pdf'],
     },
     'compress-pdf-to-100kb': {
-        about: 'Compress PDF to 100KB reduces the file size of PDF documents to 100 kilobytes or less while maintaining readable text and recognizable graphics. Strict upload portals for government exams, state public service commissions, university admissions, and overseas employment applications enforce rigid 100KB file size limits. Attempting to upload a 105KB document results in immediate rejection by automated web portals. Our 100KB compression profile employs intelligent grayscale conversion, downsampling, and stream deflating to shrink your file below the 100KB threshold while keeping essential signatures, seal stamps, and text completely legible.',
-        directAnswer: 'Compress PDF to 100KB reduces your document file size below 100 kilobytes online for strict government portal, job application, and exam submission limits.',
+        about: 'Compress PDF to 100KB tries to bring a PDF under 100 KB. The target is filled in for you. The compressor downsamples and re-encodes the images inside the PDF and retries with stronger settings until the file fits or runs out of options. Real text stays selectable. 100 KB is tight and suits one or two pages. Longer or image-heavy PDFs often will not fit. If the target cannot be reached, the tool shows the size it achieved.',
+        directAnswer: 'Compress PDF to 100KB shrinks the images inside a PDF to try to get it under 100 KB. Text stays selectable, and you are told if the target cannot be met.',
         steps: [
-            { title: 'Upload PDF document', description: 'Select the certificate, mark sheet, resume, or application form.' },
-            { title: 'Automatic 100KB optimization', description: 'Our engine applies specialized 100KB profile compression to downsample heavy assets.' },
-            { title: 'Verify resulting file size', description: 'Check the real-time size readout to confirm the file is under 100KB.' },
-            { title: 'Download 100KB PDF', description: 'Save your compressed document and upload it successfully to any strict portal.' }
+            { title: 'Upload your PDF', description: 'Choose a PDF up to 50 MB.' },
+            { title: 'Compress to 100 KB', description: 'The target is preset. Start compression and wait for the result.' },
+            { title: 'Check and download', description: 'Confirm the new size and check that the pages are readable before you submit.' },
         ],
         commonProblems: [
-            { problem: 'Document has 20+ photo pages and cannot reach 100KB', solution: 'For very large multi-page photo brochures, 100KB may degrade image quality. Consider extracting only the necessary required pages using our Extract PDF Pages tool before compressing.' },
-            { problem: 'File is 102KB and portal still rejects it', solution: 'Use the "Extreme" compression level toggle in the options panel to squeeze out additional kilobytes.' }
+            { problem: 'The file is still over 100 KB', solution: 'Remove pages you do not need with Extract PDF Pages, convert color scans with Grayscale PDF, or split the document.' },
+            { problem: 'Scanned pages look blurry', solution: 'Tight targets require heavy downsampling. Put fewer pages in each file, or use a larger limit if the portal allows it.' },
         ],
         features: [
-            'Dedicated compression algorithm calibrated specifically to meet 100KB web portal ceilings',
-            'Maintains crisp vector text and readable font glyphs even at maximum compression ratios',
-            'Real-time before-and-after file size counter with exact byte reduction percentages',
-            'Server-side optimization (up to 50 MB) with zero queue wait times and no email sign-up required',
-            '100% private and confidential document handling with automatic file deletion'
+            '100 KB target preset',
+            'Automatic retries with stronger image compression',
+            'Selectable text is preserved',
+            'Clear notice when the target cannot be met',
+            'Accepts PDFs up to 50 MB',
         ],
         useCases: [
-            'Submitting identity proofs and certificates to state licensing and civil service examination portals',
-            'Uploading academic transcripts and diplomas to university international student portals',
-            'Applying for government job vacancies that automatically enforce 100KB upload constraints',
-            'Sending lightweight documents over low-bandwidth mobile connections and messaging apps'
+            'Government exam application uploads',
+            'Certificates and mark sheets for admissions',
+            'Single-page forms for job portals',
+            'ID scans for strict upload forms',
         ],
         faqs: [
-            { question: 'Will my text still be readable after compressing to 100KB?', answer: 'Yes. Our algorithm prioritizes font definitions and text vectors, keeping typography crisp while aggressively compressing high-resolution background graphics.' },
-            { question: 'What should I do if my multi-page PDF is still slightly over 100KB?', answer: 'Try converting color scans to black & white using our Grayscale PDF tool first, or split unnecessary pages before compressing.' },
-            { question: 'Is it safe to compress sensitive personal certificates here?', answer: 'Yes. All data is processed securely over encrypted connections and automatically deleted from our servers.' },
-            { question: 'How much smaller will my PDF become?', answer: 'Depending on the original file\'s image content, compression ratios frequently exceed 70% to 90% size reduction.' }
+            { question: 'Can every PDF be compressed to 100 KB?', answer: 'No. 100 KB is tight and suits one or two pages. Longer or image-heavy PDFs often will not fit. The tool reports the size it reached.' },
+            { question: 'Will the text stay readable?', answer: 'Real text in a PDF stays sharp. Text inside scanned pages is part of an image and can soften when heavily compressed.' },
+            { question: 'What if the portal rejects a file that is right at the limit?', answer: 'Some portals count 1 MB as 1,000 KB. Use Compress PDF and enter a slightly lower target to leave a margin.' },
+            { question: 'Can I compress a password-protected PDF?', answer: 'Unlock it first with Unlock PDF.' },
+            { question: 'Is my file kept after processing?', answer: 'No. It is sent over HTTPS for this request, and temporary files are deleted after the response, and always within 60 minutes.' },
         ],
-        supportedFormats: 'Input: PDF | Output: PDF (< 100KB)',
+        supportedFormats: 'Input: PDF | Output: PDF',
         relatedTools: ['compress-pdf-to-200kb', 'grayscale-pdf', 'extract-pdf-pages', 'crop-pdf'],
     },
     'compress-pdf-to-200kb': {
@@ -3310,108 +3327,104 @@ export const toolContentMap: Record<string, ToolContent> = {
             { title: 'Upload PDF file', description: 'Select the passport scan, visa application, proof of address, or tax form.' },
             { title: 'Apply 200KB compression profile', description: 'Our balanced engine downsamples images to 150 DPI and cleans unreferenced streams.' },
             { title: 'Inspect size & visual quality', description: 'Verify that the resulting file is under 200KB and visually sharp.' },
-            { title: 'Download compliant PDF', description: 'Save the file and complete your online application without upload errors.' }
+            { title: 'Download compliant PDF', description: 'Save the file and complete your online application without upload errors.' },
         ],
         commonProblems: [
             { problem: 'File is slightly over 200KB on a multi-page document', solution: 'Switch to the "Extreme" level in the compression workspace to reach the sub-200KB mark.' },
-            { problem: 'Photos appear slightly softer', solution: 'A 200KB limit requires balanced JPEG compression; text vectors remain 100% sharp and legible.' }
+            { problem: 'Photos appear slightly softer', solution: 'A 200KB limit requires balanced JPEG compression; text vectors remain 100% sharp and legible.' },
         ],
         features: [
             'Precision-engineered 200KB target profile ideal for visa, passport, and embassy portals',
             'Preserves signature lines, official rubber stamps, and small font legal fine print',
             'Real-time before-and-after file size verification readout',
             'Fast processing with no watermarks, no account registration, and zero hidden fees',
-            'Fully secure HTTPS TLS 1.3 processing with automated file purge'
+            'Fully secure HTTPS TLS 1.3 processing with automated file purge',
         ],
         useCases: [
             'Uploading passports, bank statements, and utility bills to national visa and consular portals',
             'Submitting state bar, nursing, and medical board licensing renewal packets',
             'Uploading scholarship portfolios and financial aid proof to university portals',
-            'Sending signed legal agreements through restrictive enterprise email gateways'
+            'Sending signed legal agreements through restrictive enterprise email gateways',
         ],
         faqs: [
             { question: 'Why do government portals enforce a 200KB file limit?', answer: 'Agencies process millions of submissions annually. Limiting files to 200KB prevents server storage overload while remaining sufficient for clear, readable documents.' },
-            { question: 'How does 200KB compression handle official government passport and visa requirements?', answer: 'Immigration and visa portals (such as US consular, UK Visas, Canada IRCC, and Schengen appointment systems) strictly enforce 200KB or 300KB document upload limits. Compress PDF to 200KB balances 150 DPI resolution with JPEG quality factor 75, ensuring passport details, dates of birth, and barcodes remain sharp for automated document scanners.' },
+            { question: 'Do visa portals require files under 200KB?', answer: 'Usually not for documents. USCIS allows 12 MB per file and Canada’s IRCC allows 4–5 MB. Limits around 200 KB are more common on exam and recruitment forms.' },
             { question: 'What is the best way to verify that my PDF will be accepted by an upload portal?', answer: 'After downloading your compressed 200KB PDF, open it in your browser or Adobe Acrobat and zoom in to 150%. If all signature lines, rubber seals, and small 8pt legal text remain crisp and legible, your document will pass portal validation without human reviewer rejection.' },
             { question: 'Can I compress a 10-page document to 200KB?', answer: 'Yes, provided the document primarily contains text and scanned forms. For graphic-heavy documents, converting to grayscale first helps maximize quality.' },
             { question: 'Will this tool add any watermark to my official document?', answer: 'No. PdfPixels never adds watermarks or branding to your processed documents.' },
-            { question: 'Is my data stored or shared?', answer: 'Never. Your documents are processed transiently in memory and permanently deleted immediately after your session.' }
+            { question: 'Is my data stored or shared?', answer: 'Never. Your documents are processed transiently in memory and permanently deleted immediately after your session.' },
         ],
         supportedFormats: 'Input: PDF | Output: PDF (< 200KB)',
         relatedTools: ['compress-pdf-to-100kb', 'compress-pdf-to-300kb', 'compress-pdf', 'grayscale-pdf'],
     },
     'compress-pdf-to-300kb': {
-        about: 'Compress PDF to 300KB strikes the ideal equilibrium between significant file size reduction and high-resolution visual quality. A 300KB ceiling is standard across recruitment portals, human resources management systems (Workday, Taleo, Greenhouse), and banking loan applications. At 300KB, documents can preserve vibrant color photography, complex corporate branding, and crisp typography without the aggressive downsampling required for 100KB limits. Our intelligent compression engine analyzes page elements individually, applying differential compression to optimize images while preserving high-contrast text integrity.',
-        directAnswer: 'Compress PDF to 300KB reduces file size to under 300KB while preserving rich colors, sharp typography, and high visual appeal for job applications and loan submissions.',
+        about: 'Compress PDF to 300KB tries to bring a PDF under 300 KB, a common limit on exam, visa, and job application portals. The 300 KB target is filled in for you. The compressor downsamples and re-encodes the images inside the PDF and retries with stronger settings if the file is still too large. Real text stays selectable. If 300 KB cannot be reached, the tool tells you the size it achieved so you can decide what to do next.',
+        directAnswer: 'Compress PDF to 300KB shrinks the images inside a PDF to try to get it under 300 KB. Text stays selectable, and the tool reports when the target cannot be reached.',
         steps: [
-            { title: 'Upload your PDF document', description: 'Select your resume, CV, portfolio, project proposal, or mortgage application.' },
-            { title: 'Apply 300KB balanced compression', description: 'Our engine compresses embedded media while preserving high-resolution font subsets.' },
-            { title: 'Preview size savings', description: 'Verify that the file size is under 300KB with significant percentage reductions.' },
-            { title: 'Download 300KB PDF', description: 'Submit your file confidently to any job portal or enterprise upload form.' }
+            { title: 'Upload your PDF', description: 'Choose a PDF up to 50 MB.' },
+            { title: 'Compress to 300 KB', description: 'The target is preset. Start compression and wait for the result.' },
+            { title: 'Check and download', description: 'Confirm the new size, check that the pages are readable, and download.' },
         ],
         commonProblems: [
-            { problem: 'Original PDF was already under 300KB', solution: 'Our smart engine detects when a file is already optimized and avoids unnecessary re-compression.' },
-            { problem: 'Embedded charts look pixelated', solution: 'Vector charts remain perfectly sharp; only photographic bitmaps are compressed.' }
+            { problem: 'The file is still over 300 KB', solution: 'Long scans and image-heavy PDFs may not fit. Remove pages you do not need, split the PDF, or convert it to grayscale first.' },
+            { problem: 'Scanned pages look blurry', solution: 'Reaching 300 KB can require heavy downsampling. Use fewer pages per file, or a larger limit such as 500 KB if the portal allows it.' },
         ],
         features: [
-            'Optimized 300KB target profile ideal for executive resumes, CVs, and professional portfolios',
-            'Preserves full color fidelity for corporate logos, charts, and applicant headshots',
-            'Substantial file reduction often shrinking 5MB–10MB files by up to 90%',
-            'Compatible with all enterprise ATS (Applicant Tracking Systems) and HR portals',
-            'Completely free with no limits on document uploads or daily usage'
+            '300 KB target preset',
+            'Automatic retries with stronger image compression',
+            'Selectable text is preserved',
+            'Clear notice when the target cannot be met',
+            'Accepts PDFs up to 50 MB',
         ],
         useCases: [
-            'Job applicants uploading resumes and design portfolios to Greenhouse, Lever, and Workday',
-            'Mortgage applicants submitting pay stubs and W-2 forms to online banking portals',
-            'Contractors emailing proposals, cost estimates, and scopes of work to prospective clients',
-            'Educators uploading lesson plans and research papers to academic conference portals'
+            'Exam and government job application uploads',
+            'Visa and passport supporting documents',
+            'Resumes and certificates for job portals',
+            'Bank and KYC document uploads',
         ],
         faqs: [
-            { question: 'Will my headshot photo on my resume look blurry at 300KB?', answer: 'No. 300KB provides ample headroom to maintain sharp, professional-grade portrait photos while staying well under portal limits.' },
-            { question: 'Why is 300KB the preferred limit for applicant tracking systems (ATS)?', answer: 'Enterprise recruitment platforms like Workday, Taleo, and Greenhouse parse thousands of resumes daily. A 300KB document loads instantaneously on recruiter mobile devices while retaining high-resolution vector font definitions, ensuring parsing engines extract skills, contact details, and job titles with 100% accuracy.' },
-            { question: 'Can I compress a multi-page PDF portfolio with images under 300KB?', answer: 'Yes. Our engine uses selective downsampling so that vector layout lines, headers, and bullet points remain mathematically sharp, while photographic headshots and graphic previews are compressed with optimized DCT quantization.' },
-            { question: 'Can ATS (Applicant Tracking Systems) still read text in the compressed PDF?', answer: 'Yes. Text streams, searchable keywords, and font encodings remain 100% intact for automated ATS parsing.' },
-            { question: 'How many pages can a 300KB PDF hold?', answer: 'Standard text documents can easily span 20 to 50 pages under 300KB. Documents with color photos typically fit 3 to 8 pages comfortably.' },
-            { question: 'Is the compression irreversible?', answer: 'We never overwrite your original file; a newly compressed copy is generated for download.' }
+            { question: 'Can every PDF be compressed to 300 KB?', answer: 'No. Short documents usually fit, but long or image-heavy PDFs may not. The tool shows the size it reached.' },
+            { question: 'How many pages fit in 300 KB?', answer: 'It depends on the content. Text-only PDFs can hold many pages, while color scans often fit only a few at readable quality.' },
+            { question: 'Will the text stay selectable?', answer: 'Yes. Compression targets embedded images and leaves real text as text.' },
+            { question: 'What if my portal limits each page to 300 KB?', answer: 'Split the PDF into single pages with Split PDF, then compress any page that is over the limit.' },
+            { question: 'How do I turn a JPG into a PDF under 300 KB?', answer: 'Convert the image with Image to PDF, then compress the result here.' },
         ],
-        supportedFormats: 'Input: PDF | Output: PDF (< 300KB)',
-        relatedTools: ['compress-pdf-to-200kb', 'compress-pdf-to-500kb', 'compress-pdf', 'pdf-to-word'],
+        supportedFormats: 'Input: PDF | Output: PDF',
+        relatedTools: ['compress-pdf-to-500kb', 'compress-pdf-to-200kb', 'split-pdf', 'grayscale-pdf', 'compress-pdf'],
     },
     'compress-pdf-to-500kb': {
-        about: 'Compress PDF to 500KB optimizes medium-to-large business documents, presentations, quarterly reports, and legal briefs down to 500KB. A 500KB file size is the universally accepted standard for corporate email distribution, municipal form portals, and commercial client communications. Documents under 500KB download virtually instantaneously even on congested mobile networks, bypass restrictive firewall attachment filters, and consume minimal inbox storage. Our 500KB compression profile maintains high-DPI image fidelity, pristine vector illustrations, and full color vibrancy while eliminating redundant metadata, unreferenced PDF objects, and uncompressed streams.',
-        directAnswer: 'Compress PDF to 500KB shrinks business documents, presentations, and legal filings to under 500KB for lightning-fast email delivery and seamless portal uploads.',
+        about: 'Compress PDF to 500KB tries to bring a PDF under 500 KB. The target is filled in for you. The compressor downsamples and re-encodes the images inside the PDF and retries with stronger settings until the file fits or runs out of options. Real text stays selectable. Short documents usually fit, but long scans and image-heavy slide decks may not. If the target cannot be reached, the tool shows the size it achieved.',
+        directAnswer: 'Compress PDF to 500KB shrinks the images inside a PDF to try to get it under 500 KB. Text stays selectable, and you are told if the target cannot be met.',
         steps: [
-            { title: 'Upload PDF file', description: 'Select the business proposal, financial audit, presentation slide deck, or legal brief.' },
-            { title: 'Select 500KB target profile', description: 'Our engine applies balanced compression preserving high-resolution graphics.' },
-            { title: 'Inspect file metrics', description: 'Review the file size reduction and ensure the document meets your requirements.' },
-            { title: 'Download 500KB PDF', description: 'Distribute via email or upload to municipal and enterprise portals without rejection.' }
+            { title: 'Upload your PDF', description: 'Choose a PDF up to 50 MB.' },
+            { title: 'Compress to 500 KB', description: 'The target is preset. Start compression and wait for the result.' },
+            { title: 'Check and download', description: 'Confirm the new size and check that the pages are readable before you submit.' },
         ],
         commonProblems: [
-            { problem: 'Slide deck with 50+ slides still exceeds 500KB', solution: 'Select the "Smallest size" compression setting to apply more aggressive image downsampling.' },
-            { problem: 'Embedded hyperlinks stopped working', solution: 'Our compression engine preserves all interactive annotations, bookmarks, and URLs.' }
+            { problem: 'The file is still over 500 KB', solution: 'Remove pages you do not need with Extract PDF Pages, convert color scans with Grayscale PDF, or split the document.' },
+            { problem: 'Scanned pages look blurry', solution: 'Tight targets require heavy downsampling. Put fewer pages in each file, or use a larger limit if the portal allows it.' },
         ],
         features: [
-            'Generous 500KB ceiling maintaining vibrant colors, detailed graphs, and crisp typography',
-            'Bypasses strict corporate email attachment limits and spam filter quarantines',
-            'Optimizes slide decks, annual reports, and illustrated business proposals',
-            'Eliminates ghost objects, duplicate embedded fonts, and uncompressed overhead',
-            'Unlimited free usage with no account creation or credit card required'
+            '500 KB target preset',
+            'Automatic retries with stronger image compression',
+            'Selectable text is preserved',
+            'Clear notice when the target cannot be met',
+            'Accepts PDFs up to 50 MB',
         ],
         useCases: [
-            'Sales representatives emailing pitch decks and product brochures to corporate clients',
-            'Law firms transmitting multi-page motions and discovery summaries to court clerk portals',
-            'Accountants distributing comprehensive tax packets and audit reports to clients',
-            'Real estate professionals sending property brochures and floor plans via email'
+            'Email attachments that need to open quickly',
+            'Job and university application uploads',
+            'Government and municipal form submissions',
+            'Sharing short reports and proposals',
         ],
         faqs: [
-            { question: 'Why is 500KB considered the golden standard for email attachments?', answer: '500KB documents open instantly on mobile phones, never trigger inbox storage warnings, and reliably pass through corporate spam firewalls without delay.' },
-            { question: 'How does 500KB compression ensure compliance with corporate email servers?', answer: 'Many enterprise email servers (such as Microsoft Exchange and corporate Outlook gateways) enforce strict attachment size limits or flag large files as bulk marketing spam. Keeping multi-page proposals and contracts under 500KB guarantees immediate inbox delivery without spam quarantines or delivery failure notices.' },
-            { question: 'Can I compress scanned legal contracts to under 500KB without losing signature clarity?', answer: 'Yes. Black-and-white and grayscale scanned agreements compress exceptionally well under 500KB. Our engine preserves high-contrast edge definitions so wet-ink signatures, notary stamps, and seal impressions remain clearly verifiable.' },
-            { question: 'Will complex vector diagrams and charts remain sharp?', answer: 'Yes. Vector shapes, CAD lines, and font typography scale mathematically and retain 100% vector sharpness regardless of compression.' },
-            { question: 'Can I compress password-protected PDFs to 500KB?', answer: 'Unlock the file using our Unlock PDF tool first, then apply 500KB compression.' },
-            { question: 'Does this tool store copies of my business documents?', answer: 'No. All processing is transient and files are deleted from memory immediately upon completion.' }
+            { question: 'Can every PDF be compressed to 500 KB?', answer: 'No. Short documents usually fit, but long scans and image-heavy slide decks may not. The tool reports the size it reached.' },
+            { question: 'Will the text stay readable?', answer: 'Real text in a PDF stays sharp. Text inside scanned pages is part of an image and can soften when heavily compressed.' },
+            { question: 'What if the portal rejects a file that is right at the limit?', answer: 'Some portals count 1 MB as 1,000 KB. Use Compress PDF and enter a slightly lower target to leave a margin.' },
+            { question: 'Can I compress a password-protected PDF?', answer: 'Unlock it first with Unlock PDF.' },
+            { question: 'Is my file kept after processing?', answer: 'No. It is sent over HTTPS for this request, and temporary files are deleted after the response, and always within 60 minutes.' },
         ],
-        supportedFormats: 'Input: PDF | Output: PDF (< 500KB)',
+        supportedFormats: 'Input: PDF | Output: PDF',
         relatedTools: ['compress-pdf-under-1mb', 'compress-pdf-to-300kb', 'compress-pdf', 'merge-pdf'],
     },
     'compress-pdf-under-1mb': {
@@ -3450,73 +3463,71 @@ export const toolContentMap: Record<string, ToolContent> = {
         relatedTools: ['compress-pdf-to-2mb', 'compress-pdf-to-500kb', 'compress-pdf', 'split-pdf'],
     },
     'compress-pdf-to-2mb': {
-        about: 'Compress PDF to 2MB shrinks oversized multi-page PDFs, scanned ID packets, resumes, and application portfolios under the widely enforced 2 megabyte upload ceiling. Major Tier-1 portals—including UK.gov visa systems, Canada IRCC immigration uploads, NHS and university admissions portals, real estate portals, and US/EU HR applicant tracking systems—strictly reject PDFs larger than 2 MB. Instead of degrading crisp vector text, our Ghostscript optimization pipeline targets bloated embedded raster images, strips unused object streams, and subsets duplicate fonts so multi-page files remain sharp while landing safely below 2 MB.',
-        directAnswer: 'Compress PDF to 2MB reduces multi-page PDFs and scanned application packets to under 2 megabytes while preserving readable text—free, watermark-free, and with zero signup.',
+        about: 'Compress PDF to 2MB tries to bring a PDF under 2 MB. The target is preset. The compressor downsamples and re-encodes embedded images and retries with stronger settings if needed, while real text stays selectable. Most office documents and short scans fit, but long color scans may not. If the target cannot be reached, the tool shows the size it achieved.',
+        directAnswer: 'Compress PDF to 2MB shrinks the images inside a PDF to try to get it under 2 MB, keeping real text sharp and selectable.',
         steps: [
-            { title: 'Upload your oversized PDF', description: 'Drop any PDF up to 50 MB into the 2 MB compressor workspace.' },
-            { title: 'Apply 2MB target optimization', description: 'The engine automatically calibrates image DPI and stream compression to target under 2 MB.' },
-            { title: 'Inspect the saved percentage', description: 'Review original vs. compressed size to verify it clears your portal’s 2 MB cap.' },
-            { title: 'Download your 2MB-ready PDF', description: 'Save and upload immediately to immigration, HR, banking, or academic portals.' }
+            { title: 'Upload your PDF', description: 'Choose a file up to 50 MB.' },
+            { title: 'Compress toward 2 MB', description: 'The target is preset. Start compression.' },
+            { title: 'Check and download', description: 'Confirm the final size and review the pages before uploading.' },
         ],
         commonProblems: [
-            { problem: 'A 40-page color scan compressed to 2.4 MB', solution: 'Switch to Smallest Size compression or run Grayscale PDF first to cut color channel data by up to 60%, then re-run Compress PDF to 2MB.' },
-            { problem: 'Portal still rejects a 1.98 MB file', solution: 'Some portals measure 2 MB as 2,000,000 bytes (decimal) rather than 2,097,152 bytes (MiB). Use Compress PDF Under 1MB if your file sits right at 1.95–2.0 MB.' }
+            { problem: 'The file is still over 2 MB', solution: 'Remove unneeded pages, convert color scans with Grayscale PDF, or divide the file with Split PDF by Size.' },
+            { problem: 'A portal rejects a file right at the limit', solution: 'Some systems count 1 MB as 1,000,000 bytes. Use Compress PDF and enter a slightly lower target.' },
         ],
         features: [
-            'Calibrated specifically for strict 2 MB immigration, government, and job portal limits',
-            'Preserves vector text sharpness, hyperlinks, and selectable form data',
-            'Supports large source PDFs up to 50 MB with instant size-reduction reporting',
-            'TLS 1.3 encrypted transfer with automatic 60-minute deletion and zero watermarks',
-            'Unlimited free compressions with no daily cap or account registration'
+            '2 MB target preset',
+            'Automatic retries with stronger settings',
+            'Selectable text preserved',
+            'Accepts PDFs up to 50 MB',
+            'Temporary files deleted after processing',
         ],
         useCases: [
-            'UK, Canadian (IRCC), Australian (ImmiAccount), and US immigration & visa document uploads',
-            'Job seekers uploading multi-page design portfolios and academic CVs to ATS career sites',
-            'University applicants submitting combined transcripts, diplomas, and recommendation letters',
-            'Mortgage and rental applicants uploading bank statements and proof of income'
+            'Resumes and portfolios for job portals',
+            'Transcripts and certificates for admissions',
+            'Bank statements for rental or loan applications',
+            'Scanned forms for online submissions',
         ],
         faqs: [
-            { question: 'How do I compress a PDF to under 2MB without losing text clarity?', answer: 'Upload your file to PdfPixels Compress PDF to 2MB and keep the Recommended preset. Our Ghostscript engine resamples oversized images while keeping vector text and fonts completely intact.' },
-            { question: 'Does a 2MB limit mean 2,000 KB or 2,048 KB?', answer: 'Most operating systems report 2 MiB (2,048 KB), while some strict web portals enforce 2,000,000 bytes (~1.90 MiB). Aim for 1.85 MB or lower for guaranteed acceptance.' },
-            { question: 'Can I compress a 25MB scanned PDF down to 2MB?', answer: 'Yes. High-resolution 300–600 DPI scanner PDFs routinely shrink by 80–92%, bringing a 25 MB scan comfortably below 2 MB while remaining fully legible.' },
-            { question: 'Are my confidential visa or tax documents kept on your servers?', answer: 'No. Files are transferred over TLS 1.3, processed in isolated temporary memory, and automatically purged within 60 minutes.' }
+            { question: 'Will every PDF fit under 2 MB?', answer: 'No. Most office documents and short scans fit, but long color scans may not.' },
+            { question: 'Does compression affect text?', answer: 'Real text stays sharp. Text inside scanned pages is part of an image and can soften under heavy compression.' },
+            { question: 'Is 2 MB the limit for USCIS or IRCC?', answer: 'No. USCIS online filing allows 12 MB per file, and IRCC allows 4 MB or 5 MB depending on the account.' },
+            { question: 'Is my file stored?', answer: 'No. Temporary files are deleted after processing, and always within 60 minutes.' },
         ],
-        supportedFormats: 'Input: PDF (up to 50 MB) | Output: PDF (< 2MB)',
+        supportedFormats: 'Input: PDF (up to 50 MB) | Output: PDF',
         relatedTools: ['compress-pdf-under-1mb', 'compress-pdf-to-5mb', 'compress-pdf', 'split-pdf-by-size'],
     },
     'compress-pdf-to-5mb': {
-        about: 'Compress PDF to 5MB optimizes large photo-rich portfolios, architectural drawings, board decks, legal filings, and multi-page tax packets to fit cleanly under 5 megabytes. Across the United States, Germany (Finanzamt / ELSTER / Bewerbungsportale), the UK, Canada, and Australia, 5 MB is the standard upload ceiling for corporate HR portals, court e-filing portals, insurance claims, and CRM attachments. Because 5 MB gives generous headroom, our engine defaults to High Quality optimization—preserving vivid color graphics and print-ready 200+ DPI typography while stripping bloated scanner metadata and uncompressed streams.',
-        directAnswer: 'Compress PDF to 5MB reduces heavy presentations, scanned contracts, and portfolios under 5 megabytes with near-lossless visual quality—free and without signup.',
+        about: 'Compress PDF to 5MB tries to bring a PDF under 5 MB. The target is preset. The compressor downsamples and re-encodes embedded images and retries with stronger settings if needed, while real text stays selectable. Many documents fit comfortably, though very long or image-heavy files may not. If the target cannot be reached, the tool shows the size it achieved.',
+        directAnswer: 'Compress PDF to 5MB shrinks the images inside a PDF to try to get it under 5 MB, keeping real text sharp and selectable.',
         steps: [
-            { title: 'Select your large PDF file', description: 'Upload any PDF up to 50 MB from desktop, iPhone, or Android.' },
-            { title: 'Run high-quality 5MB compression', description: 'Choose High Quality (default) or Recommended to balance crisp imagery with a sub-5 MB target.' },
-            { title: 'Verify final byte size', description: 'Confirm the output size sits comfortably below your 5 MB portal limit.' },
-            { title: 'Download instantly', description: 'Export with zero watermarks and upload directly to email or government systems.' }
+            { title: 'Upload your PDF', description: 'Choose a file up to 50 MB.' },
+            { title: 'Compress toward 5 MB', description: 'The target is preset. Start compression.' },
+            { title: 'Check and download', description: 'Confirm the final size and review the pages before uploading.' },
         ],
         commonProblems: [
-            { problem: 'Design export from Canva, Figma, or InDesign is 35 MB', solution: 'Design tools embed full uncompressed 300+ DPI bitmaps and ICC color profiles. Running Compress PDF to 5MB typically strips 75–88% of hidden bloat with virtually invisible visual difference.' },
-            { problem: 'Court or USCIS portal requires under 6 MB or 5 MB per file', solution: 'If a single giant exhibit exceeds 5 MB even after compression, pair this tool with Split PDF by Size to split cleanly into compliant sub-5 MB parts.' }
+            { problem: 'The file is still over 5 MB', solution: 'Remove unneeded pages, convert color scans with Grayscale PDF, or divide the file with Split PDF by Size.' },
+            { problem: 'A portal rejects a file right at the limit', solution: 'Some systems count 1 MB as 1,000,000 bytes. Use Compress PDF and enter a slightly lower target.' },
         ],
         features: [
-            'High-quality default profile tailored for generous 5 MB portal and corporate email caps',
-            'Ideal for Canva/Figma portfolios, German Bewerbungen, legal exhibits, and real estate brochures',
-            'Retains crisp vector text, bookmarks, and rich photographic detail',
-            'Processes PDFs up to 50 MB with automatic 60-minute file purging',
-            '100% free, zero signup, zero watermarks, works on all browsers and devices'
+            '5 MB target preset',
+            'Automatic retries with stronger settings',
+            'Selectable text preserved',
+            'Accepts PDFs up to 50 MB',
+            'Temporary files deleted after processing',
         ],
         useCases: [
-            'Designers and architects compressing Figma, InDesign, and Canva portfolios under 5 MB',
-            'Legal teams preparing multi-exhibit court and USCIS e-filing packets under 5–6 MB caps',
-            'Applicants in Germany, Austria, and Switzerland combining Bewerbungsunterlagen under 5 MB',
-            'Sales and finance teams shrinking quarterly decks and property brochures for email & CRM upload'
+            'Design portfolios and presentations',
+            'Multi-page scanned contracts',
+            'Tax and financial packets',
+            'Application bundles',
         ],
         faqs: [
-            { question: 'Will compressing a PDF to 5MB hurt print or photo quality?', answer: 'Rarely. Because 5 MB allows high image bitrates, our High Quality preset retains sharp ~220 DPI color imagery and exact vector text that looks virtually identical to the original.' },
-            { question: 'Why are PDFs exported from Canva or macOS Preview so large?', answer: 'They often embed raw uncompressed images and duplicate font subsets on every page. Our optimizer re-encodes embedded streams efficiently without altering page layout.' },
-            { question: 'What if my PDF is still over 5MB after High Quality compression?', answer: 'Switch the preset to Recommended (150 DPI) or Smallest Size (110 DPI), or split a 100+ page file into smaller volumes with Split PDF by Size.' },
-            { question: 'Is there a daily file limit or watermark?', answer: 'No. PdfPixels is completely free with unlimited compressions and zero watermarks.' }
+            { question: 'Will every PDF fit under 5 MB?', answer: 'No. Many documents fit comfortably, though very long or image-heavy files may not.' },
+            { question: 'Does compression affect text?', answer: 'Real text stays sharp. Text inside scanned pages is part of an image and can soften under heavy compression.' },
+            { question: 'Which portals use a 5 MB limit?', answer: 'Canada’s IRCC Portal is one example, with a 5 MB limit per file. Other IRCC accounts allow 4 MB, so check yours.' },
+            { question: 'Is my file stored?', answer: 'No. Temporary files are deleted after processing, and always within 60 minutes.' },
         ],
-        supportedFormats: 'Input: PDF (up to 50 MB) | Output: PDF (< 5MB)',
+        supportedFormats: 'Input: PDF (up to 50 MB) | Output: PDF',
         relatedTools: ['compress-pdf-to-2mb', 'compress-pdf', 'split-pdf-by-size', 'linearize-pdf'],
     },
 
@@ -3562,6 +3573,7 @@ export const toolContentMap: Record<string, ToolContent> = {
         about: 'Multiple Pages per Sheet (N-up) arranges 2, 4, or 6 PDF pages onto a single sheet in reading order — the classic handout layout for lectures, slide decks, and draft reviews. You choose the layout and sheet size; the tool scales each page proportionally, adds consistent gutters, and keeps the original page order left-to-right, top-to-bottom. A 60-slide deck becomes 10 sheets at 6-up, saving paper, ink, and shipping weight. Processing runs on our servers with no signup.',
         directAnswer: 'The N-up tool by PdfPixels places 2, 4, or 6 PDF pages on one sheet in reading order. Upload your PDF, choose the layout, and download the compact handout PDF for free.',
         features: [
+            'Automatic sheet orientation, with rotated pages kept upright',
             '2-up, 4-up, and 6-up layouts with clean gutters',
             'Original page order preserved left-to-right, top-to-bottom',
             'Choose the output sheet size (A4 or Letter)',
@@ -3575,7 +3587,7 @@ export const toolContentMap: Record<string, ToolContent> = {
             'Reducing paper and toner costs for large internal documents',
         ],
         faqs: [
-            { question: 'What does 4-up mean?', answer: '4-up places four PDF pages on one sheet in a 2×2 grid, in the original reading order. 2-up makes two landscape pages share a portrait sheet; 6-up uses a 2×3 grid.' },
+            { question: 'What does 4-up mean?', answer: '4-up places four PDF pages on one sheet in a 2×2 grid, in the original reading order. For 2-up and 6-up the tool picks the grid and sheet orientation that shows your pages largest, so two portrait pages sit side by side.' },
             { question: 'Will the text still be readable at 6-up?', answer: 'For full-page documents, 2-up and 4-up stay comfortably readable on A4. 6-up is best for slides or large-format pages.' },
             { question: 'Does the page order change?', answer: 'No. Pages are placed left-to-right, top-to-bottom exactly in the original document order.' },
             { question: 'Can I choose the sheet size?', answer: 'Yes — pick A4 or Letter for the combined sheet; pages are scaled to fit each cell.' },
@@ -3808,9 +3820,10 @@ export const toolContentMap: Record<string, ToolContent> = {
     },
 
     'extract-pdf-images': {
-        about: 'Extract Images from PDF pulls the original embedded pictures out of a PDF and hands them back in one ZIP archive. Unlike a screenshot or a page render, extraction returns the images at their stored resolution — the exact bytes placed inside the document — so photos and graphics come out at full quality. It is the fastest way to recover assets from a design handoff, reuse charts from a report, or rescue photos from a PDF when the originals are long gone. Processing runs on our servers; nothing is shared.',
+        about: 'Extract Images from PDF pulls the original embedded pictures out of a PDF and hands them back in one ZIP archive. Unlike a screenshot or a page render, extraction returns the images at their stored resolution. JPEG photos come out byte for byte, and other images are saved as lossless PNG with transparency preserved. It is the fastest way to recover assets from a design handoff, reuse charts from a report, or rescue photos from a PDF when the originals are long gone. Processing runs on our servers; nothing is shared.',
         directAnswer: 'The Extract Images from PDF tool by PdfPixels pulls every embedded image out of a PDF into a downloadable ZIP at original quality. Upload the PDF and download the archive for free.',
         features: [
+            'Keeps transparency in logos and graphics',
             'Extracts original embedded images — not lower-quality page renders',
             'Bundles everything into one ZIP download',
             'Handles JPEG photos and flate-compressed bitmap images',
@@ -3824,6 +3837,7 @@ export const toolContentMap: Record<string, ToolContent> = {
             'Getting scan components out of a multi-image scanned document',
         ],
         faqs: [
+            { question: 'Is transparency preserved?', answer: 'Yes. When a PDF stores a transparency mask for an image, it is combined into a single PNG.' },
             { question: 'Do extracted images keep their original quality?', answer: 'Yes. The tool returns the image streams stored inside the PDF, so quality matches what the author embedded — no re-compression or resolution loss.' },
             { question: 'Why did some PDFs return few or no images?', answer: 'Some PDFs draw content as vectors rather than embedded images, and others store pictures in codecs the extractor skips (such as JPEG2000). If nothing is extractable, use PDF to JPG to render the pages instead.' },
             { question: 'Are the images renamed?', answer: 'Files come out as image-001.jpg, image-002.png and so on, numbered in document order, inside a single ZIP.' },
@@ -3843,14 +3857,14 @@ export const toolContentMap: Record<string, ToolContent> = {
     },
 
     'split-pdf-by-size': {
-        about: 'Split PDF by Size divides a large PDF into several smaller PDFs that each stay under a size limit you choose — 25MB for Gmail, 20MB for Outlook, or whatever a portal demands. The tool adds pages part by part, measures the real saved file size after every page, and closes each part just before the limit is crossed, so results are accurate rather than estimated. Parts keep the original page order and are returned as a ZIP. Processing runs on our servers.',
-        directAnswer: 'The Split PDF by Size tool by PdfPixels divides a PDF into parts that each stay under your chosen size limit (for example 25MB for Gmail). Upload the PDF, pick a limit, and download a ZIP of the parts for free.',
+        about: 'Split PDF by Size divides a large PDF into several smaller PDFs that each stay under a size limit you choose — under 25MB for Gmail or Outlook.com, or whatever a portal demands. The tool adds pages part by part, measures the real saved file size after every page, and closes each part just before the limit is crossed, so results are accurate rather than estimated. Parts keep the original page order and are returned as a ZIP. Processing runs locally in your browser via pdf-lib with zero server upload.',
+        directAnswer: 'The Split PDF by Size tool by PdfPixels divides a PDF into parts that each stay under your chosen size limit (for example 25MB for Gmail). Select the PDF in your browser, pick a limit, and download a ZIP of the parts for free.',
         features: [
             'Choose any limit from 1MB to 25MB',
             'Measures actual saved file size per part — not an estimate',
             'Keeps original page order across all parts',
             'Returns every part in one ZIP download',
-            'Free with no signup; server-side processing',
+            'Free with no signup; runs locally in your browser',
         ],
         useCases: [
             'Getting under Gmail’s 25MB attachment cap without re-scanning',
@@ -3913,14 +3927,14 @@ export const toolContentMap: Record<string, ToolContent> = {
     },
 
     'ocr-pdf': {
-        about: 'OCR PDF reads text out of scanned documents — pages that are really photographs of paper with no selectable text underneath. Each page is rendered at high resolution and passed through optical character recognition, and the recognized text comes back clean enough to copy, search, or edit. It is the fix for faxes, contracts scanned as images, and printed forms where Copy-Paste does nothing. Recognition runs on our servers; documents are processed ephemerally and deleted.',
-        directAnswer: 'The OCR PDF tool by PdfPixels recognizes text in scanned, image-only PDFs using optical character recognition. Upload the scan and copy or download the recognized text for free — no signup.',
+        about: 'OCR PDF reads text out of scanned documents — pages that are really photographs of paper with no selectable text underneath. Image-only pages are rendered at high resolution and passed through optical character recognition, then an invisible text layer is stamped onto a downloadable PDF so you can select, copy, and Ctrl+F. Pages that already have selectable text are kept. It is the fix for faxes, contracts scanned as images, mixed PDFs, and printed forms where Copy-Paste does nothing. Recognition runs on our servers; documents are processed ephemerally and deleted.',
+        directAnswer: 'The OCR PDF tool by PdfPixels recognizes text in scanned, image-only PDFs and returns a searchable PDF with a selectable text layer. Upload the scan, review the text, and download the PDF for free — no signup.',
         features: [
             'Recognizes text on image-only scanned pages',
-            'High-resolution page rendering before recognition for accuracy',
-            'Copy to clipboard or download as a .txt file',
-            'Falls back to instant extraction when pages already have a text layer',
-            'Free with no signup; server-side processing',
+            'Downloads a searchable PDF that keeps the original page appearance',
+            'Copy to clipboard or download the recognized text as a .txt file',
+            'Keeps pages that already have selectable text and recognizes image-only pages',
+            '13 OCR languages, including English, German, French, Spanish, Japanese, Hindi, and Arabic',
         ],
         useCases: [
             'Making a scanned contract searchable and quotable',
@@ -3931,27 +3945,28 @@ export const toolContentMap: Record<string, ToolContent> = {
         faqs: [
             { question: 'What is OCR and when do I need it?', answer: 'Optical character recognition converts pictures of text into real text. If you cannot select or search words in a PDF, its pages are images — OCR is the fix. If text selects normally, use PDF to Text instead; it is instant and lossless.' },
             { question: 'How accurate is the recognition?', answer: 'Clean 300-DPI scans of typed text recognize very well. Handwriting, heavy noise, low-resolution faxes, and unusual layouts reduce accuracy — proofread anything critical.' },
-            { question: 'Which languages are supported?', answer: 'Recognition currently runs with English language data. Mixed documents lose non-Latin characters; check the output for anything critical.' },
+            { question: 'Which languages are supported?', answer: 'Choose English, German, French, Spanish, Portuguese, Italian, Dutch, Japanese, Chinese, Korean, Arabic, Hindi, or Russian. Mixed-language pages work best when you pick the dominant script and proofread the result.' },
             { question: 'Is OCR PDF free?', answer: 'Yes — free with no signup. Because recognition is compute-heavy, runs are capped at a fixed number of pages per pass; process long documents in ranges.' },
         ],
         steps: [
             { title: 'Upload the scanned PDF', description: 'Drop a PDF whose text cannot be selected normally.' },
             { title: 'Run recognition', description: 'Pages are rendered and processed by the OCR engine.' },
-            { title: 'Copy or download', description: 'Review the recognized text, then copy it or save the .txt file.' },
+            { title: 'Download the searchable PDF', description: 'Review the recognized text, then download the PDF or save the .txt file.' },
         ],
         commonProblems: [
             { problem: 'The text came out garbled', solution: 'Low-resolution or skewed scans are the usual cause. Re-scan at 300 DPI, straighten the pages, and run OCR again.' },
             { problem: 'Only part of a long document was processed', solution: 'Runs are page-capped to stay fast. Split the PDF into ranges with Split PDF and process each part.' },
-            { problem: 'The PDF already had selectable text', solution: 'The tool detects a real text layer and returns that instead — it is faster and perfectly accurate. Use the result directly.' },
+            { problem: 'The PDF already had selectable text', solution: 'Pages with a real text layer are kept as-is. Image-only pages in the same file are still recognized. Turn on Force OCR if you want every page re-read from the image.' },
         ],
-        supportedFormats: 'Input: PDF, image-only or mixed (up to 50 MB) | Output: plain text (.txt / clipboard)',
+        supportedFormats: 'Input: PDF, image-only or mixed (up to 50 MB) | Output: searchable PDF, plus plain text (.txt / clipboard)',
         relatedTools: ['pdf-to-text', 'pdf-to-word', 'image-to-text', 'split-pdf'],
     },
 
     'text-to-pdf': {
-        about: 'Text to PDF turns plain text — notes, transcripts, code, lists — into a properly paginated PDF with real margins and consistent typography. Paste or type the content, choose page size and font, and the tool wraps lines, breaks pages automatically, and returns a document that prints cleanly and opens everywhere. It is the quickest route from a .txt export or a clipboard full of text to a formal attachment. Rendering runs on our servers with standard PDF fonts.',
+        about: 'Text to PDF turns plain text — notes, transcripts, code, lists — into a properly paginated PDF with real margins and consistent typography. Paste or type the content, choose page size and font, and the tool wraps lines, breaks pages automatically, and returns a document that prints cleanly and opens everywhere. It is the quickest route from a .txt export or a clipboard full of text to a formal attachment. Hindi, Arabic, Cyrillic, Chinese, Japanese, and Korean text is supported, with right-to-left layout for Arabic.',
         directAnswer: 'The Text to PDF tool by PdfPixels converts plain text into a paginated, print-ready PDF. Paste your text, choose the page size and font, and download the PDF for free.',
         features: [
+            'Supports Hindi, Arabic, Cyrillic, and CJK text',
             'Paste or type text — no file upload required',
             'Automatic word-wrap and page breaks',
             'Choose A4 or Letter, serif or monospace fonts, and text size',
@@ -3967,7 +3982,7 @@ export const toolContentMap: Record<string, ToolContent> = {
         faqs: [
             { question: 'Does formatting like bold or bullets survive?', answer: 'Input is treated as plain text: line breaks and spacing are preserved, but rich formatting is not applied. Markdown symbols appear as typed characters.' },
             { question: 'Is there a length limit?', answer: 'Documents up to several hundred pages work; extremely large pastes are capped to keep processing fast. Long content paginates automatically.' },
-            { question: 'Can I use my own font?', answer: 'The tool uses embedded standard PDF fonts — a serif (Times), a sans-serif (Helvetica), and a monospace (Courier) — so the output opens identically everywhere.' },
+            { question: 'Can I use my own font?', answer: 'You can choose serif, sans-serif, or monospace. For non-Latin scripts a suitable font is embedded automatically.' },
             { question: 'Is Text to PDF free?', answer: 'Yes — free with no signup. Fair-use rate limits apply.' },
         ],
         steps: [
@@ -3976,7 +3991,7 @@ export const toolContentMap: Record<string, ToolContent> = {
             { title: 'Generate and download', description: 'Create the PDF and save the paginated document.' },
         ],
         commonProblems: [
-            { problem: 'Special characters show as question marks', solution: 'The standard PDF fonts cover Latin characters. Emojis and some symbols cannot be encoded — replace them with text equivalents.' },
+            { problem: 'Special characters show as question marks', solution: 'Most major scripts are supported, but emoji and some scripts such as Tamil or Bengali are not. Replace them or use HTML to PDF.' },
             { problem: 'Line lengths look odd', solution: 'Very long words or lines without spaces can overflow the margin. Break extremely long strings (URLs, hashes) manually before generating.' },
         ],
         supportedFormats: 'Input: plain text (paste or .txt) | Output: PDF (A4/Letter)',
@@ -4089,7 +4104,7 @@ export const toolContentMap: Record<string, ToolContent> = {
     },
 
     'avif-to-jpg': {
-        about: 'AVIF to JPG converts the modern AVIF format — now the default screenshot and download format on many newer devices and websites — into the one image format every device, browser, form, and messaging app accepts. AVIF files often fail to open in older Windows photo viewers, online portals, and email clients; converting to JPG fixes compatibility without a visible quality change. Conversion runs on our servers with a full AVIF decoder, and files are processed ephemerally.',
+        about: 'AVIF to JPG converts the modern AVIF format, used by a growing number of websites, into the one image format every device, browser, form, and messaging app accepts. AVIF files often fail to open in older Windows photo viewers, online portals, and email clients; converting to JPG fixes compatibility without a visible quality change. Conversion runs on our servers with a full AVIF decoder, and files are processed ephemerally.',
         directAnswer: 'The AVIF to JPG converter by PdfPixels turns AVIF images into universally compatible JPGs in seconds. Upload your .avif file and download a JPG for free — no signup.',
         features: [
             'Decodes real AVIF files server-side — no browser support needed',
@@ -4229,14 +4244,14 @@ export const toolContentMap: Record<string, ToolContent> = {
     },
 
     'pdf-to-csv': {
-        about: 'PDF to CSV extracts tables, spreadsheets, invoices, receipts, and structured rows from PDF documents into standard Comma-Separated Values (CSV). While PDFs freeze documents for visual printing, they trap valuable data inside rigid layout trees. This tool reconstructs columns, numbers, and headers, outputting standard RFC 4180 CSV files ready for Microsoft Excel, Google Sheets, SQL databases, Python pandas, and ERP systems. Operates privately with automatic server cleanup within 60 minutes.',
-        directAnswer: 'The free PDF to CSV converter by PdfPixels extracts tables and structured rows from any PDF document into clean, standard CSV format. Upload your PDF and download the CSV spreadsheet instantly with zero signup.',
+        about: 'PDF to CSV extracts tables, spreadsheets, invoices, receipts, and structured rows from PDF documents into standard Comma-Separated Values (CSV). While PDFs freeze documents for visual printing, they trap valuable data inside rigid layout trees. This tool reconstructs columns, numbers, and headers, outputting standard RFC 4180 CSV files ready for Microsoft Excel, Google Sheets, SQL databases, Python pandas, and ERP systems. Operates privately with temporary files deleted immediately after the response, and always within 60 minutes.',
+        directAnswer: 'The free PDF to CSV converter by PdfPixels extracts tables and structured rows from PDF documents into clean, standard CSV format. Upload your PDF and download the CSV spreadsheet instantly with zero signup.',
         features: [
             'Converts multi-page tables, ledgers, and financial reports into clean CSV',
             'Standard RFC 4180 quotation handling for commas, quotes, and newlines',
             'Works seamlessly with Google Sheets, Excel, Python (pandas), and SQL databases',
-            'Automated OCR fallback for scanned tabular documents',
-            'Free with no watermark and automatic 60-minute file purge',
+            'OCR fallback for up to 10 scanned pages',
+            'Free with no watermark and files deleted immediately after the response, and always within 60 minutes',
         ],
         useCases: [
             'Accountants extracting bank transactions and tax ledgers into accounting software',
@@ -4246,8 +4261,8 @@ export const toolContentMap: Record<string, ToolContent> = {
         ],
         faqs: [
             { question: 'How do I convert a PDF table to CSV?', answer: 'Upload your PDF document to the PDF to CSV tool, click convert, and download the resulting .csv file. You can open it in Excel, Google Sheets, or import it into any database.' },
-            { question: 'Will the CSV preserve columns and headers?', answer: 'Yes. The extraction algorithm groups aligned text blocks into rows and columns, preserving table layout structure.' },
-            { question: 'Can I convert scanned PDFs to CSV?', answer: 'Yes. If your PDF consists of scanned pages or photos of tables, our integrated OCR engine reads the visual text and extracts the rows into CSV.' },
+            { question: 'Will the CSV preserve columns and headers?', answer: 'Usually. The tool groups text into rows and columns by position. Merged cells and tight spacing can need manual fixes.' },
+            { question: 'Can I convert scanned PDFs to CSV?', answer: 'Yes, for up to 10 pages. Results from scans are less precise, so check the numbers.' },
             { question: 'Is PDF to CSV free to use?', answer: 'Yes, 100% free with no account creation or subscription required.' },
         ],
         steps: [
@@ -4281,7 +4296,7 @@ export const toolContentMap: Record<string, ToolContent> = {
         ],
         faqs: [
             { question: 'How do you check the word count of a PDF?', answer: 'Upload your PDF to the PdfPixels PDF Word Counter. The tool instantly parses the text layer and displays the total word count, character count, page count, and estimated reading time.' },
-            { question: 'Can I count words in a scanned PDF?', answer: 'If your PDF is an image-only scan without an embedded text layer, run it through our OCR PDF tool first to create selectable text, then count words.' },
+            { question: 'Can I count words in a scanned PDF?', answer: 'If your PDF is an image-only scan without an embedded text layer, run it through our OCR PDF tool first to create a searchable PDF, then count words.' },
             { question: 'How is reading time calculated?', answer: 'Reading time is calculated based on the standard average adult reading speed of 225 words per minute. Speaking time is calculated at 130 words per minute.' },
             { question: 'Is my document private when counting words?', answer: 'Yes. The PDF Word Counter operates entirely within your browser environment. Your confidential documents are never uploaded to any remote server.' },
         ],
@@ -4299,13 +4314,13 @@ export const toolContentMap: Record<string, ToolContent> = {
     },
 
     'pdf-to-png': {
-        about: 'PDF to PNG converts PDF document pages into high-resolution, uncompressed PNG raster images. While JPEG compression is suitable for photographs, it frequently introduces fuzzy compression artifacts around sharp vector text, logos, diagrams, and fine table lines. PNG uses lossless compression with full alpha channel support, ensuring that converted presentation slides, architectural blueprints, legal documents, and digital illustrations retain crisp, pixel-perfect fidelity. Extract individual pages or convert entire documents into a convenient ZIP archive directly in your browser.',
-        directAnswer: 'The free PDF to PNG converter by PdfPixels transforms your PDF pages into high-resolution, crystal-clear PNG images. Upload your PDF, select specific pages or convert all, and download individual PNGs or a zipped archive instantly.',
+        about: 'PDF to PNG converts PDF document pages into high-resolution PNG images. While JPEG compression is suitable for photographs, it frequently introduces fuzzy compression artifacts around sharp vector text, logos, diagrams, and fine table lines. PNG uses lossless compression, so converted presentation slides, architectural blueprints, legal documents, and digital illustrations keep crisp edges. Pages are rendered on a white background. Export a single page as a PNG, or convert a range of up to 25 pages into one ZIP archive.',
+        directAnswer: 'The free PDF to PNG converter by PdfPixels transforms your PDF pages into high-resolution, crystal-clear PNG images. Upload your PDF, select specific pages or convert all, and download one PNG or a ZIP of several pages.',
         features: [
             'Lossless PNG rasterization with razor-sharp text and graphics rendering',
             'Full support for high-DPI output (72 to 300 DPI) for print and digital publishing',
             'Flexible page selection: convert all pages or specify custom page ranges',
-            'Batch ZIP archive download for multi-page documents',
+            'Direct PNG download for one page, ZIP archive for several pages',
             '100% free with no registration, email requirements, or watermarks',
         ],
         useCases: [
@@ -4317,17 +4332,18 @@ export const toolContentMap: Record<string, ToolContent> = {
         faqs: [
             { question: 'Why should I convert PDF to PNG instead of JPG?', answer: 'PNG uses lossless compression, meaning text and vector linework remain sharp with zero compression noise or blur. JPG uses lossy compression that can cause artifacts around letters.' },
             { question: 'Can I extract specific pages from a PDF to PNG?', answer: 'Yes. You can choose to convert all pages or enter a specific page selection like 1, 3-5 to convert only the pages you need.' },
-            { question: 'What is the maximum PDF file size supported?', answer: 'You can upload PDFs up to 50 MB in size. Up to 25 pages are rasterized per batch run to maintain rapid processing speeds.' },
+            { question: 'What is the maximum PDF file size supported?', answer: 'You can upload PDFs up to 50 MB in size. Up to 25 pages are converted per run. Large, image-heavy exports may use a lower DPI to finish, so select fewer pages when you need the full 300 DPI.' },
+            { question: 'Does the PNG have a transparent background?', answer: 'No. Each page is rendered on a white background. If you need a cutout of a logo or image, run the exported PNG through the Remove Background tool.' },
             { question: 'Is PDF to PNG free to use?', answer: 'Yes, completely free with no account creation, credit cards, or hidden paywalls.' },
         ],
         steps: [
             { title: 'Upload your PDF', description: 'Drag and drop your PDF document into the PDF to PNG workspace.' },
-            { title: 'Choose DPI and pages', description: 'Select your preferred resolution (150 or 300 DPI) and choose all pages or a custom range.' },
-            { title: 'Download your PNGs', description: 'Download individual page images or grab all converted pages in a single ZIP file.' },
+            { title: 'Choose DPI and pages', description: 'Default export is 300 DPI for print-sharp pages. You can also choose 72, 150, or 200 DPI, plus all pages or a custom range.' },
+            { title: 'Download your PNGs', description: 'Download one page as a PNG, or all converted pages together in a single ZIP file.' },
         ],
         commonProblems: [
             { problem: 'Small text appears slightly blurry', solution: 'Increase the rasterization DPI to 300 in the settings panel to produce ultra-high-resolution output.' },
-            { problem: 'PDF has many pages', solution: 'Use the page range selector to convert pages in batches of 10 for the fastest download experience.' },
+            { problem: 'PDF has many pages', solution: 'Enter a page range such as 1-10 and convert in smaller batches. Each run handles up to 25 pages.' },
         ],
         supportedFormats: 'Input: PDF (.pdf) | Output: PNG (.png), ZIP archive',
         relatedTools: ['pdf-to-jpg', 'extract-pdf-images', 'pdf-to-word', 'image-to-pdf'],
@@ -4496,7 +4512,7 @@ export const toolContentMap: Record<string, ToolContent> = {
             { problem: 'External images blocked by remote server CORS', solution: 'Inline logos as Base64 data URIs (using our Image to Base64 tool) so all graphics render offline.' },
         ],
         supportedFormats: 'Input: HTML (.html, .htm) or public webpage URL | Output: PDF (.pdf)',
-        relatedTools: ['markdown-to-pdf', 'text-to-pdf', 'invoice-generator', 'compress-pdf'],
+        relatedTools: ['pdf-to-html', 'markdown-to-pdf', 'text-to-pdf', 'compress-pdf'],
     },
     'id-card-front-back-merger': {
         about: 'ID Card Front & Back Merger combines the front and back photos of a government ID, driver’s license, national identity card, student ID, or insurance card onto a single print-ready A4 or US Letter PDF sheet (or high-resolution JPG) 100% locally in your browser. Choose true 1:1 CR80 card dimensions (85.6 × 54 mm) for physical printing or Large Fit for banking KYC and visa portals, plus an optional black-and-white photocopy contrast filter.',
@@ -4651,7 +4667,48 @@ export const toolContentMap: Record<string, ToolContent> = {
             { problem: 'Output PDF contains faint halftone speckles', solution: 'Switch the cleanup mode to Whiten or adjust the contrast slider slightly upward to clear background noise.' },
         ],
         supportedFormats: 'Input/Output: PDF (up to 50 MB, up to 60 pages per browser pass)',
-        relatedTools: ['ocr-pdf', 'compress-pdf', 'grayscale-pdf', 'organize-pdf'],
+        relatedTools: ['upscale-pdf', 'ocr-pdf', 'compress-pdf', 'grayscale-pdf', 'organize-pdf'],
+    },
+    'upscale-pdf': {
+        about: 'Upscale PDF is a free PDF quality enhancer for scanned and photographed documents. It whitens gray or yellow paper, evens out shadows, boosts contrast, reduces noise, and sharpens soft text. Low-resolution scans are enlarged about 2× so edges look smoother. Choose a preset for clean scans, phone photos, faded text, pages with pictures, or black and white output, then fine-tune each adjustment and check the result in a zoomable before and after preview. Searchable scans keep their existing text layer, and pages made of digital text are left unchanged. The tool uses standard image processing in your browser, so your file stays on your device.',
+        directAnswer: 'To increase PDF quality, open a scanned PDF in Upscale PDF, pick a preset such as Clean scan or Phone photo, compare before and after, and download the enhanced file. It whitens backgrounds, removes shadows, reduces noise, and sharpens text in your browser.',
+        features: [
+            'Background whitening and shadow removal for uneven lighting',
+            'Adjustable contrast, noise reduction, and text sharpening',
+            'Five presets: Clean scan, Phone photo, Faded or soft text, Gentle, and Black & white',
+            'Before and after comparison with zoom up to 4×',
+            'Keeps the existing searchable text layer and leaves digital pages unchanged',
+            'Color, grayscale, or black and white output with JPEG or lossless compression',
+            'Progress tracking and cancel, with all processing in your browser',
+        ],
+        useCases: [
+            'Removing shadows from documents photographed with a phone',
+            'Whitening yellowed or gray scans before printing or uploading to a portal',
+            'Darkening faint text on old contracts, receipts, and forms',
+            'Cleaning up a scanned PDF before running OCR',
+        ],
+        faqs: [
+            { question: 'How do I enhance or increase PDF quality online?', answer: 'Open your scanned PDF in Upscale PDF, choose a preset, adjust whitening, contrast, noise reduction, and sharpening if needed, then select Enhance and download the result.' },
+            { question: 'Does Upscale PDF keep selectable text?', answer: 'Yes. If a scanned page already has a searchable text layer, that text is kept. Pages made of digital text are copied unchanged unless you choose to enhance them. The tool does not add new text, so run OCR PDF afterward on scans that have none.' },
+            { question: 'Does this tool use AI?', answer: 'No. It uses standard image processing: background estimation, contrast adjustment, noise filtering, and sharpening. It does not generate or redraw letters, so the content of your document stays faithful to the original.' },
+            { question: 'Will it make a blurry PDF readable?', answer: 'It makes faded, shadowed, noisy, and slightly soft scans clearer. It cannot recover letters that are missing or unreadable in the original, and enlarging a low-resolution scan smooths edges without adding new detail.' },
+            { question: 'Why was my PDF left unchanged?', answer: 'Pages built from digital text and vector graphics are already sharp at any zoom, so the tool skips them. If a scanned page was skipped by mistake, choose Enhance anyway. That page is then saved as an image, with its existing text kept searchable underneath.' },
+            { question: 'How many pages can I enhance at once?', answer: 'Up to 50 scanned pages per run on a computer and 20 on a phone or tablet, from a PDF up to 40 MB. Remaining pages stay in the file unchanged, and you can continue from where the run stopped.' },
+            { question: 'What resolution does the output have?', answer: 'Auto enlarges small scans about 2× and keeps larger scans near their original size, up to about 250 DPI. High targets about 300 DPI and Compact about 150 DPI on an A4 page. Phones are limited to about 220 DPI to save memory. The physical page size does not change.' },
+        ],
+        steps: [
+            { title: 'Open a scanned PDF', description: 'Drop or choose a PDF up to 40 MB. The tool finds the scanned pages automatically.' },
+            { title: 'Pick a preset and compare', description: 'Choose a preset, fine-tune the sliders, and zoom in on the before and after preview.' },
+            { title: 'Enhance and download', description: 'Process the scanned pages and download the enhanced PDF.' },
+        ],
+        commonProblems: [
+            { problem: 'The PDF is password-protected', solution: 'Unlock the file with Unlock PDF first, then enhance the open copy.' },
+            { problem: 'Photos or colored backgrounds look washed out', solution: 'Use the Gentle preset or lower the whitening slider.' },
+            { problem: 'Faint pencil or light gray print disappears', solution: 'Lower the whitening and noise reduction, or try the Faded or soft text preset.' },
+            { problem: 'The output file is too large', solution: 'Choose Compact resolution with JPEG compression, or run Compress PDF afterward.' },
+        ],
+        supportedFormats: 'Input/Output: PDF (up to 40 MB, 50 scanned pages per run, 20 on mobile)',
+        relatedTools: ['ocr-pdf', 'deskew-pdf', 'compress-pdf', 'increase-image-quality', 'upscale-image'],
     },
     'header-footer-pdf': {
         about: 'Header & Footer PDF stamps clean running headers, confidential footers, dynamic dates, source filenames, and Page X of Y numbering onto multi-page PDF documents 100% locally in your browser. Place custom text in left, center, or right header and footer zones, optionally skip cover page 1, add crisp hairline divider rules, and inspect a live preview before saving — with zero watermarks and zero server upload.',
@@ -4713,7 +4770,39 @@ export const toolContentMap: Record<string, ToolContent> = {
             { question: 'Will a scanned PDF convert?', answer: 'Only after OCR adds selectable text. Image-only scans have nothing for the Markdown converter to read.' },
         ],
         supportedFormats: 'Input: PDF | Output: MD',
-        relatedTools: ['pdf-to-text', 'summarize-pdf', 'ocr-pdf', 'markdown-to-pdf'],
+        relatedTools: ['pdf-to-html', 'pdf-to-text', 'summarize-pdf', 'ocr-pdf'],
+    },
+    'pdf-to-html': {
+        about: 'PDF to HTML converts a text PDF into a standalone HTML document. The converter reads the real text layer, groups lines by position, and promotes larger lines to headings. Bullet and numbered lines become HTML lists, and each PDF page becomes a labeled section so long reports stay navigable. You can preview the HTML, copy the source, or download a UTF-8 .html file for a website, intranet, or archive. Scanned image-only PDFs need OCR first.',
+        directAnswer: 'PDF to HTML turns a text PDF into a standalone HTML file with headings, lists, and page sections. Preview the page, copy the HTML, or download it for the web.',
+        steps: [
+            { title: 'Upload a text PDF', description: 'Choose a report, paper, or article that already has selectable text.' },
+            { title: 'Rebuild structure', description: 'The converter groups lines, detects headings from font size, and keeps list markers.' },
+            { title: 'Preview the HTML', description: 'Check headings, lists, and page sections in the preview, or switch to the HTML source.' },
+            { title: 'Copy or download .html', description: 'Copy the HTML or download a standalone UTF-8 .html file.' },
+        ],
+        commonProblems: [
+            { problem: 'The PDF is a scan and no HTML appears', solution: 'Run OCR PDF first so the file has a real text layer, then convert again.' },
+            { problem: 'A heading stayed as a normal paragraph', solution: 'Some PDFs use the same font size for titles and body text. Edit the HTML heading tags after download.' },
+        ],
+        features: [
+            'Heading detection from relative font size',
+            'Bullet and numbered list reconstruction',
+            'Page sections for multi-page documents',
+            'Preview, copy, or download a standalone .html file',
+        ],
+        useCases: [
+            'Publishing a PDF report as a readable HTML page',
+            'Preparing PDF source text for a website or intranet',
+            'Archiving a PDF as a standalone HTML document',
+        ],
+        faqs: [
+            { question: 'Does PDF to HTML keep the original page layout?', answer: 'It rebuilds reading order, headings, lists, and page sections. Complex columns and tables are safer to extract with PDF to Excel or PDF to CSV.' },
+            { question: 'Will a scanned PDF convert?', answer: 'Only after OCR adds selectable text. Image-only scans have nothing for the HTML converter to read.' },
+            { question: 'Can I convert the HTML back to PDF?', answer: 'Yes. Download the HTML file and open HTML to PDF to generate an A4 or US Letter PDF.' },
+        ],
+        supportedFormats: 'Input: PDF | Output: HTML',
+        relatedTools: ['html-to-pdf', 'pdf-to-markdown', 'pdf-to-text', 'ocr-pdf'],
     },
     'summarize-pdf': {
         about: 'Summarize PDF reads the selectable text in a document and builds a short overview from the sentences that carry the most repeated terms. You can choose a short, medium, or long summary, then copy the key points or download them. The summary stays extractive: it uses sentences from your PDF rather than inventing new claims. Scanned files need OCR first.',

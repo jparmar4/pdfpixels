@@ -11,6 +11,8 @@ import { Label } from '@/components/ui/label';
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { useSyncMobileCtaBar } from '@/hooks/use-sync-mobile-cta-bar';
 import { recordDownloadSuccess } from '@/lib/ads-config';
+import { getCompressDictionary, type CompressLocaleDictionary } from '@/lib/locale-compress-ui';
+import { resolveDictionaryLocale } from '@/lib/locale-ui';
 import { FileUpload } from './file-upload';
 import { PdfSharpnessCompare } from './pdf-sharpness-compare';
 import { PostDownloadPanel } from './post-download-panel';
@@ -30,35 +32,32 @@ interface CompressionResult {
   engine?: string;
 }
 
-const compressionLevels: Array<{
-  value: CompressionLevel;
-  title: string;
-  description: string;
-  qualityHint: string;
-  dpiHint: string;
-}> = [
-  {
-    value: 'less',
-    title: 'High quality',
-    description: 'Best for contracts, portfolios, and print-adjacent sharing.',
-    qualityHint: '~88% JPEG · 220 DPI color',
-    dpiHint: 'Minimal quality loss',
-  },
-  {
-    value: 'recommended',
-    title: 'Recommended',
-    description: 'Balanced reduction for email, forms, and everyday uploads.',
-    qualityHint: '~76% JPEG · 150 DPI color',
-    dpiHint: 'Best all-rounder',
-  },
-  {
-    value: 'extreme',
-    title: 'Smallest size',
-    description: 'Maximum reduction for strict upload limits (e.g. 200 KB–1 MB).',
-    qualityHint: '~58% JPEG · 110 DPI color',
-    dpiHint: 'Text stays sharp; photos softer',
-  },
-];
+function compressionLevelsFor(copy: CompressLocaleDictionary, locale: string) {
+  const dpiUnit = locale === 'en' ? 'DPI color' : 'DPI';
+  return [
+    {
+      value: 'less' as CompressionLevel,
+      title: copy.highQuality,
+      description: copy.highQualityBody,
+      qualityHint: `~92% JPEG · 300 ${dpiUnit}`,
+      dpiHint: copy.minimalLoss,
+    },
+    {
+      value: 'recommended' as CompressionLevel,
+      title: copy.recommended,
+      description: copy.recommendedBody,
+      qualityHint: `~76% JPEG · 150 ${dpiUnit}`,
+      dpiHint: copy.allRounder,
+    },
+    {
+      value: 'extreme' as CompressionLevel,
+      title: copy.smallest,
+      description: copy.smallestBody,
+      qualityHint: `~58% JPEG · 110 ${dpiUnit}`,
+      dpiHint: copy.photosSofter,
+    },
+  ];
+}
 
 function formatSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -104,19 +103,19 @@ const presetMeta: Record<string, { title: string; description: string; limitText
   '1mb': {
     title: 'Compress PDF Under 1MB Online',
     description: 'Compress multi-page PDFs to under 1MB quickly for frictionless email delivery and swift mobile viewing.',
-    limitText: 'Tuned for 1MB Outlook, Gmail, and upload portal ceilings',
+    limitText: 'Tuned for 1MB upload limits and quick email sharing',
     defaultLevel: 'recommended',
   },
   '2mb': {
     title: 'Compress PDF to 2MB Online',
-    description: 'Shrink large multi-page PDFs to under 2MB for UK.gov, USCIS, IRCC, NHS, job applications, and university admission portals.',
-    limitText: 'Tuned for 2MB government, visa, and university upload limits',
+    description: 'Shrink multi-page PDFs toward 2MB for job applications, university portals, and upload forms.',
+    limitText: '2MB target preset',
     defaultLevel: 'recommended',
   },
   '5mb': {
     title: 'Compress PDF to 5MB Online',
     description: 'Reduce heavy scanned PDFs, pitch decks, and contracts to under 5MB while keeping print-grade sharpness for portals and email.',
-    limitText: 'Tuned for 5MB Finanzamt, real estate, and enterprise portals',
+    limitText: '5MB target preset',
     defaultLevel: 'less',
   },
 };
@@ -124,6 +123,13 @@ const presetMeta: Record<string, { title: string; description: string; limitText
 export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps = {}) {
   const { activeTool, uploadedFile, isProcessing, progress, reset, setIsProcessing, setProgress } = useActiveTool();
   const activeToolId = activeTool?.id;
+  const locale = resolveDictionaryLocale(activeTool?.locale);
+  const copy = getCompressDictionary(locale);
+  const compressionLevels = useMemo(() => compressionLevelsFor(copy, locale), [copy, locale]);
+  const toolHref = useCallback(
+    (slug: string) => (locale === 'en' ? `/tools/${slug}` : `/${locale}/tools/${slug}`),
+    [locale],
+  );
   const preset = targetPreset ? presetMeta[targetPreset] : null;
   const presetTargetKb = targetPreset
     ? ({ '50kb': 50, '100kb': 100, '200kb': 200, '300kb': 300, '500kb': 500, '1mb': 1024, '2mb': 2048, '5mb': 5120 }[targetPreset]!)
@@ -166,8 +172,16 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
 
   const activeLevel = useMemo(
     () => compressionLevels.find((level) => level.value === compressionLevel) ?? compressionLevels[1],
-    [compressionLevel],
+    [compressionLevel, compressionLevels],
   );
+  const statusText =
+    statusLabel === 'Uploading'
+      ? copy.uploading
+      : statusLabel === 'Processing'
+        ? copy.processing
+        : statusLabel === 'Finalizing'
+          ? copy.finalizing
+          : copy.idle;
 
   useEffect(() => {
     return () => {
@@ -179,7 +193,7 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
 
   const runCompress = useCallback(async (force = false) => {
     if (!uploadedFile) {
-      toast.error('Please upload a PDF first');
+      toast.error(copy.uploadPdfFirst);
       return;
     }
 
@@ -207,7 +221,7 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
 
       const responseHeaders = uploaded.headers;
       if (uploaded.status < 200 || uploaded.status >= 300) {
-        let message = 'Processing failed';
+        let message = copy.processingFailed;
         let forceAvailable = false;
         const errorText = new TextDecoder().decode(uploaded.body);
         try {
@@ -247,26 +261,26 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
 
       const goalBytes = targetBytes ? Math.ceil(targetBytes / 1024) * 1024 : 0;
       if (engine === 'local-fallback') {
-        toast.warning(compressNote || 'Ghostscript was unavailable, so images were not recompressed.');
+        toast.warning(compressNote || copy.gsUnavailable);
       } else if (goalBytes && processedSize > goalBytes) {
-        toast.warning(`Output is ${formatSize(processedSize)}, above the requested limit. Try Smallest size or split the PDF.`);
+        toast.warning(copy.outputAbove(formatSize(processedSize)));
       } else if (savedPercent < 1) {
-        toast.message(compressNote || 'File returned with little size change — it may already be optimized.');
+        toast.message(compressNote || copy.littleChange);
       } else {
-        toast.success(`PDF compressed by ${savedPercent}% (${formatSize(originalSize)} → ${formatSize(processedSize)}).`);
+        toast.success(copy.compressedBy(savedPercent, formatSize(originalSize), formatSize(processedSize)));
       }
       requestAnimationFrame(() => {
         document.getElementById('compress-result')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to compress PDF. Please try again.';
+      const message = error instanceof Error ? error.message : copy.compressFailed;
       setErrorMessage(message);
       toast.error(message);
     } finally {
       setIsProcessing(false);
       setStatusLabel('Idle');
     }
-  }, [compressionLevel, setIsProcessing, setProgress, uploadedFile, targetBytes]);
+  }, [compressionLevel, copy, setIsProcessing, setProgress, uploadedFile, targetBytes]);
 
   const handleProcess = useCallback(() => runCompress(false), [runCompress]);
   const handleForce = useCallback(() => runCompress(true), [runCompress]);
@@ -282,8 +296,8 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
     document.body.appendChild(link);
     link.click();
     link.remove();
-    toast.success('Download started');
-  }, [result, uploadedFile]);
+    toast.success(copy.downloadStarted);
+  }, [copy.downloadStarted, result, uploadedFile]);
 
   const handleReset = useCallback(() => {
     if (result?.pdfUrl?.startsWith('blob:')) {
@@ -305,13 +319,13 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
       (f) => (f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')) && f.size > 0 && f.size <= 50 * 1024 * 1024,
     );
     if (pdfs.length === 0) {
-      toast.error('Please select valid PDF files up to 50 MB each.');
+      toast.error(copy.selectValidPdfs);
       return;
     }
     setBatchFiles((prev) => {
       const merged = [...prev, ...pdfs].slice(0, 15);
       if (prev.length + pdfs.length > 15) {
-        toast.info('Batch limit is 15 PDFs per run.');
+        toast.info(copy.batchLimit);
       }
       return merged;
     });
@@ -321,7 +335,7 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
       });
       return [];
     });
-  }, []);
+  }, [copy.batchLimit, copy.selectValidPdfs]);
 
   const handleRunBatch = useCallback(async () => {
     if (batchFiles.length === 0) return;
@@ -368,7 +382,7 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
             savedPercent: 0,
             blob: file,
             url: '',
-            error: 'Could not compress this file',
+            error: copy.couldNotCompress,
           });
         }
       } catch {
@@ -379,15 +393,15 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
           savedPercent: 0,
           blob: file,
           url: '',
-          error: 'Upload failed',
+          error: copy.uploadFailed,
         });
       }
       setBatchResults([...outputs]);
     }
 
     setBatchRunning(false);
-    toast.success(`Batch complete: ${outputs.filter((o) => !o.error).length}/${batchFiles.length} PDFs compressed!`);
-  }, [batchFiles, compressionLevel, effectiveTargetKb]);
+    toast.success(copy.batchComplete(outputs.filter((o) => !o.error).length, batchFiles.length));
+  }, [batchFiles, compressionLevel, copy, effectiveTargetKb]);
 
   const handleDownloadBatchZip = useCallback(async () => {
     const valid = batchResults.filter((r) => !r.error && r.url);
@@ -415,11 +429,11 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
       recordDownloadSuccess({ toolId: activeToolId || 'compress-pdf', formatLabel: 'ZIP' });
-      toast.success(`Downloaded ZIP (${valid.length} compressed PDFs)`);
+      toast.success(copy.zipDownloaded(valid.length));
     } catch {
-      toast.error('Failed to package ZIP archive.');
+      toast.error(copy.zipFailed);
     }
-  }, [activeToolId, batchResults]);
+  }, [activeToolId, batchResults, copy]);
 
   useEffect(() => {
     if (!uploadedFile) {
@@ -429,7 +443,7 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
       return;
     }
     if (uploadedFile.size === 0) {
-      toast.warning('This file is empty (0 bytes). Please choose a valid PDF.');
+      toast.warning(copy.emptyFile);
       setPdfMeta(null);
       return;
     }
@@ -441,12 +455,12 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
         const pdf = await PDFDocument.load(bytes, { ignoreEncryption: true });
         if (cancelled) return;
         if (pdf.isEncrypted) {
-          toast.warning('This PDF is password-protected — unlock it before compressing.');
+          toast.warning(copy.passwordProtected);
         }
         setPdfMeta({ pages: pdf.getPageCount() });
       } catch {
         if (!cancelled) {
-          toast.warning('Could not preview this PDF — it may be corrupt.');
+          toast.warning(copy.previewFailed);
           setPdfMeta(null);
         }
       }
@@ -454,7 +468,7 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
     return () => {
       cancelled = true;
     };
-  }, [uploadedFile]);
+  }, [copy, uploadedFile]);
 
   if (!activeTool) return null;
 
@@ -465,48 +479,44 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
   return (
     <div aria-busy={isProcessing} className={`container mx-auto max-w-5xl px-4 py-4 lg:px-8 md:py-6 ${uploadedFile && !result ? 'pb-24 md:pb-8' : ''}`}>
       <ToolPageHeader
-        title={activeTool?.name || (preset ? preset.title : "Compress PDF")}
-        description={activeTool?.description || (preset ? preset.description : "Reduce PDF size while protecting text clarity. Choose a quality profile tuned for email, forms, or maximum savings.")}
+        title={activeTool?.name || (preset ? preset.title : copy.defaultTitle)}
+        description={activeTool?.description || (preset ? preset.description : copy.defaultDescription)}
         icon={<Minimize2 className="h-7 w-7 text-white" />}
         onReset={handleReset}
       />
 
       <div className="space-y-4">
         {!targetPreset && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/60 bg-card/75 p-2 shadow-soft">
-            <div className="inline-flex rounded-xl bg-muted/60 p-1" role="tablist" aria-label="Compression mode">
+          <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+            <div className="segmented grid w-full grid-cols-1 gap-1 rounded-xl p-1 sm:inline-flex sm:w-auto" role="tablist" aria-label={copy.modeAria}>
               <button
                 type="button"
                 role="tab"
                 aria-selected={mode === 'single'}
                 onClick={() => setMode('single')}
-                className={`rounded-lg px-4 py-1.5 text-xs font-bold transition-colors ${
-                  mode === 'single' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                }`}
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-4 py-1.5 text-[13px] font-semibold leading-snug sm:min-h-8 sm:text-xs"
               >
-                Single PDF (with Sharpness Preview)
+                {copy.singleTab}
               </button>
               <button
                 type="button"
                 role="tab"
                 aria-selected={mode === 'batch'}
                 onClick={() => setMode('batch')}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-bold transition-colors ${
-                  mode === 'batch' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                }`}
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-4 py-1.5 text-[13px] font-semibold leading-snug sm:min-h-8 sm:text-xs"
               >
-                <FileArchive className="h-3.5 w-3.5 text-primary" />
-                Batch Compress (up to 15 PDFs → ZIP)
+                <FileArchive className="h-3.5 w-3.5 shrink-0 text-primary" />
+                {copy.batchTab}
               </button>
             </div>
-            <span className="px-2 text-[11px] font-medium text-muted-foreground">
-              100% Free · No watermarks · Vector text stays sharp
+            <span className="px-2 pb-1 text-center text-[11px] font-medium text-muted-foreground sm:pb-0 sm:text-left">
+              {copy.freeHint}
             </span>
           </div>
         )}
 
         {mode === 'batch' && !targetPreset ? (
-          <div className="rounded-[1.75rem] border border-border/60 bg-card/80 p-6 shadow-premium space-y-5">
+          <div className="rounded-3xl border border-border bg-card p-3 shadow-premium space-y-5 sm:p-6">
             <input
               ref={batchInputRef}
               type="file"
@@ -521,9 +531,9 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
 
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-bold text-foreground">Batch PDF Compressor</h2>
+                <h2 className="text-lg font-bold text-foreground">{copy.batchTitle}</h2>
                 <p className="text-xs text-muted-foreground">
-                  Compress up to 15 PDFs (max 50 MB each) in one run and download a single ZIP archive.
+                  {copy.batchBody}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -536,7 +546,7 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
                   className="gap-1.5 rounded-xl"
                 >
                   <FolderPlus className="h-4 w-4" />
-                  Add PDFs ({batchFiles.length}/15)
+                  {copy.addPdfs(batchFiles.length)}
                 </Button>
                 {batchFiles.length > 0 && (
                   <Button
@@ -550,7 +560,7 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
                     }}
                     className="text-xs text-muted-foreground hover:text-destructive"
                   >
-                    <Trash2 className="h-3.5 w-3.5 mr-1" /> Clear
+                    <Trash2 className="h-3.5 w-3.5 mr-1" /> {copy.clear}
                   </Button>
                 )}
               </div>
@@ -572,11 +582,11 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
                   e.preventDefault();
                   handleAddBatchFiles(e.dataTransfer.files);
                 }}
-                className="cursor-pointer rounded-2xl border-2 border-dashed border-primary/35 bg-background/60 p-10 text-center transition-colors hover:border-primary hover:bg-primary/[0.04]"
+                className="premium-dropzone workspace-dropzone cursor-pointer rounded-2xl"
               >
-                <FileArchive className="mx-auto mb-3 h-10 w-10 text-primary" />
-                <p className="text-base font-bold text-foreground">Drop up to 15 PDF files here, or click to select</p>
-                <p className="mt-1 text-xs text-muted-foreground">Each PDF is compressed with Ghostscript and bundled into one clean ZIP</p>
+                <FileArchive className="icon-tile-solid mx-auto mb-4 h-14 w-14 rounded-2xl p-3.5" />
+                <p className="text-base font-bold text-foreground">{copy.dropBatch}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{copy.dropBatchHint}</p>
               </div>
             ) : (
               <div className="space-y-4">
@@ -586,6 +596,7 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
                       key={lvl.value}
                       type="button"
                       disabled={batchRunning}
+                      aria-pressed={compressionLevel === lvl.value}
                       onClick={() => setCompressionLevel(lvl.value)}
                       className={`rounded-xl border p-3 text-left text-xs transition-colors ${
                         compressionLevel === lvl.value
@@ -623,14 +634,14 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
                                   download={done.name}
                                   className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
                                 >
-                                  <Download className="h-3.5 w-3.5" /> PDF
+                                  <Download className="h-3.5 w-3.5" /> {copy.pdfLabel}
                                 </a>
                               </>
                             )
                           ) : batchRunning && idx === batchResults.length ? (
-                            <span className="text-primary font-semibold animate-pulse">Compressing…</span>
+                            <span className="text-primary font-semibold animate-pulse">{copy.compressing}</span>
                           ) : (
-                            <span className="text-muted-foreground">Queued</span>
+                            <span className="text-muted-foreground">{copy.queued}</span>
                           )}
                         </div>
                       </li>
@@ -647,8 +658,8 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
                   >
                     <Zap className="h-4 w-4" />
                     {batchRunning
-                      ? `Compressing ${batchResults.length + 1} of ${batchFiles.length}…`
-                      : `Compress All ${batchFiles.length} PDFs`}
+                      ? copy.compressingOf(batchResults.length + 1, batchFiles.length)
+                      : copy.compressAll(batchFiles.length)}
                   </Button>
 
                   {batchResults.some((r) => !r.error && r.url) && !batchRunning && (
@@ -659,7 +670,7 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
                       className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2"
                     >
                       <FileArchive className="h-4 w-4" />
-                      Download All as .ZIP
+                      {copy.downloadZip}
                     </Button>
                   )}
                 </div>
@@ -675,9 +686,9 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
         <FileUpload accept=".pdf,application/pdf" />
         <ToolLimitNotice
           limits={[
-            'PDF only · max 50 MB (or switch to Batch tab for up to 15 PDFs)',
-            preset ? preset.limitText : 'Image-heavy / scanned PDFs compress best · set an optional target KB below',
-            'Vector text stays sharp; verify Before vs After page sharpness right in your browser',
+            copy.limitPdf,
+            locale === 'en' && preset ? preset.limitText : copy.limitBest,
+            copy.limitVector,
           ]}
         />
 
@@ -691,11 +702,11 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
                 <p className="text-sm font-semibold truncate">{uploadedFile.name}</p>
                 <p className="font-mono text-xs tabular-nums text-muted-foreground">
                   {formatSize(uploadedFile.size)}
-                  {pdfMeta?.pages ? ` · ${pdfMeta.pages} page${pdfMeta.pages === 1 ? '' : 's'}` : ''}
+                  {pdfMeta?.pages ? ` · ${copy.pages(pdfMeta.pages)}` : ''}
                 </p>
               </div>
             </div>
-            <Badge variant="secondary">Ready to compress</Badge>
+            <Badge variant="secondary">{copy.readyToCompress}</Badge>
           </div>
         ) : null}
 
@@ -707,9 +718,9 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
                   <FileText className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-foreground">Choose quality vs size</h3>
+                  <h3 className="text-lg font-bold text-foreground">{copy.chooseQuality}</h3>
                   <p className="text-sm leading-6 text-muted-foreground">
-                    High quality keeps photos clearer. Smallest size hits strict portals. Recommended works for most email and form uploads.
+                    {copy.chooseQualityBody}
                   </p>
                 </div>
               </div>
@@ -719,6 +730,7 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
                   <button
                     key={level.value}
                     type="button"
+                    aria-pressed={compressionLevel === level.value}
                     onClick={() => setCompressionLevel(level.value)}
                     className={`rounded-[1.35rem] border p-4 text-left transition-colors ${compressionLevel === level.value
                       ? 'border-primary/30 bg-primary/6 shadow-soft ring-1 ring-primary/20'
@@ -740,12 +752,12 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
                     <div className="flex items-center gap-2">
                       <Sliders className="h-4 w-4 text-primary" />
                       <Label htmlFor="custom-target-kb" className="text-xs font-bold text-foreground">
-                        Optional Target Max File Size (KB)
+                        {copy.targetMax}
                       </Label>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {[
-                        { label: 'Auto', val: '' },
+                        { label: copy.auto, val: '' },
                         { label: '100 KB', val: '100' },
                         { label: '200 KB', val: '200' },
                         { label: '500 KB', val: '500' },
@@ -773,7 +785,7 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
                       type="number"
                       min={50}
                       max={51200}
-                      placeholder="Leave empty for preset quality, or enter max KB (e.g. 250)"
+                      placeholder={copy.targetPlaceholder}
                       value={customTargetKb}
                       onChange={(e) => setCustomTargetKb(e.target.value)}
                       className="h-9 text-xs"
@@ -787,13 +799,13 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                 <p>
                   <span className="font-semibold text-foreground">{activeLevel.dpiHint}.</span>{' '}
-                  Already-optimized PDFs may only shrink a little — try another preset or force-download the best attempt.
+                  {copy.alreadyOptimized}
                 </p>
               </div>
             </div>
 
             <div className="rounded-[1.75rem] border border-border/60 bg-card/75 p-6 shadow-premium backdrop-blur-sm">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Current selection</p>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">{copy.currentSelection}</p>
               <h3 className="mt-2 text-xl font-bold text-foreground">{activeLevel.title}</h3>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">{activeLevel.description}</p>
               <p className="mt-3 text-xs font-medium text-muted-foreground">{activeLevel.qualityHint}</p>
@@ -810,12 +822,12 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
                       transition={prefersReducedMotion ? undefined : { duration: 1, repeat: Infinity, ease: 'linear' }}
                       className="mr-2 h-4 w-4 rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground"
                     />
-                    {statusLabel} · {Math.round(progress)}%
+                    {statusText} · {Math.round(progress)}%
                   </>
                 ) : (
                   <>
                     <Zap className="mr-2 h-4 w-4" />
-                    Compress PDF
+                    {copy.compressPdf}
                   </>
                 )}
               </Button>
@@ -823,14 +835,14 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
               <ServerProgressHint
                 active={isProcessing}
                 progress={progress}
-                engineLabel="Ghostscript optimizer"
+                engineLabel={copy.engineLabel}
                 typicalRange="3–15s"
                 className="mt-3"
               />
 
               <Button variant="outline" className="mt-3 h-11 w-full rounded-2xl" onClick={handleReset}>
                 <RefreshCw className="mr-2 h-4 w-4" />
-                Start over
+                {copy.startOver}
               </Button>
             </div>
           </div>
@@ -838,12 +850,12 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
 
         {errorMessage && !result ? (
           <div className="rounded-[1.5rem] border border-amber-500/25 bg-amber-500/10 p-4 text-sm text-amber-900 shadow-soft dark:text-amber-100">
-            <p className="font-semibold">Compression could not complete</p>
+            <p className="font-semibold">{copy.couldNotComplete}</p>
             <p className="mt-1 leading-6">{errorMessage}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               {canForce ? (
                 <Button size="sm" className="rounded-xl" onClick={handleForce} disabled={isProcessing}>
-                  Download best attempt anyway
+                  {copy.downloadBest}
                 </Button>
               ) : null}
               {compressionLevel !== 'extreme' ? (
@@ -856,7 +868,7 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
                     setErrorMessage(null);
                   }}
                 >
-                  Switch to Smallest size
+                  {copy.switchSmallest}
                 </Button>
               ) : null}
               {compressionLevel !== 'less' ? (
@@ -869,7 +881,7 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
                     setErrorMessage(null);
                   }}
                 >
-                  Try High quality
+                  {copy.tryHigh}
                 </Button>
               ) : null}
             </div>
@@ -881,7 +893,7 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
             <div className="flex flex-wrap items-center gap-3">
               <Badge className="rounded-full border border-success/20 bg-success/10 px-4 py-2 font-mono text-sm font-bold tabular-nums text-success hover:bg-success/15">
                 <CheckCircle2 className="mr-1.5 inline h-3.5 w-3.5" />
-                Saved {result.savedPercent}%
+                {copy.saved(result.savedPercent)}
               </Badge>
               <Badge variant="secondary" className="rounded-full px-4 py-2 font-mono text-sm font-semibold tabular-nums">
                 {formatSize(result.originalSize)}
@@ -890,12 +902,12 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
               </Badge>
               {result.engine ? (
                 <Badge variant="outline" className="rounded-full px-3 py-1.5 text-xs font-medium">
-                  Engine: {result.engine}
+                  {copy.engine}: {result.engine}
                 </Badge>
               ) : null}
             </div>
             {result.engine === 'local-fallback' ? (
-              <p className="text-sm text-amber-800 dark:text-amber-200">Ghostscript was unavailable, so images were not recompressed.</p>
+              <p className="text-sm text-amber-800 dark:text-amber-200">{copy.gsUnavailable}</p>
             ) : null}
             {originalPreviewUrl ? (
               <PdfSharpnessCompare
@@ -905,26 +917,26 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
               />
             ) : null}
 
-            {targetBytes && <p role="status" className="text-sm font-medium">{result.processedSize <= targetBytes ? 'Target size met.' : `Target size not met: output is ${formatSize(result.processedSize)}. Try Smallest size or split the PDF. A specific size cannot be guaranteed without losing content or quality.`}</p>}
+            {targetBytes && <p role="status" className="text-sm font-medium">{result.processedSize <= targetBytes ? copy.targetMet : copy.targetMiss(formatSize(result.processedSize))}</p>}
             {/* Visual size comparison bar */}
             <div className="rounded-2xl border border-border/50 bg-card/60 p-4">
               <div className="mb-2 flex items-center justify-between text-xs font-semibold text-muted-foreground">
-                <span>Original</span>
-                <span>Compressed ({sizeRatio}%)</span>
+                <span>{copy.original}</span>
+                <span>{copy.compressed(sizeRatio)}</span>
               </div>
               <div className="relative h-3 overflow-hidden rounded-full bg-muted">
                 <div
-                  className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-primary to-violet-500 transition-all"
+                  className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#2456dc] to-[#38a3e8] transition-all"
                   style={{ width: `${sizeRatio}%` }}
                 />
               </div>
             </div>
 
             <ResultCard
-              title="PDF compression complete"
-              description="Your PDF is ready for faster sharing, uploads, and document workflows."
+              title={copy.completeTitle}
+              description={copy.completeBody}
               onDownload={handleDownload}
-              downloadLabel="Download compressed PDF"
+              downloadLabel={copy.downloadCompressed}
               primaryMeta={`${uploadedFile.name} · ${compressionLevels.find((level) => level.value === result.level)?.title} · ${formatSize(result.originalSize)} → ${formatSize(result.processedSize)}`}
               originalSize={result.originalSize}
               processedSize={result.processedSize}
@@ -938,13 +950,13 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
                 return `${baseName}-compressed.pdf`;
               })()}
               nextActions={[
-                { label: 'Merge PDF', href: '/tools/merge-pdf' },
-                { label: 'Split PDF', href: '/tools/split-pdf' },
+                { label: copy.mergePdf, href: toolHref('merge-pdf') },
+                { label: copy.splitPdf, href: toolHref('split-pdf') },
               ]}
             />
             <Button variant="outline" onClick={handleReset} className="h-11 rounded-2xl px-5 font-medium">
               <RefreshCw className="mr-2 h-4 w-4" />
-              Compress another PDF
+              {copy.compressAnother}
             </Button>
           </div>
         ) : null}
@@ -953,9 +965,9 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
       </div>
 
       {uploadedFile && !result ? (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 backdrop-blur md:hidden">
+        <div data-mobile-cta="" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 backdrop-blur md:hidden">
           <Button className="btn-premium h-11 w-full" onClick={handleProcess} disabled={isProcessing}>
-            {isProcessing ? `${statusLabel} · ${Math.round(progress)}%` : `Compress PDF (${activeLevel.title})`}
+            {isProcessing ? `${statusText} · ${Math.round(progress)}%` : `${copy.compressPdf} (${activeLevel.title})`}
           </Button>
         </div>
       ) : null}

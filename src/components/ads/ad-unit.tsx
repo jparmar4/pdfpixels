@@ -5,6 +5,9 @@ import { usePathname } from 'next/navigation';
 import Script from 'next/script';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store/app-store';
+import { getChromeDictionary } from '@/lib/locale-chrome';
+import { getChromeExtra } from '@/lib/locale-chrome-extra';
+import { resolveUiLocale, type UiLocale } from '@/lib/ui-locale';
 import {
   AD_PROVIDER,
   COOKIE_CONSENT_EVENT,
@@ -16,6 +19,10 @@ import {
   adsterraConfig,
   hasAdvertisingConsent,
 } from '@/lib/ads-config';
+
+function chromeForPath(pathname: string | null) {
+  return getChromeDictionary(resolveUiLocale(pathname));
+}
 
 export interface AdUnitProps {
   placement: AdPlacement;
@@ -267,7 +274,7 @@ function canUseStaticAdFrame(key: string): boolean {
   return true;
 }
 
-function buildAdsterraIframeSource(key: string, width: number, height: number): {
+function buildAdsterraIframeSource(key: string, width: number, height: number, lang: UiLocale = 'en'): {
   src?: string;
   srcDoc?: string;
 } {
@@ -275,10 +282,10 @@ function buildAdsterraIframeSource(key: string, width: number, height: number): 
   if (canUseStaticAdFrame(safeKey)) {
     const slFlag = adsterraConfig.slots.smartlink.enabled ? '&sl=1' : '';
     return {
-      src: `/ad-frame.html?k=${encodeURIComponent(safeKey)}&w=${width}&h=${height}${slFlag}`,
+      src: `/ad-frame.html?k=${encodeURIComponent(safeKey)}&w=${width}&h=${height}&lang=${encodeURIComponent(lang)}&v=5${slFlag}`,
     };
   }
-  return { srcDoc: buildAdsterraBannerSrcDoc(safeKey, width, height) };
+  return { srcDoc: buildAdsterraBannerSrcDoc(safeKey, width, height, lang) };
 }
 
 function buildSlotNamePreamble(slotToken: string): string {
@@ -290,7 +297,14 @@ function buildSlotNamePreamble(slotToken: string): string {
 function buildPassiveSmartlinkFallbackScript(
   containerSelector: string,
   compactHorizontal: boolean,
+  lang: UiLocale = 'en',
 ): string {
+  const copy = getChromeExtra(lang);
+  const sponsored = JSON.stringify(copy.adSponsored);
+  const featured = JSON.stringify(copy.adFeatured);
+  const learnMore = JSON.stringify(`${copy.adLearnMore} →`);
+  const explore = JSON.stringify(copy.adExplore);
+  const visitPartner = JSON.stringify(`${copy.adVisitPartner} →`);
   if (!adsterraConfig.slots.smartlink.enabled || !adsterraConfig.slots.smartlink.url) {
     return '';
   }
@@ -326,25 +340,26 @@ function buildPassiveSmartlinkFallbackScript(
           };
           wrap.innerHTML = ${
             compactHorizontal
-              ? "'<span style=\"display:flex;align-items:center;gap:8px;\"><strong style=\"font-size:10px;text-transform:uppercase;letter-spacing:0.08em;opacity:0.75;border:1px solid currentColor;padding:1px 5px;border-radius:4px;\">Sponsored</strong><span>Explore recommended document &amp; productivity offers</span></span><span style=\"font-weight:600;color:'+cta+';white-space:nowrap;\">Visit Partner &rarr;</span>'"
-              : "'<span style=\"font-size:10px;text-transform:uppercase;letter-spacing:0.08em;opacity:0.75;border:1px solid currentColor;padding:2px 6px;border-radius:4px;\">Sponsored Partner</span><span style=\"font-weight:600;\">Boost your workflow with featured productivity tools</span><span style=\"font-size:12px;font-weight:600;color:'+cta+';\">Learn more &rarr;</span>'"
+              ? `'<span style="display:flex;align-items:center;gap:8px;"><strong style="font-size:10px;text-transform:uppercase;letter-spacing:0.08em;opacity:0.75;border:1px solid currentColor;padding:1px 5px;border-radius:4px;">' + ${sponsored} + '</strong><span>' + ${explore} + '</span></span><span style="font-weight:600;color:' + cta + ';white-space:nowrap;">' + ${visitPartner} + '</span>'`
+              : `'<span style="font-size:10px;text-transform:uppercase;letter-spacing:0.14em;opacity:0.8;border:1px solid currentColor;padding:2px 7px;border-radius:999px;">' + ${sponsored} + '</span><span style="font-weight:600;">' + ${featured} + '</span><span style="font-size:12px;font-weight:600;color:' + cta + ';">' + ${learnMore} + '</span>'`
           };
           document.body.innerHTML = '';
           document.body.appendChild(wrap);
         } catch (e) {}
-      }, 7000);
+      }, 9000);
     </script>`;
 }
 
-function buildAdsterraBannerSrcDoc(key: string, width: number, height: number): string {
+function buildAdsterraBannerSrcDoc(key: string, width: number, height: number, lang: UiLocale = 'en'): string {
   const safeKey = key.replace(/[^a-zA-Z0-9_-]/g, '');
   const primarySrc = `${adsterraConfig.scriptHost}/22/${safeKey}`;
   const fallbackSrc = `${adsterraConfig.fallbackScriptHost}/${safeKey}/invoke.js`;
   const compactHorizontal = height <= 90 && width >= 300;
-  const smartlinkFallback = buildPassiveSmartlinkFallbackScript('document.body', compactHorizontal);
+  const smartlinkFallback = buildPassiveSmartlinkFallbackScript('document.body', compactHorizontal, lang);
+  const htmlLang = lang === 'jp' ? 'ja' : lang;
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${htmlLang}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -372,6 +387,7 @@ function buildAdsterraBannerSrcDoc(key: string, width: number, height: number): 
         width: ${width},
         params: {}
       };
+      window.atOptions = atOptions;
       var __ppFallbackAttempted = false;
       function __ppLoadFallback() {
         if (__ppFallbackAttempted) return;
@@ -615,16 +631,16 @@ function AdSensePlacementUnit({
   return (
     <div
       ref={containerRef}
-      aria-label="Sponsored content"
+      aria-label={chromeForPath(pathname).advertisement}
       className={cn(
         'w-full flex flex-col items-center justify-start overflow-hidden',
-        isFramedRect && 'rounded-2xl border border-border/45 bg-card/50 px-0 min-[375px]:px-2.5 pt-1.5 pb-2.5 shadow-xs',
+        isFramedRect && 'ad-slot-frame rounded-2xl px-0 min-[375px]:px-2.5 pt-1.5 pb-2.5',
         getPlacementContainerClass(placement, wide),
         className,
       )}
     >
-      <span className="h-[18px] leading-[18px] text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground/70 select-none">
-        Advertisement
+      <span className="h-[18px] leading-[18px] text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/80 select-none">
+        {chromeForPath(pathname).advertisement}
       </span>
       {effectiveReady ? (
         <ins
@@ -759,6 +775,7 @@ function AdsterraPlacementUnit({
   const { consentAllowed, consentChecked } = useAdConsent();
 
   const isEnabled = Boolean(adsterraConfig.enabled && consentChecked && consentAllowed);
+  const uiLocale = resolveUiLocale(pathname);
   const { ready, viewportWidth, viewportHeight, containerWidth } = useLazyAdGate(
     containerRef,
     isEnabled,
@@ -791,7 +808,7 @@ function AdsterraPlacementUnit({
     if (placement === 'anchor') {
       const spec = resolveAnchorSpec(containerWidth || viewportWidth);
       if (!spec.key) return null;
-      const frameSource = buildAdsterraIframeSource(spec.key, spec.width, spec.height);
+      const frameSource = buildAdsterraIframeSource(spec.key, spec.width, spec.height, uiLocale);
       return (
         <iframe
           key={`${pathname}-anchor-${spec.key}-${spec.width}x${spec.height}-${refreshKey ?? 'default'}-${refreshTick}`}
@@ -806,6 +823,8 @@ function AdsterraPlacementUnit({
             maxWidth: '100%',
             height: spec.height,
             display: 'block',
+            background: 'transparent',
+            colorScheme: 'inherit',
           }}
           {...frameSource}
         />
@@ -819,10 +838,11 @@ function AdsterraPlacementUnit({
       placement === 'native' ||
       (placement === 'post-download' && wide)
     ) {
+      // `native` stays here: the Adsterra Native Banner earned about $0.002 CPM.
       // Serve 728x90 ($0.733 CPM) when inner width >=728px, 300x250 ($0.256 CPM) below 728px (skips $0.00 468x60).
       const spec = resolveLeaderboardSpec(containerWidth, placement);
       if (!spec.key) return null;
-      const frameSource = buildAdsterraIframeSource(spec.key, spec.width, spec.height);
+      const frameSource = buildAdsterraIframeSource(spec.key, spec.width, spec.height, uiLocale);
       return (
         <iframe
           key={`${pathname}-${placement}-${spec.key}-${spec.width}x${spec.height}-${refreshKey ?? 'default'}`}
@@ -837,6 +857,8 @@ function AdsterraPlacementUnit({
             maxWidth: '100%',
             height: spec.height,
             display: 'block',
+            background: 'transparent',
+            colorScheme: 'inherit',
           }}
           {...frameSource}
         />
@@ -847,7 +869,7 @@ function AdsterraPlacementUnit({
       if (viewportWidth < 1536) return null;
       const spec = resolveSkyscraperSpec(viewportHeight, placement, slotVariant);
       if (!spec.key) return null;
-      const frameSource = buildAdsterraIframeSource(spec.key, spec.width, spec.height);
+      const frameSource = buildAdsterraIframeSource(spec.key, spec.width, spec.height, uiLocale);
       return (
         <iframe
           key={`${pathname}-skyscraper-${spec.key}-${spec.width}x${spec.height}-${refreshKey ?? 'default'}-${refreshTick}`}
@@ -862,6 +884,8 @@ function AdsterraPlacementUnit({
             width: spec.width,
             height: spec.height,
             display: 'block',
+            background: 'transparent',
+            colorScheme: 'inherit',
           }}
           {...frameSource}
         />
@@ -872,7 +896,7 @@ function AdsterraPlacementUnit({
       // Promote top-earning 160x600 ($2.157 CPM — 24x higher than 300x250's $0.088) to all desktop sidebars.
       const spec = resolveSkyscraperSpec(viewportHeight, placement, slotVariant);
       if (spec.key) {
-        const frameSource = buildAdsterraIframeSource(spec.key, spec.width, spec.height);
+        const frameSource = buildAdsterraIframeSource(spec.key, spec.width, spec.height, uiLocale);
         return (
           <iframe
             key={`${pathname}-sidebar-${slotVariant ?? 'default'}-${spec.key}-${spec.width}x${spec.height}-${refreshKey ?? 'default'}-${refreshTick}`}
@@ -887,6 +911,8 @@ function AdsterraPlacementUnit({
               width: spec.width,
               height: spec.height,
               display: 'block',
+              background: 'transparent',
+              colorScheme: 'inherit',
             }}
             {...frameSource}
           />
@@ -896,7 +922,7 @@ function AdsterraPlacementUnit({
 
     const rect = resolveRectangleSpec(placement);
     if (!rect.key) return null;
-    const rectFrameSource = buildAdsterraIframeSource(rect.key, rect.width, rect.height);
+    const rectFrameSource = buildAdsterraIframeSource(rect.key, rect.width, rect.height, uiLocale);
 
     return (
       <iframe
@@ -928,7 +954,7 @@ function AdsterraPlacementUnit({
     return (
       <div
         ref={containerRef}
-        aria-label="Sponsored content"
+        aria-label={chromeForPath(pathname).advertisement}
         className={cn(
           'relative flex w-full items-center justify-center overflow-hidden',
           getPlacementContainerClass(placement, wide),
@@ -950,20 +976,20 @@ function AdsterraPlacementUnit({
   return (
     <div
       ref={containerRef}
-      aria-label="Sponsored content"
+      aria-label={chromeForPath(pathname).advertisement}
       className={cn(
         'relative w-full flex flex-col items-center justify-start overflow-hidden',
         isFramedSlot &&
           (isHorizontalBannerSlot
-            ? 'rounded-2xl border border-border/55 bg-card/75 px-0 pt-1.5 pb-2.5 shadow-soft backdrop-blur-sm ring-1 ring-black/[0.02] dark:ring-white/[0.03]'
-            : 'rounded-2xl border border-border/55 bg-card/75 px-1 min-[375px]:px-2.5 pt-1.5 pb-2.5 shadow-soft backdrop-blur-sm ring-1 ring-black/[0.02] dark:ring-white/[0.03]'),
+            ? 'ad-slot-frame rounded-2xl px-0 pt-1.5 pb-2.5'
+            : 'ad-slot-frame rounded-2xl px-1 min-[375px]:px-2.5 pt-1.5 pb-2.5'),
         getPlacementContainerClass(placement, wide),
         className,
       )}
     >
       <div className="mb-0.5 flex h-[16px] w-full items-center justify-center border-b border-border/35">
         <span className="text-[9.5px] leading-none font-semibold uppercase tracking-[0.18em] text-muted-foreground/65 select-none">
-          Advertisement
+          {chromeForPath(pathname).advertisement}
         </span>
       </div>
       <div className="relative flex w-full flex-1 items-center justify-center overflow-hidden rounded-xl bg-muted/15">
@@ -1030,7 +1056,7 @@ export function ToolSkyscraperRail({ className }: { className?: string }) {
 
   return (
     <aside
-      aria-label="Side advertisement"
+      aria-label={getChromeDictionary(resolveUiLocale(pathname)).advertisement}
       className={cn(
         'hidden min-[1536px]:flex fixed right-2 top-1/2 -translate-y-1/2 z-20 flex-col items-center',
         className,

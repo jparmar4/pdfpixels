@@ -36,27 +36,13 @@ export function PDFWordCounterWorkspace() {
     setStats(null);
 
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('format', 'json');
-
-      const { apiFetch } = await import('@/lib/api-client');
-      const res = await apiFetch('/api/pdf/to-text', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: 'Failed to analyze PDF' }));
-        throw new Error(err.error || 'Failed to read PDF text');
-      }
-
-      const data = await res.json();
-      const rawText: string = data.text || '';
-      const words = data.wordCount || (rawText.trim() ? rawText.trim().split(/\s+/).length : 0);
-      const characters = data.charCount || rawText.length;
+      const { extractPdfTextClient } = await import('@/lib/client-pdf-text');
+      const extracted = await extractPdfTextClient(await file.arrayBuffer());
+      const rawText = extracted.text;
+      const words = rawText.trim() ? rawText.trim().split(/\s+/).length : 0;
+      const characters = rawText.length;
       const charactersNoSpaces = rawText.replace(/\s+/g, '').length;
-      const pages = data.pageCount || 1;
+      const pages = extracted.pageCount || 1;
       const paragraphs = rawText.split(/\n\s*\n/).filter((p: string) => p.trim().length > 0).length || 1;
       const readingTimeMin = Math.max(1, Math.ceil(words / 225));
       const speakingTimeMin = Math.max(1, Math.ceil(words / 130));
@@ -73,7 +59,11 @@ export function PDFWordCounterWorkspace() {
         fileName: file.name,
       });
 
-      toast.success(`Counted ${words.toLocaleString()} words across ${pages} page${pages === 1 ? '' : 's'}`);
+      if (words === 0) {
+        toast.info('No selectable text found. If this is a scan, run OCR PDF first, then count words again.');
+      } else {
+        toast.success(`Counted ${words.toLocaleString()} words across ${pages} page${pages === 1 ? '' : 's'}`);
+      }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to analyze PDF text';
       toast.error(message);

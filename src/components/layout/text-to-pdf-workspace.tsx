@@ -14,12 +14,13 @@ import {
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
+import { ServerProgressHint } from './server-progress-hint';
 import { PostDownloadPanel } from '@/components/layout/post-download-panel';
 import { recordDownloadSuccess } from '@/lib/ads-config';
 import { toast } from 'sonner';
 
 export function TextToPDFWorkspace() {
-  const { activeTool, isProcessing, setIsProcessing, setProgress, reset } = useActiveTool();
+  const { activeTool, isProcessing, progress, setIsProcessing, setProgress, reset } = useActiveTool();
   const [text, setText] = useState('');
   const [pageSize, setPageSize] = useState('a4');
   const [font, setFont] = useState('times');
@@ -33,17 +34,16 @@ export function TextToPDFWorkspace() {
       return;
     }
     setIsProcessing(true);
-    setProgress(15);
+    setProgress(0);
     try {
       const formData = new FormData();
       formData.append('text', text);
       formData.append('pageSize', pageSize);
       formData.append('font', font);
       formData.append('fontSize', fontSize);
-      setProgress(60);
 
-      const { apiFetch } = await import('@/lib/api-client');
-      const res = await apiFetch('/api/pdf/from-text', { method: 'POST', body: formData });
+      const { fetchWithUploadProgress } = await import('@/lib/upload-with-progress');
+      const res = await fetchWithUploadProgress('/api/pdf/from-text', formData, setProgress);
       setProgress(90);
       if (!res.ok) {
         const err = await res.json().catch(() => ({ error: 'PDF generation failed' }));
@@ -200,8 +200,14 @@ export function TextToPDFWorkspace() {
                 disabled={isProcessing || !text.trim()}
                 size="lg"
               >
-                {isProcessing ? 'Generating…' : 'Create PDF'}
+                {isProcessing ? `Generating… ${Math.round(progress)}%` : 'Create PDF'}
               </Button>
+              <ServerProgressHint
+                active={isProcessing}
+                progress={progress}
+                engineLabel="PDF text layout"
+                typicalRange="2–8s"
+              />
               <Button variant="outline" className="w-full gap-2 rounded-xl" onClick={handleReset}>
                 <RotateCcw className="w-4 h-4" /> Start Over
               </Button>

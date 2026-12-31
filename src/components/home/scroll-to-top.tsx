@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { ArrowDown, ArrowUp } from 'lucide-react';
+import { getChromeDictionary } from '@/lib/locale-chrome';
+import { resolveUiLocale } from '@/lib/ui-locale';
 
 const SHOW_AFTER_PX = 280;
 const NEAR_BOTTOM_PX = 240;
@@ -14,6 +16,7 @@ const NEAR_BOTTOM_PX = 240;
  */
 export function ScrollToTop() {
   const pathname = usePathname();
+  const chrome = getChromeDictionary(resolveUiLocale(pathname));
   const [showTop, setShowTop] = useState(false);
   const [showBottom, setShowBottom] = useState(false);
 
@@ -139,16 +142,17 @@ function forceInstantScrollTop() {
       className="fixed right-3 z-40 flex flex-col gap-1.5 animate-in fade-in slide-in-from-bottom-2 duration-200 sm:right-3.5"
       style={{ bottom: 'calc(0.75rem + var(--pp-anchor-ad-offset, 0px))' }}
       role="navigation"
-      aria-label="Page scroll jump controls"
+      data-scroll-jump=""
+      aria-label={chrome.jumpNav}
     >
       {showTop ? (
         <button
           key="jump-top"
           type="button"
           onClick={jumpTop}
-          className="icon-btn-premium flex h-10 w-10 items-center justify-center rounded-2xl border border-border/60 bg-card/95 text-foreground shadow-lg backdrop-blur-md transition-all hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 active:scale-95"
-          aria-label="Jump to top of page"
-          title="Jump to top"
+          className="icon-btn-premium btn-surface flex h-10 w-10 items-center justify-center rounded-xl hover:text-primary"
+          aria-label={chrome.jumpTop}
+          title={chrome.jumpTopTitle}
         >
           <ArrowUp className="h-5 w-5" />
         </button>
@@ -159,9 +163,9 @@ function forceInstantScrollTop() {
           key="jump-bottom"
           type="button"
           onClick={jumpBottom}
-          className="btn-premium flex h-10 w-10 items-center justify-center rounded-2xl shadow-lg transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-95"
-          aria-label="Jump to bottom of page"
-          title="Jump to bottom"
+          className="btn-premium flex h-10 w-10 items-center justify-center rounded-xl"
+          aria-label={chrome.jumpBottom}
+          title={chrome.jumpBottomTitle}
         >
           <ArrowDown className="h-5 w-5 relative z-10" />
         </button>

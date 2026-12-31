@@ -106,23 +106,15 @@ export function ImageToBase64Workspace() {
       {!source ? (
         <div className="mt-8">
           <div
-            role="button"
-            tabIndex={0}
-            aria-label="Choose an image to encode"
+            data-dropzone=""
             onClick={() => inputRef.current?.click()}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                inputRef.current?.click();
-              }
-            }}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault();
               const file = e.dataTransfer.files[0];
               if (file) void handleFile(file);
             }}
-            className="drop-zone flex flex-col items-center justify-center p-12 rounded-2xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="drop-zone flex flex-col items-center justify-center p-12 rounded-2xl cursor-pointer"
           >
             <input
               ref={inputRef}

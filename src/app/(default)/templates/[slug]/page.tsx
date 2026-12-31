@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { Download, ArrowRight, FileDown, CheckCircle2 } from 'lucide-react';
 import { AdUnit } from '@/components/ads/ad-unit';
 import { SitePageShell } from '@/components/layout/site-page-shell';
-import { absoluteUrl, buildSerpTitle, ensureMetaDescription, getRobotsMetadata, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, organizationId } from '@/lib/seo';
+import { absoluteUrl, buildSerpTitle, ensureMetaDescription, getRobotsMetadata, DEFAULT_OG_IMAGE_URL, SECTION_DATES, organizationId } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 import { templates, getTemplateBySlug } from '@/lib/templates';
 import { getToolBySlug } from '@/lib/tools-data';
@@ -67,8 +67,8 @@ export default async function TemplateDetailPage({ params }: TemplatePageProps) 
         inLanguage: 'en',
         author: { '@type': 'Person', name: 'Yuvi Parmar', url: absoluteUrl('/about#founder') },
         publisher: { '@id': organizationId() },
-        datePublished: SITE_CONTENT_UPDATED.toISOString(),
-        dateModified: SITE_CONTENT_UPDATED.toISOString(),
+        datePublished: SECTION_DATES.templatesPublished.toISOString(),
+        dateModified: SECTION_DATES.templates.toISOString(),
         mainEntityOfPage: absoluteUrl(`/templates/${template.slug}`),
         image: {
           '@type': 'ImageObject',
@@ -178,7 +178,7 @@ export default async function TemplateDetailPage({ params }: TemplatePageProps) 
               >
                 <Download className="w-4 h-4" /> Download PDF
               </a>
-              <p className="text-[11px] text-muted-foreground text-center">No signup · no watermark · works offline</p>
+              <p className="text-[11px] text-muted-foreground text-center">No signup · no watermark · use offline after download</p>
             </div>
 
             {funnelTool && (

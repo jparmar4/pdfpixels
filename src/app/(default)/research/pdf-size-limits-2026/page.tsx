@@ -9,9 +9,9 @@ import { siteConfig } from '@/lib/seo-config';
 import { platformLimits } from '@/lib/limits';
 
 export const metadata: Metadata = {
-  title: 'Email & Portal PDF Size Limits 2026 Reference',
+  title: 'PDF File Size Limits for Email & Portals (2026)',
   description: ensureMetaDescription(
-    'Citable 2026 reference: Gmail 25MB and Outlook 20MB limits, government & exam portal caps from 10MB down to 100KB, and how to shrink PDFs to fit.',
+    'Official file size limits: Gmail, Outlook.com and Yahoo allow 25MB, USCIS 12MB, and IRCC 4–5MB. Each figure links to its source.',
   ),
   alternates: {
     canonical: '/research/pdf-size-limits-2026',
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Email & Portal File Size Limits 2026 (Gmail, Outlook, Forms)',
     description:
-      'Citable reference: Gmail 25MB and Outlook 20MB attachment limits, typical portal caps from 10MB down to 100KB, and exactly how to shrink PDFs and photos to fit.',
+      'Official file size limits: Gmail, Outlook.com and Yahoo allow 25MB, USCIS 12MB, and IRCC 4–5MB. Each figure links to its source.',
     url: absoluteUrl('/research/pdf-size-limits-2026'),
     type: 'article',
     publishedTime: '2026-09-20T00:00:00.000Z',
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Email & Portal File Size Limits 2026 (Gmail, Outlook, Forms)',
     description:
-      'Citable reference: Gmail 25MB and Outlook 20MB attachment limits, typical portal caps from 10MB down to 100KB, and exactly how to shrink PDFs and photos to fit.',
+      'Official file size limits: Gmail, Outlook.com and Yahoo allow 25MB, USCIS 12MB, and IRCC 4–5MB. Each figure links to its source.',
     images: [DEFAULT_OG_IMAGE_URL],
   },
   robots: getRobotsMetadata(true),
@@ -52,17 +52,17 @@ const faqs = [
   {
     question: 'What is the Gmail attachment size limit?',
     answer:
-      'Gmail allows up to 25 MB per message including attachments. Stay under ~20 MB in practice so encoding overhead does not push you over. Larger files must go through Google Drive links.',
+      'Personal Gmail accounts allow 25 MB of attachments per message. Above that, Gmail inserts a Google Drive link. Google Workspace administrators set their own limits.',
   },
   {
     question: 'What is the Outlook attachment size limit?',
     answer:
-      'Outlook.com allows roughly 20 MB per message. Corporate Microsoft 365 tenants are often stricter (commonly 10 MB) because admins lower the default. Check your organization’s bounce message for the exact cap.',
+      'Microsoft lists 25 MB for Outlook.com. A separate Microsoft article gives 20 MB for internet accounts in the classic Outlook desktop app. For work accounts, administrators set the limit.',
   },
   {
     question: 'Why do job and government portals reject my PDF even though it sent fine by email?',
     answer:
-      'Email caps (20–25 MB) are far roomier than form upload caps, which commonly sit at 1–5 MB and sometimes at strict 100–500 KB tiers. A PDF that emails fine can still be 10× over a portal limit.',
+      'Portals set their own limits, which are often lower than email. IRCC allows 4–5 MB per file and USCIS allows 12 MB. Some exam and job forms allow only a few hundred KB.',
   },
   {
     question: 'How small can a readable PDF get?',
@@ -81,7 +81,7 @@ export default function ResearchPage() {
       '@type': 'Article',
       headline: 'Email & Portal File Size Limits 2026',
       description:
-        'Reference for Gmail, Outlook, and application-portal upload caps, with shrink-to-fit workflows.',
+        'Sourced reference for email and immigration portal file size limits.',
       url,
       mainEntityOfPage: url,
       datePublished: '2026-09-20',
@@ -112,7 +112,7 @@ export default function ResearchPage() {
       '@id': `${url}#dataset`,
       name: 'Email & Portal File Size Limits 2026 Reference Dataset',
       description:
-        'Structured 2026 reference dataset of email attachment caps (Gmail, Outlook.com, Corporate M365) and web portal upload limits (100 KB to 25 MB).',
+        'Sourced dataset of email attachment limits (Gmail, Outlook, Yahoo Mail) and immigration portal upload limits (USCIS, IRCC).',
       url,
       creator: { '@id': organizationId() },
       publisher: { '@id': organizationId() },
@@ -159,8 +159,8 @@ export default function ResearchPage() {
         align="center"
         stats={[
           { label: 'Gmail per message', value: '25 MB' },
-          { label: 'Outlook.com', value: '~20 MB' },
-          { label: 'Strictest portals', value: '100 KB' },
+          { label: 'Outlook.com', value: '25 MB' },
+          { label: 'IRCC uploads', value: '4–5 MB' },
         ]}
         actions={[
           { label: 'Compress a PDF', href: '/tools/compress-pdf' },
@@ -171,42 +171,69 @@ export default function ResearchPage() {
         <section className="section-panel rounded-[2rem] p-6 md:p-8">
           <h2 className="text-2xl font-bold text-foreground">The limits table</h2>
           <p className="mt-3 text-sm leading-7 text-muted-foreground">
-            Figures below are the commonly documented caps as of 2026. Providers and
-            form owners change rules, so treat the portal’s own error message as final —
-            and leave headroom (target ~80% of any stated cap).
+            Each limit below comes from the provider’s own help pages, checked on December 31, 2026. Select a destination to open its source. Job and exam portals vary too much for one figure, so check the form itself.
           </p>
           <div className="mt-5">
             <PortalSizeLimitsChart />
           </div>
           <div className="mt-5 overflow-x-auto rounded-2xl border border-border/40">
-            <table className="w-full min-w-[560px] text-left text-sm">
+            <table className="w-full text-left text-sm sm:min-w-[560px] max-sm:block max-sm:[&_thead]:sr-only max-sm:[&_tbody]:block max-sm:[&_tbody_tr]:grid max-sm:[&_tbody_tr]:grid-cols-[minmax(0,1fr)_auto] max-sm:[&_tbody_tr]:gap-x-3 max-sm:[&_tbody_tr]:gap-y-1 max-sm:[&_tbody_tr]:p-4 max-sm:[&_td]:p-0 max-sm:[&_td:nth-child(2)]:text-right max-sm:[&_td:nth-child(2)]:font-semibold max-sm:[&_td:nth-child(2)]:text-foreground max-sm:[&_td:nth-child(3)]:col-span-2">
               <thead>
                 <tr className="bg-muted/40 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
                   <th className="px-4 py-3">Destination</th>
-                  <th className="px-4 py-3">Typical cap</th>
-                  <th className="px-4 py-3">What fits</th>
+                  <th className="px-4 py-3">Limit</th>
+                  <th className="px-4 py-3">Tip</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/40 text-muted-foreground">
                 <tr>
-                  <td className="px-4 py-3 font-semibold text-foreground">Gmail (per message)</td>
+                  <td className="px-4 py-3 font-semibold text-foreground">
+                    <a href="https://ircc.canada.ca/english/helpcentre/answer.asp?qnum=1123" target="_blank" rel="noopener noreferrer" className="hover:text-primary hover:underline">IRCC secure account and PR Portal</a>
+                  </td>
+                  <td className="px-4 py-3">4 MB per file</td>
+                  <td className="px-4 py-3">Compress PDF with a 3.5 MB target</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-3 font-semibold text-foreground">
+                    <a href="https://ircc.canada.ca/english/helpcentre/answer.asp?qnum=1123" target="_blank" rel="noopener noreferrer" className="hover:text-primary hover:underline">IRCC Portal</a>
+                  </td>
+                  <td className="px-4 py-3">5 MB per file</td>
+                  <td className="px-4 py-3">Compress PDF with a 4.5 MB target</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-3 font-semibold text-foreground">
+                    <a href="https://www.uscis.gov/file-online/tips-for-filing-forms-online" target="_blank" rel="noopener noreferrer" className="hover:text-primary hover:underline">USCIS online filing</a>
+                  </td>
+                  <td className="px-4 py-3">12 MB per file</td>
+                  <td className="px-4 py-3">Compress PDF or split into parts</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-3 font-semibold text-foreground">
+                    <a href="https://support.microsoft.com/en-us/outlook/reduce-attachment-size-to-send-large-files-with-outlook" target="_blank" rel="noopener noreferrer" className="hover:text-primary hover:underline">Classic Outlook desktop (internet accounts)</a>
+                  </td>
+                  <td className="px-4 py-3">20 MB</td>
+                  <td className="px-4 py-3">Most compressed PDFs</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-3 font-semibold text-foreground">
+                    <a href="https://support.google.com/mail/answer/6584" target="_blank" rel="noopener noreferrer" className="hover:text-primary hover:underline">Gmail (personal)</a>
+                  </td>
                   <td className="px-4 py-3">25 MB total</td>
-                  <td className="px-4 py-3">Most compressed PDFs; aim under ~20 MB</td>
+                  <td className="px-4 py-3">Larger files go as a Drive link</td>
                 </tr>
                 <tr>
-                  <td className="px-4 py-3 font-semibold text-foreground">Outlook.com</td>
-                  <td className="px-4 py-3">~20 MB</td>
-                  <td className="px-4 py-3">Corporate tenants often lower (~10 MB)</td>
+                  <td className="px-4 py-3 font-semibold text-foreground">
+                    <a href="https://support.microsoft.com/en-us/outlook/sending-limits-in-outlook-com" target="_blank" rel="noopener noreferrer" className="hover:text-primary hover:underline">Outlook.com</a>
+                  </td>
+                  <td className="px-4 py-3">25 MB</td>
+                  <td className="px-4 py-3">Up to 2 GB via OneDrive link</td>
                 </tr>
                 <tr>
-                  <td className="px-4 py-3 font-semibold text-foreground">Job / admissions portals</td>
-                  <td className="px-4 py-3">1–5 MB common</td>
-                  <td className="px-4 py-3">Compressed PDFs, 100–500 KB photos</td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-3 font-semibold text-foreground">Government / visa forms</td>
-                  <td className="px-4 py-3">100 KB–1 MB strict tiers</td>
-                  <td className="px-4 py-3">Single-page PDFs, exact-KB photos</td>
+                  <td className="px-4 py-3 font-semibold text-foreground">
+                    <a href="https://help.yahoo.com/kb/SLN5673.html" target="_blank" rel="noopener noreferrer" className="hover:text-primary hover:underline">Yahoo Mail</a>
+                  </td>
+                  <td className="px-4 py-3">25 MB total</td>
+                  <td className="px-4 py-3">Most compressed PDFs</td>
                 </tr>
               </tbody>
             </table>
@@ -269,7 +296,11 @@ export default function ResearchPage() {
             <li><Link href="/blog/compress-pdf-under-1mb" className="font-semibold text-primary hover:underline">Compress PDF under 1MB</Link></li>
             <li><Link href="/blog/resize-signature-6x2-cm-300-dpi" className="font-semibold text-primary hover:underline">Resize signature to 6×2 cm (300 DPI) for government &amp; bank portals</Link></li>
             <li><Link href="/blog/increase-image-size-in-kb-online" className="font-semibold text-primary hover:underline">Increase image file size in KB online (fix minimum upload limits)</Link></li>
-            <li><Link href="/use-cases/compress-pdf-for-email" className="font-semibold text-primary hover:underline">Use case: compress PDF for email</Link></li>
+            <li><Link href="/use-cases/compress-pdf-for-email" className="font-semibold text-primary hover:underline">PDF too large to email? Limits and fixes</Link></li>
+            <li><Link href="/tools/compress-pdf-to-300kb" className="font-semibold text-primary hover:underline">Compress a PDF to 300KB</Link></li>
+            <li><Link href="/tools/compress-pdf-to-500kb" className="font-semibold text-primary hover:underline">Compress a PDF to 500KB</Link></li>
+            <li><Link href="/use-cases/compress-pdf-for-google-classroom" className="font-semibold text-primary hover:underline">Google Classroom file size limit explained</Link></li>
+            <li><Link href="/tools/compress-image" className="font-semibold text-primary hover:underline">Compress an image to a target KB size</Link></li>
           </ul>
         </section>
         <div className="mt-8">

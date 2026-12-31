@@ -54,12 +54,13 @@ export function WorkflowPipelineRunner({ slug }: { slug: string }) {
   // Contextual per-recipe runtime config
   const [batesPrefix, setBatesPrefix] = useState('FED-');
   const [batesStart, setBatesStart] = useState(1);
-  const [contractParty, setContractParty] = useState('Acme Client LLC');
-  const [signerName, setSignerName] = useState('Alex Morgan');
+  const [contractParty, setContractParty] = useState('');
+  const [signerName, setSignerName] = useState('');
   const [signerEmail, setSignerEmail] = useState('');
   const [protectPassword, setProtectPassword] = useState('');
   const [bankPdfPassword, setBankPdfPassword] = useState('');
   const [carrierPreset, setCarrierPreset] = useState('usps');
+  const [customRedactTerm, setCustomRedactTerm] = useState('');
   const [piiCats, setPiiCats] = useState<PiiCategory[]>(['ssn', 'ein', 'card', 'phone', 'email', 'iban']);
 
   const revokeResultUrls = useCallback((res: PipelineExecutionResult | null) => {
@@ -107,6 +108,10 @@ export function WorkflowPipelineRunner({ slug }: { slug: string }) {
       setCheckpoints([]);
       setActiveStepIndex(null);
       setFiles(sample);
+      if (recipe.slug === 'freelance-contract-sign-and-lock') {
+        setContractParty((v) => v || 'Acme Client LLC');
+        setSignerName((v) => v || 'Alex Morgan');
+      }
       toast.success(`Loaded sample input for ${recipe.shortTitle}`);
     } catch {
       toast.error('Could not generate sample input file.');
@@ -134,6 +139,7 @@ export function WorkflowPipelineRunner({ slug }: { slug: string }) {
       bankPdfPassword,
       carrierPreset,
       piiCategories: piiCats,
+      customRedactTerm,
     };
 
     try {
@@ -403,12 +409,12 @@ export function WorkflowPipelineRunner({ slug }: { slug: string }) {
               <div className="space-y-2.5">
                 <div className="space-y-1">
                   <Label htmlFor="contract-party" className="text-xs">Client / Party Name</Label>
-                  <Input id="contract-party" value={contractParty} onChange={(e) => setContractParty(e.target.value)} className="h-9 text-xs" />
+                  <Input id="contract-party" placeholder="Optional" value={contractParty} onChange={(e) => setContractParty(e.target.value)} className="h-9 text-xs" />
                 </div>
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="space-y-1">
                     <Label htmlFor="signer-name" className="text-xs">Legal Signer Name</Label>
-                    <Input id="signer-name" value={signerName} onChange={(e) => setSignerName(e.target.value)} className="h-9 text-xs" />
+                    <Input id="signer-name" placeholder="Required" value={signerName} onChange={(e) => setSignerName(e.target.value)} className="h-9 text-xs" />
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor="signer-email" className="text-xs">Signer Email (Audit)</Label>
@@ -417,7 +423,7 @@ export function WorkflowPipelineRunner({ slug }: { slug: string }) {
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="lock-pwd" className="text-xs">Optional Lock Password (4+ chars)</Label>
-                  <Input id="lock-pwd" type="password" placeholder="Leave empty for read-only flatten" value={protectPassword} onChange={(e) => setProtectPassword(e.target.value)} className="h-9 text-xs" />
+                  <Input id="lock-pwd" type="password" placeholder="Leave empty to skip" value={protectPassword} onChange={(e) => setProtectPassword(e.target.value)} className="h-9 text-xs" />
                 </div>
               </div>
             )}
@@ -457,6 +463,7 @@ export function WorkflowPipelineRunner({ slug }: { slug: string }) {
                     <button
                       key={cat}
                       type="button"
+                      aria-pressed={piiCats.includes(cat)}
                       onClick={() => togglePii(cat)}
                       className={`px-2.5 py-1 rounded-full border text-[11px] font-semibold uppercase ${
                         piiCats.includes(cat) ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground'
@@ -466,6 +473,9 @@ export function WorkflowPipelineRunner({ slug }: { slug: string }) {
                     </button>
                   ))}
                 </div>
+                <Label htmlFor="custom-redact" className="text-xs">Also redact these words (comma-separated)</Label>
+                <Input id="custom-redact" placeholder="Names, addresses, record numbers" value={customRedactTerm} onChange={(e) => setCustomRedactTerm(e.target.value)} className="h-9 text-xs" />
+                <p className="text-xs text-muted-foreground">Names and addresses are not detected automatically. Review the result before sharing.</p>
               </div>
             )}
 

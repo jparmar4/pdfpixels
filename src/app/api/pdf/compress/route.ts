@@ -52,10 +52,10 @@ const compressionProfiles: Record<CompressionLevel, CompressionProfile> = {
   less: {
     // High quality: prefer print-ready image fidelity
     pdfSettings: '/printer',
-    colorImageResolution: 220,
-    grayImageResolution: 220,
+    colorImageResolution: 300,
+    grayImageResolution: 300,
     monoImageResolution: 400,
-    jpegQuality: 88,
+    jpegQuality: 92,
     colorDownsampleThreshold: 1.5,
     grayDownsampleThreshold: 1.5,
     minimumReduction: 0.02,
@@ -373,8 +373,8 @@ export async function POST(req: NextRequest) {
 
     const tempDir = os.tmpdir()
     const id = crypto.randomUUID()
-    inputPath = path.join(tempDir, `${id}.pdf`)
-    outputPath = path.join(tempDir, `${id}-compressed.pdf`)
+    inputPath = path.join(tempDir, `pdfpixels-${id}.pdf`)
+    outputPath = path.join(tempDir, `pdfpixels-${id}-compressed.pdf`)
     await fs.promises.writeFile(inputPath, originalBuffer)
 
     let compressed: Buffer | null = null

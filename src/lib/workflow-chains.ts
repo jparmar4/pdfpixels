@@ -56,9 +56,14 @@ export const WORKFLOW_CHAINS: Record<string, WorkflowChainTarget[]> = {
     { slug: 'add-page-numbers-to-pdf', actionLabel: 'Number Pages' },
   ],
   'deskew-pdf': [
+    { slug: 'upscale-pdf', actionLabel: 'Enhance Scan Quality' },
     { slug: 'ocr-pdf', actionLabel: 'Run Text OCR' },
     { slug: 'compress-pdf', actionLabel: 'Shrink Scan Size' },
-    { slug: 'organize-pdf', actionLabel: 'Reorder Pages' },
+  ],
+  'upscale-pdf': [
+    { slug: 'ocr-pdf', actionLabel: 'Make Text Searchable' },
+    { slug: 'compress-pdf', actionLabel: 'Shrink File Size' },
+    { slug: 'deskew-pdf', actionLabel: 'Straighten Remaining Pages' },
   ],
   'header-footer-pdf': [
     { slug: 'compress-pdf', actionLabel: 'Shrink File Size' },
@@ -207,12 +212,17 @@ export const WORKFLOW_CHAINS: Record<string, WorkflowChainTarget[]> = {
   ],
   'html-to-pdf': [
     { slug: 'compress-pdf', actionLabel: 'Shrink PDF Size' },
-    { slug: 'sign-pdf', actionLabel: 'Sign Document' },
+    { slug: 'pdf-to-html', actionLabel: 'Convert PDF to HTML' },
     { slug: 'merge-pdf', actionLabel: 'Merge with Others' },
   ],
   'pdf-to-markdown': [
     { slug: 'summarize-pdf', actionLabel: 'Summarize Key Points' },
     { slug: 'markdown-to-pdf', actionLabel: 'Export Markdown PDF' },
+    { slug: 'pdf-to-html', actionLabel: 'Export HTML Page' },
+  ],
+  'pdf-to-html': [
+    { slug: 'html-to-pdf', actionLabel: 'Convert HTML Back to PDF' },
+    { slug: 'pdf-to-markdown', actionLabel: 'Convert to Markdown' },
     { slug: 'pdf-to-text', actionLabel: 'Extract Plain Text' },
   ],
   'summarize-pdf': [
@@ -313,7 +323,7 @@ export const WORKFLOW_CHAINS: Record<string, WorkflowChainTarget[]> = {
   'upscale-image': [
     { slug: 'compress-image', actionLabel: 'Optimize File Size' },
     { slug: 'resize-image', actionLabel: 'Adjust Exact Size' },
-    { slug: 'image-to-pdf', actionLabel: 'Convert to PDF' },
+    { slug: 'upscale-pdf', actionLabel: 'Upscale a Whole PDF' },
   ],
   'heic-to-jpg': [
     { slug: 'compress-image', actionLabel: 'Compress Photo KB' },
@@ -387,7 +397,7 @@ function buildSameCategoryCandidates(sourceTool: Tool): WorkflowChainTarget[] {
  * Resolves 3 contextual next-step tools with concise action labels for a source tool slug or id.
  * Falls back to top complementary tools within the exact same tool category before global defaults.
  */
-export function getNextStepChain(sourceSlugOrId: string): NextStepChainItem[] {
+export function getNextStepChain(sourceSlugOrId: string, allow?: (slug: string) => boolean): NextStepChainItem[] {
   const sourceTool = resolveTool(sourceSlugOrId);
   const canonicalSlug = sourceTool?.slug ?? sourceSlugOrId;
 
@@ -400,19 +410,22 @@ export function getNextStepChain(sourceSlugOrId: string): NextStepChainItem[] {
     }
   }
 
-  const sameCategoryTargets = sourceTool ? buildSameCategoryCandidates(sourceTool) : [];
+  // Tools that output a PDF should suggest PDF tools next.
+  const outputsPdf = canonicalSlug.endsWith('-to-pdf');
+  const sameCategoryTargets = sourceTool && !outputsPdf ? buildSameCategoryCandidates(sourceTool) : [];
   const crossDeckFallbacks: WorkflowChainTarget[] =
-    sourceTool && IMAGE_TOOL_IDS.has(sourceTool.id)
+    sourceTool && IMAGE_TOOL_IDS.has(sourceTool.id) && !outputsPdf
       ? [
           { slug: 'compress-image', actionLabel: 'Shrink File Size' },
           { slug: 'resize-image', actionLabel: 'Resize Dimensions' },
           { slug: 'image-to-pdf', actionLabel: 'Convert to PDF' },
         ]
-      : sourceTool && PDF_TOOL_IDS.has(sourceTool.id)
+      : sourceTool && (PDF_TOOL_IDS.has(sourceTool.id) || outputsPdf)
         ? [
             { slug: 'compress-pdf', actionLabel: 'Shrink File Size' },
             { slug: 'sign-pdf', actionLabel: 'Add e-Signature' },
             { slug: 'protect-pdf', actionLabel: 'Lock with Password' },
+            ...(allow ? [{ slug: 'merge-pdf', actionLabel: 'Combine PDFs' }] : []),
           ]
         : [
             { slug: 'compress-pdf', actionLabel: 'Shrink File Size' },
@@ -427,6 +440,7 @@ export function getNextStepChain(sourceSlugOrId: string): NextStepChainItem[] {
     if (seenSlugs.has(entry.slug)) continue;
     const targetTool = resolveTool(entry.slug);
     if (!targetTool) continue;
+    if (allow && !allow(targetTool.slug)) continue;
     seenSlugs.add(targetTool.slug);
     items.push({
       tool: targetTool,

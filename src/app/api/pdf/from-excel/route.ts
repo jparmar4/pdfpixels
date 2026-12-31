@@ -2,6 +2,8 @@ import { apiError, apiInternalError } from '@/lib/api-response';
 import { pdfBinaryResponse, sanitizeDownloadFileName, toSafeWinAnsi } from '@/lib/pdf-api';
 import { xlsxBufferToCsvText } from '@/lib/office-pdf-fallback';
 import { NextRequest } from 'next/server';
+import { wrapPdfText } from '@/lib/pdf-unicode-text';
+import { createServerPdfTextWriter } from '@/lib/pdf-unicode-text-server';
 import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 
 export const maxDuration = 60;
@@ -12,7 +14,31 @@ const OFFICE_BYTES = 25 * 1024 * 1024;
 /**
  * Minimal CSV table parse: rows -> cells, tolerating quoted commas.
  */
-function parseCsvRows(text: string): string[][] {
+/** European Excel exports use ";" and some tools use tabs. */
+function detectDelimiter(text: string): string {
+  const head = (text.split(/\r?\n/, 1)[0] ?? '').replace(/"[^"]*"/g, '');
+  let best = ',';
+  let bestCount = head.split(',').length - 1;
+  for (const candidate of [';', '\t', '|']) {
+    const count = head.split(candidate).length - 1;
+    if (count > bestCount) {
+      best = candidate;
+      bestCount = count;
+    }
+  }
+  return best;
+}
+
+function decodeCsv(buffer: Buffer): string {
+  if (buffer[0] === 0xff && buffer[1] === 0xfe) return buffer.subarray(2).toString('utf16le');
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+  } catch {
+    return new TextDecoder('windows-1252').decode(buffer);
+  }
+}
+
+function parseCsvRows(text: string, delimiter = ','): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = '';
@@ -32,7 +58,7 @@ function parseCsvRows(text: string): string[][] {
       }
     } else if (ch === '"') {
       inQuotes = true;
-    } else if (ch === ',') {
+    } else if (ch === delimiter) {
       row.push(cell);
       cell = '';
     } else if (ch === '\n' || ch === '\r') {
@@ -62,7 +88,12 @@ function wrapCellText(
   font: { widthOfTextAtSize: (t: string, size: number) => number },
   fontSize: number,
   maxWidth: number,
+  clean?: (t: string) => string,
 ): string[] {
+  if (clean) {
+    const wrapped = wrapPdfText(clean(text), font, fontSize, maxWidth).slice(0, 6);
+    return wrapped.length ? wrapped : [''];
+  }
   const safe = toWinAnsi(text).trim();
   if (!safe) return [''];
   const words = safe.split(/\s+/);
@@ -92,8 +123,9 @@ function wrapCellText(
 
 async function renderCsvPdf(rows: string[][]): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
-  const font = await doc.embedFont(StandardFonts.Helvetica);
-  const boldFont = await doc.embedFont(StandardFonts.HelveticaBold);
+  const unicode = await createServerPdfTextWriter(doc).layoutFonts(rows.slice(0, 2000).flat());
+  const font = unicode?.regular ?? await doc.embedFont(StandardFonts.Helvetica);
+  const boldFont = unicode?.bold ?? await doc.embedFont(StandardFonts.HelveticaBold);
   const pageWidth = 842; // A4 landscape
   const pageHeight = 595;
   const margin = 36;
@@ -109,7 +141,7 @@ async function renderCsvPdf(rows: string[][]): Promise<Uint8Array> {
   const drawHeader = () => {
     const header = rows[0] ?? [];
     const wrapped = Array.from({ length: maxCells }, (_, c) =>
-      wrapCellText(header[c] ?? '', boldFont, fontSize, colWidth - cellPad * 2),
+      wrapCellText(header[c] ?? '', boldFont, fontSize, colWidth - cellPad * 2, unicode?.clean),
     );
     const rowHeight = Math.max(...wrapped.map((lines) => lines.length), 1) * lineHeight + cellPad * 2;
     page.drawRectangle({
@@ -147,7 +179,7 @@ async function renderCsvPdf(rows: string[][]): Promise<Uint8Array> {
 
   for (let r = 1; r < rows.length && r < 2000; r++) {
     const wrapped = Array.from({ length: maxCells }, (_, c) =>
-      wrapCellText(rows[r][c] ?? '', font, fontSize, colWidth - cellPad * 2),
+      wrapCellText(rows[r][c] ?? '', font, fontSize, colWidth - cellPad * 2, unicode?.clean),
     );
     const rowHeight = Math.max(...wrapped.map((lines) => lines.length), 1) * lineHeight + cellPad * 2;
     if (y - rowHeight < margin) {
@@ -213,8 +245,8 @@ export async function POST(request: NextRequest) {
     } catch (error) {
       const { isLibreOfficeMissingError } = await import('@/lib/libreoffice');
       if (isCsv) {
-        console.error('LibreOffice Excel to PDF failed, using CSV fallback:', error);
-        csvText = buffer.toString('utf8');
+        if (!isLibreOfficeMissingError(error)) console.error('LibreOffice Excel to PDF failed, using CSV fallback:', error);
+        csvText = decodeCsv(buffer);
       } else if (isXlsx && isLibreOfficeMissingError(error)) {
         try {
           csvText = await xlsxBufferToCsvText(buffer);
@@ -234,7 +266,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Native table PDF fallback (.csv or pure-JS .xlsx parser).
-    const parsed = parseCsvRows(csvText);
+    const parsed = parseCsvRows(csvText.replace(/^\uFEFF/, ''), isCsv ? detectDelimiter(csvText) : ',');
     if (parsed.length === 0) {
       return apiError('The spreadsheet is empty or contains no readable cells.', 400);
     }

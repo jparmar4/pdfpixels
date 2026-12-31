@@ -6,6 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useActiveTool } from '@/hooks/use-active-tool';
+import { getSplitDictionary } from '@/lib/locale-split-ui';
+import { getPdfCommonCopy, isDamagedPdfError } from '@/lib/locale-table';
+import { resolveDictionaryLocale } from '@/lib/locale-ui';
 import { useConsumeChainedFile } from '@/hooks/use-consume-chained-file';
 import { useSyncMobileCtaBar } from '@/hooks/use-sync-mobile-cta-bar';
 import { ToolPageHeader } from './tool-page-header';
@@ -48,6 +51,9 @@ interface SplitResult {
 
 export function PDFSplitWorkspace() {
   const { activeTool, isProcessing, progress, setIsProcessing, setProgress, reset } = useActiveTool();
+  const locale = resolveDictionaryLocale(activeTool?.locale);
+  const copy = getSplitDictionary(locale);
+  const toolHref = (slug: string) => (locale === 'en' ? `/tools/${slug}` : `/${locale}/tools/${slug}`);
 
   const [file, setFile] = useState<File | null>(null);
   const [pdfInfo, setPdfInfo] = useState<PDFInfo | null>(null);
@@ -56,7 +62,8 @@ export function PDFSplitWorkspace() {
   const [pageRange, setPageRange] = useState('');
   const [singlePage, setSinglePage] = useState('1');
   const [sizeLimitMb, setSizeLimitMb] = useState('25');
-  const [statusLabel, setStatusLabel] = useState<'Idle' | 'Uploading' | 'Processing' | 'Finalizing'>('Idle');
+  const [statusKey, setStatusKey] = useState<'idle' | 'processing' | 'finalizing'>('idle');
+  const statusLabel = copy[statusKey];
   const fileInputRef = useRef<HTMLInputElement>(null);
   const prefersReducedMotion = useReducedMotion();
   useSyncMobileCtaBar(Boolean(file && !result));
@@ -77,11 +84,11 @@ export function PDFSplitWorkspace() {
 
   const loadPdfMeta = useCallback(async (selectedFile: File) => {
     if (selectedFile.size === 0) {
-      toast.error('This file is empty (0 bytes). Please choose a valid PDF.');
+      toast.error(copy.emptyFile);
       return;
     }
     if (selectedFile.size > 50 * 1024 * 1024) {
-      toast.error('File too large. Maximum size is 50 MB.');
+      toast.error(copy.tooLarge);
       return;
     }
     setFile(selectedFile);
@@ -96,7 +103,7 @@ export function PDFSplitWorkspace() {
       const bytes = await selectedFile.arrayBuffer();
       const pdf = await PDFDocument.load(bytes, { ignoreEncryption: true });
       if (pdf.isEncrypted) {
-        toast.warning('This PDF is password-protected — unlock it before splitting.');
+        toast.warning(copy.passwordProtected);
       }
       const pageCount = pdf.getPageCount();
       setPdfInfo({
@@ -104,11 +111,11 @@ export function PDFSplitWorkspace() {
         size: selectedFile.size,
         pageCount,
       });
-      toast.success(`PDF added · ${pageCount} page${pageCount === 1 ? '' : 's'}`);
+      toast.success(copy.added(pageCount));
     } catch {
-      toast.warning('Could not preview this PDF — it may be corrupt. Splitting may fail.');
+      toast.warning(copy.corruptPreview);
     }
-  }, []);
+  }, [copy]);
 
   useConsumeChainedFile(
     loadPdfMeta,
@@ -120,9 +127,9 @@ export function PDFSplitWorkspace() {
     if (selectedFile && selectedFile.name.toLowerCase().endsWith('.pdf')) {
       void loadPdfMeta(selectedFile);
     } else if (selectedFile) {
-      toast.error('Please select a PDF file');
+      toast.error(copy.selectPdf);
     }
-  }, [loadPdfMeta]);
+  }, [copy.selectPdf, loadPdfMeta]);
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -130,18 +137,18 @@ export function PDFSplitWorkspace() {
     if (droppedFile && droppedFile.name.toLowerCase().endsWith('.pdf')) {
       void loadPdfMeta(droppedFile);
     } else {
-      toast.error('Please drop a PDF file');
+      toast.error(copy.dropPdf);
     }
-  }, [loadPdfMeta]);
+  }, [copy.dropPdf, loadPdfMeta]);
 
   const handleProcess = useCallback(async () => {
     if (!file) {
-      toast.error('Please upload a PDF file first');
+      toast.error(copy.uploadFirst);
       return;
     }
 
     setIsProcessing(true);
-    setStatusLabel('Processing');
+    setStatusKey('processing');
     setProgress(25);
 
     try {
@@ -153,13 +160,13 @@ export function PDFSplitWorkspace() {
         maxSizeMb: sizeLimitMb,
       });
 
-      setStatusLabel('Finalizing');
+      setStatusKey('finalizing');
       setProgress(100);
 
       if (splitOut.singlePdfBytes) {
-        const copy = new Uint8Array(splitOut.singlePdfBytes.byteLength);
-        copy.set(splitOut.singlePdfBytes);
-        const blob = new Blob([copy.buffer], { type: 'application/pdf' });
+        const bytesCopy = new Uint8Array(splitOut.singlePdfBytes.byteLength);
+        bytesCopy.set(splitOut.singlePdfBytes);
+        const blob = new Blob([bytesCopy.buffer], { type: 'application/pdf' });
         const pdfUrl = URL.createObjectURL(blob);
 
         setResult((previous) => {
@@ -172,7 +179,7 @@ export function PDFSplitWorkspace() {
             pdfUrl,
           };
         });
-        toast.success(`Extracted ${splitOut.extractedPages?.length || 1} page(s) locally (Zero Server Upload)!`);
+        toast.success(copy.extracted(splitOut.extractedPages?.length || 1));
       } else if (splitOut.partFiles) {
         const pages = splitOut.partFiles.map((part) => ({
           pageNumber: part.pageNumber,
@@ -191,8 +198,8 @@ export function PDFSplitWorkspace() {
         });
         toast.success(
           resultMode === 'by-size'
-            ? `Split into ${pages.length} parts under ${sizeLimitMb}MB locally!`
-            : `Split into ${pages.length} PDF files locally (Zero Server Upload)!`,
+            ? copy.splitSize(pages.length, sizeLimitMb)
+            : copy.splitAll(pages.length),
         );
       }
 
@@ -200,12 +207,12 @@ export function PDFSplitWorkspace() {
         document.getElementById('split-result')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to split PDF. Please try again.');
+      toast.error(error instanceof Error ? (isDamagedPdfError(error.message) ? getPdfCommonCopy(locale).readFailed : error.message) : copy.splitFailed);
     } finally {
       setIsProcessing(false);
-      setStatusLabel('Idle');
+      setStatusKey('idle');
     }
-  }, [file, mode, pageRange, singlePage, sizeLimitMb, setIsProcessing, setProgress, revokeResult]);
+  }, [copy, locale, file, mode, pageRange, singlePage, sizeLimitMb, setIsProcessing, setProgress, revokeResult]);
 
   const handleDownload = useCallback((pdfUrl?: string, fileName?: string) => {
     const url = pdfUrl || result?.pdfUrl;
@@ -217,10 +224,10 @@ export function PDFSplitWorkspace() {
       document.body.appendChild(link);
       link.click();
       link.remove();
-      toast.success('Download started');
+      toast.success(copy.downloadStarted);
       recordDownloadSuccess();
     }
-  }, [result]);
+  }, [copy.downloadStarted, result]);
 
   const handleDownloadAllPages = useCallback(async () => {
     if (!result?.pages?.length) return;
@@ -241,11 +248,11 @@ export function PDFSplitWorkspace() {
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
-      toast.success(`Downloaded ${result.pages.length} pages as ZIP`);
+      toast.success(copy.zipDownloaded(result.pages.length));
     } catch {
-      toast.error('Could not build ZIP — download pages individually');
+      toast.error(copy.zipFailed);
     }
-  }, [result]);
+  }, [copy, result]);
 
   const handleReset = useCallback(() => {
     if (result?.pdfUrl) URL.revokeObjectURL(result.pdfUrl);
@@ -285,7 +292,7 @@ export function PDFSplitWorkspace() {
         {result?.pdfUrl && (
           <Button onClick={() => handleDownload()} className="gap-2 btn-premium rounded-xl">
             <Download className="w-4 h-4" />
-            Download PDF
+            {copy.downloadPdf}
           </Button>
         )}
       </ToolPageHeader>
@@ -293,7 +300,7 @@ export function PDFSplitWorkspace() {
       {/* Main Content */}
       <PrivateModeBadge
         className="mb-3"
-        description="PDF page splitting runs 100% locally in browser memory via pdf-lib — zero files leave your device."
+        description={copy.privateDescription}
       />
       <div className="grid lg:grid-cols-3 gap-5">
         {/* Left Panel - Upload & Preview */}
@@ -303,33 +310,25 @@ export function PDFSplitWorkspace() {
             <motion.div
               onDragOver={(e) => e.preventDefault()}
               onDrop={handleDrop}
-              role="button"
-              tabIndex={0}
-              aria-label="Upload PDF file"
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  fileInputRef.current?.click();
-                }
-              }}
-              className="drop-zone relative flex flex-col items-center justify-center p-7 md:p-8 rounded-2xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              data-dropzone=""
+              className="drop-zone premium-dropzone workspace-dropzone relative flex flex-col items-center justify-center rounded-3xl cursor-pointer"
             >
               <input
                 ref={fileInputRef}
                 type="file"
                 accept=".pdf,application/pdf,application/x-pdf"
-                aria-label="Select PDF file to split"
+                aria-label={copy.selectAria}
                 onChange={handleFileSelect}
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
               />
 
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center mb-3">
-                <FileText className="w-7 h-7 text-primary" />
+              <div className="icon-tile-solid w-14 h-14 md:w-16 md:h-16 rounded-[18px] flex items-center justify-center mb-4">
+                <FileText className="w-7 h-7 text-white" />
               </div>
 
-              <p className="text-lg font-bold tracking-tight">Upload a PDF</p>
-              <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-                Drag, drop, or click to choose a file
+              <p className="text-lg md:text-xl font-bold tracking-tight">{copy.uploadPdf}</p>
+              <p className="max-w-md text-[13px] sm:text-sm leading-6 text-muted-foreground mt-1.5">
+                {copy.uploadHint}
               </p>
             </motion.div>
           ) : (
@@ -338,20 +337,20 @@ export function PDFSplitWorkspace() {
               animate={{ opacity: 1, y: 0 }}
               className="rounded-2xl border border-border bg-card p-6"
             >
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-xl bg-red-500/10 flex items-center justify-center">
-                  <FileText className="w-8 h-8 text-red-500" />
+              <div className="flex flex-wrap items-center gap-4 sm:flex-nowrap">
+                <div className="icon-tile-solid tile-rose w-14 h-14 shrink-0 rounded-2xl flex items-center justify-center">
+                  <FileText className="w-7 h-7 text-white" />
                 </div>
-                <div className="flex-1">
-                  <h3 className="font-semibold">{pdfInfo?.name}</h3>
-                  <div className="flex items-center gap-3 text-sm text-muted-foreground mt-1">
+                <div className="min-w-0 flex-1">
+                  <h3 className="break-words font-semibold">{pdfInfo?.name}</h3>
+                  <div className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground mt-1">
                     <span>PDF</span>
                     <span>•</span>
                     <span>{formatSize(pdfInfo?.size || 0)}</span>
                     {(pdfInfo?.pageCount || result?.totalPages) ? (
                       <>
                         <span>•</span>
-                        <span>{pdfInfo?.pageCount || result?.totalPages} pages</span>
+                        <span>{copy.pages(pdfInfo?.pageCount || result?.totalPages || 0)}</span>
                       </>
                     ) : null}
                   </div>
@@ -365,7 +364,7 @@ export function PDFSplitWorkspace() {
                   setPdfInfo(null);
                   setResult(null);
                 }}>
-                  Change
+                  {copy.change}
                 </Button>
               </div>
             </motion.div>
@@ -374,8 +373,8 @@ export function PDFSplitWorkspace() {
           <ToolLimitNotice
             limits={
               activeTool?.id === 'split-pdf-by-size'
-                ? ['PDF only · max 50 MB', 'Parts sized by real saved output, not estimates', 'Up to 100 parts per run · single oversized pages stay whole']
-                : ['PDF only', 'Max file size: 50MB', `Split-all exports up to ${platformLimits.pdf.split.clientSplitAllMaxPages} pages per run`]
+                ? [copy.limitBySizePdf, copy.limitBySizeReal, copy.limitBySizeParts]
+                : [copy.limitPdf, copy.limitSize, copy.splitAllLimit(platformLimits.pdf.split.clientSplitAllMaxPages)]
             }
           />
 
@@ -390,18 +389,18 @@ export function PDFSplitWorkspace() {
                 className="mb-4"
               >
                 <ResultCard
-                  title="PDF extract ready"
-                  description="Selected pages were extracted successfully in browser memory."
-                  primaryMeta={result.extractedPages?.length ? `${result.extractedPages.length} extracted page(s)` : undefined}
+                  title={copy.extractTitle}
+                  description={copy.extractBody}
+                  primaryMeta={result.extractedPages?.length ? copy.extractedPages(result.extractedPages.length) : undefined}
                   onDownload={() => handleDownload()}
-                  downloadLabel="Download extracted PDF"
+                  downloadLabel={copy.downloadExtracted}
                   originalSize={file?.size}
                   formatLabel="PDF"
                   resultUrl={result.pdfUrl}
                   resultFileName={result.fileName}
                   nextActions={[
-                    { label: 'Compress PDF', href: '/tools/compress-pdf' },
-                    { label: 'Merge PDF', href: '/tools/merge-pdf' },
+                    { label: copy.compressPdf, href: toolHref('compress-pdf') },
+                    { label: copy.mergePdf, href: toolHref('merge-pdf') },
                   ]}
                 />
               </motion.div>
@@ -417,17 +416,17 @@ export function PDFSplitWorkspace() {
                 <div className="p-4 border-b border-border flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="font-medium">
-                      {result.mode === 'by-size' ? `Size-split parts (${result.pages.length})` : `Split pages (${result.pages.length})`}
+                      {result.mode === 'by-size' ? copy.sizeParts(result.pages.length) : copy.splitPages(result.pages.length)}
                     </h3>
                     {result.truncated ? (
                       <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300">
-                        This PDF has {result.totalPages} pages. Split-all exported the first {result.pages.length} pages. Use Range mode for the remaining pages.
+                        {copy.truncated(result.totalPages, result.pages.length)}
                       </p>
                     ) : null}
                   </div>
                   <Button size="sm" className="btn-premium rounded-xl gap-1.5" onClick={handleDownloadAllPages}>
                     <Download className="w-3.5 h-3.5" />
-                    Download all as ZIP
+                    {copy.downloadZip}
                   </Button>
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 p-4 max-h-96 overflow-y-auto">
@@ -444,7 +443,7 @@ export function PDFSplitWorkspace() {
                           <FileText className="w-5 h-5 text-red-500" />
                         </div>
                         <div>
-                          <p className="text-sm font-medium">{result.mode === 'by-size' ? 'Part' : 'Page'} {page.pageNumber}</p>
+                          <p className="text-sm font-medium">{result.mode === 'by-size' ? copy.part : copy.page} {page.pageNumber}</p>
                           <p className="text-xs text-muted-foreground truncate max-w-[120px]">{page.fileName}</p>
                         </div>
                       </div>
@@ -454,7 +453,7 @@ export function PDFSplitWorkspace() {
                         onClick={() => handleDownload(page.pdfUrl, page.fileName)}
                       >
                         <Download className="w-3 h-3 mr-1" />
-                        Download
+                        {copy.download}
                       </Button>
                     </motion.div>
                   ))}
@@ -466,11 +465,11 @@ export function PDFSplitWorkspace() {
 
         {/* Right Panel - Settings */}
         <div className="space-y-6">
-          <div className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-md overflow-hidden shadow-premium">
-            <div className="p-5 border-b border-border/40 bg-gradient-to-r from-primary/10 to-transparent">
+          <div className="rounded-2xl border border-border bg-card overflow-hidden">
+            <div className="workspace-panel-head p-5 border-b">
               <h3 className="font-bold flex items-center gap-2.5 tracking-tight text-foreground">
                 <Sparkles className="w-4 h-4 text-primary" />
-                Split Options
+                {copy.splitOptions}
               </h3>
             </div>
 
@@ -478,12 +477,12 @@ export function PDFSplitWorkspace() {
               <Tabs value={mode} onValueChange={(v) => setMode(v as typeof mode)}>
                 <TabsList className={`w-full grid ${activeTool?.id === 'split-pdf-by-size' ? 'grid-cols-1' : 'grid-cols-3'}`}>
                   {activeTool?.id === 'split-pdf-by-size' ? (
-                    <TabsTrigger value="size">By File Size</TabsTrigger>
+                    <TabsTrigger value="size">{copy.bySize}</TabsTrigger>
                   ) : (
                     <>
-                      <TabsTrigger value="all">All Pages</TabsTrigger>
-                      <TabsTrigger value="range">Range</TabsTrigger>
-                      <TabsTrigger value="single">Single</TabsTrigger>
+                      <TabsTrigger value="all">{copy.allPages}</TabsTrigger>
+                      <TabsTrigger value="range">{copy.range}</TabsTrigger>
+                      <TabsTrigger value="single">{copy.single}</TabsTrigger>
                     </>
                   )}
                 </TabsList>
@@ -491,9 +490,9 @@ export function PDFSplitWorkspace() {
                 {activeTool?.id !== 'split-pdf-by-size' && (
                   <TabsContent value="all" className="mt-4">
                     <div className="p-4 rounded-xl bg-muted/50 space-y-1">
-                      <p className="text-sm font-medium">Create one file per page</p>
+                      <p className="text-sm font-medium">{copy.onePerPage}</p>
                       <p className="text-sm text-muted-foreground">
-                        Best for sharing or removing specific pages quickly.
+                        {copy.onePerPageHint}
                       </p>
                     </div>
                   </TabsContent>
@@ -501,23 +500,23 @@ export function PDFSplitWorkspace() {
 
                 <TabsContent value="range" className="space-y-4 mt-4">
                   <div className="space-y-2">
-                    <Label htmlFor="page-range">Page range</Label>
+                    <Label htmlFor="page-range">{copy.pageRange}</Label>
                     <Input id="page-range"
-                      placeholder="e.g., 1-3,5,7-9"
+                      placeholder={copy.rangePlaceholder}
                       value={pageRange}
                       onChange={(e) => setPageRange(e.target.value)}
                     />
                     {pdfInfo?.pageCount ? (
                       <div className="flex flex-wrap gap-1.5">
                         {[
-                          { label: 'First 3', value: '1-3' },
-                          { label: 'First 5', value: '1-5' },
+                          { label: copy.first3, value: '1-3' },
+                          { label: copy.first5, value: '1-5' },
                           {
-                            label: 'Last page',
+                            label: copy.lastPage,
                             value: String(pdfInfo.pageCount),
                           },
                           {
-                            label: 'All',
+                            label: copy.all,
                             value: `1-${pdfInfo.pageCount}`,
                           },
                         ].map((p) => (
@@ -535,14 +534,14 @@ export function PDFSplitWorkspace() {
                       </div>
                     ) : null}
                     <p className="text-xs text-muted-foreground">
-                      Enter pages to extract into one PDF (e.g. 1-3,5,7-9)
+                      {copy.rangeHint}
                     </p>
                   </div>
                 </TabsContent>
 
                 <TabsContent value="single" className="space-y-4 mt-4">
                   <div className="space-y-2">
-                    <Label htmlFor="page-number">Page number</Label>
+                    <Label htmlFor="page-number">{copy.pageNumber}</Label>
                     <Input id="page-number"
                       type="number"
                       min={1}
@@ -551,17 +550,16 @@ export function PDFSplitWorkspace() {
                       onChange={(e) => setSinglePage(e.target.value)}
                     />
                     <p className="text-xs text-muted-foreground">
-                      Extract one page
-                      {pdfInfo?.pageCount ? ` (1–${pdfInfo.pageCount})` : ''}
+                      {copy.extractOne(pdfInfo?.pageCount)}
                     </p>
                   </div>
                 </TabsContent>
 
                 <TabsContent value="size" className="space-y-4 mt-4">
                   <div className="space-y-2">
-                    <Label htmlFor="size-limit">Keep every part under</Label>
+                    <Label htmlFor="size-limit">{copy.keepUnder}</Label>
                     <Select value={sizeLimitMb} onValueChange={setSizeLimitMb}>
-                      <SelectTrigger id="size-limit" aria-label="Maximum size per part">
+                      <SelectTrigger id="size-limit" aria-label={copy.keepUnder}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -571,13 +569,12 @@ export function PDFSplitWorkspace() {
                         <SelectItem value="8">8 MB</SelectItem>
                         <SelectItem value="10">10 MB</SelectItem>
                         <SelectItem value="15">15 MB</SelectItem>
-                        <SelectItem value="20">20 MB — Outlook</SelectItem>
-                        <SelectItem value="25">25 MB — Gmail</SelectItem>
+                        <SelectItem value="20">{copy.outlook}</SelectItem>
+                        <SelectItem value="25">{copy.gmail}</SelectItem>
                       </SelectContent>
                     </Select>
                     <p className="text-xs text-muted-foreground">
-                      Pages fill each part in order; a new part starts just before the limit is crossed.
-                      Email adds ~30% overhead — pick a limit about a quarter below the provider cap.
+                      {copy.sizeHint}
                     </p>
                   </div>
                 </TabsContent>
@@ -585,7 +582,7 @@ export function PDFSplitWorkspace() {
 
               <div className="pt-4 space-y-3">
                 <Button
-                  className="w-full btn-premium py-6 rounded-xl font-bold shadow-xl shadow-primary/20 hover:shadow-primary/40 transition-all"
+                  className="w-full btn-premium h-12 rounded-xl text-[15px] font-semibold"
                   onClick={handleProcess}
                   disabled={
                     !file
@@ -608,7 +605,7 @@ export function PDFSplitWorkspace() {
                   ) : (
                     <>
                       <Scissors className="w-5 h-5 mr-3" />
-                      {mode === 'all' ? 'Split all pages' : mode === 'range' ? 'Extract range' : mode === 'size' ? `Split under ${sizeLimitMb}MB` : 'Extract page'}
+                      {mode === 'all' ? copy.splitAllPages : mode === 'range' ? copy.extractRange : mode === 'size' ? copy.splitUnder(sizeLimitMb) : copy.extractPage}
                     </>
                   )}
                 </Button>
@@ -622,29 +619,29 @@ export function PDFSplitWorkspace() {
                   onClick={handleReset}
                 >
                   <RotateCcw className="w-4 h-4" />
-                  Start Over
+                  {copy.startOver}
                 </Button>
               </div>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-border/40 bg-gradient-to-br from-primary/5 to-transparent p-5 space-y-3">
+          <div className="workspace-note rounded-2xl p-5 space-y-3">
             <h4 className="font-semibold flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-primary" />
-              Split Options Guide
+              {copy.guideTitle}
             </h4>
             <ul className="text-sm text-muted-foreground space-y-2">
               <li className="flex items-start gap-2">
                 <ChevronRight className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                <span><strong>All Pages:</strong> Split into separate files</span>
+                <span>{copy.guideAll}</span>
               </li>
               <li className="flex items-start gap-2">
                 <ChevronRight className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                <span><strong>Range:</strong> Extract specific pages</span>
+                <span>{copy.guideRange}</span>
               </li>
               <li className="flex items-start gap-2">
                 <ChevronRight className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                <span><strong>Single:</strong> Extract one page</span>
+                <span>{copy.guideSingle}</span>
               </li>
             </ul>
           </div>
@@ -652,13 +649,13 @@ export function PDFSplitWorkspace() {
       </div>
 
       {file && !result && (
-        <div className="fixed bottom-0 inset-x-0 z-40 p-3 bg-background/95 backdrop-blur border-t border-border md:hidden">
+        <div data-mobile-cta="" className="fixed bottom-0 inset-x-0 z-40 p-3 bg-background/95 backdrop-blur border-t border-border md:hidden">
           <Button
             className="w-full btn-premium h-11"
             onClick={handleProcess}
             disabled={isProcessing || (mode === 'range' && !pageRange)}
           >
-            {isProcessing ? `${statusLabel} • ${Math.round(progress)}%` : 'Split PDF'}
+            {isProcessing ? `${statusLabel} • ${Math.round(progress)}%` : copy.splitPdf}
           </Button>
         </div>
       )}

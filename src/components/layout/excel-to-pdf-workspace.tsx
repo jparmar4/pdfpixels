@@ -6,7 +6,10 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useActiveTool } from '@/hooks/use-active-tool';
+import { getOfficeBenefits } from '@/lib/locale-office-benefits-ui';
+import { resolveDictionaryLocale } from '@/lib/locale-ui';
 import { getUiDictionary } from '@/lib/locale-ui';
+import { getOfficeConvertDictionary } from '@/lib/locale-office-convert-ui';
 import { ToolResultBar } from './tool-result-bar';
 import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
@@ -28,7 +31,10 @@ function spreadsheetKind(name: string): 'xlsx' | 'xls' | 'csv' | null {
 
 export function ExcelToPDFWorkspace() {
   const { activeTool, uploadedFile, isProcessing, progress, setIsProcessing, setProgress, reset } = useActiveTool();
+  const locale = resolveDictionaryLocale(activeTool?.locale);
+  const t = getOfficeBenefits(locale);
   const ui = getUiDictionary(activeTool?.locale);
+  const officeCopy = getOfficeConvertDictionary(activeTool?.locale);
 
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [resultFile, setResultFile] = useState<File | null>(null);
@@ -45,12 +51,12 @@ export function ExcelToPDFWorkspace() {
       return;
     }
     if (!spreadsheetKind(uploadedFile.name)) {
-      toast.error('Please upload an Excel (.xlsx, .xls) or CSV file');
+      toast.error(officeCopy.needExcel);
       reset();
       return;
     }
-    toast.success('Spreadsheet loaded');
-  }, [uploadedFile, reset]);
+    toast.success(officeCopy.excelLoaded);
+  }, [uploadedFile, reset, officeCopy]);
 
   const handleReset = useCallback(() => {
     if (resultUrl?.startsWith('blob:')) {
@@ -64,7 +70,7 @@ export function ExcelToPDFWorkspace() {
 
   const handleConvert = async () => {
     if (!uploadedFile) {
-      toast.error('Please upload a spreadsheet');
+      toast.error(officeCopy.needExcelUpload);
       return;
     }
 
@@ -85,14 +91,14 @@ export function ExcelToPDFWorkspace() {
       setProgress(90);
 
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: 'Conversion failed' }));
-        throw new Error(err.error || 'Failed to convert Excel to PDF');
+        const err = await res.json().catch(() => ({ error: officeCopy.conversionFailed }));
+        throw new Error(err.error || officeCopy.excelFailed);
       }
 
       const convertEngine = res.headers.get('x-convert-engine');
       const convertNote = res.headers.get('x-convert-note');
       if (convertEngine === 'csv-native' || convertEngine === 'js-xlsx-fallback') {
-        setEngineNote(convertNote || 'LibreOffice was unavailable. Rendered as a wrapped table; Excel formatting, formulas, and extra sheets were not preserved.');
+        setEngineNote(convertNote || officeCopy.excelFallbackNote);
       }
 
       const blob = await res.blob();
@@ -107,10 +113,10 @@ export function ExcelToPDFWorkspace() {
       setResultFileName(outName);
       setProgress(100);
       toast.success(convertEngine === 'libreoffice'
-        ? 'Spreadsheet converted with layout preservation!'
-        : 'Spreadsheet converted to PDF.');
+        ? officeCopy.excelLibreOk
+        : officeCopy.excelOk);
     } catch (err: any) {
-      const message = err.message || 'Conversion failed';
+      const message = err.message || officeCopy.conversionFailed;
       setConvertError(message);
       toast.error(message);
     } finally {
@@ -148,7 +154,7 @@ export function ExcelToPDFWorkspace() {
         </div>
       ) : (
         <div className="mt-8 space-y-8">
-          <div className="grid md:grid-cols-12 gap-8 items-start">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start [&>*]:min-w-0">
             <div className="md:col-span-7 bg-card border rounded-2xl p-6 shadow-sm space-y-6">
               <div className="flex items-center justify-between border-b pb-4">
                 <div>
@@ -241,12 +247,12 @@ export function ExcelToPDFWorkspace() {
               ) : (
                 <div className="bg-card border rounded-2xl p-6 shadow-sm space-y-4 text-xs">
                   <div className="flex items-center gap-2 font-semibold text-sm">
-                    <Sparkles className="w-4 h-4 text-primary" /> Why Convert to PDF?
+                    <Sparkles className="w-4 h-4 text-primary" /> {ui.office.whyTitle}
                   </div>
                   <ul className="space-y-2 text-muted-foreground list-disc pl-4 leading-relaxed">
-                    <li><strong className="text-foreground">Read-Only Sharing:</strong> Anyone can view a PDF — no Excel or Google Sheets needed.</li>
-                    <li><strong className="text-foreground">Layout Preserved:</strong> Column widths and number formats follow the workbook's print settings. Set print areas in Excel for precise control.</li>
-                    <li><strong className="text-foreground">Portal-Safe:</strong> Perfect for expense submissions and government forms that only accept PDF.</li>
+                    <li><strong className="text-foreground">{t.x1}</strong>{' '}{t.x1b}</li>
+                    <li><strong className="text-foreground">{t.x2}</strong>{' '}{t.x2b}</li>
+                    <li><strong className="text-foreground">{t.x3}</strong>{' '}{t.x3b}</li>
                   </ul>
                 </div>
               )}

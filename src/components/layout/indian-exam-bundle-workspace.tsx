@@ -26,6 +26,7 @@ import { PostDownloadPanel } from '@/components/layout/post-download-panel';
 import { recordDownloadSuccess } from '@/lib/ads-config';
 import { toast } from 'sonner';
 import type { IndianExamPreset } from '@/lib/indian-exams-data';
+import { examKb, examPixels, examSize } from '@/lib/exam-spec';
 
 function toWinAnsiSafe(value: string): string {
   return value
@@ -34,14 +35,25 @@ function toWinAnsiSafe(value: string): string {
     .replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
 }
 
-function specPixels(widthMm: number, heightMm: number, dpi: number, widthPx?: number, heightPx?: number) {
-  return {
-    width: widthPx || Math.round((widthMm / 25.4) * dpi),
-    height: heightPx || Math.round((heightMm / 25.4) * dpi),
-  };
+/** Encodes a JPEG inside the KB range and records the DPI. */
+async function compressJpegUnderKb(canvas: HTMLCanvasElement, targetKb: number, maxKb: number, minKb: number, dpi: number): Promise<Blob | null> {
+  const { padJpeg, setImageDpi } = await import('@/lib/image-metadata');
+  // Leave room for the DPI header.
+  let blob = await encodeUnderKb(canvas, targetKb, maxKb - 0.1);
+  if (!blob) return null;
+  const minBytes = minKb * 1024;
+  if (minBytes && blob.size < minBytes) {
+    const best = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 1));
+    if (best && best.size < (maxKb - 0.1) * 1024) blob = best;
+  }
+  const raw = new Uint8Array(await blob.arrayBuffer());
+  let bytes: Uint8Array = setImageDpi(raw, dpi) ?? raw;
+  // Portals reject files under the minimum, so pad small images up to it.
+  if (minBytes && bytes.length < minBytes) bytes = padJpeg(bytes, Math.min(minBytes + 1024, (maxKb - 0.5) * 1024));
+  return new Blob([bytes as BlobPart], { type: 'image/jpeg' });
 }
 
-async function compressJpegUnderKb(canvas: HTMLCanvasElement, targetKb: number, maxKb: number): Promise<Blob | null> {
+async function encodeUnderKb(canvas: HTMLCanvasElement, targetKb: number, maxKb: number): Promise<Blob | null> {
   const maxBytes = Math.max(1024, maxKb * 1024 - 1);
   const targetBytes = Math.min(Math.max(targetKb, 1) * 1024, maxBytes);
   let low = 0.08;
@@ -81,6 +93,16 @@ interface IndianExamBundleWorkspaceProps {
 }
 
 export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspaceProps) {
+  const { photoSpec: photo, signatureSpec: signature } = exam;
+  const isLive = photo.noUpload === 'live';
+  const isPrint = photo.noUpload === 'print';
+  const isSignatureOnly = !signature && /signature/i.test(exam.shortName);
+  const photoPx = examPixels(photo, photo.dpi);
+  const photoSize = examSize(photo, photo.dpi);
+  const photoKb = examKb(photo);
+  const signatureSize = signature ? examSize(signature, photo.dpi) : '';
+  const nameDateLabel = photo.requiresNameAndDate ? 'Required' : photo.nameDateNote ? 'Not required' : 'Optional';
+
   // Asset state
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -100,7 +122,6 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
 
   // Target KB overrides
   const [targetKb, setTargetKb] = useState<number>(exam.photoSpec.recommendedKb);
-  const signatureTargetKb = exam.signatureSpec ? exam.signatureSpec.maxKb : 20;
 
   // Canvas processing & output
   const [processedPhotoBlob, setProcessedPhotoBlob] = useState<Blob | null>(null);
@@ -166,13 +187,7 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
     });
 
     const canvas = document.createElement('canvas');
-    const { width: targetW, height: targetH } = specPixels(
-      exam.photoSpec.widthMm,
-      exam.photoSpec.heightMm,
-      exam.photoSpec.dpi,
-      exam.photoSpec.widthPx,
-      exam.photoSpec.heightPx,
-    );
+    const { width: targetW, height: targetH } = examPixels(exam.photoSpec, exam.photoSpec.dpi);
 
     canvas.width = targetW;
     canvas.height = targetH;
@@ -183,9 +198,13 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, targetW, targetH);
 
-    // Calculate crop maintaining aspect ratio
+    // If Name & Date is enabled, image takes upper portion, banner at base
+    const bannerHeight = enableNameDate ? Math.round(targetH * (exam.photoSpec.bannerRatio ?? 0.16)) : 0;
+    const photoDrawHeight = targetH - bannerHeight;
+
+    // Crop to the shape of the area the image fills, so it is never stretched
     const imgAspect = img.width / img.height;
-    const targetAspect = targetW / targetH;
+    const targetAspect = targetW / photoDrawHeight;
     let sx = 0, sy = 0, sw = img.width, sh = img.height;
 
     if (imgAspect > targetAspect) {
@@ -196,11 +215,16 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
       sy = (img.height - sh) / 2;
     }
 
-    // If Name & Date is enabled, image takes upper portion, banner at base
-    const bannerHeight = enableNameDate ? Math.round(targetH * 0.16) : 0;
-    const photoDrawHeight = targetH - bannerHeight;
-
-    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, photoDrawHeight);
+    ctx.imageSmoothingQuality = 'high';
+    if (isSignatureOnly) {
+      // Keep the whole signature visible
+      const scale = Math.min(targetW / img.width, photoDrawHeight / img.height);
+      const dw = img.width * scale;
+      const dh = img.height * scale;
+      ctx.drawImage(img, (targetW - dw) / 2, (photoDrawHeight - dh) / 2, dw, dh);
+    } else {
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, photoDrawHeight);
+    }
 
     // Render Name & Date banner
     if (enableNameDate) {
@@ -216,7 +240,7 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
       ctx.stroke();
 
       // Text styling
-      const fontSize = Math.max(11, Math.round(bannerHeight * 0.32));
+      const fontSize = Math.max(11, Math.round(Math.min(bannerHeight * 0.32, targetH * 0.07)));
       ctx.fillStyle = '#0f172a';
       ctx.font = `bold ${fontSize}px sans-serif`;
       ctx.textAlign = 'center';
@@ -225,19 +249,19 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
       const line1Y = photoDrawHeight + bannerHeight * 0.32;
       const line2Y = photoDrawHeight + bannerHeight * 0.72;
 
-      ctx.fillText(candidateName.toUpperCase(), targetW / 2, line1Y);
+      ctx.fillText(candidateName.toUpperCase(), targetW / 2, line1Y, targetW * 0.94);
       ctx.font = `600 ${Math.round(fontSize * 0.88)}px sans-serif`;
       ctx.fillStyle = '#334155';
-      ctx.fillText(`DOP: ${photoDate}`, targetW / 2, line2Y);
+      ctx.fillText(`DOP: ${photoDate}`, targetW / 2, line2Y, targetW * 0.94);
     }
 
-    const blob = await compressJpegUnderKb(canvas, targetKb, exam.photoSpec.maxKb);
+    const blob = await compressJpegUnderKb(canvas, targetKb, exam.photoSpec.maxKb, exam.photoSpec.minKb, exam.photoSpec.dpi);
 
     if (blob) {
       setProcessedPhotoBlob(blob);
       setProcessedPhotoSizeKb(Number((blob.size / 1024).toFixed(1)));
     }
-  }, [photoPreview, enableNameDate, candidateName, photoDate, targetKb, exam]);
+  }, [photoPreview, enableNameDate, candidateName, photoDate, targetKb, exam, isSignatureOnly]);
 
   useEffect(() => {
     renderProcessedPhoto();
@@ -263,12 +287,12 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
     const url = URL.createObjectURL(processedPhotoBlob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${exam.slug}-photo.jpg`;
+    a.download = `${photo.fileName ?? `${exam.slug}${isSignatureOnly ? '' : '-photo'}`}.jpg`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    toast.success(`Downloaded ${exam.shortName} compliant photo (${processedPhotoSizeKb} KB)!`);
+    toast.success(`Downloaded ${exam.shortName} image (${processedPhotoSizeKb} KB)`);
     recordDownloadSuccess();
   };
 
@@ -285,16 +309,7 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
     await new Promise(r => { img.onload = r; });
 
     const canvas = document.createElement('canvas');
-    const signatureDpi = exam.photoSpec.dpi || 300;
-    const { width: sigW, height: sigH } = exam.signatureSpec
-      ? specPixels(
-          exam.signatureSpec.widthMm,
-          exam.signatureSpec.heightMm,
-          signatureDpi,
-          exam.signatureSpec.widthPx,
-          exam.signatureSpec.heightPx,
-        )
-      : { width: 400, height: 200 };
+    const { width: sigW, height: sigH } = signature ? examPixels(signature, photo.dpi || 300) : { width: 400, height: 200 };
     canvas.width = sigW;
     canvas.height = sigH;
     const ctx = canvas.getContext('2d');
@@ -310,10 +325,12 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
       dh = sigH;
       dw = sigH * aspect;
     }
+    ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, (sigW - dw) / 2, (sigH - dh) / 2, dw, dh);
 
-    const maxKb = exam.signatureSpec?.maxKb ?? 20;
-    const blob = await compressJpegUnderKb(canvas, Math.max(maxKb - 2, exam.signatureSpec?.minKb ?? 8), maxKb);
+    const maxKb = signature?.maxKb ?? 20;
+    const minKb = signature?.minKb ?? 0;
+    const blob = await compressJpegUnderKb(canvas, Math.max(maxKb - 2, minKb), maxKb, minKb, photo.dpi || 300);
     if (!blob) {
       toast.error('Could not compress the signature');
       return;
@@ -321,7 +338,7 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${exam.slug}-signature.jpg`;
+    a.download = `${signature?.fileName ?? `${exam.slug}-signature`}.jpg`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -362,7 +379,7 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
         color: rgb(1, 1, 1),
       });
 
-      page.drawText(toWinAnsiSafe(`Official Online Application Document Dossier - ${exam.authority}`), {
+      page.drawText(toWinAnsiSafe(`Application record - ${exam.authority}`), {
         x: 55,
         y: 764,
         size: 9,
@@ -397,7 +414,7 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
         color: rgb(0.3, 0.3, 0.3),
       });
 
-      page.drawText(toWinAnsiSafe(`Target Portal: ${exam.authority} - Dimensions: ${exam.photoSpec.widthMm}x${exam.photoSpec.heightMm}mm (${processedPhotoSizeKb} KB)`), {
+      page.drawText(toWinAnsiSafe(`Target Portal: ${exam.authority} - Size: ${photoSize} (${processedPhotoSizeKb} KB)`), {
         x: 55,
         y: 676,
         size: 9,
@@ -409,7 +426,7 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
       const photoBytes = await processedPhotoBlob.arrayBuffer();
       const photoImg = await pdfDoc.embedJpg(photoBytes);
       const photoW = 160;
-      const photoH = 160 * (exam.photoSpec.heightMm / exam.photoSpec.widthMm);
+      const photoH = 160 * (photoImg.height / photoImg.width);
 
       page.drawText('1. PASSPORT PHOTOGRAPH', {
         x: 55,
@@ -441,31 +458,25 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
         await new Promise(r => { sigImgEl.onload = r; });
 
         const sigCanvas = document.createElement('canvas');
-        const { width: packSigW, height: packSigH } = exam.signatureSpec
-          ? specPixels(
-              exam.signatureSpec.widthMm,
-              exam.signatureSpec.heightMm,
-              exam.photoSpec.dpi || 300,
-              exam.signatureSpec.widthPx,
-              exam.signatureSpec.heightPx,
-            )
-          : { width: 300, height: 120 };
+        const { width: packSigW, height: packSigH } = signature ? examPixels(signature, photo.dpi || 300) : { width: 300, height: 120 };
         sigCanvas.width = packSigW;
         sigCanvas.height = packSigH;
         const sCtx = sigCanvas.getContext('2d');
         if (sCtx) {
           sCtx.fillStyle = '#ffffff';
           sCtx.fillRect(0, 0, packSigW, packSigH);
-          sCtx.drawImage(sigImgEl, 0, 0, packSigW, packSigH);
+          const fit = Math.min(packSigW / sigImgEl.width, packSigH / sigImgEl.height);
+          sCtx.drawImage(sigImgEl, (packSigW - sigImgEl.width * fit) / 2, (packSigH - sigImgEl.height * fit) / 2, sigImgEl.width * fit, sigImgEl.height * fit);
           const sigBlob = await new Promise<Blob | null>(r => sigCanvas.toBlob(r, 'image/jpeg', 0.9));
           if (sigBlob) {
             const sigBytes = await sigBlob.arrayBuffer();
             const sigJpg = await pdfDoc.embedJpg(sigBytes);
+            const box = Math.min(220 / packSigW, 160 / packSigH);
             page.drawImage(sigJpg, {
               x: 270,
-              y: 535,
-              width: 220,
-              height: 88,
+              y: 625 - packSigH * box,
+              width: packSigW * box,
+              height: packSigH * box,
             });
           }
         }
@@ -482,7 +493,7 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
         borderWidth: 1,
       });
 
-      page.drawText('EXAM PORTAL COMPLIANCE CHECKLIST', {
+      page.drawText('FILE SUMMARY', {
         x: 55,
         y: 238,
         size: 10,
@@ -491,12 +502,12 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
       });
 
       const checkItems = [
-        `[OK] Photo dimension calibrated to exact ${exam.photoSpec.widthMm}mm x ${exam.photoSpec.heightMm}mm standard.`,
-        `[OK] File size verified at ${processedPhotoSizeKb} KB (Allowed: ${exam.photoSpec.minKb}-${exam.photoSpec.maxKb} KB).`,
+        `Photo size: ${photoPx.width} x ${photoPx.height} px.`,
+        `File size: ${processedPhotoSizeKb} KB${photo.noUpload ? '' : ` (allowed: ${photoKb})`}.`,
         enableNameDate
-          ? '[OK] Candidate Name and Date of Photograph stamped cleanly at base.'
-          : '[OK] Clean borderless passport crop without text banner.',
-        '[OK] White background canvas prepared for portal upload validation.',
+          ? 'Name and date of photograph printed at the bottom.'
+          : 'No text added to the image.',
+        'Check the latest official notice before you upload.',
       ];
 
       checkItems.forEach((item, idx) => {
@@ -535,28 +546,35 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
     <div className="container mx-auto px-4 lg:px-8 py-8 max-w-6xl">
       <ToolPageHeader
         title={exam.name}
-        description={`Official photo & signature resizer for ${exam.authority}. Auto-crops to ${exam.photoSpec.widthMm}x${exam.photoSpec.heightMm}mm and keeps the JPG under ${exam.photoSpec.maxKb} KB${exam.photoSpec.requiresNameAndDate ? ', with candidate name and date of photo printed on it' : ''}.`}
+        description={
+          isLive && signature
+            ? `${exam.shortName} captures your photo live in the application form. Use this tool to prepare your signature: ${signatureSize}, ${examKb(signature)}.`
+            : isPrint
+              ? `Crop a photo to ${photo.sizeNote ?? photoSize} for printing.`
+              : `Resize your ${/\b(photo|signature)\b/i.test(exam.shortName) ? exam.shortName : `${exam.shortName} photo`} to ${photoSize} and keep the JPG ${photo.minKb ? 'within ' : ''}${photoKb}${photo.requiresNameAndDate ? ', with your name and the photo date printed on it' : ''}.`
+        }
         icon={<Camera className="h-7 w-7 text-white" />}
         onReset={handleReset}
+        localOnly
       />
 
       <ToolLimitNotice
         limits={[
-          `Photo: ${exam.photoSpec.widthMm}x${exam.photoSpec.heightMm}mm (${exam.photoSpec.minKb} - ${exam.photoSpec.maxKb} KB) · ${exam.photoSpec.dpi} DPI`,
-          exam.signatureSpec ? `Signature: ${exam.signatureSpec.widthMm}x${exam.signatureSpec.heightMm}mm (${exam.signatureSpec.minKb} - ${exam.signatureSpec.maxKb} KB)` : 'Single click JPEG compliance',
-          exam.photoSpec.requiresNameAndDate ? 'Name and date of photo must be printed on the photograph' : `Follow the latest ${exam.shortName} upload guidelines`,
+          isLive ? 'Photo: captured live in the application form' : isPrint ? `Photo: ${photoSize}, for printing` : `${isSignatureOnly ? 'Signature' : 'Photo'}: ${photoSize} (${photoKb})`,
+          ...(signature ? [`Signature: ${signatureSize} (${examKb(signature)})`] : []),
+          photo.requiresNameAndDate ? 'Name and date of photo must be printed on the photograph' : `Follow the latest ${exam.shortName} upload guidelines`,
         ]}
       />
 
       {/* Cyber Cafe & CSC Free Bulk Workflow Banner */}
-      <div className="mt-6 rounded-2xl border border-sky-200 dark:border-sky-900/60 bg-gradient-to-r from-sky-50/70 via-indigo-50/40 to-background dark:from-sky-950/20 dark:via-indigo-950/10 dark:to-background p-5 shadow-sm">
+      <div className="mt-6 rounded-2xl border border-primary/20 bg-gradient-to-r from-primary/10 via-primary/[0.04] to-background p-5 shadow-sm">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <div className="h-10 w-10 rounded-xl bg-sky-600/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 mt-0.5">
+            <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
               <Zap className="h-5 w-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="font-bold text-sm text-foreground">Cyber Cafe &amp; CSC Ready — 100% Free</span>
                 <Badge variant="secondary" className="text-[10px] bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 font-bold">
                   Unlimited · $0 · No Login
@@ -581,18 +599,22 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
       <div className="mt-8 grid lg:grid-cols-12 gap-8">
         {/* Left Column: Asset Inputs & Form Controls (7 cols) */}
         <div className="lg:col-span-7 space-y-6">
-          <Tabs defaultValue="photo" className="w-full">
-            <TabsList className="grid grid-cols-3 w-full bg-muted/60 p-1 rounded-xl">
-              <TabsTrigger value="photo" className="text-xs font-semibold gap-1.5 py-2">
-                <Camera className="w-3.5 h-3.5" /> 1. Photo
+          <Tabs defaultValue={isLive ? 'signature' : 'photo'} className="w-full">
+            {!isLive && (
+            <TabsList className={`grid ${signature ? 'grid-cols-3' : 'grid-cols-2'} w-full bg-muted/60 p-1 rounded-xl`}>
+              <TabsTrigger value="photo" className="text-xs font-semibold gap-1.5 px-1 py-2 max-sm:[&>svg]:hidden">
+                <Camera className="w-3.5 h-3.5" /> 1. {isSignatureOnly ? 'Signature' : 'Photo'}
               </TabsTrigger>
-              <TabsTrigger value="signature" className="text-xs font-semibold gap-1.5 py-2">
+              {signature && (
+              <TabsTrigger value="signature" className="text-xs font-semibold gap-1.5 px-1 py-2 max-sm:[&>svg]:hidden">
                 <PenTool className="w-3.5 h-3.5" /> 2. Signature
               </TabsTrigger>
-              <TabsTrigger value="pack" className="text-xs font-semibold gap-1.5 py-2">
-                <Package className="w-3.5 h-3.5" /> 3. 1-Click Pack
+              )}
+              <TabsTrigger value="pack" className="text-xs font-semibold gap-1.5 px-1 py-2 max-sm:[&>svg]:hidden">
+                <Package className="w-3.5 h-3.5" /> {signature ? 3 : 2}. 1-Click Pack
               </TabsTrigger>
             </TabsList>
+            )}
 
             {/* TAB 1: Photo Settings */}
             <TabsContent value="photo" className="space-y-5 pt-4">
@@ -600,10 +622,10 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
                 <div>
                   <h3 className="font-bold text-sm text-foreground flex items-center gap-2">
                     <Camera className="w-4 h-4 text-primary" />
-                    Upload Applicant Photograph
+                    {isSignatureOnly ? 'Upload Signature' : 'Upload Applicant Photograph'}
                   </h3>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Upload your passport photo, portrait selfie, or scan. We will auto-crop to {exam.photoSpec.widthMm} x {exam.photoSpec.heightMm} mm.
+                    {isSignatureOnly ? `Upload a scan of your signature. We will fit it inside ${photoSize}.` : `Upload your photo or scan. We will crop it from the centre to ${photoSize}.`}
                   </p>
                 </div>
 
@@ -629,6 +651,7 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
                 </div>
 
                 {/* 1-Click Name & Date Toggle (The Killer Feature) */}
+                {!isSignatureOnly && (
                 <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="space-y-0.5">
@@ -641,7 +664,7 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
                         </Badge>
                       </div>
                       <p className="text-[11px] text-muted-foreground">
-                        Prints crisp white label with candidate name & photo capture date as required by official portals.
+                        {photo.nameDateNote ?? 'Adds a white strip with your name and the date the photo was taken.'}
                       </p>
                     </div>
                     <Switch
@@ -680,6 +703,7 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
                     </div>
                   )}
                 </div>
+                )}
 
                 {/* Target File Size Slider */}
                 <div className="space-y-3 pt-1">
@@ -694,15 +718,15 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
                   </div>
                   <Slider
                     value={[targetKb]}
-                    min={exam.photoSpec.minKb}
+                    min={Math.max(photo.minKb, 2)}
                     max={exam.photoSpec.maxKb}
                     step={1}
                     onValueChange={(val) => setTargetKb(val[0])}
                   />
                   <div className="flex justify-between text-[11px] text-muted-foreground">
-                    <span>Min: {exam.photoSpec.minKb} KB</span>
+                    <span>{photo.minKb ? `Min: ${photo.minKb} KB` : 'No minimum'}</span>
                     <span className="text-primary font-semibold">Recommended: {exam.photoSpec.recommendedKb} KB</span>
-                    <span>Max: {exam.photoSpec.maxKb} KB</span>
+                    <span>{isPrint ? `${photo.maxKb} KB` : `Max: ${photo.maxKb} KB`}</span>
                   </div>
                 </div>
               </div>
@@ -772,7 +796,7 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
                     1-Click Exam Pack Dossier
                   </h3>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Download both your compliant JPEG photo, signature, and an A4 verification dossier PDF ready for portal submission and offline record.
+                    Download your JPG together with an A4 summary PDF for your records.
                   </p>
                 </div>
 
@@ -782,17 +806,17 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
                     Includes in your 1-Click Exam Pack:
                   </div>
                   <ul className="space-y-2 pl-6 list-disc text-muted-foreground">
-                    <li>Pre-calibrated JPG Photo ({targetKb} KB, {exam.photoSpec.widthMm}x{exam.photoSpec.heightMm}mm)</li>
+                    <li>JPG image ({photoPx.width}x{photoPx.height} px, up to {targetKb} KB)</li>
                     <li>Stamped Name & Date of Photo banner (if enabled)</li>
-                    <li>Formatted Signature JPG ({signatureTargetKb} KB)</li>
-                    <li>Official Printable Application Summary PDF Dossier</li>
+                    {signature && <li>Your signature inside the PDF, if you added one</li>}
+                    <li>Printable A4 summary PDF for your records</li>
                   </ul>
                 </div>
 
                 <Button
                   onClick={handleDownloadExamPack}
                   disabled={!photoPreview || isPackaging}
-                  className="w-full h-11 text-xs font-bold gap-2 bg-gradient-to-r from-primary to-sky-600 hover:from-primary/90 hover:to-sky-700 text-white shadow-md disabled:opacity-50"
+                  className="w-full h-11 text-xs font-bold gap-2 btn-premium shadow-md disabled:opacity-50"
                 >
                   <Package className="w-4 h-4" />
                   {isPackaging ? 'Generating Exam Pack...' : 'Download 1-Click Exam Pack Dossier'}
@@ -805,24 +829,24 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
           <div className="rounded-2xl border bg-card/60 p-5 space-y-3">
             <h2 className="font-bold text-xs uppercase tracking-wider text-muted-foreground flex items-center gap-2">
               <Info className="w-3.5 h-3.5 text-primary" />
-              Official {exam.shortName} Specifications
+              {exam.shortName} Specifications
             </h2>
             <div className="grid sm:grid-cols-2 gap-2 text-xs">
               <div className="p-2.5 rounded-lg bg-muted/40">
-                <span className="text-muted-foreground block text-[11px]">Photo Dimensions:</span>
-                <span className="font-semibold text-foreground">{exam.photoSpec.widthMm} mm x {exam.photoSpec.heightMm} mm</span>
+                <span className="text-muted-foreground block text-[11px]">{isLive ? 'Signature Dimensions:' : isSignatureOnly ? 'Dimensions:' : 'Photo Dimensions:'}</span>
+                <span className="font-semibold text-foreground">{isLive && signature ? (signature.sizeNote ?? signatureSize) : (photo.sizeNote ?? (photo.sizeBasis === 'preset' ? `Not fixed (output ${photoSize})` : photoSize))}</span>
               </div>
               <div className="p-2.5 rounded-lg bg-muted/40">
                 <span className="text-muted-foreground block text-[11px]">File Size Limits:</span>
-                <span className="font-semibold text-foreground">{exam.photoSpec.minKb} KB to {exam.photoSpec.maxKb} KB</span>
+                <span className="font-semibold text-foreground">{isLive && signature ? examKb(signature) : isPrint ? 'None (print only)' : photoKb}</span>
               </div>
               <div className="p-2.5 rounded-lg bg-muted/40">
-                <span className="text-muted-foreground block text-[11px]">Background:</span>
-                <span className="font-semibold text-foreground">{exam.photoSpec.background}</span>
+                <span className="text-muted-foreground block text-[11px]">{isLive ? 'Ink & Paper:' : 'Background:'}</span>
+                <span className="font-semibold text-foreground">{isLive && signature ? signature.background : photo.background}</span>
               </div>
               <div className="p-2.5 rounded-lg bg-muted/40">
-                <span className="text-muted-foreground block text-[11px]">Name & Date:</span>
-                <span className="font-semibold text-foreground">{exam.photoSpec.requiresNameAndDate ? 'Required by Portal' : 'Optional'}</span>
+                <span className="text-muted-foreground block text-[11px]">{isLive ? 'Photo:' : 'Name & Date:'}</span>
+                <span className="font-semibold text-foreground">{isLive ? 'Captured live in the form' : nameDateLabel}</span>
               </div>
             </div>
           </div>
@@ -830,6 +854,16 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
 
         {/* Right Column: Live Canvas Preview & Fast Download (5 cols) */}
         <div className="lg:col-span-5 space-y-5">
+          {isLive ? (
+          <div className="bg-card border rounded-2xl p-5 space-y-4 shadow-sm">
+            <h3 className="font-bold text-sm text-foreground">No photo upload needed</h3>
+            <p className="text-xs text-muted-foreground leading-relaxed">{photo.description} Prepare only your signature here.</p>
+            <ul className="list-disc pl-4 space-y-2 text-xs text-muted-foreground leading-relaxed">
+              {exam.rulesSummary.slice(1).map((rule) => <li key={rule}>{rule}</li>)}
+            </ul>
+            {signatureFile && <PostDownloadPanel stacked refreshKey={signaturePreview || exam.slug} />}
+          </div>
+          ) : (
           <div className="bg-card border rounded-2xl p-5 space-y-5 shadow-sm sticky top-6">
             <div className="flex items-center justify-between">
               <div>
@@ -847,7 +881,7 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
             </div>
 
             {/* Photo Canvas Card */}
-            <div className="aspect-[3.5/4.5] max-w-[280px] mx-auto rounded-xl border-2 border-border/80 overflow-hidden bg-slate-100 dark:bg-slate-900 flex flex-col justify-center items-center shadow-inner relative">
+            <div style={{ aspectRatio: `${photoPx.width} / ${photoPx.height}` }} className="max-w-[280px] mx-auto rounded-xl border-2 border-border/80 overflow-hidden bg-slate-100 dark:bg-slate-900 flex flex-col justify-center items-center shadow-inner relative">
               {photoPreview ? (
                 <div className="w-full h-full flex flex-col">
                   {/* Photo area */}
@@ -855,13 +889,13 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
                     <img
                       src={photoPreview}
                       alt="Candidate Preview"
-                      className="w-full h-full object-cover"
+                      className={`w-full h-full ${isSignatureOnly ? 'object-contain bg-white' : 'object-cover'}`}
                     />
                   </div>
 
                   {/* Name & Date Printed Strip */}
                   {enableNameDate && (
-                    <div className="bg-white text-slate-900 border-t border-slate-200 py-2 px-2 text-center select-none shrink-0">
+                    <div style={photo.bannerRatio ? { height: `${photo.bannerRatio * 100}%` } : undefined} className="bg-white text-slate-900 border-t border-slate-200 py-2 px-2 text-center select-none shrink-0 flex flex-col justify-center">
                       <div className="font-black text-[11px] uppercase tracking-wider truncate">
                         {candidateName || 'CANDIDATE NAME'}
                       </div>
@@ -885,8 +919,8 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
             <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-3.5 flex items-start gap-2.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
               <div className="text-xs text-muted-foreground leading-relaxed">
-                <span className="font-semibold text-foreground block">Portal-Ready Format</span>
-                Calibrated to {exam.photoSpec.widthMm}x{exam.photoSpec.heightMm}mm at {exam.photoSpec.dpi} DPI, under {exam.photoSpec.maxKb} KB. Keep the downloaded JPG below the portal limit before upload.
+                <span className="font-semibold text-foreground block">Output Format</span>
+                {photoPx.width}x{photoPx.height} px JPG{isPrint ? ', ready to print.' : `, ${photoKb}. Check the preview before you upload.`}
               </div>
             </div>
 
@@ -898,7 +932,7 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
                 className="w-full h-11 text-xs font-bold gap-2 bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm disabled:opacity-50"
               >
                 <Download className="w-4 h-4" />
-                Download Compliant Photo ({processedPhotoSizeKb} KB)
+                Download {isSignatureOnly ? 'Signature' : 'Photo'}{processedPhotoSizeKb > 0 ? ` (${processedPhotoSizeKb} KB)` : ''}
               </Button>
 
               <Button
@@ -908,7 +942,7 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
                 className="w-full h-10 text-xs font-semibold gap-2 border-primary/30 hover:bg-primary/5 text-primary"
               >
                 <Package className="w-4 h-4" />
-                Download Photo + Signature + PDF Dossier
+                Download JPG + PDF Summary
               </Button>
             </div>
 
@@ -918,6 +952,7 @@ export function IndianExamBundleWorkspace({ exam }: IndianExamBundleWorkspacePro
               </div>
             )}
           </div>
+          )}
         </div>
       </div>
     </div>

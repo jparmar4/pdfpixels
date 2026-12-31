@@ -6,19 +6,19 @@ const steps = [
     icon: Upload,
     title: 'Upload Your File',
     description: 'Drag & drop or browse. Supports JPG, PNG, WebP, HEIC, PDF and more.',
-    color: 'from-indigo-600 to-blue-600',
+    color: 'tile-blue',
   },
   {
     icon: Sliders,
     title: 'Adjust Settings',
     description: 'Configure quality, dimensions, format, or effects to match your needs.',
-    color: 'from-violet-600 to-purple-600',
+    color: 'tile-indigo',
   },
   {
     icon: Download,
     title: 'Download Result',
     description: 'Click process and download instantly. Most results in under 5 seconds.',
-    color: 'from-emerald-600 to-teal-600',
+    color: 'tile-emerald',
   },
 ];
 
@@ -27,7 +27,7 @@ export function HowItWorks() {
     <section className="py-16 md:py-20 border-t border-border/50 relative overflow-hidden">
       <div className="container mx-auto px-4 lg:px-8 max-w-5xl relative z-10">
         <div className="text-center mb-14">
-          <span className="inline-flex items-center gap-2 text-xs font-bold text-primary uppercase tracking-[0.2em] px-4 py-1.5 rounded-full bg-card border border-primary/15 mb-4 shadow-soft">Simple Process</span>
+          <span className="eyebrow-pill mb-2">Simple Process</span>
           <h2 className="text-3xl md:text-4xl font-extrabold mt-3 mb-4">
             How it works
           </h2>
@@ -37,7 +37,7 @@ export function HowItWorks() {
         </div>
 
         <div className="grid md:grid-cols-3 gap-10 relative">
-          <div className="hidden md:block absolute top-16 left-[20%] right-[20%] h-0.5 overflow-hidden rounded-full">
+          <div className="hidden md:block absolute top-10 left-[20%] right-[20%] h-0.5 overflow-hidden rounded-full">
             <div className="h-full connector-flow" />
           </div>
 
@@ -46,9 +46,9 @@ export function HowItWorks() {
               key={step.title}
               className="relative text-center group"
             >
-              <div className={`icon-tile-3d relative w-20 h-20 rounded-[1.4rem] bg-gradient-to-br ${step.color} flex items-center justify-center mx-auto mb-6 shadow-lg group-hover:scale-105 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]`}>
-                <step.icon className="w-9 h-9 text-white" />
-                <div className="absolute -top-2 -right-2 w-8 h-8 rounded-full bg-background border-2 border-border flex items-center justify-center text-xs font-extrabold gradient-text shadow-sm transition-transform duration-300 group-hover:scale-110">
+              <div className={`icon-tile-solid ${step.color} relative w-20 h-20 rounded-[22px] flex items-center justify-center mx-auto mb-6`}>
+                <step.icon className="w-8 h-8 text-white" />
+                <div className="absolute -top-2 -right-2 w-8 h-8 rounded-full bg-card border border-border flex items-center justify-center font-display text-xs font-bold text-primary shadow-(--elev-sm)">
                   {idx + 1}
                 </div>
               </div>
@@ -64,7 +64,7 @@ export function HowItWorks() {
           {howToData.map((howTo) => (
             <div
               key={howTo.name}
-              className="uhd-surface group card-shine rounded-[1.75rem] border border-border/60 bg-card/70 p-6 text-left shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-primary/25 hover:shadow-elevated"
+              className="uhd-surface rounded-2xl border border-border bg-card p-6 text-left"
             >
               <h3 className="text-lg font-bold text-foreground">{howTo.name}</h3>
               <p className="mt-1 text-sm text-muted-foreground">{howTo.description}</p>

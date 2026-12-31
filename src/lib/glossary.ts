@@ -6,6 +6,8 @@ export interface GlossaryTerm {
   term: string;
   category: 'formats' | 'processing' | 'security' | 'business';
   shortDef: string;
+  /** Optional search title override. */
+  seoTitle?: string;
   body: string[]; // paragraphs
   relatedTools: string[];
   relatedTerms: string[];
@@ -16,11 +18,11 @@ export const glossaryTerms: GlossaryTerm[] = [
     slug: 'what-is-pdf-a',
     term: 'PDF/A',
     category: 'formats',
-    shortDef: 'An ISO-standardized PDF variant for long-term archiving that embeds fonts, forbids external dependencies, and guarantees identical rendering decades later.',
+    shortDef: 'PDF/A is an ISO-standardized version of PDF for long-term archiving. Files must embed their fonts and avoid features that depend on outside resources.',
     body: [
-      'PDF/A (ISO 19005) is a strict subset of the PDF format designed for archiving. A PDF/A file must be fully self-contained: every font it uses is embedded, colors are specified unambiguously, and features that depend on external state — JavaScript, audio/video, external file references — are forbidden. The point is durability: a PDF/A document opened in twenty years renders exactly as it does today, on any conforming viewer.',
-      'There are conformance levels: PDF/A-1 (basic), PDF/A-2 (adds JPEG 2000 compression, transparency, and optional Unicode text requirements), and PDF/A-3 (which bizarrely allows embedding any file type, commonly used for embedded source data in e-invoicing). Courts, government portals, libraries, and e-invoicing mandates across the EU increasingly require PDF/A because archives only stay trustworthy if the format cannot silently degrade.',
-      'Converting a regular PDF to PDF/A (via the pdfa tool) embeds missing fonts and normalizes color — which is also why a converted file can grow in size: self-containment has a cost.',
+      'PDF/A, defined in the ISO 19005 series, is a restricted form of PDF built for preservation. Fonts must be embedded, colors must be defined in a device-independent way, and encryption is not allowed. The goal is that the document looks the same whenever it is opened in the future.',
+      'Each part of the standard builds on a version of PDF. PDF/A-2 added support for newer features and for attaching other PDF/A files. PDF/A-3 allows attachments of any type, which is why it is used for e-invoices that carry structured data. PDF/A-4 is based on PDF 2.0.',
+      'Converting to PDF/A embeds missing fonts and fixes color information, so the file can end up larger. If an archive or authority requires PDF/A, check which part and conformance level it accepts.',
     ],
     relatedTools: ['pdf-to-pdfa'],
     relatedTerms: ['what-is-acroform', 'what-is-ghostscript'],
@@ -41,6 +43,7 @@ export const glossaryTerms: GlossaryTerm[] = [
   {
     slug: 'what-is-acroform',
     term: 'AcroForm',
+    seoTitle: 'What Is AcroForm? Fillable PDF Forms Explained',
     category: 'formats',
     shortDef: 'The standard PDF technology for interactive form fields — text boxes, checkboxes, and dropdowns that a user can fill inside a PDF viewer.',
     body: [
@@ -54,12 +57,14 @@ export const glossaryTerms: GlossaryTerm[] = [
   {
     slug: 'what-is-flatten-pdf',
     term: 'Flatten PDF',
+    seoTitle: 'What Does Flatten PDF Mean? Flattening Explained',
     category: 'processing',
-    shortDef: 'Baking interactive form fields, annotations, and layers into the page content so they render identically everywhere and cannot be altered.',
+    shortDef: 'Flattening a PDF turns interactive content such as form fields and comments into fixed page content, so it looks the same in every viewer.',
     body: [
-      'Flattening converts dynamic PDF objects into fixed page content. Filled form fields become printed text, signature images become page graphics, and optional content groups collapse. After flattening, the file looks identical in every viewer — including ones with poor form support — and nobody can accidentally change what you filled in.',
-      'The operation exists because PDF form values are stored separately from the visible page. A filled form sent unflattened can appear empty in viewers that ignore form data, and values remain editable by whoever receives them. Government portals, HR systems, and court filing services commonly require flattened files for exactly these reasons.',
-      'Flattening is one-way: interactive fields are gone afterward, so keep your fillable original if you expect to revise the document.',
+      'To flatten a PDF means to merge its interactive or layered elements into the page itself. The most common case is a filled form: after flattening, your answers look the same but are no longer editable fields. The same can be done with annotations such as comments, highlights, and stamps.',
+      'People flatten PDFs before submitting them because some viewers and upload systems display form fields incorrectly or not at all. A flattened file shows the same content everywhere and prevents accidental edits.',
+      'Flattening is not a security feature. Anyone with a PDF editor can still change flattened text, and covering something and flattening it does not remove what is underneath. Use a redaction tool to remove sensitive information.',
+      'In print production, “flattening” often means something else: transparency flattening, which converts see-through effects into simpler vector and raster pieces. Either way the change is one-way, so keep an unflattened original.',
     ],
     relatedTools: ['flatten-pdf', 'fill-pdf', 'fill-sign-irs-w9-pdf'],
     relatedTerms: ['what-is-acroform', 'what-is-incremental-save'],
@@ -67,14 +72,15 @@ export const glossaryTerms: GlossaryTerm[] = [
   {
     slug: 'what-is-rasterize',
     term: 'Rasterize',
+    seoTitle: 'What Does Rasterize Mean? Rasterizing Explained',
     category: 'processing',
     shortDef: 'Converting vector content (text, shapes) into a grid of pixels — a snapshot of the page rather than the page itself.',
     body: [
-      'Rasterizing renders a PDF page into a fixed-resolution image (150 DPI, 300 DPI, etc.). Everything becomes pixels: text stops being selectable, file sizes balloon at high resolutions, and zooming reveals blur instead of crisp glyphs.',
-      'It is sometimes exactly the right operation. Security redaction rasterizes pages so hidden text layers can never leak, image-to-PDF conversions rasterize by nature, and print pipelines rasterize exotic effects for consistency. The professional rule: rasterize when you need certainty or images, keep vector when you need selectable text and small files.',
-      'Resolution choice matters: 150 DPI is the sweet spot for screen-readable rasterized pages; 300 DPI is print quality; anything higher mostly grows the file without visible benefit.',
+      'Rasterizing converts vector content, such as text and shapes, into a grid of pixels. Exporting a PDF page as a JPG is rasterizing, and so is what a printer or screen does internally to display a page.',
+      'Once rasterized, text can no longer be selected or searched, and zooming in shows pixels. In exchange, the result looks identical everywhere. That makes rasterizing useful for sharing a page as an image, for printing complex artwork reliably, and for some redaction methods.',
+      'Choose the resolution for the destination. Around 150 DPI is usually enough for on-screen reading, and 300 DPI is the common target for print. Higher values mainly increase file size.',
     ],
-    relatedTools: ['redact-pdf', 'pdf-to-jpg', 'ocr-pdf'],
+    relatedTools: ['upscale-pdf', 'pdf-to-jpg', 'redact-pdf'],
     relatedTerms: ['what-is-dpi', 'what-is-vector-vs-raster'],
   },
   {
@@ -87,31 +93,33 @@ export const glossaryTerms: GlossaryTerm[] = [
       'The distinction drives everyday PDF outcomes: compressing a text-heavy page barely shrinks it (vector text recompresses losslessly), while photo-heavy pages shrink dramatically (images are resampled). Converting a PDF to JPG rasterizes everything — fine for sharing, fatal for future text editing.',
       'When a tool claims "vector cropping" or "vector output," it means the operation preserves the mathematical objects instead of taking a pixel snapshot — which is why barcodes stay scannable and text stays selectable.',
     ],
-    relatedTools: ['compress-pdf', 'pdf-to-jpg', 'extract-pdf-images'],
+    relatedTools: ['upscale-image', 'pdf-to-jpg', 'extract-pdf-images'],
     relatedTerms: ['what-is-dpi', 'what-is-rasterize'],
   },
   {
     slug: 'what-is-dpi',
     term: 'DPI',
     category: 'processing',
-    shortDef: 'Dots per inch — the density of pixels or printed dots. Higher DPI means more detail and larger files; 300 DPI is the print standard.',
+    shortDef: 'DPI means dots per inch. For images it describes how many pixels are printed in each inch, which sets the print size and sharpness.',
     body: [
-      'DPI (dots per inch) measures resolution: how many individual dots fit into one inch. A 2550×3300 pixel image printed at 300 DPI fills a Letter page crisply; the same image at 72 DPI spans nearly five feet and looks soft up close.',
-      'The practical thresholds: 72–96 DPI for screens, 150 DPI for readable scanned documents and internal printing, 300 DPI for professional print, 600+ for fine detail like line art. Government photo specs (passports, exams) are quoted in DPI because identity photos fail at low resolution.',
-      'DPI only has meaning relative to physical size — a 1200×1800 pixel image is 300 DPI at 4×6 inches and 150 DPI at 8×12. Tools that quote DPI without pixel dimensions are telling you half the story.',
+      'Strictly, DPI counts the ink dots a printer lays down, and PPI (pixels per inch) counts image pixels. In everyday use, and in most software, DPI means pixels per printed inch.',
+      'DPI only matters alongside a physical size. A 1200 × 1800 pixel photo is 300 DPI when printed at 4 × 6 inches and 150 DPI at 8 × 12 inches. Changing the DPI number stored in a file, without resampling, changes the intended print size but adds no detail.',
+      '300 DPI is the usual target for photos and documents viewed up close. Around 150 DPI is often acceptable for drafts or large prints seen from a distance. On screens, only the pixel dimensions matter.',
     ],
-    relatedTools: ['resize-image', 'convert-dpi', 'passport-size-photo'],
+    relatedTools: ['convert-dpi', 'upscale-pdf', 'resize-signature'],
     relatedTerms: ['what-is-rasterize'],
   },
   {
     slug: 'what-is-ghostscript',
     term: 'Ghostscript',
+    seoTitle: 'What Is Ghostscript? Uses for PDF & PostScript',
     category: 'processing',
-    shortDef: 'The open-source PostScript and PDF interpreter that powers much of the world\u2019s PDF processing — rendering, conversion, and compression backends alike.',
+    shortDef: 'Ghostscript is an interpreter for PostScript and PDF that renders pages as images, converts documents, and compresses PDF files.',
     body: [
-      'Ghostscript is a decades-old open-source interpreter for PostScript and PDF. It renders PDF pages to images, converts between formats, applies compression, and enforces PDF/A structure. Most "PDF engine" claims in software — including many commercial tools — end up calling Ghostscript or reimplementing parts of it.',
-      'For compression, its power is selective reprocessing: resampling only the images inside a PDF while leaving vector text untouched, downsampling at controlled quality steps. That is why a Ghostscript-backed compressor can hit aggressive size targets without visibly damaging text.',
-      'Running Ghostscript server-side (as PdfPixels does for heavy operations) keeps the browser light for everyday tasks while reserving the heavy interpreter for jobs that need it.',
+      'Ghostscript is software that reads PostScript and PDF files and turns them into something else: a page image, a smaller PDF, or output for a printer. It is made up of an interpreter, which reads the document’s instructions, and a graphics library, which draws the result. Artifex Software maintains it.',
+      'Most people use Ghostscript without knowing it. Print systems, document converters, and online PDF tools run it in the background. Common jobs include rendering PDF pages to PNG or JPEG, converting PostScript to PDF, reducing PDF file size, converting colors to grayscale or CMYK, and producing PDF/A files for archiving.',
+      'For compression, Ghostscript rewrites the PDF and downsamples the images inside it while keeping text as text. Its -dPDFSETTINGS presets choose a quality level. The /screen and /ebook presets shrink images aggressively, which is why /ebook is a popular starting point for email attachments.',
+      'Ghostscript is a command-line program. On Windows the console version is called gswin64c. It is dual-licensed: free under the GNU AGPL, whose terms require sharing source code in many cases, or under a paid commercial license from Artifex. PdfPixels runs Ghostscript on its servers for tasks such as compression and PDF to image conversion.',
     ],
     relatedTools: ['compress-pdf', 'pdf-to-pdfa', 'pdf-to-jpg'],
     relatedTerms: ['what-is-pdf-a', 'what-is-lossless-vs-lossy'],
@@ -126,7 +134,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       'In PDF terms: text is always compressed losslessly (nobody accepts altered letters), images can go either way. JPEG quality 80 typically halves file size versus quality 95 with little visible change; below ~60, artifacts appear around high-contrast edges — the classic "JPEG fuzz".',
       'The compression decision is really a purpose decision: an archival master stays lossless; an email attachment goes lossy until it fits under the limit. Smart compressors iterate the lossy knob (image quality) until the file lands on target — which is how exact-KB compression presets work.',
     ],
-    relatedTools: ['compress-pdf', 'compress-image', 'compress-pdf-to-200kb'],
+    relatedTools: ['compress-image', 'png-to-jpeg', 'compress-pdf-to-300kb'],
     relatedTerms: ['what-is-ghostscript'],
   },
   {
@@ -178,7 +186,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       'Together they are why browser-based signing is legally routine: a drawn or typed signature on a contract is enforceable in both jurisdictions for the overwhelming majority of commercial agreements.',
       'The edge cases that need more: qualified eIDAS signatures for specific regulated filings, and notarized documents in jurisdictions requiring physical presence or special remote-notarization platforms.',
     ],
-    relatedTools: ['sign-pdf', 'enterprise-esignature-pdf-security-compared'],
+    relatedTools: ['sign-pdf', 'generate-signature'],
     relatedTerms: ['what-is-digital-signature'],
   },
   {
@@ -275,12 +283,14 @@ export const glossaryTerms: GlossaryTerm[] = [
   {
     slug: 'what-is-pdf-portfolio',
     term: 'PDF Portfolio',
+    seoTitle: 'What Is a PDF Portfolio? How It Works',
     category: 'formats',
-    shortDef: 'A container PDF that bundles multiple files (PDFs, Office docs, images) as attachments with a navigator — one file, many documents.',
+    shortDef: 'A PDF Portfolio is a single PDF that holds several separate files, such as documents, spreadsheets, and emails, each kept in its original format.',
     body: [
-      'A PDF Portfolio is a wrapper: one PDF containing embedded attachments of any type with a shell for browsing them. Courts and agencies use portfolios to submit "exhibit sets" as a single file; businesses use them to send a proposal plus spreadsheets plus supporting images in one attachment.',
-      'Portfolios differ from merged PDFs: merging flattens documents into sequential pages, while a portfolio keeps the files separate and editable inside the container. Viewers vary, though — some mobile and web viewers show only the cover PDF, not the attachments, which is why mission-critical submissions often ask for merged PDFs instead.',
-      'When an agency says "one PDF file", they almost always mean merged pages, not a portfolio. Merge first, verify in a plain viewer, then submit.',
+      'A PDF Portfolio packages multiple files into one PDF container. The files inside can be PDFs, Word documents, spreadsheets, emails, images, or presentations. Each one keeps its own identity, so you can open, edit, or reorder a single file without touching the others.',
+      'That is the key difference from merging. Merging converts everything into one continuous run of pages. A portfolio keeps the pieces apart and lets you organize them in folders, search across them, and print selected files.',
+      'The drawback is compatibility. Adobe recommends opening portfolios in Acrobat or Acrobat Reader. In a web browser, an email preview, or many other viewers, you may only see a placeholder page asking you to get Adobe Reader.',
+      'If a recipient or upload form asks for “one PDF,” a merged PDF is usually the safer choice. To convert a portfolio, open it in Acrobat, extract the files, convert any non-PDF files, and merge them.',
     ],
     relatedTools: ['merge-pdf', 'uscis-pdf-packet-merger'],
     relatedTerms: ['what-is-flatten-pdf'],
@@ -308,7 +318,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       'It is useful (organizing photo libraries, proving capture time) and dangerous (publishing a photo can publish your home location). Marketplace sellers, journalists, and activists strip EXIF before publishing as standard practice.',
       'EXIF survives some format changes and vanishes in others: converting HEIC to JPG typically carries metadata forward, while re-saving through a canvas pipeline usually drops it. When privacy matters, strip it deliberately — do not assume the pipeline did it for you.',
     ],
-    relatedTools: ['remove-exif-gps-data', 'remove-image-metadata', 'heic-to-jpg'],
+    relatedTools: ['remove-image-metadata', 'photo-metadata-viewer', 'heic-to-jpg'],
     relatedTerms: ['what-is-pdf-metadata'],
   },
   {
@@ -326,13 +336,15 @@ export const glossaryTerms: GlossaryTerm[] = [
   },
   {
     slug: 'what-is-zip-vs-tar',
-    term: 'ZIP (and why scanners emit it)',
+    term: 'ZIP File',
+    seoTitle: 'What Is a ZIP File and Why Tools Create One',
     category: 'processing',
     shortDef: 'ZIP bundles multiple files into one compressed archive — the standard output when a tool produces many results at once (split pages, converted images).',
     body: [
-      'ZIP archives combine any number of files with per-file compression into one container. When a PDF tool produces many outputs — 40 pages split into 40 single-page PDFs, a PDF converted to 20 images — delivering them as a ZIP is the only sane UX: one download, orderly extraction, original filenames preserved.',
-      'ZIP compression is lossless and per-file, so contents arrive exactly as created. Modern Windows, macOS, iOS, and Android all open ZIP natively; no extra app is needed.',
-      'Security note: an archive from a tool you trust is safe to open, but ZIPs from unknown senders are a classic malware wrapper — the compression format is neutral, the source is what matters.',
+      'A ZIP file is an archive that holds one or more files and folders in a single container. Each file is compressed separately, and an index at the end of the archive lists its contents, so individual files can be extracted without unpacking everything.',
+      'Online tools often deliver results as a ZIP when one job produces many files, such as a PDF split into separate pages. You get one download with the filenames intact.',
+      'ZIP compression is lossless, so extracted files are identical to the originals. Files that are already compressed, like JPEGs and most PDFs, shrink very little. Windows, macOS, iOS, and Android can all open ZIP files without extra software.',
+      'Be cautious with ZIP attachments from unknown senders, since archives are a common way to disguise malware.',
     ],
     relatedTools: ['split-pdf', 'pdf-to-jpg', 'split-pdf-by-size'],
     relatedTerms: ['what-is-lossless-vs-lossy'],

@@ -5,7 +5,9 @@ import { CheckCircle2, ChevronRight, HelpCircle, ArrowRight } from 'lucide-react
 import { INDIAN_EXAM_PRESETS, getExamBySlug } from '@/lib/indian-exams-data';
 import { IndianExamBundleWorkspace } from '@/components/layout/indian-exam-bundle-workspace';
 import { siteConfig } from '@/lib/seo-config';
-import { absoluteUrl, ADSENSE_REVIEW_MODE, buildSerpTitle, ensureMetaDescription, DEFAULT_OG_IMAGE_URL, getRobotsMetadata } from '@/lib/seo';
+import { absoluteUrl, ADSENSE_REVIEW_MODE, buildSerpTitle, DEFAULT_OG_IMAGE_URL, getRobotsMetadata } from '@/lib/seo';
+import { buildExamSeo } from '@/lib/exam-seo';
+import { EXAM_SPECS_CHECKED, examSizeDetail, examSummary } from '@/lib/exam-spec';
 import { AdUnit, ToolSkyscraperRail } from '@/components/ads/ad-unit';
 
 interface IndianExamPageProps {
@@ -28,16 +30,7 @@ export async function generateMetadata({ params }: IndianExamPageProps): Promise
   const exam = getExamBySlug(slug);
   if (!exam) return { title: 'Exam Tool Not Found | PdfPixels' };
 
-  const title = `${exam.shortName} Photo & Signature Size Resizer`;
-  const photoCm = `${(exam.photoSpec.widthMm / 10).toFixed(1)}x${(exam.photoSpec.heightMm / 10).toFixed(1)} cm`;
-  const nameDateBit = exam.photoSpec.requiresNameAndDate ? ' with name and date' : '';
-  const signatureBit = exam.signatureSpec
-    ? `, signature ${(exam.signatureSpec.widthMm / 10).toFixed(1)}x${(exam.signatureSpec.heightMm / 10).toFixed(1)} cm under ${exam.signatureSpec.maxKb} KB`
-    : '';
-  const description = ensureMetaDescription(
-    `Resize ${exam.shortName} photo to ${photoCm} under ${exam.photoSpec.maxKb} KB${nameDateBit}${signatureBit}. Free JPG tool.`,
-    `${exam.authority} upload ready. No signup.`,
-  );
+  const { title, description } = buildExamSeo(exam);
   const canonicalUrl = absoluteUrl(`/in/${exam.slug}`);
 
   return {
@@ -74,7 +67,7 @@ export async function generateMetadata({ params }: IndianExamPageProps): Promise
       `${exam.shortName.toLowerCase()} photo resizer`,
       `${exam.shortName.toLowerCase()} signature resizer`,
       `${exam.shortName.toLowerCase()} photo size in kb`,
-      `${exam.shortName.toLowerCase()} photo with name and date`,
+      ...(exam.photoSpec.requiresNameAndDate ? [`${exam.shortName.toLowerCase()} photo with name and date`] : []),
       `${exam.shortName.toLowerCase()} photo dimensions`,
       `${exam.slug}`,
       'indian exam photo resizer',
@@ -91,6 +84,10 @@ export default async function IndianExamPage({ params }: IndianExamPageProps) {
 
   const exam = getExamBySlug(slug);
   if (!exam) notFound();
+
+  const { photoSpec: photo, signatureSpec: signature } = exam;
+  const verified = Boolean(exam.sources?.length);
+  const isLive = photo.noUpload === 'live';
 
   const relatedExams = INDIAN_EXAM_PRESETS
     .filter((e) => e.slug !== exam.slug && (e.category === exam.category || e.category === 'SSC' || e.category === 'UPSC'))
@@ -111,7 +108,7 @@ export default async function IndianExamPage({ params }: IndianExamPageProps) {
           price: '0',
           priceCurrency: 'INR',
         },
-        description: `Browser-based photo, signature, and exam bundle tool calibrated to official ${exam.authority} recruitment specifications.`,
+        description: `Browser-based photo and signature resizer for ${exam.authority} applications.`,
       },
       {
         '@type': 'BreadcrumbList',
@@ -185,13 +182,15 @@ export default async function IndianExamPage({ params }: IndianExamPageProps) {
         <section className="bg-card border rounded-3xl p-6 lg:p-8 space-y-6 shadow-sm">
           <div className="space-y-2">
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              Official Guidelines & Scrutiny Rules
+              {verified ? 'Checked Against Official Sources' : 'Upload Guidelines'}
             </span>
             <h2 className="text-2xl font-bold tracking-tight text-foreground">
               How to Format Your Photo & Signature for {exam.shortName}
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              {exam.authority} applications are rejected when the photograph dimensions, name and date stamp, or signature file size do not match the portal rules. Use the verified {exam.shortName} criteria below, then confirm any extra instruction in your own notification.
+              {verified
+                ? `These ${exam.shortName} requirements come from the official documents linked below. Rules can change between recruitment cycles, so check your own notification too.`
+                : `Use these ${exam.shortName} settings as a starting point and confirm the limits in your latest ${exam.authority} notification.`}
             </p>
             {exam.officialPortalUrl && (
               <p className="text-xs text-muted-foreground">
@@ -206,7 +205,7 @@ export default async function IndianExamPage({ params }: IndianExamPageProps) {
           {exam.rulesSummary && exam.rulesSummary.length > 0 && (
             <div className="p-4 rounded-2xl border border-primary/20 bg-primary/5 space-y-2">
               <h3 className="font-bold text-sm text-foreground">
-                Verified {exam.shortName} ({exam.authority}) Scrutiny Rules
+                {exam.shortName} ({exam.authority}) Upload Rules
               </h3>
               <ul className="text-xs space-y-1.5 text-muted-foreground list-disc pl-4">
                 {exam.rulesSummary.map((rule, idx) => (
@@ -223,11 +222,11 @@ export default async function IndianExamPage({ params }: IndianExamPageProps) {
                 Photograph Specifications
               </h3>
               <ul className="text-xs space-y-2 text-muted-foreground">
-                <li>• Dimensions: {exam.photoSpec.widthMm}mm width x {exam.photoSpec.heightMm}mm height{exam.photoSpec.widthPx && exam.photoSpec.heightPx ? ` (${exam.photoSpec.widthPx}x${exam.photoSpec.heightPx} px)` : ''} at {exam.photoSpec.dpi} DPI.</li>
-                <li>• File Size: {exam.photoSpec.description}</li>
-                <li>• Background: {exam.photoSpec.background}.</li>
-                <li>• Name & Date Stamp: {exam.photoSpec.requiresNameAndDate ? 'Mandatory candidate name and date of capture printed on the photo.' : 'Optional unless your notification asks for it.'}</li>
-                <li>• Appearance: Use a recent photo with a clear face and follow any extra dress or background rule in the {exam.shortName} notice.</li>
+                {!isLive && <li>• Dimensions: {examSizeDetail(photo, photo.dpi)}.</li>}
+                <li>• {photo.noUpload ? 'How it is used' : 'File Size'}: {photo.description}</li>
+                <li>• Background: {photo.background}.</li>
+                {!isLive && <li>• Name & Date: {photo.nameDateNote ?? (photo.requiresNameAndDate ? 'Your name and the date the photo was taken must be printed on the photo.' : 'Add only if your notification asks for it.')}</li>}
+                {!verified && <li>• Appearance: Use a recent photo with a clear face and follow any extra dress or background rule in the {exam.shortName} notice.</li>}
               </ul>
             </div>
 
@@ -237,16 +236,49 @@ export default async function IndianExamPage({ params }: IndianExamPageProps) {
                 Signature & Document Guidelines
               </h3>
               <ul className="text-xs space-y-2 text-muted-foreground">
-                <li>• Signature Size: {exam.signatureSpec ? exam.signatureSpec.description : 'Follow the KB limit shown on the upload screen.'}</li>
-                <li>• Dimensions: {exam.signatureSpec ? `${exam.signatureSpec.widthMm} mm x ${exam.signatureSpec.heightMm} mm${exam.signatureSpec.widthPx && exam.signatureSpec.heightPx ? ` (${exam.signatureSpec.widthPx}x${exam.signatureSpec.heightPx} px)` : ''}` : 'Match the portal crop'}.</li>
-                <li>• Ink & Paper: {exam.signatureSpec?.background || 'Sign on plain unlined white paper'}.</li>
-                <li>• Dossier Bundle: Use the 1-click exam pack to keep a printable PDF copy of the photo and signature.</li>
+                {signature ? (
+                  <>
+                    <li>• Signature Size: {signature.description}</li>
+                    <li>• Dimensions: {examSizeDetail(signature, photo.dpi)}.</li>
+                    <li>• Ink & Paper: {signature.background}.</li>
+                  </>
+                ) : (
+                  <li>• Follow the limits shown on the upload screen.</li>
+                )}
+                {exam.thumbSpec && <li>• Thumb Impression: {exam.thumbSpec.description}</li>}
+                {!isLive && <li>• Record Copy: Use the 1-click exam pack to keep a printable PDF copy.</li>}
               </ul>
             </div>
           </div>
+
+          {exam.guidance && exam.guidance.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="font-bold text-sm text-foreground">Before You Apply for {exam.shortName}</h3>
+              <ul className="text-sm leading-6 space-y-1.5 text-muted-foreground list-disc pl-5">
+                {exam.guidance.map((tip) => (
+                  <li key={tip}>{tip}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {exam.sources && exam.sources.length > 0 && (
+            <p className="border-t border-border/60 pt-4 text-xs leading-6 text-muted-foreground">
+              {exam.sources.length > 1 ? 'Sources' : 'Source'} (checked {EXAM_SPECS_CHECKED}):{' '}
+              {exam.sources.map((source, i) => (
+                <span key={source.url}>
+                  {i > 0 && ' · '}
+                  <a href={source.url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline-offset-4 hover:underline">
+                    {source.label}
+                  </a>
+                </span>
+              ))}
+            </p>
+          )}
         </section>
 
         {/* Step-by-Step Walkthrough */}
+        {!isLive && (
         <section className="bg-card border rounded-3xl p-6 lg:p-8 space-y-6 shadow-sm">
           <h2 className="text-xl font-bold tracking-tight text-foreground">
             3 Simple Steps to Resize and Download Your {exam.shortName} Application Pack
@@ -258,16 +290,18 @@ export default async function IndianExamPage({ params }: IndianExamPageProps) {
               </div>
               <h3 className="font-bold text-sm text-foreground">Upload Your Image</h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Choose any recent photo or selfie from your phone or PC. Our smart framing automatically aligns the {(exam.photoSpec.widthMm / 10).toFixed(1)}x{(exam.photoSpec.heightMm / 10).toFixed(1)} cm ({exam.photoSpec.widthMm}x{exam.photoSpec.heightMm} mm) ratio for {exam.shortName}.
+                Choose a recent image from your phone or computer. The tool crops it from the centre to {examSummary(exam).size}.
               </p>
             </div>
             <div className="space-y-2.5">
               <div className="h-8 w-8 rounded-full bg-primary/10 text-primary font-bold text-sm flex items-center justify-center">
                 2
               </div>
-              <h3 className="font-bold text-sm text-foreground">{exam.photoSpec.requiresNameAndDate ? 'Print Name & Date' : 'Optional Name & Date'}</h3>
+              <h3 className="font-bold text-sm text-foreground">{photo.requiresNameAndDate ? 'Print Name & Date' : photo.nameDateNote ? 'Check the Crop' : 'Optional Name & Date'}</h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                {exam.photoSpec.requiresNameAndDate
+                {photo.nameDateNote
+                  ? 'Make sure the whole subject is inside the preview. If it is cut off, crop the original closer to the right shape first.'
+                  : exam.photoSpec.requiresNameAndDate
                   ? 'Keep "Print Applicant Name & Date of Photo" switched on and type your details. The banner sits at the bottom without covering the face.'
                   : 'Switch on "Print Applicant Name & Date of Photo" only if your notification asks for it. The banner sits at the bottom without covering the face.'}
               </p>
@@ -276,13 +310,14 @@ export default async function IndianExamPage({ params }: IndianExamPageProps) {
               <div className="h-8 w-8 rounded-full bg-primary/10 text-primary font-bold text-sm flex items-center justify-center">
                 3
               </div>
-              <h3 className="font-bold text-sm text-foreground">1-Click Exam Pack</h3>
+              <h3 className="font-bold text-sm text-foreground">Download</h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Click download to get your perfectly compressed {exam.photoSpec.recommendedKb} KB JPEG image, or download the complete PDF dossier containing your photo and signature.
+                Download the JPG{photo.noUpload ? ' and print it' : ` (${examSummary(exam).kb})`}, or save a PDF copy for your records.
               </p>
             </div>
           </div>
         </section>
+        )}
 
         {/* FAQ Section (Rendered as native details for AEO and LLM crawlability) */}
         <section className="bg-card border rounded-3xl p-6 lg:p-8 space-y-6 shadow-sm">
@@ -291,7 +326,7 @@ export default async function IndianExamPage({ params }: IndianExamPageProps) {
               <HelpCircle className="w-5 h-5 text-primary" />
               Frequently Asked Questions: {exam.shortName} Photo & Signature
             </h2>
-            <p className="text-xs text-muted-foreground">Official portal requirements, sizing answers, and rejection prevention tips.</p>
+            <p className="text-xs text-muted-foreground">Answers about sizes, formats, and upload rules.</p>
           </div>
 
           <div className="space-y-3">
@@ -337,14 +372,14 @@ export default async function IndianExamPage({ params }: IndianExamPageProps) {
                       {rel.category}
                     </span>
                     <span className="text-[10px] font-mono text-muted-foreground">
-                      {rel.photoSpec.minKb}-{rel.photoSpec.maxKb} KB
+                      {examSummary(rel).kb}
                     </span>
                   </div>
                   <h3 className="text-xs font-bold text-foreground line-clamp-2">
                     {rel.name}
                   </h3>
                   <p className="text-[11px] text-muted-foreground">
-                    {rel.photoSpec.widthMm}x{rel.photoSpec.heightMm}mm · {rel.photoSpec.requiresNameAndDate ? 'Name & Date' : 'Direct crop'}
+                    {examSummary(rel).size} · {rel.photoSpec.noUpload === 'live' ? 'Live photo' : rel.photoSpec.requiresNameAndDate ? 'Name & Date' : 'Direct crop'}
                   </p>
                 </Link>
               ))}

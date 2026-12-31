@@ -4,11 +4,11 @@ import { useCasePages } from '@/lib/use-cases';
 import { BUSINESS_WORKFLOWS } from '@/lib/workflows';
 
 const featuredWorkflows = [
-  { slug: 'compress-pdf-to-1mb', label: 'Compress PDF to under 1MB' },
-  { slug: 'convert-word-to-pdf-free', label: 'Convert Word to PDF without Microsoft 365' },
+  { slug: 'compress-pdf-for-google-classroom', label: 'Google Classroom file size limit' },
+  { slug: 'resize-image-for-instagram', label: 'Resize photos for Instagram' },
   { slug: 'remove-background-product-photo', label: 'Remove background for Amazon & Etsy listings' },
-  { slug: 'password-protect-pdf-free', label: 'Password-protect a PDF for free' },
-  { slug: 'pdf-to-word-free-online', label: 'Edit any PDF by converting to Word' },
+  { slug: 'compress-image-for-whatsapp', label: 'Send better photos on WhatsApp' },
+  { slug: 'convert-pdf-to-word-without-losing-formatting', label: 'Keep formatting from PDF to Word' },
   { slug: 'resize-image-for-passport-photo-us', label: 'Make a US passport-size photo for free' },
 ];
 
@@ -28,11 +28,11 @@ export function WorkflowGuides() {
             const guide = useCasePages.find((entry) => entry.slug === slug);
             if (!guide) return null;
             return (
-              <Link key={slug} href={`/use-cases/${slug}`} className="group rounded-2xl border border-border/60 bg-card p-5 transition-colors hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
+              <Link key={slug} href={`/use-cases/${slug}`} className="uhd-surface group rounded-2xl border border-border bg-card p-5 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
                 <h3 className="font-semibold group-hover:text-primary">{label}</h3>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">{guide.description}</p>
                 <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary">
-                  View steps <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                  View steps <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </span>
               </Link>
             );
@@ -62,7 +62,7 @@ export function WorkflowGuides() {
               <Link
                 key={wf.slug}
                 href={`/workflows/${wf.slug}`}
-                className="group rounded-2xl border border-border/60 bg-background/80 p-4 transition-colors hover:border-primary/40"
+                className="group rounded-xl border border-border bg-sunken p-4 transition-colors hover:border-primary/40 hover:bg-card"
               >
                 <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">
                   {wf.category} · {wf.badge}

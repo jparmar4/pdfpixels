@@ -7,7 +7,25 @@ export const DEFAULT_OG_IMAGE_URL = `${SITE_URL}${DEFAULT_OG_IMAGE_PATH}`;
 /** Stable sitemap lastmod for evergreen pages — do not use `new Date()` per request.
  *  Bump this only when evergreen pages (home/tools/use-cases) actually change,
  *  so lastmod stays truthful for crawlers. */
-export const SITE_CONTENT_UPDATED = new Date('2026-12-27T00:00:00.000Z');
+export const SITE_CONTENT_UPDATED = new Date('2026-12-31T00:00:00.000Z');
+
+/** Fixed dates for sections that do not change with every site-wide update. */
+export const SECTION_DATES = {
+  legal: new Date('2026-02-20T00:00:00.000Z'),
+  privacy: new Date('2026-12-31T00:00:00.000Z'),
+  contact: new Date('2026-12-24T00:00:00.000Z'),
+  templatesPublished: new Date('2026-11-20T00:00:00.000Z'),
+  templates: new Date('2026-12-27T00:00:00.000Z'),
+  compressionBenchmark: new Date('2026-12-24T00:00:00.000Z'),
+  workflowsPublished: new Date('2026-12-05T00:00:00.000Z'),
+} as const;
+
+/** Parse "Dec 7, 2026" as a UTC date so lastmod doesn't shift with the server time zone. */
+export function parseContentDate(raw: string | undefined, fallback: Date = SITE_CONTENT_UPDATED): Date {
+  if (!raw) return fallback;
+  const parsed = new Date(/^\d{4}-\d{2}-\d{2}/.test(raw) ? raw : `${raw} UTC`);
+  return Number.isNaN(parsed.getTime()) ? fallback : parsed;
+}
 
 function trimPhrase(text: string, maxLength: number): string {
   const clean = text.replace(/\s+/g, ' ').trim();
@@ -99,14 +117,19 @@ function defaultMetaClosers(sample: string, tail: string | string[]): string[] {
   if (Array.isArray(tail) || !isMostlyAscii(tails.join(' '))) {
     return tails;
   }
+  const alreadyFree = /\b(free|no signup|no sign-up|no watermark)\b/i.test(sample);
   return [
     ...tails,
     'Works on phones and computers with no account required.',
-    'Free to use on phones and computers.',
-    'No signup or watermark required.',
-    'Free online, no signup.',
-    'No signup needed.',
-    'Free to use.',
+    ...(alreadyFree
+      ? ['Works in current desktop and mobile browsers.']
+      : [
+          'Free to use on phones and computers.',
+          'No signup or watermark required.',
+          'Free online, no signup.',
+          'No signup needed.',
+          'Free to use.',
+        ]),
   ].filter(Boolean);
 }
 
@@ -188,6 +211,184 @@ export function clampMetaDescription(rawDescription: string, maxLength = META_DE
 }
 
 /**
+ * Complete closing sentences for English snippets, grouped by meaning.
+ * At most one sentence per group is used, and a group is skipped when the
+ * description already says the same thing.
+ */
+const ENGLISH_META_CLOSER_GROUPS: Array<{ covered: RegExp; options: string[] }> = [
+  {
+    covered: /\b(free|sign[\s-]?up|account|registration|\$0)\b/i,
+    options: [
+      'Free to use.',
+      'No signup needed.',
+      'Free, no signup needed.',
+      'Free to use with no signup.',
+      'Free to use online with no signup required.',
+    ],
+  },
+  {
+    covered: /watermark/i,
+    options: [
+      'No watermarks.',
+      'No watermarks added.',
+      'No watermarks on your files.',
+      'Your files come out without watermarks.',
+    ],
+  },
+  {
+    covered: /\b(phones?|mobile|desktop|computers?|devices?)\b/i,
+    options: [
+      'Works on mobile.',
+      'Works on phones too.',
+      'Works on any modern device.',
+      'Works on phones and computers.',
+      'Works on phones, tablets, and computers.',
+      'Works on phones, tablets, and desktop computers.',
+    ],
+  },
+  {
+    covered: /\b(install\w*|software)\b/i,
+    options: [
+      'Nothing to install.',
+      'No software to install.',
+      'No app or software to install.',
+      'Runs in your browser with nothing to install.',
+    ],
+  },
+  {
+    covered: /pdfpixels/i,
+    options: [
+      'Try PdfPixels.',
+      'See PdfPixels.',
+      'Try it on PdfPixels.',
+      'Learn more on PdfPixels.',
+      'Find out more on PdfPixels today.',
+      'See the full details online at PdfPixels.',
+    ],
+  },
+];
+
+function endMetaSentence(text: string): string {
+  return /[.!?]$/.test(text) ? text : `${text}.`;
+}
+
+/** Find the best set of whole closing sentences that lands inside the window. */
+function padEnglishMeta(base: string, tail: string, minLength: number, maxLength: number): string | null {
+  const start = endMetaSentence(base);
+  if (start.length > maxLength) return null;
+  if (start.length >= minLength) return start;
+
+  const groups: string[][] = [];
+  if (tail && !start.includes(tail.replace(/[.!?]+$/, ''))) groups.push([tail]);
+  for (const group of ENGLISH_META_CLOSER_GROUPS) {
+    if (!group.covered.test(start)) groups.push(group.options);
+  }
+
+  let best: string | null = null;
+  let bestScore = Infinity;
+  const visit = (index: number, text: string, count: number, usedTail: boolean) => {
+    if (text.length >= minLength) {
+      // Prefer the caller's own tail, then the fewest added sentences.
+      const score = (usedTail ? 0 : 10) + count;
+      if (score < bestScore) {
+        best = text;
+        bestScore = score;
+      }
+      return;
+    }
+    if (index >= groups.length || count >= 3) return;
+    for (let g = index; g < groups.length; g++) {
+      const isTail = g === 0 && groups[0][0] === tail;
+      const group = ENGLISH_META_CLOSER_GROUPS.find((item) => item.options === groups[g]);
+      if (usedTail && group?.covered.test(tail)) continue;
+      for (const option of groups[g]) {
+        const next = `${text} ${option}`;
+        if (next.length <= maxLength) visit(g + 1, next, count + 1, usedTail || isTail);
+      }
+    }
+  };
+  visit(0, start, 0, false);
+  return best;
+}
+
+const TRAILING_META_FILLER =
+  /(?:[\s,:;—–&/+-]+|\s+(?:with|without|and|or|nor|for|to|of|in|on|at|from|by|the|a|an|as|into|onto|via|per|than|that|which|while|when|your|our|their|its|is|are|be|can|then|plus|including|across|over|under|between|so|but|if|how|what|each|every|any|all|more|most|both))$/i;
+
+/** Shorten an overlong description at a sentence, clause, or word boundary. */
+function shortenEnglishMeta(text: string, limit: number): string[] {
+  const out: string[] = [];
+  const head = text.slice(0, limit + 1);
+  const floor = Math.min(70, Math.floor(limit * 0.55));
+
+  const sentenceEnds = [...head.matchAll(/[.!?](?=\s)/g)].map((m) => m.index! + 1).filter((i) => i >= floor && i <= limit);
+  if (sentenceEnds.length) out.push(head.slice(0, sentenceEnds[sentenceEnds.length - 1]));
+
+  const clauseEnds = [...head.matchAll(/(?:[,;:]|\s[—–-])(?=\s)/g)].map((m) => m.index!).filter((i) => i >= floor && i < limit);
+  for (const end of clauseEnds.reverse().slice(0, 2)) out.push(head.slice(0, end));
+
+  let cut = head.slice(0, Math.max(0, head.slice(0, limit).lastIndexOf(' ')));
+  for (let i = 0; i < 6 && TRAILING_META_FILLER.test(cut); i++) cut = cut.replace(TRAILING_META_FILLER, '');
+  out.push(cut);
+
+  return out
+    .map((item) => {
+      let value = item.trim();
+      if ((value.match(/\(/g) || []).length > (value.match(/\)/g) || []).length) {
+        value = value.slice(0, value.lastIndexOf('('));
+      }
+      for (let i = 0; i < 6 && TRAILING_META_FILLER.test(value); i++) value = value.replace(TRAILING_META_FILLER, '');
+      return value.trim();
+    })
+    .filter((item) => item.length >= 40);
+}
+
+/** Longer wordings of stock endings, used when only a few characters are missing. */
+const ENGLISH_META_EXPANSIONS: Array<[RegExp, string[]]> = [
+  [/Free, no signup\.$/, ['Free, no signup needed.', 'Free to use, no signup needed.', 'Free to use with no signup needed.']],
+  [/No signup\.$/, ['No signup needed.', 'No signup or account needed.']],
+  [/No signup or watermark\.$/, ['No signup needed and no watermark.', 'No signup needed and no watermark added.']],
+];
+
+function fitEnglishMeta(clean: string, tail: string, minLength: number, maxLength: number): string | null {
+  if (clean.length >= minLength && clean.length <= maxLength) return clean;
+  if (clean.length < minLength) {
+    const padded = padEnglishMeta(clean, tail, minLength, maxLength);
+    if (padded) return padded;
+    const ended = endMetaSentence(clean);
+    for (const [pattern, replacements] of ENGLISH_META_EXPANSIONS) {
+      if (!pattern.test(ended)) continue;
+      for (const replacement of replacements) {
+        const next = ended.replace(pattern, replacement);
+        if (next.length >= minLength && next.length <= maxLength) return next;
+      }
+    }
+    // Swap a short final sentence for a closer that fills the gap.
+    const withoutLast = ended.replace(/\s+[^.!?]{1,45}[.!?]$/, '');
+    if (withoutLast !== ended && /[.!?]$/.test(withoutLast) && withoutLast.length >= 90) {
+      const swapped = padEnglishMeta(withoutLast, tail, minLength, maxLength);
+      if (swapped) return swapped;
+    }
+    const short = ['Try it now.', 'Start now.', 'Try it today.', 'Get started.', 'Try it online.'];
+    for (const closer of short) {
+      const next = `${ended} ${closer}`;
+      if (next.length >= minLength && next.length <= maxLength) return next;
+    }
+    return null;
+  }
+
+  for (const candidate of shortenEnglishMeta(clean, maxLength)) {
+    const fitted = padEnglishMeta(candidate, tail, minLength, maxLength);
+    if (fitted) return fitted;
+  }
+  // The shortest closer did not fit: give up a few more words and retry.
+  for (const candidate of shortenEnglishMeta(clean, maxLength - 16)) {
+    const fitted = padEnglishMeta(candidate, tail, minLength, maxLength);
+    if (fitted) return fitted;
+  }
+  return null;
+}
+
+/**
  * Ensures SERP descriptions satisfy Bing's 150–160 character snippet window.
  */
 export function ensureMetaDescription(
@@ -197,6 +398,10 @@ export function ensureMetaDescription(
   maxLength = META_DESCRIPTION_MAX,
 ): string {
   const clean = rawDescription.replace(/\s+/g, ' ').trim();
+  if (typeof tail === 'string' && isMostlyAscii(tail)) {
+    const english = fitEnglishMeta(clean, tail.replace(/\s+/g, ' ').trim(), minLength, maxLength);
+    if (english) return english;
+  }
   const closers = defaultMetaClosers(clean, tail);
   const fitted = fitMetaDescription(clean, closers, minLength, maxLength);
   if (fitted && fitted.length >= minLength) return fitted;
@@ -215,9 +420,46 @@ export function ensureMetaDescription(
   // Last resort: keep a complete closer even if the combined line is slightly under/over,
   // then clamp only when the result still exceeds the SERP window.
   const fallbackCloser = closers[closers.length - 1] || (Array.isArray(tail) ? tail[tail.length - 1] : tail) || '';
-  const fallback = joinMetaDescription(clean.length > maxLength ? clampMetaDescription(clean, maxLength) : clean, fallbackCloser);
-  if (fallback.length <= maxLength) return fallback;
-  return clampMetaDescription(fallback, maxLength);
+  let fallback = joinMetaDescription(clean.length > maxLength ? clampMetaDescription(clean, maxLength) : clean, fallbackCloser);
+  if (fallback.length > maxLength) fallback = clampMetaDescription(fallback, maxLength);
+  if (fallback.length < minLength && !Array.isArray(tail) && isMostlyAscii(fallback)) {
+    const fillers = [
+      'Works on phones and computers.',
+      'No account required.',
+      'Ready in your browser.',
+      'Use PdfPixels free online.',
+      'Free to use.',
+    ];
+    for (const filler of fillers) {
+      if (fallback.length >= minLength) break;
+      if (fallback.includes(filler)) continue;
+      const next = joinMetaDescription(fallback, filler);
+      if (next.length <= maxLength) fallback = next;
+    }
+  }
+  return fallback;
+}
+
+/** Page-specific social metadata; without it a page inherits the homepage og:url and title. */
+export function buildPageSocialMetadata(path: string, title: string, description: string) {
+  const fullTitle = `${title} | PdfPixels`;
+  return {
+    openGraph: {
+      type: 'website' as const,
+      locale: 'en_US',
+      url: `${SITE_URL}${path}`,
+      siteName: 'PdfPixels',
+      title: fullTitle,
+      description,
+      images: [{ url: DEFAULT_OG_IMAGE_URL, width: 1200, height: 630, alt: fullTitle, type: 'image/png' }],
+    },
+    twitter: {
+      card: 'summary_large_image' as const,
+      title: fullTitle,
+      description,
+      images: [DEFAULT_OG_IMAGE_URL],
+    },
+  };
 }
 
 export function getRobotsMetadata(index = true) {

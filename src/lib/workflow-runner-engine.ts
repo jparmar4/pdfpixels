@@ -1,9 +1,9 @@
 'use client';
 
-import { apiFetch } from '@/lib/api-client';
 import type { ClientRedactionItem } from '@/lib/client-pdf-redact';
 import { normalizeHeicFile } from '@/lib/heic-client';
 import { requestProcessedImage } from '@/lib/image-process-client';
+import { fetchWithUploadProgress } from '@/lib/upload-with-progress';
 import type { PiiCategory } from '@/lib/pii-patterns';
 
 export interface WorkflowRuntimeConfig {
@@ -71,12 +71,36 @@ async function openPdfJsDoc(buffer: ArrayBuffer | Uint8Array) {
   }).promise;
 }
 
+async function loadEditablePdf(file: File) {
+  const { PDFDocument } = await import('pdf-lib');
+  const pdf = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true }).catch(() => {
+    throw new Error(`"${file.name}" could not be read as a PDF. It may be damaged or empty.`);
+  });
+  if (pdf.isEncrypted) throw new Error(`"${file.name}" is password-protected. Unlock it first.`);
+  return pdf;
+}
+
+async function readPdfText(file: File): Promise<string> {
+  const doc = await openPdfJsDoc(await file.arrayBuffer());
+  try {
+    let text = '';
+    for (let n = 1; n <= doc.numPages; n += 1) {
+      const content = await (await doc.getPage(n)).getTextContent();
+      text += `${content.items.map((i) => ('str' in i ? i.str : '')).join(' ')}\n`;
+    }
+    return text;
+  } finally {
+    await doc.destroy();
+  }
+}
+
 async function renderPdfThumbAndCount(file: File): Promise<{ thumb?: string; pageCount: number }> {
+  let pageCount = 1;
   try {
     const { PDFDocument } = await import('pdf-lib');
     const buffer = await file.arrayBuffer();
     const pdf = await PDFDocument.load(buffer, { ignoreEncryption: true });
-    const pageCount = pdf.getPageCount();
+    pageCount = pdf.getPageCount();
     const doc = await openPdfJsDoc(buffer);
     try {
       const page = await doc.getPage(1);
@@ -98,7 +122,7 @@ async function renderPdfThumbAndCount(file: File): Promise<{ thumb?: string; pag
       await doc.destroy();
     }
   } catch {
-    return { pageCount: 1 };
+    return { pageCount };
   }
 }
 
@@ -110,7 +134,8 @@ async function rasterizePdfGrayscaleClient(file: File, highContrast: boolean): P
   const dpiScale = highContrast ? 200 / 72 : 175 / 72;
 
   try {
-    const total = Math.min(doc.numPages, 60);
+    // Never drop pages: this replaces the whole document.
+    const total = doc.numPages;
     for (let p = 1; p <= total; p += 1) {
       const page = await doc.getPage(p);
       const baseVp = page.getViewport({ scale: 1 });
@@ -151,14 +176,12 @@ async function rasterizePdfGrayscaleClient(file: File, highContrast: boolean): P
 }
 
 async function flattenAndStripMetadataClient(file: File, pdfaTag = false): Promise<File> {
-  const { PDFDocument, PDFName } = await import('pdf-lib');
-  const bytes = await file.arrayBuffer();
-  const pdf = await PDFDocument.load(bytes, { ignoreEncryption: true });
-  try {
-    pdf.getForm().flatten();
-  } catch {
-    // Document may already contain zero interactive widgets
-  }
+  const { PDFName } = await import('pdf-lib');
+  const { flattenAnnotations } = await import('@/lib/pdf-flatten');
+  const { createPdfTextWriter } = await import('@/lib/pdf-unicode-text');
+  const pdf = await loadEditablePdf(file);
+  const writer = createPdfTextWriter(pdf);
+  await flattenAnnotations(pdf, (values) => writer.fontForAll(values));
   if (!pdfaTag) {
     pdf.setTitle('');
     pdf.setAuthor('');
@@ -171,15 +194,13 @@ async function flattenAndStripMetadataClient(file: File, pdfaTag = false): Promi
     } catch {
       // Ignore if absent
     }
-  } else {
-    pdf.setProducer('PdfPixels Archival Flattener (PDF/A Profile)');
   }
   const saved = await pdf.save({ useObjectStreams: false });
   return fileFromBytes(saved, file.name.replace(/\.pdf$/i, '-flattened.pdf'), 'application/pdf');
 }
 
 async function callBinaryPdfApi(endpoint: string, formData: FormData, fallbackName: string): Promise<File> {
-  const res = await apiFetch(endpoint, { method: 'POST', body: formData });
+  const res = await fetchWithUploadProgress(endpoint, formData);
   if (!res.ok) {
     const errJson = await res.json().catch(() => ({}));
     throw new Error(errJson?.error || `${endpoint} failed (${res.status})`);
@@ -189,42 +210,35 @@ async function callBinaryPdfApi(endpoint: string, formData: FormData, fallbackNa
 }
 
 async function fillAcroFormClient(file: File, partyName: string): Promise<{ file: File; filledCount: number }> {
-  const { PDFCheckBox, PDFDocument, PDFDropdown, PDFTextField, StandardFonts, rgb } = await import('pdf-lib');
-  const pdf = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
+  const party = partyName.trim();
+  if (!party) return { file, filledCount: 0 };
+  const { PDFTextField, StandardFonts, degrees, rgb } = await import('pdf-lib');
+  const { createPdfTextWriter } = await import('@/lib/pdf-unicode-text');
+  const { visualPointToPdf } = await import('@/lib/pdf-page-rotation');
+  const pdf = await loadEditablePdf(file);
+  const writer = createPdfTextWriter(pdf);
   let filledCount = 0;
   try {
     const form = pdf.getForm();
-    const fields = form.getFields();
-    if (fields.length > 0 && partyName.trim()) {
-      for (const field of fields) {
-        const lower = field.getName().toLowerCase();
-        if (field instanceof PDFTextField && (lower.includes('name') || lower.includes('client') || lower.includes('party'))) {
-          field.setText(partyName.trim());
-          filledCount += 1;
-        } else if (field instanceof PDFCheckBox && (lower.includes('agree') || lower.includes('confirm'))) {
-          field.check();
-          filledCount += 1;
-        } else if (field instanceof PDFDropdown && !field.getSelected().length && field.getOptions().length > 0) {
-          field.select(field.getOptions()[0]);
-          filledCount += 1;
-        }
+    const formFont = await writer.fontForAll([party]);
+    for (const field of form.getFields()) {
+      // Only empty party fields; existing values and choices stay untouched.
+      if (field instanceof PDFTextField && !field.getText() && /name|client|party/i.test(field.getName())) {
+        field.setText(party);
+        if (formFont) field.updateAppearances(formFont);
+        filledCount += 1;
       }
     }
   } catch {
     // Ignore non-AcroForm contracts
   }
 
-  if (filledCount === 0 && partyName.trim()) {
+  if (filledCount === 0) {
     const page = pdf.getPage(0);
     const font = await pdf.embedFont(StandardFonts.Helvetica);
-    const { height } = page.getSize();
-    page.drawText(`Contract Party: ${partyName.trim()}`, {
-      x: 40,
-      y: height - 28,
-      size: 9,
-      font,
-      color: rgb(0.2, 0.25, 0.35),
-    });
+    const label = await writer.prepare(`Contract Party: ${party}`, font);
+    const at = visualPointToPdf(page, 40, 28);
+    label.draw(page, { x: at.x, y: at.y, size: 9, color: rgb(0.2, 0.25, 0.35), rotate: degrees(at.baseAngle) });
     filledCount = 1;
   }
 
@@ -242,7 +256,9 @@ async function buildTypedSignaturePng(name: string): Promise<string> {
   ctx.font = 'italic 44px Georgia, serif';
   ctx.fillStyle = '#0f172a';
   ctx.textBaseline = 'middle';
-  ctx.fillText(name.trim() || 'Authorized Signer', 24, 70);
+  const measured = ctx.measureText(name.trim()).width;
+  if (measured > 470) ctx.font = `italic ${Math.floor((44 * 470) / measured)}px Georgia, serif`;
+  ctx.fillText(name.trim(), 24, 70);
   return canvas.toDataURL('image/png');
 }
 
@@ -296,17 +312,21 @@ async function imageFileToLetterPdf(file: File): Promise<File> {
 }
 
 async function assembleUscisPacketClient(pdfFiles: File[]): Promise<{ file: File; totalPages: number }> {
-  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+  const { PDFDocument, StandardFonts, degrees, rgb } = await import('pdf-lib');
+  const { createPdfTextWriter } = await import('@/lib/pdf-unicode-text');
+  const { getVisualPageSize, visualPointToPdf } = await import('@/lib/pdf-page-rotation');
   const out = await PDFDocument.create();
+  const writer = createPdfTextWriter(out);
   const font = await out.embedFont(StandardFonts.Helvetica);
   const bold = await out.embedFont(StandardFonts.HelveticaBold);
   const entries: Array<{ exhibit: string; title: string; startPage: number; pageCount: number }> = [];
 
-  const tocPage = out.addPage([612, 792]);
-  let runningPage = 2;
+  const perPage = 28;
+  const tocPages = Array.from({ length: Math.max(1, Math.ceil(pdfFiles.length / perPage)) }, () => out.addPage([612, 792]));
+  let runningPage = tocPages.length + 1;
 
   for (let idx = 0; idx < pdfFiles.length; idx += 1) {
-    const src = await PDFDocument.load(await pdfFiles[idx].arrayBuffer(), { ignoreEncryption: true });
+    const src = await loadEditablePdf(pdfFiles[idx]);
     const indices = src.getPageIndices();
     const exhibit = `Exhibit ${String.fromCharCode(65 + (idx % 26))}${idx >= 26 ? Math.floor(idx / 26) : ''}`;
     entries.push({
@@ -317,10 +337,13 @@ async function assembleUscisPacketClient(pdfFiles: File[]): Promise<{ file: File
     });
     const copied = await out.copyPages(src, indices);
     copied.forEach((p, pageIdx) => {
-      const { width, height } = p.getSize();
-      p.drawText(`${exhibit} · Page ${pageIdx + 1}/${indices.length}`, {
-        x: Math.max(24, width - 190),
-        y: height - 22,
+      const { width } = getVisualPageSize(p);
+      const stamp = `${exhibit} · Page ${pageIdx + 1}/${indices.length}`;
+      const at = visualPointToPdf(p, Math.max(12, width - 24 - bold.widthOfTextAtSize(stamp, 8.5)), 22);
+      p.drawText(stamp, {
+        x: at.x,
+        y: at.y,
+        rotate: degrees(at.baseAngle),
         size: 8.5,
         font: bold,
         color: rgb(0.12, 0.25, 0.45),
@@ -330,23 +353,20 @@ async function assembleUscisPacketClient(pdfFiles: File[]): Promise<{ file: File
     runningPage += indices.length;
   }
 
-  tocPage.drawText('USCIS EVIDENCE PACKET — TABLE OF CONTENTS', {
-    x: 48,
-    y: 740,
-    size: 14,
-    font: bold,
-    color: rgb(0.08, 0.14, 0.25),
-  });
-  let y = 700;
-  for (const row of entries.slice(0, 22)) {
-    tocPage.drawText(`${row.exhibit}: ${row.title.slice(0, 48)}  (p. ${row.startPage}, ${row.pageCount} pg)`, {
+  for (const [i, tocPage] of tocPages.entries()) {
+    tocPage.drawText('USCIS EVIDENCE PACKET — TABLE OF CONTENTS', {
       x: 48,
-      y,
-      size: 10,
-      font,
-      color: rgb(0.15, 0.18, 0.25),
+      y: 740,
+      size: 14,
+      font: bold,
+      color: rgb(0.08, 0.14, 0.25),
     });
-    y -= 22;
+    let y = 700;
+    for (const row of entries.slice(i * perPage, (i + 1) * perPage)) {
+      const line = await writer.prepare(`${row.exhibit}: ${row.title.slice(0, 48)}  (p. ${row.startPage}, ${row.pageCount} pg)`, font);
+      line.draw(tocPage, { x: 48, y, size: Math.min(10, 516 / Math.max(1, line.width(1))), color: rgb(0.15, 0.18, 0.25) });
+      y -= 22;
+    }
   }
 
   const saved = await out.save();
@@ -360,12 +380,12 @@ async function removeBgWithClientFallback(file: File): Promise<{ file: File; eng
   const normalized = await normalizeHeicFile(file);
   try {
     const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 12_000);
+    const timeoutId = window.setTimeout(() => controller.abort(), 45_000);
     const fd = new FormData();
     fd.append('image', normalized);
     fd.append('tool', 'remove-background');
     fd.append('mode', 'balanced');
-    const res = await apiFetch('/api/ai', { method: 'POST', body: fd, signal: controller.signal }).finally(() =>
+    const res = await fetchWithUploadProgress('/api/ai', fd, undefined, controller.signal).finally(() =>
       window.clearTimeout(timeoutId),
     );
     const data = await res.json().catch(() => ({}));
@@ -382,8 +402,9 @@ async function removeBgWithClientFallback(file: File): Promise<{ file: File; eng
 
   const { img, objectUrl } = await loadImageElementFromFile(normalized);
   try {
-    const w = Math.min(2000, img.naturalWidth || 800);
-    const h = Math.min(2000, img.naturalHeight || 800);
+    const fit = Math.min(1, 2000 / Math.max(img.naturalWidth || 800, img.naturalHeight || 800));
+    const w = Math.max(1, Math.round((img.naturalWidth || 800) * fit));
+    const h = Math.max(1, Math.round((img.naturalHeight || 800) * fit));
     const canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;
@@ -409,7 +430,7 @@ async function removeBgWithClientFallback(file: File): Promise<{ file: File; eng
     );
     return {
       file: new File([blob], normalized.name.replace(/\.[^.]+$/, '-cutout.png'), { type: 'image/png' }),
-      engine: 'Browser Chroma Studio Cutout',
+      engine: 'Basic color removal (AI unavailable)',
     };
   } finally {
     URL.revokeObjectURL(objectUrl);
@@ -466,7 +487,7 @@ async function compositeOnWhiteCanvas(
 async function compressWebpUnderTarget(file: File, targetKb = 150): Promise<{ file: File; previewUrl: string; engine: string }> {
   try {
     const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 8_000);
+    const timeoutId = window.setTimeout(() => controller.abort(), 20_000);
     const fd = new FormData();
     fd.append('image', file);
     fd.append('format', 'webp');
@@ -498,7 +519,7 @@ async function compressWebpUnderTarget(file: File, targetKb = 150): Promise<{ fi
     ctx.drawImage(img, 0, 0, 2000, 2000);
 
     let bestBlob: Blob | null = null;
-    for (const q of [0.88, 0.78, 0.68, 0.56, 0.44]) {
+    for (const q of [0.88, 0.78, 0.68, 0.56, 0.44, 0.32, 0.22]) {
       const candidate = await new Promise<Blob>((res, rej) =>
         canvas.toBlob((b) => (b ? res(b) : rej(new Error('WebP encode failed'))), 'image/webp', q),
       );
@@ -507,7 +528,7 @@ async function compressWebpUnderTarget(file: File, targetKb = 150): Promise<{ fi
     }
     if (!bestBlob) throw new Error('WebP export failed');
     return {
-      file: new File([bestBlob], file.name.replace(/\.[^.]+$/, '-studio.webp'), { type: 'image/webp' }),
+      file: new File([bestBlob], file.name.replace(/\.[^.]+$/, bestBlob.type === 'image/webp' ? '-studio.webp' : '-studio.png'), { type: bestBlob.type }),
       previewUrl: canvas.toDataURL('image/webp', 0.8),
       engine: 'Browser WebP Encoder',
     };
@@ -699,14 +720,15 @@ export async function executeWorkflowRecipe(
     batesFd.append('padding', '6');
     batesFd.append('position', 'bottom-right');
     current = await callBinaryPdfApi('/api/pdf/bates-numbering', batesFd, 'pacer-bates.pdf');
+    const firstBates = `${config.batesPrefix || 'FED-'}${String(Math.max(1, config.batesStart || 1)).padStart(6, '0')}`;
     preview = await renderPdfThumbAndCount(current);
     recordStep(2, {
       stepId: 'bates',
       stepTitle: 'Sequential Bates Numbering',
       engineLabel: 'Server Bates Stamping API',
-      note: `Stamped ${config.batesPrefix || 'FED-'}000001+ on ${preview.pageCount} page(s)`,
+      note: `Stamped ${firstBates}+ on ${preview.pageCount} page(s)`,
       outputSize: current.size,
-      summaryBadge: `${config.batesPrefix || 'FED-'}000001+`,
+      summaryBadge: `${firstBates}+`,
       elapsedMs: Math.round(performance.now() - t0),
       previewImageUrl: preview.thumb,
     });
@@ -715,23 +737,25 @@ export async function executeWorkflowRecipe(
     callbacks.onStepStart(3);
     t0 = performance.now();
     let pdfaEngine = 'Server PDF/A Archival API';
+    let isPdfa = true;
     current = await flattenAndStripMetadataClient(current, true);
     try {
       const pdfaFd = new FormData();
       pdfaFd.append('file', current);
-      pdfaFd.append('conformance', 'pdfa-2b');
+      pdfaFd.append('conformance', '2b');
       current = await callBinaryPdfApi('/api/pdf/to-pdfa', pdfaFd, 'pacer-court-ready-pdfa.pdf');
     } catch {
-      pdfaEngine = 'Flattened Archival PDF (pdf-lib)';
+      isPdfa = false;
+      pdfaEngine = 'Flattened in browser';
     }
     preview = await renderPdfThumbAndCount(current);
     recordStep(3, {
       stepId: 'pdfa',
       stepTitle: 'Flatten & PDF/A Archival',
       engineLabel: pdfaEngine,
-      note: 'Finalized flattened archival PACER submission',
+      note: isPdfa ? 'Flattened and converted to PDF/A-2b' : 'Flattened only. PDF/A conversion was unavailable, so try again later.',
       outputSize: current.size,
-      summaryBadge: `${preview.pageCount} pages · Archival`,
+      summaryBadge: `${preview.pageCount} pages · ${isPdfa ? 'PDF/A' : 'Not PDF/A'}`,
       elapsedMs: Math.round(performance.now() - t0),
       previewImageUrl: preview.thumb,
     });
@@ -743,16 +767,20 @@ export async function executeWorkflowRecipe(
       companionFiles,
       checkpoints,
       sha256,
-      formatLabel: 'PDF/A',
+      formatLabel: isPdfa ? 'PDF/A' : 'PDF',
       pageCountOrDims: `${preview.pageCount} page(s)`,
     };
   }
 
   if (slug === 'freelance-contract-sign-and-lock') {
     let current = files[0];
+    const signer = (config.signerName || '').trim();
+    const pwd = (config.protectPassword || '').trim();
+    if (!signer) throw new Error('Enter the signer name before running this workflow.');
+    if (pwd && pwd.length < 4) throw new Error('The lock password needs at least 4 characters.');
     callbacks.onStepStart(0);
     let t0 = performance.now();
-    const filled = await fillAcroFormClient(current, config.contractParty || 'Client / Vendor Counterparty');
+    const filled = await fillAcroFormClient(current, config.contractParty || '');
     current = filled.file;
     let preview = await renderPdfThumbAndCount(current);
     recordStep(0, {
@@ -768,13 +796,16 @@ export async function executeWorkflowRecipe(
 
     callbacks.onStepStart(1);
     t0 = performance.now();
-    const signer = (config.signerName || 'Authorized Signer').trim();
+    const { getVisualPageSize } = await import('@/lib/pdf-page-rotation');
+    const contract = await loadEditablePdf(current);
+    const lastPage = contract.getPageCount();
+    const lastSize = getVisualPageSize(contract.getPage(lastPage - 1));
     const sigPng = await buildTypedSignaturePng(signer);
     const signed = await signPdfClient(current, {
       signatureDataUrl: sigPng,
-      pageNumber: 1,
-      x: 340,
-      y: 78,
+      pageNumber: lastPage,
+      x: lastSize.width - 250,
+      y: lastSize.height - 130,
       width: 190,
       height: 54,
       dateText: `Signed ${new Date().toISOString().slice(0, 10)}`,
@@ -798,26 +829,22 @@ export async function executeWorkflowRecipe(
     callbacks.onStepStart(2);
     t0 = performance.now();
     current = await flattenAndStripMetadataClient(current, true);
-    let lockEngine = 'Flattened Read-Only (Browser)';
-    const pwd = (config.protectPassword || '').trim();
-    if (pwd.length >= 4) {
-      try {
-        const fd = new FormData();
-        fd.append('file', current);
-        fd.append('action', 'protect');
-        fd.append('password', pwd);
-        current = await callBinaryPdfApi('/api/pdf/protect', fd, current.name.replace(/\.pdf$/i, '-locked.pdf'));
-        lockEngine = 'AES-256 Protected PDF';
-      } catch {
-        lockEngine = 'Flattened Read-Only Fallback';
-      }
+    let lockEngine = 'Flattened (Browser)';
+    if (pwd) {
+      const fd = new FormData();
+      fd.append('file', current);
+      fd.append('action', 'protect');
+      fd.append('password', pwd);
+      // Failing here is safer than handing back an unprotected file.
+      current = await callBinaryPdfApi('/api/pdf/protect', fd, current.name.replace(/\.pdf$/i, '-locked.pdf'));
+      lockEngine = 'Password-protected PDF';
     }
     preview = await renderPdfThumbAndCount(current);
     recordStep(2, {
       stepId: 'lock',
       stepTitle: 'Flatten & Protect PDF',
       engineLabel: lockEngine,
-      note: pwd.length >= 4 ? 'Flattened & encrypted with password' : 'Flattened widgets cleanly in browser',
+      note: pwd ? 'Flattened & encrypted with password' : 'Flattened form fields. No password set.',
       outputSize: current.size,
       summaryBadge: `${preview.pageCount} pages`,
       elapsedMs: Math.round(performance.now() - t0),
@@ -878,26 +905,26 @@ export async function executeWorkflowRecipe(
 
     callbacks.onStepStart(2);
     t0 = performance.now();
-    let compressEngine = 'Size Budget Verified (<24 MB)';
+    let compressEngine = 'Size check';
     if (current.size > 4 * 1024 * 1024) {
       try {
         const fd = new FormData();
         fd.append('file', current);
-        fd.append('level', current.size > 20 * 1024 * 1024 ? 'extreme' : 'recommended');
+        fd.append('level', current.size > 12_000_000 ? 'extreme' : 'recommended');
         const compressed = await callBinaryPdfApi('/api/pdf/compress', fd, 'uscis-evidence-packet.pdf');
         if (compressed.size < current.size) {
           current = compressed;
           compressEngine = 'Ghostscript USCIS Optimizer';
         }
       } catch {
-        // Keep clean packet under 24MB
+        // The size check below reports the result.
       }
     }
     recordStep(2, {
       stepId: 'compress-24mb',
-      stepTitle: 'Verify & Compress Under 24 MB',
+      stepTitle: 'Check & Compress Toward 12 MB',
       engineLabel: compressEngine,
-      note: `Final USCIS packet: ${formatBytesShort(current.size)} (< 24 MB cap)`,
+      note: `Final packet: ${formatBytesShort(current.size)} (${current.size > 12_000_000 ? 'over 12 MB, split it before uploading' : 'under 12 MB'})`,
       outputSize: current.size,
       summaryBadge: formatBytesShort(current.size),
       elapsedMs: Math.round(performance.now() - t0),
@@ -922,27 +949,20 @@ export async function executeWorkflowRecipe(
     let t0 = performance.now();
     let unlockNote = 'Statement is unencrypted (verified locally)';
     let unlockEngine = 'Browser Encryption Check';
-    try {
-      const checkPdf = await PDFDocument.load(await workingPdf.arrayBuffer(), { ignoreEncryption: true });
-      if (checkPdf.isEncrypted) {
-        const fd = new FormData();
-        fd.append('file', workingPdf);
-        fd.append('action', 'unlock');
-        if (config.bankPdfPassword) fd.append('password', config.bankPdfPassword);
+    const checkPdf = await PDFDocument.load(await workingPdf.arrayBuffer(), { ignoreEncryption: true }).catch(() => null);
+    if (checkPdf?.isEncrypted) {
+      const fd = new FormData();
+      fd.append('file', workingPdf);
+      fd.append('action', 'unlock');
+      if (config.bankPdfPassword) fd.append('password', config.bankPdfPassword);
+      try {
         workingPdf = await callBinaryPdfApi('/api/pdf/protect', fd, workingPdf.name.replace(/\.pdf$/i, '-unlocked.pdf'));
-        unlockNote = 'Decrypted statement PDF cleanly';
-        unlockEngine = 'PDF Decryption API';
+      } catch (err) {
+        if (!config.bankPdfPassword) throw new Error('This statement is password-protected. Enter its password and try again.');
+        throw err;
       }
-    } catch {
-      if (config.bankPdfPassword) {
-        const fd = new FormData();
-        fd.append('file', workingPdf);
-        fd.append('action', 'unlock');
-        fd.append('password', config.bankPdfPassword);
-        workingPdf = await callBinaryPdfApi('/api/pdf/protect', fd, workingPdf.name.replace(/\.pdf$/i, '-unlocked.pdf'));
-        unlockNote = 'Decrypted statement PDF cleanly';
-        unlockEngine = 'PDF Decryption API';
-      }
+      unlockNote = 'Decrypted statement PDF';
+      unlockEngine = 'PDF Decryption API';
     }
     let pdfThumb = await renderPdfThumbAndCount(workingPdf);
     recordStep(0, {
@@ -961,12 +981,17 @@ export async function executeWorkflowRecipe(
     const parseFd = new FormData();
     parseFd.append('file', workingPdf);
     parseFd.append('format', 'json');
-    const parseRes = await apiFetch('/api/pdf/bank-statement-to-excel', { method: 'POST', body: parseFd });
+    const parseRes = await fetchWithUploadProgress('/api/pdf/bank-statement-to-excel', parseFd);
     const parseJson = await parseRes.json().catch(() => ({}));
     if (!parseRes.ok || !Array.isArray(parseJson.transactions) || parseJson.transactions.length === 0) {
       throw new Error(parseJson?.error || 'Could not detect transaction rows in this bank statement PDF.');
     }
     const rawRows = parseJson.transactions as Array<{ date: string; description: string; debit: string; credit: string }>;
+    const amountOf = (r: { debit: string; credit: string }) => {
+      const clean = (v: string) => String(v || '').replace(/[^\d.]/g, '');
+      if (Number(clean(r.credit))) return clean(r.credit);
+      return Number(clean(r.debit)) ? `-${clean(r.debit)}` : '0.00';
+    };
     recordStep(1, {
       stepId: 'extract-qbo',
       stepTitle: 'Extract QuickBooks Online CSV',
@@ -978,7 +1003,7 @@ export async function executeWorkflowRecipe(
       previewCsvRows: [
         ['Date', 'Description', 'Amount'],
         ...rawRows.slice(0, 5).map((r) => {
-          const amt = r.credit ? r.credit : r.debit ? `-${r.debit.replace(/^-/, '')}` : '0.00';
+          const amt = amountOf(r);
           return [r.date, r.description, amt];
         }),
       ],
@@ -991,8 +1016,9 @@ export async function executeWorkflowRecipe(
     const csvLines = ['Date,Description,Amount'];
     const maskedPreview: string[][] = [['Date', 'Description (Masked)', 'Amount']];
     for (const r of rawRows) {
-      const cleanedDesc = maskAcct(r.description).replace(/"/g, '""');
-      const amt = r.credit ? r.credit : r.debit ? `-${r.debit.replace(/^-/, '')}` : '0.00';
+      // A leading =, +, - or @ would run as a spreadsheet formula.
+      const cleanedDesc = maskAcct(r.description).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""');
+      const amt = amountOf(r);
       csvLines.push(`"${r.date}","${cleanedDesc}","${amt}"`);
       if (maskedPreview.length < 6) maskedPreview.push([r.date, maskAcct(r.description), amt]);
     }
@@ -1000,21 +1026,30 @@ export async function executeWorkflowRecipe(
       type: 'text/csv;charset=utf-8',
     });
 
+    let redactedCount = -1;
     try {
       const scan = await scanPdfPiiClient(workingPdf, ['ssn', 'card', 'iban', 'phone']);
-      const redactedOut = await redactPdfCanvasClient(workingPdf, scan.detected);
-      const redactedPdf = fileFromBytes(redactedOut.bytes, workingPdf.name.replace(/\.pdf$/i, '-redacted.pdf'), 'application/pdf');
-      pdfThumb = await renderPdfThumbAndCount(redactedPdf);
-      companionFiles.push({ label: 'Download Redacted PDF Copy', file: redactedPdf, url: URL.createObjectURL(redactedPdf) });
+      const accounts = Array.from(new Set((await readPdfText(workingPdf)).match(/\b\d{8,17}\b/g) ?? []));
+      const zones = [...scan.detected];
+      for (let i = 0; i < accounts.length; i += 50) {
+        zones.push(...(await scanPdfPiiClient(workingPdf, undefined, { terms: accounts.slice(i, i + 50).join(',') })).detected);
+      }
+      if (zones.length) {
+        const redactedOut = await redactPdfCanvasClient(workingPdf, zones);
+        const redactedPdf = fileFromBytes(redactedOut.bytes, workingPdf.name.replace(/\.pdf$/i, '-redacted.pdf'), 'application/pdf');
+        pdfThumb = await renderPdfThumbAndCount(redactedPdf);
+        companionFiles.push({ label: 'Download Redacted PDF Copy', file: redactedPdf, url: URL.createObjectURL(redactedPdf) });
+      }
+      redactedCount = zones.length;
     } catch {
       // CSV remains intact even if client PDF companion raster fails
     }
 
     recordStep(2, {
       stepId: 'redact-acct',
-      stepTitle: 'Mask Account Digits & Generate Safe PDF',
-      engineLabel: 'Browser PII Masking + 120 DPI Redaction',
-      note: 'Masked account numbers & generated QuickBooks 3-Col CSV + safe PDF',
+      stepTitle: 'Mask Account Digits & Redact PDF',
+      engineLabel: 'Browser masking and redaction',
+      note: `Masked account numbers in the CSV. ${redactedCount > 0 ? `Redacted ${redactedCount} item(s) in the PDF copy; review it before sharing.` : redactedCount === 0 ? 'Nothing to redact was found in the PDF.' : 'The redacted PDF copy could not be created.'}`,
       outputSize: csvFile.size,
       summaryBadge: `${rawRows.length} masked rows`,
       elapsedMs: Math.round(performance.now() - t0),
@@ -1085,7 +1120,7 @@ export async function executeWorkflowRecipe(
       companionFiles,
       checkpoints,
       sha256,
-      formatLabel: 'WebP',
+      formatLabel: webp.file.type === 'image/webp' ? 'WebP' : 'PNG',
       pageCountOrDims: '2000×2000 px',
     };
   }
@@ -1225,17 +1260,24 @@ export async function executeWorkflowRecipe(
   // gdpr-hipaa-document-sanitization
   callbacks.onStepStart(0);
   let t0 = performance.now();
-  const enabledCats = config.piiCategories?.length ? config.piiCategories : (['ssn', 'ein', 'card', 'phone', 'email', 'iban'] as PiiCategory[]);
+  const enabledCats = config.piiCategories ?? (['ssn', 'ein', 'card', 'phone', 'email', 'iban'] as PiiCategory[]);
+  const customTerms = (config.customRedactTerm || '').trim();
+  if (!enabledCats.length && !customTerms) throw new Error('Choose at least one category or enter words to redact.');
+  await loadEditablePdf(files[0]);
+  if (!(await readPdfText(files[0])).trim()) {
+    throw new Error('No readable text found, so nothing can be detected. Run OCR PDF first or redact manually.');
+  }
   const scan = await scanPdfPiiClient(files[0], enabledCats);
   const items: ClientRedactionItem[] = [...scan.detected];
+  if (customTerms) items.push(...(await scanPdfPiiClient(files[0], undefined, { terms: customTerms })).detected);
   const scrubbedOut = await redactPdfCanvasClient(files[0], items);
   let current = fileFromBytes(scrubbedOut.bytes, files[0].name.replace(/\.pdf$/i, '-scrubbed.pdf'), 'application/pdf');
   let preview = await renderPdfThumbAndCount(current);
   recordStep(0, {
     stepId: 'redact-pii',
     stepTitle: 'Auto-Detect & Raster-Scrub SSN / IBAN / PII',
-    engineLabel: 'Browser 150 DPI Canvas Scrub (Zero Upload)',
-    note: `Burned ${items.length} redaction zone(s) into flat bitmaps`,
+    engineLabel: 'Browser 300 DPI Canvas Scrub (Zero Upload)',
+    note: items.length ? `Redacted ${items.length} item(s). Review every page before sharing.` : 'No matching items found. Review every page before sharing.',
     outputSize: current.size,
     summaryBadge: `${items.length} PII masked`,
     elapsedMs: Math.round(performance.now() - t0),
@@ -1275,11 +1317,11 @@ export async function executeWorkflowRecipe(
   preview = await renderPdfThumbAndCount(current);
   recordStep(2, {
     stepId: 'flatten-ro',
-    stepTitle: 'Flatten to Read-Only PDF',
+    stepTitle: 'Flatten PDF',
     engineLabel: 'Browser Read-Only Flattener',
-    note: `Finalized GDPR/HIPAA read-only PDF (${preview.pageCount} pages)`,
+    note: `Flattened PDF (${preview.pageCount} pages). Check it yourself for anything detection missed.`,
     outputSize: current.size,
-    summaryBadge: 'Read-Only',
+    summaryBadge: 'Flattened',
     elapsedMs: Math.round(performance.now() - t0),
     previewImageUrl: preview.thumb,
   });

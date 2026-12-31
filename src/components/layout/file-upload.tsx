@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   CheckCircle2,
@@ -26,7 +26,9 @@ import { isHeicFileName, isHeicMime, isImageFileName } from '@/lib/heic-detect';
 import { isHeicUpload, normalizeHeicFile } from '@/lib/heic-client';
 import { useConsumeChainedFile } from '@/hooks/use-consume-chained-file';
 import { useActiveTool } from '@/hooks/use-active-tool';
+import { isHandoffPdf, PDF_HANDOFF_ACCEPT, PDF_HANDOFF_MAX_MB, usePdfEnhanceHandoff } from '@/hooks/use-pdf-enhance-handoff';
 import { getUiDictionary } from '@/lib/locale-ui';
+import { getPdfCommonCopy } from '@/lib/locale-table';
 import { bucketFileSizeKb, trackToolEvent } from '@/lib/analytics-events';
 
 interface FileUploadProps {
@@ -95,10 +97,27 @@ function getFileCategory(file: File): 'pdf' | 'image' | 'document' | 'unknown' {
   return 'unknown';
 }
 
+/** True when a file has no PDF header or no PDF objects at all. */
+async function isUnusablePdf(file: File): Promise<boolean> {
+  const read = async (start: number, end: number) => new TextDecoder('latin1').decode(await file.slice(start, end).arrayBuffer());
+  try {
+    const head = await read(0, 1024 * 1024);
+    if (!head.slice(0, 1024).includes('%PDF-')) return true;
+    if (head.includes('obj')) return false;
+    for (let at = 1024 * 1024 - 3; at < file.size; at += 1024 * 1024) {
+      if ((await read(at, at + 1024 * 1024 + 3)).includes('obj')) return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
     const { uploadedFile, setUploadedFile, isProcessing, progress } = useAppStore();
     const { activeTool } = useActiveTool();
     const activeToolId = activeTool?.id;
+    const { enabled: pdfHandoff, handoff: handoffPdf, copy: pdfHandoffCopy } = usePdfEnhanceHandoff(activeTool);
     const ui = getUiDictionary(activeTool?.locale);
     // PDF uploads allow 50 MB; images stay at the 25 MB platform default.
     const acceptTokensForDefault = (accept || '').split(',').map((t) => t.trim().toLowerCase());
@@ -112,7 +131,7 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
   const [previewFailed, setPreviewFailed] = useState(false);
   const [isNormalizing, setIsNormalizing] = useState(false);
   const [isLoadingSample, setIsLoadingSample] = useState(false);
-  const [validationNotice, setValidationNotice] = useState<{ tone: 'warning' | 'error'; message: string } | null>(null);
+  const [validationNotice, setValidationNotice] = useState<{ tone: 'warning' | 'error'; message: string; title?: string } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const previewUrlRef = useRef<string | null>(null);
   const dragCounter = useRef(0);
@@ -180,6 +199,7 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
   );
 
   const acceptedLabels = labelsFromAccept(acceptTokens, isPDFAccept, acceptTokens.some((token) => token === 'image/*' || token.includes('image/')));
+  if (pdfHandoff && !isPDFAccept) acceptedLabels.push('PDF');
   const isDocumentAccept = !isPDFAccept && !isImageAccept && acceptedLabels.length > 0;
 
   const applySelectedFile = useCallback((file: File) => {
@@ -203,6 +223,16 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
   const handleSelectedFile = useCallback(async (file: File | null) => {
     if (!file) return;
 
+    if (pdfHandoff && isHandoffPdf(file) && file.size > 0) {
+      if (file.size > PDF_HANDOFF_MAX_MB * 1024 * 1024) {
+        setValidationNotice({ tone: 'warning', message: pdfHandoffCopy.tooLarge(file.name, formatFileSize(file.size), PDF_HANDOFF_MAX_MB) });
+        return;
+      }
+      setValidationNotice(null);
+      handoffPdf(file);
+      return;
+    }
+
     if (!matchesAccept(file)) {
       setValidationNotice({
         tone: 'error',
@@ -214,6 +244,7 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
     if (file.size === 0) {
       setValidationNotice({
         tone: 'warning',
+        title: 'Empty file',
         message: 'This file is empty (0 bytes). Please choose a valid file with content.',
       });
       return;
@@ -228,6 +259,15 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
     }
 
     setValidationNotice(null);
+
+    const looksPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    if (isPDFAccept && looksPdf && activeToolId !== 'repair-pdf' && activeToolId !== 'upscale-pdf' && await isUnusablePdf(file)) {
+      const message = getPdfCommonCopy(activeTool?.locale).readFailed;
+      setValidationNotice({ tone: 'error', title: 'Damaged PDF', message });
+      // The inline notice is hidden while another file is loaded.
+      if (useAppStore.getState().uploadedFile) toast.error(message);
+      return;
+    }
 
     if (isImageAccept && isHeicUpload(file)) {
       setIsNormalizing(true);
@@ -244,7 +284,7 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
     }
 
     applySelectedFile(file);
-  }, [accept, acceptedLabels, applySelectedFile, isImageAccept, matchesAccept, maxBytes, resolvedMaxMb]);
+  }, [accept, acceptedLabels, activeTool?.locale, activeToolId, applySelectedFile, handoffPdf, isImageAccept, isPDFAccept, matchesAccept, maxBytes, pdfHandoff, pdfHandoffCopy, resolvedMaxMb]);
 
   useConsumeChainedFile(
     (chainedFile) => handleSelectedFile(chainedFile),
@@ -314,7 +354,7 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
     }
   }, [activeToolId, handleSelectedFile]);
 
-  const canLoadSample = isPDFAccept || isImageAccept;
+  const canLoadSample = (isPDFAccept || isImageAccept) && activeToolId !== 'upscale-pdf'; // Upscale PDF has its own scanned sample.
 
   const handleLoadSample = useCallback(async () => {
     if (!canLoadSample || isLoadingSample) return;
@@ -330,9 +370,9 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
       }
       trackToolEvent('tool_sample_loaded', { tool_id: activeToolId || 'unknown' });
       await handleSelectedFile(sample);
-      toast.success(`Loaded sample ${isPDFAccept && !isImageAccept ? 'PDF' : 'image'} — try the controls below!`);
+      toast.success(isPDFAccept && !isImageAccept ? ui.upload.samplePdfLoaded : ui.upload.sampleImageLoaded);
     } catch {
-      toast.error('Could not generate sample file.');
+      toast.error(ui.upload.sampleFailed);
     } finally {
       setIsLoadingSample(false);
     }
@@ -393,6 +433,7 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
     }
   }, [setUploadedFile]);
 
+  const dropHintId = useId();
   const uploadLabel = isPDFAccept && !isImageAccept
     ? ui.upload.uploadPdf
     : isDocumentAccept
@@ -442,8 +483,8 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
       <input
         ref={inputRef}
         type="file"
-        accept={accept}
-        aria-label="Choose file to upload"
+        accept={pdfHandoff ? `${accept},${PDF_HANDOFF_ACCEPT}` : accept}
+        aria-label={ui.upload.chooseFileAria}
         aria-hidden="true"
         tabIndex={-1}
         onChange={handleFileSelect}
@@ -456,59 +497,28 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
             initial={false}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.985 }}
-            role="button"
-            tabIndex={0}
-            aria-label={uploadHeading}
+            // Pointer and drop target only; the upload button inside is the keyboard control.
+            data-dropzone=""
             onClick={() => !busy && inputRef.current?.click()}
-            onKeyDown={(event) => {
-              // Let interactive children (e.g. the notice dismiss button)
-              // handle their own keys instead of hijacking them.
-              if ((event.target as HTMLElement | null)?.closest?.('button')) return;
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                if (!busy) inputRef.current?.click();
-              }
-            }}
             onDragEnter={handleDragEnter}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
-            className={`relative cursor-pointer overflow-hidden rounded-[1.75rem] border-2 border-dashed transition-all duration-300 ${
+            className={`group relative cursor-pointer overflow-hidden rounded-3xl border-2 border-dashed transition-all duration-300 ${
               dragOver
-                ? 'border-primary bg-primary/5 shadow-[0_22px_70px_-32px_rgba(37,99,235,0.5)]'
-                : 'premium-dropzone hover:border-primary/55'
+                ? 'premium-dropzone is-dragging'
+                : 'premium-dropzone'
             }`}
             style={
               dragOver
                 ? {
-                    borderImageSource: 'linear-gradient(135deg, #6366f1, #8b5cf6, #06b6d4)',
-                    borderImageSlice: 1,
+                    borderColor: 'var(--primary)',
+                    boxShadow: '0 22px 70px -32px rgba(29, 78, 216, 0.45)',
                   }
                 : undefined
             }
           >
-            {/* Animated dashed border for empty state */}
-            {!dragOver && (
-              <div className="pointer-events-none absolute inset-0 rounded-[2rem]">
-                <svg className="absolute inset-0 h-full w-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <rect
-                    x="1"
-                    y="1"
-                    rx="31"
-                    ry="31"
-                    width="calc(100% - 2px)"
-                    height="calc(100% - 2px)"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeDasharray="8 6"
-                    className="text-border/40 animate-dash"
-                  />
-                </svg>
-              </div>
-            )}
-
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(14,76,181,0.1),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(14,165,170,0.08),transparent_28%),radial-gradient(circle_at_top_right,rgba(184,134,39,0.08),transparent_24%)] pointer-events-none" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_55%_60%_at_50%_50%,var(--card)_35%,transparent_100%)] pointer-events-none" />
             <div className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
 
             <div className="relative z-10 flex flex-col items-center px-5 py-10 text-center md:px-8 md:py-12">
@@ -526,20 +536,20 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
                     ? { duration: 0 }
                     : { type: 'spring', stiffness: 260, damping: 18 }
                 }
-                className={`icon-tile-3d mb-3 flex h-14 w-14 md:h-16 md:w-16 items-center justify-center rounded-2xl border shadow-md transition-colors duration-300 ${
+                className={`icon-tile-solid mb-5 flex h-14 w-14 md:h-16 md:w-16 items-center justify-center rounded-[18px] [&_svg]:h-7 [&_svg]:w-7 md:[&_svg]:h-8 md:[&_svg]:w-8 ${
                   dragOver
-                    ? 'border-primary/30 bg-gradient-to-br from-primary to-sky-500 text-white shadow-primary/30'
-                    : 'border-border/60 bg-background/90 text-primary'
+                    ? 'tile-indigo text-white'
+                    : 'tile-blue text-white'
                 }`}
               >
                 {dragOver ? <Upload className="h-7 w-7" /> : dropZoneIcon}
               </motion.div>
 
-              <div className="space-y-1">
-                <h2 className="text-lg font-extrabold tracking-tight text-foreground md:text-2xl">
+              <div className="space-y-2">
+                <h2 className="text-xl font-bold text-foreground md:text-2xl">
                   {dragOver ? uploadHeading : uploadLabel}
                 </h2>
-                <p className="max-w-xl text-xs font-medium leading-5 text-muted-foreground sm:text-sm">
+                <p id={dropHintId} className="max-w-lg text-balance text-[13px] leading-5 text-muted-foreground sm:text-sm sm:leading-6">
                   {ui.upload.dragDropDesc}
                 </p>
               </div>
@@ -547,30 +557,30 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
               {/* Prominent upload button immediately beneath heading for zero-scroll action */}
               <Button
                 size="lg"
-                className="btn-premium btn-shimmer mt-4 h-11 rounded-2xl px-8 text-sm sm:text-base font-bold pointer-events-none shadow-primary"
+                className="btn-premium mt-5 h-12 rounded-xl px-8 text-[15px] font-semibold pointer-events-none"
                 type="button"
-                tabIndex={-1}
-                aria-hidden="true"
+                aria-describedby={dropHintId}
+                aria-disabled={busy || undefined}
               >
                 <Upload className="h-4 w-4 sm:h-5 sm:w-5" />
                 {uploadLabel}
               </Button>
 
               {/* Compact unified format + trust strip */}
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-medium text-muted-foreground">
                 {acceptedLabels.map((label) => (
-                  <Badge key={label} variant="secondary" className="rounded-full border border-border/55 bg-background/80 px-2.5 py-0.5 text-[11px] font-semibold">
+                  <Badge key={label} variant="secondary" className="rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-semibold">
                     {label}
                   </Badge>
                 ))}
-                <Badge variant="secondary" className="rounded-full border border-border/55 bg-background/80 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums">
+                <Badge variant="secondary" className="rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-semibold tabular-nums">
                   {ui.upload.maxLimit(resolvedMaxMb)}
                 </Badge>
-                <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-border/55 bg-background/75 px-2.5 py-0.5 text-[11px] font-semibold">
+                <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-semibold">
                   <ShieldCheck className="h-3 w-3 text-success" />
                   {ui.upload.trustHttps}
                 </span>
-                <span className="hidden md:inline-flex items-center gap-1 rounded-full border border-border/55 bg-background/75 px-2.5 py-0.5 text-[11px] font-semibold">
+                <span className="hidden md:inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-semibold">
                   <Sparkles className="h-3 w-3 text-primary" />
                   {ui.upload.trustNoSignup}
                 </span>
@@ -598,7 +608,7 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
                     />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-foreground">
-                        {validationNotice.tone === 'error' ? 'File type not supported' : 'File too large'}
+                        {validationNotice.title ?? (validationNotice.tone === 'error' ? 'File type not supported' : 'File too large')}
                       </p>
                       <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{validationNotice.message}</p>
                     </div>
@@ -620,15 +630,17 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
               </AnimatePresence>
 
               {/* "Recently used" / file type support hint */}
-              <p className="mt-4 text-xs text-muted-foreground/70">
-                {isPDFAccept && !isImageAccept
+              <p className="mt-4 text-xs text-muted-foreground">
+                {pdfHandoff
+                  ? pdfHandoffCopy.hint
+                  : isPDFAccept && !isImageAccept
                   ? ui.upload.supportedPdfHint
                   : isImageAccept && !isDocumentAccept && acceptedLabels.every((label) => ['JPG', 'PNG', 'WebP', 'HEIC'].includes(label))
                     ? ui.upload.supportedImgHint
                     : ui.upload.supportedFormatsHint(acceptedLabels.join(', ') || accept)}
               </p>
               {isNormalizing ? (
-                <p className="mt-2 text-xs font-medium text-primary">Converting HEIC photo…</p>
+                <p className="mt-2 text-xs font-medium text-primary">{ui.upload.convertingHeic}</p>
               ) : null}
             </div>
           </motion.div>
@@ -639,24 +651,24 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
             animate={reduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.985 }}
             aria-busy={busy}
-            className="relative overflow-hidden rounded-[2rem] border border-border/60 bg-card/75 p-4 shadow-premium backdrop-blur-sm md:p-5"
+            className="uhd-surface relative overflow-hidden rounded-3xl border border-border bg-card p-3 sm:p-4 md:p-5"
           >
             {/* Screen-reader status: announces the selected file and busy state */}
             <p aria-live="polite" className="sr-only">
               {uploadedFile
-                ? `Selected ${uploadedFile.name}, ${formatFileSize(uploadedFile.size)}.${busy ? ' Processing.' : ' Ready for processing.'}`
-                : 'No file selected.'}
+                ? `${ui.upload.selectedFile}: ${uploadedFile.name}, ${formatFileSize(uploadedFile.size)}. ${busy ? ui.upload.processingFile : ui.upload.readyForProcessing}.`
+                : ui.upload.noFileSelected}
             </p>
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(14,76,181,0.08),transparent_28%),radial-gradient(circle_at_bottom_right,rgba(14,165,170,0.08),transparent_28%),radial-gradient(circle_at_top_right,rgba(184,134,39,0.06),transparent_24%)] pointer-events-none" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_60%_at_0%_0%,var(--gradient-glow),transparent_70%)] opacity-50 pointer-events-none" />
             <div className="relative z-10 grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
-              <div className="relative flex min-h-[280px] items-center justify-center overflow-hidden rounded-[1.5rem] border border-border/50 bg-background/70 px-4 py-6">
+              <div className="relative flex min-h-[280px] items-center justify-center overflow-hidden rounded-2xl border border-border bg-sunken px-4 py-6 shadow-(--field-shadow)">
                 {isPDF ? (
                   <div className="flex flex-col items-center gap-3 text-center">
                     <motion.div
                       initial={{ scale: 0.8, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
                       transition={{ type: 'spring', stiffness: 200, damping: 15 }}
-                      className="flex h-20 w-20 items-center justify-center rounded-[1.4rem] bg-destructive/10 text-destructive"
+                      className="icon-tile-solid tile-rose flex h-20 w-20 items-center justify-center rounded-[22px]"
                     >
                       <FileText className="h-10 w-10" />
                     </motion.div>
@@ -668,14 +680,14 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
                 ) : isImageFile && previewUrl && !previewFailed ? (
                   <img
                     src={previewUrl}
-                    alt={uploadedFile ? `Original upload preview — ${uploadedFile.name}` : 'Original upload preview'}
+                    alt={uploadedFile ? `${ui.upload.selectedFile}: ${uploadedFile.name}` : ui.upload.selectedFile}
                     decoding="async"
-                    className="max-h-[360px] max-w-full rounded-2xl object-contain shadow-sm"
+                    className="max-h-[360px] max-w-full rounded-xl object-contain shadow-(--elev-md)"
                     onError={() => setPreviewFailed(true)}
                   />
                 ) : !isImageFile ? (
                   <div className="flex flex-col items-center gap-3 text-center">
-                    <div className="flex h-20 w-20 items-center justify-center rounded-[1.4rem] bg-primary/10 text-primary">
+                    <div className="icon-tile-solid flex h-20 w-20 items-center justify-center rounded-[22px]">
                       <FileText className="h-10 w-10" />
                     </div>
                     <div>
@@ -714,7 +726,7 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
                 ) : null}
               </div>
 
-              <div className="flex flex-col gap-3 rounded-[1.5rem] border border-border/50 bg-background/75 p-4">
+              <div className="flex flex-col gap-3 rounded-2xl border border-border bg-sunken p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3">
                     {/* File type icon */}
@@ -722,7 +734,7 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
                       initial={{ scale: 0.7, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
                       transition={{ type: 'spring', stiffness: 200, damping: 15, delay: 0.1 }}
-                      className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${uploadedFileIconBg}`}
+                      className={`icon-tile-3d mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${uploadedFileIconBg}`}
                     >
                       {uploadedFileIcon}
                     </motion.div>
@@ -734,7 +746,7 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
                   <Badge className="rounded-full bg-primary/10 text-primary hover:bg-primary/15">{getFileType(uploadedFile)}</Badge>
                 </div>
 
-                <div className="grid gap-3 rounded-2xl border border-border/50 bg-card/75 p-3 text-sm text-muted-foreground">
+                <div className="grid gap-3 rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">
                   <div className="flex items-center justify-between gap-3">
                     <span>{ui.upload.sizeLabel}</span>
                     <span className="font-mono font-semibold tabular-nums text-foreground">{formatFileSize(uploadedFile.size)}</span>
@@ -757,7 +769,7 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
                   ) : null}
                 </div>
 
-                <div className="space-y-2 rounded-2xl border border-success/15 bg-success/[0.06] p-3">
+                <div className="space-y-2 rounded-xl border border-success/20 bg-success/[0.07] p-3">
                   <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
                     <CheckCircle2 className="h-4 w-4 text-success" />
                     {ui.upload.readyForProcessing}
@@ -773,7 +785,7 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
                     variant="outline"
                     onClick={() => inputRef.current?.click()}
                     disabled={busy}
-                    className="h-11 flex-1 rounded-2xl"
+                    className="h-11 flex-1 rounded-lg"
                   >
                     <Upload className="h-4 w-4" />
                     {ui.upload.replaceFile}
@@ -783,7 +795,7 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
                     variant="ghost"
                     onClick={handleRemove}
                     disabled={busy}
-                    className="h-11 flex-1 rounded-2xl text-muted-foreground hover:text-destructive"
+                    className="h-11 flex-1 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                   >
                     <X className="h-4 w-4" />
                     {ui.upload.removeFile}
@@ -801,10 +813,10 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
             type="button"
             onClick={() => void handlePasteButtonClick()}
             disabled={busy}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card/75 px-3.5 py-1.5 text-xs font-semibold text-muted-foreground shadow-soft transition-colors hover:border-primary/40 hover:text-foreground disabled:opacity-50"
+            className="btn-surface inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-semibold"
           >
             <ClipboardPaste className="h-3.5 w-3.5 text-primary" />
-            Paste from Clipboard (Ctrl/⌘+V)
+            {ui.upload.pasteClipboard}
           </button>
           {canLoadSample && (
             <button
@@ -812,14 +824,14 @@ export function FileUpload({ accept = 'image/*', maxSizeMb }: FileUploadProps) {
               data-testid="load-sample-file-btn"
               onClick={() => void handleLoadSample()}
               disabled={busy || isLoadingSample}
-              className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/[0.06] px-3.5 py-1.5 text-xs font-semibold text-primary shadow-soft transition-colors hover:border-primary/50 hover:bg-primary/12 disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-primary/30 bg-accent px-4 text-xs font-semibold text-accent-foreground shadow-(--control-shadow) transition-colors hover:border-primary/60 active:translate-y-px disabled:opacity-50"
             >
               <FlaskConical className="h-3.5 w-3.5" />
               {isLoadingSample
-                ? 'Preparing sample…'
+                ? ui.upload.preparingSample
                 : isPDFAccept && !isImageAccept
-                  ? 'Try with Sample PDF'
-                  : 'Try with Sample Photo'}
+                  ? ui.upload.trySamplePdf
+                  : ui.upload.trySamplePhoto}
             </button>
           )}
         </div>

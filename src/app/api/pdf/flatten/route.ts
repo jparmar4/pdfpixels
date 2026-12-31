@@ -1,6 +1,8 @@
 import { apiError, apiInternalError } from '@/lib/api-response';
 import { openEditablePdf, pdfBinaryResponse, sanitizeDownloadFileName } from '@/lib/pdf-api';
 import { NextRequest } from 'next/server';
+import { flattenAnnotations } from '@/lib/pdf-flatten';
+import { createServerPdfTextWriter } from '@/lib/pdf-unicode-text-server';
 
 export const maxDuration = 60;
 export const runtime = 'nodejs';
@@ -14,14 +16,10 @@ export async function POST(request: NextRequest) {
     if (!opened.ok) return opened.response;
     const { pdf } = opened;
 
-    let fieldCount = 0;
+    let result;
     try {
-      const form = pdf.getForm();
-      if (form) {
-        const fields = form.getFields();
-        fieldCount = fields.length;
-        form.flatten();
-      }
+      const writer = createServerPdfTextWriter(pdf);
+      result = await flattenAnnotations(pdf, (values) => writer.fontForAll(values));
     } catch (e) {
       console.warn('Form flatten failed:', e);
       return apiError('Could not flatten all fields in this PDF. No output was produced.', 422);
@@ -32,7 +30,8 @@ export async function POST(request: NextRequest) {
     const fileName = `${sanitizeDownloadFileName(baseName)}-flattened.pdf`;
 
     return pdfBinaryResponse(outBytes, fileName, {
-      'x-flattened-fields': String(fieldCount),
+      'x-flattened-fields': String(result.fields),
+      'x-flattened-annotations': String(result.annotations),
     });
   } catch (error) {
     return apiInternalError(error, 'Failed to flatten PDF', 'PDF flatten error');

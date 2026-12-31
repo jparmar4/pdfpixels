@@ -124,6 +124,7 @@ export function LocalFolderBatchWorkspace() {
       setElapsedMs(0);
       const valid = fileList
         .filter((f) => f.size > 0 && SUPPORTED_EXT_RE.test(f.name))
+        .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
         .slice(0, MAX_BATCH_FILES);
 
       if (valid.length === 0) {
@@ -219,6 +220,11 @@ export function LocalFolderBatchWorkspace() {
   };
 
   const ensureWorker = useCallback((): Worker | null => {
+    // The worker fetches its own code on demand, which can stall offline.
+    if (!navigator.onLine) {
+      setWorkerMode('main-thread');
+      return null;
+    }
     if (workerRef.current) return workerRef.current;
     if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') {
       setWorkerMode('main-thread');
@@ -236,7 +242,7 @@ export function LocalFolderBatchWorkspace() {
   }, []);
 
   const runItem = useCallback(
-    (payload: BatchProcessInput, worker: Worker | null): Promise<BatchProcessOutput> => {
+    (payload: BatchProcessInput, worker: Worker | null, file: File): Promise<BatchProcessOutput> => {
       if (!worker) {
         return processBatchItemBuffer(payload);
       }
@@ -250,7 +256,11 @@ export function LocalFolderBatchWorkspace() {
         const onErr = async () => {
           worker.removeEventListener('message', onMsg);
           worker.removeEventListener('error', onErr);
-          resolve(await processBatchItemBuffer(payload));
+          worker.terminate();
+          workerRef.current = null;
+          setWorkerMode('main-thread');
+          // The original buffer was transferred to the worker.
+          resolve(await processBatchItemBuffer({ ...payload, bytes: await file.arrayBuffer() }));
         };
         worker.addEventListener('message', onMsg);
         worker.addEventListener('error', onErr);
@@ -292,6 +302,9 @@ export function LocalFolderBatchWorkspace() {
     };
 
     let directWrites = 0;
+    let succeeded = 0;
+    let nextBates = Math.max(1, batesStartIndex || 1);
+    const usedNames = new Set<string>();
 
     for (let i = 0; i < items.length; i += 1) {
       if (cancelFlagRef.current) break;
@@ -308,12 +321,22 @@ export function LocalFolderBatchWorkspace() {
           mimeType: current.file.type,
           bytes: rawBytes,
           fileIndex: i,
+          batesStart: nextBates,
           options: opts,
         },
-        worker,
+        worker ? workerRef.current : null,
+        current.file,
       );
 
       if (output.ok && output.bytes) {
+        succeeded += 1;
+        nextBates += output.pages ?? 0;
+        // Files from different subfolders, or a.jpg and a.png, can share an output name.
+        const wanted = output.outName;
+        for (let n = 2; usedNames.has(output.outName.toLowerCase()); n += 1) {
+          output.outName = wanted.replace(/(\.[^.]+)?$/, `-${n}$1`);
+        }
+        usedNames.add(output.outName.toLowerCase());
         if (outDirHandle) {
           try {
             const targetFile = await outDirHandle.getFileHandle(output.outName, { create: true });
@@ -348,7 +371,7 @@ export function LocalFolderBatchWorkspace() {
 
     setWrittenFolderCount(directWrites);
 
-    if (!outDirHandle || directWrites < items.filter((r) => r.status !== 'error').length) {
+    {
       const hasZipEntries = Object.keys(zipArchive.files).some((k) => !k.endsWith('/'));
       if (hasZipEntries) {
         const zipBlob = await zipArchive.generateAsync({ type: 'blob' });
@@ -361,8 +384,10 @@ export function LocalFolderBatchWorkspace() {
     setIsRunning(false);
     if (directWrites > 0) {
       toast.success(`Wrote ${directWrites} optimized file(s) directly to "${folderLabel}/optimized_pdfpixels/"!`);
-    } else {
-      toast.success('Batch completed inside WebWorker! Download optimized_pdfpixels.zip below.');
+    } else if (succeeded > 0) {
+      toast.success(`Processed ${succeeded} of ${items.length} file(s). Download the ZIP below.`);
+    } else if (!cancelFlagRef.current) {
+      toast.error('No files were processed. Check the reason shown next to each file.');
     }
   };
 
@@ -418,7 +443,7 @@ export function LocalFolderBatchWorkspace() {
         onReset={handleReset}
       />
 
-      <PrivateModeBadge description="100% Air-Gapped Local Folder Execution: All batch compression, format conversion, watermarking, and Bates numbering run locally inside a browser WebWorker with zero server upload." />
+      <PrivateModeBadge description="Files are processed in your browser and are not uploaded." />
 
       <ToolLimitNotice
         limits={[
@@ -524,6 +549,7 @@ export function LocalFolderBatchWorkspace() {
                   value={quality}
                   onChange={(e) => setQuality(Number(e.target.value))}
                 />
+                <p className="text-xs text-muted-foreground">PNG and other non-JPEG images are saved as WebP. PDFs get light lossless optimization only.</p>
               </div>
             )}
 
@@ -539,7 +565,7 @@ export function LocalFolderBatchWorkspace() {
                   <option value="webp">WebP (Smallest Web Assets)</option>
                   <option value="jpg">JPEG (Universal Photo)</option>
                   <option value="png">PNG (Lossless Transparency)</option>
-                  <option value="pdf">PDF (Document Bundle)</option>
+                  <option value="pdf">PDF (one per image)</option>
                 </select>
               </div>
             )}
@@ -569,7 +595,7 @@ export function LocalFolderBatchWorkspace() {
                     type="number"
                     min={1}
                     value={batesStartIndex}
-                    onChange={(e) => setBatesStartIndex(Math.max(1, Number.parseInt(e.target.value || '1', 10)))}
+                    onChange={(e) => setBatesStartIndex(Math.max(1, Number.parseInt(e.target.value || '1', 10) || 1))}
                     className="h-9 text-xs"
                   />
                 </div>

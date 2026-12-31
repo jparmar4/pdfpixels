@@ -2,7 +2,9 @@
 
 import {
   createEmptyPiiSummary,
-  PII_PATTERN_SPECS,
+  customTermSpecs,
+  findPiiSpans,
+  orderedPiiPatterns,
   type PiiCategory,
   type PiiSummary,
 } from '@/lib/pii-patterns';
@@ -24,6 +26,7 @@ export interface ClientRedactionItem {
 export async function scanPdfPiiClient(
   file: File,
   enabledCategories?: PiiCategory[],
+  search?: { terms: string; wholeWord?: boolean },
 ): Promise<{
   detected: ClientRedactionItem[];
   summary: PiiSummary;
@@ -42,59 +45,85 @@ export async function scanPdfPiiClient(
 
   const detected: ClientRedactionItem[] = [];
   const summary = createEmptyPiiSummary();
-  const allowed = enabledCategories ? new Set(enabledCategories) : null;
 
   try {
-    const numPages = Math.min(doc.numPages, 50);
-    for (let pageNum = 1; pageNum <= numPages; pageNum += 1) {
+    const patterns = search ? customTermSpecs(search.terms, search.wholeWord) : orderedPiiPatterns(enabledCategories);
+    const measure = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null;
+
+    for (let pageNum = 1; pageNum <= doc.numPages; pageNum += 1) {
       const page = await doc.getPage(pageNum);
       const viewport = page.getViewport({ scale: 1 });
       const textContent = await page.getTextContent();
 
+      // Join neighbouring runs on the same line so values split across
+      // several text items are still found.
+      type Run = { str: string; x: number; y: number; w: number; h: number; start: number; family: string };
+      const lines: Array<{ text: string; runs: Run[] }> = [];
       for (const rawItem of textContent.items) {
-        if (!('str' in rawItem) || !rawItem.str || !rawItem.str.trim()) continue;
-        const item = rawItem as {
-          str: string;
-          width: number;
-          height: number;
-          transform: number[];
-        };
-
-        const tx = item.transform?.[4] ?? 0;
-        const ty = item.transform?.[5] ?? 0;
-        const itemWidth = Math.max(12, item.width || item.str.length * 6);
-        const itemHeight = Math.max(10, item.height || Math.abs(item.transform?.[3] ?? 12) || 12);
-
-        for (const pattern of PII_PATTERN_SPECS) {
-          if (allowed && !allowed.has(pattern.type)) continue;
-          pattern.regex.lastIndex = 0;
-          let match: RegExpExecArray | null;
-          while ((match = pattern.regex.exec(item.str)) !== null) {
-            const matchedStr = match[0];
-            // Prevent SSN false positives when string is strictly an EIN (XX-XXXXXXX)
-            if (pattern.type === 'ssn' && /^\d{2}-\d{7}$/.test(matchedStr)) continue;
-
-            const startRatio = match.index / item.str.length;
-            const lenRatio = matchedStr.length / item.str.length;
-            const boxX = Math.max(0, tx + itemWidth * startRatio - 2);
-            const boxY = Math.max(0, viewport.height - ty - itemHeight - 2);
-            const boxW = Math.min(viewport.width - boxX, Math.max(22, itemWidth * lenRatio + 4));
-            const boxH = Math.max(14, itemHeight + 4);
-
-            detected.push({
-              id: `pii-${pattern.type}-${pageNum}-${Math.round(boxX)}-${Math.round(boxY)}-${Math.random().toString(36).slice(2, 6)}`,
-              pageNumber: pageNum,
-              x: Math.round(boxX),
-              y: Math.round(boxY),
-              width: Math.round(boxW),
-              height: Math.round(boxH),
-              category: pattern.type,
-            });
-            summary[pattern.type] += 1;
-            summary.total += 1;
-          }
+        if (!('str' in rawItem) || !rawItem.str) continue;
+        const m = pdfjs.Util.transform(viewport.transform, rawItem.transform);
+        const h = Math.hypot(m[2], m[3]) || rawItem.height || 10;
+        const w = rawItem.width || rawItem.str.length * h * 0.5;
+        const run: Run = { str: rawItem.str, x: m[4], y: m[5], w, h, start: 0, family: textContent.styles[rawItem.fontName]?.fontFamily || 'sans-serif' };
+        const line = lines[lines.length - 1];
+        const prev = line?.runs[line.runs.length - 1];
+        const gap = prev ? run.x - (prev.x + prev.w) : 0;
+        if (line && prev && Math.abs(prev.y - run.y) < h * 0.4 && gap > -h * 0.5 && gap < h * 1.5) {
+          if (gap > h * 0.15 && !/\s$/.test(line.text) && !/^\s/.test(run.str)) line.text += ' ';
+          run.start = line.text.length;
+          line.text += run.str;
+          line.runs.push(run);
+        } else {
+          lines.push({ text: run.str, runs: [run] });
         }
       }
+
+      const offsetIn = (run: Run, index: number, edge: 'start' | 'end') => {
+        if (index === 0) return 0;
+        if (index >= run.str.length) return run.w;
+        const even = (index / run.str.length) * run.w;
+        if (!measure) return even + (edge === 'start' ? -1 : 1) * run.h * 0.4;
+        if (run.family === 'monospace') return even;
+        measure.font = run.family === 'serif' ? '100px "Times New Roman", Times, serif' : '100px Helvetica, Arial, sans-serif';
+        const full = measure.measureText(run.str).width || 1;
+        const proportional = (measure.measureText(run.str.slice(0, index)).width / full) * run.w;
+        // Embedded fonts differ slightly from the measuring font; add a margin
+        // that grows with the distance into the run.
+        const slack = Math.min(run.h * 0.6, Math.min(proportional, run.w - proportional) * 0.02);
+        return edge === 'start' ? proportional - slack : proportional + slack;
+      };
+
+      for (const line of lines) {
+        if (!line.text.trim()) continue;
+        for (const { from, to, type } of findPiiSpans(line.text, patterns)) {
+          let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+          for (const run of line.runs) {
+            const a = Math.max(from, run.start) - run.start;
+            const b = Math.min(to, run.start + run.str.length) - run.start;
+            if (b <= a) continue;
+            const pad = Math.max(1.5, run.h * 0.15);
+            left = Math.min(left, run.x + offsetIn(run, a, 'start') - pad);
+            right = Math.max(right, run.x + offsetIn(run, b, 'end') + pad);
+            top = Math.min(top, run.y - run.h - 1);
+            bottom = Math.max(bottom, run.y + run.h * 0.3 + 1);
+          }
+          if (!Number.isFinite(left)) continue;
+          const boxX = Math.max(0, Math.floor(left));
+          const boxY = Math.max(0, Math.floor(top));
+          detected.push({
+            id: `pii-${type}-${pageNum}-${boxX}-${boxY}-${Math.random().toString(36).slice(2, 6)}`,
+            pageNumber: pageNum,
+            x: boxX,
+            y: boxY,
+            width: Math.max(12, Math.ceil(Math.min(viewport.width, right) - boxX)),
+            height: Math.max(10, Math.ceil(bottom - boxY)),
+            category: type,
+          });
+          summary[type] += 1;
+          summary.total += 1;
+        }
+      }
+      page.cleanup();
     }
     return { detected, summary, totalPages: doc.numPages };
   } finally {
@@ -104,7 +133,7 @@ export async function scanPdfPiiClient(
 
 /**
  * Permanently scrubs sensitive content inside the browser by rasterizing every page at
- * 150 DPI onto an HTML Canvas, burning solid #000000 rectangles onto pixel buffers,
+ * 300 DPI onto an HTML Canvas, burning solid #000000 rectangles onto pixel buffers,
  * reassembling an image-only PDF with zero text layer, and wiping all Document/XMP metadata.
  */
 export async function redactPdfCanvasClient(
@@ -127,12 +156,19 @@ export async function redactPdfCanvasClient(
     return PDFDocument.create();
   })();
   const { PDFName } = await import('pdf-lib');
-  const renderScale = 150 / 72; // crisp 150 DPI pixel raster scrub
 
   try {
     for (let pageNum = 1; pageNum <= srcDoc.numPages; pageNum += 1) {
       const page = await srcDoc.getPage(pageNum);
       const baseViewport = page.getViewport({ scale: 1 });
+      // 300 DPI, capped so oversized pages stay within browser canvas limits.
+      // Long documents step down so the assembled PDF fits in device memory.
+      const targetDpi = srcDoc.numPages <= 20 ? 300 : srcDoc.numPages <= 50 ? 200 : 150;
+      const renderScale = Math.min(
+        targetDpi / 72,
+        Math.sqrt(16_000_000 / Math.max(1, baseViewport.width * baseViewport.height)),
+        8192 / Math.max(1, baseViewport.width, baseViewport.height),
+      );
       const scaledViewport = page.getViewport({ scale: renderScale });
 
       const canvas = document.createElement('canvas');
@@ -141,9 +177,14 @@ export async function redactPdfCanvasClient(
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error('Canvas 2D context unavailable for raster scrubbing.');
 
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
       await page.render({ canvasContext: ctx, canvas, viewport: scaledViewport }).promise;
 
       // Burn opaque black rectangles onto pixel buffer (zero recoverable underlying vectors)
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = '#000000';
       const pageBoxes = redactions.filter((r) => r.pageNumber === pageNum);
       for (const box of pageBoxes) {
@@ -159,9 +200,12 @@ export async function redactPdfCanvasClient(
         canvas.toBlob(
           (b) => (b ? resolve(b) : reject(new Error('Failed to encode rasterized PDF page.'))),
           'image/jpeg',
-          0.92,
+          0.88,
         );
       });
+      canvas.width = 0;
+      canvas.height = 0;
+      page.cleanup();
       const jpgBytes = new Uint8Array(await jpgBlob.arrayBuffer());
       const embedded = await outPdf.embedJpg(jpgBytes);
       const outPage = outPdf.addPage([baseViewport.width, baseViewport.height]);

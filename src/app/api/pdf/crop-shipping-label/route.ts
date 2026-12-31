@@ -2,6 +2,7 @@ import { apiError, apiInternalError } from '@/lib/api-response';
 import { openEditablePdf, pdfBinaryResponse, sanitizeDownloadFileName } from '@/lib/pdf-api';
 import { NextRequest } from 'next/server';
 import { PDFDocument, degrees } from 'pdf-lib';
+import { embedPlaceablePage, flattenFormsForEmbedding } from '@/lib/pdf-place-page';
 
 export const maxDuration = 60;
 export const runtime = 'nodejs';
@@ -51,7 +52,7 @@ export async function POST(request: NextRequest) {
     const preset = String(formData.get('preset') || 'usps').toLowerCase();
     const printer = String(formData.get('printer') || 'rollo-4x6').toLowerCase();
     const keepInvoice = formData.get('keepInvoice') === 'true';
-    const rotationDeg = parseInt(String(formData.get('rotation') || '0'), 10) || 0;
+    const rotationDeg = (((Math.round((parseInt(String(formData.get('rotation') || '0'), 10) || 0) / 90) * 90) % 360) + 360) % 360;
 
     const opened = await openEditablePdf(file);
     if (!opened.ok) return opened.response;
@@ -67,9 +68,10 @@ export async function POST(request: NextRequest) {
     const thermalSpec = THERMAL_SIZES[printer] ?? THERMAL_SIZES['rollo-4x6'];
     const outputPdf = await PDFDocument.create();
 
+    await flattenFormsForEmbedding(sourcePdf);
     for (let i = 0; i < totalPages; i += 1) {
-      const page = sourcePdf.getPage(i);
-      const { width: origW, height: origH } = page.getCropBox();
+      const source = await embedPlaceablePage(outputPdf, sourcePdf.getPage(i));
+      const { width: origW, height: origH } = source;
 
       let labelCrop: { x: number; y: number; width: number; height: number };
       let invoiceCrop: { x: number; y: number; width: number; height: number } | null = null;
@@ -77,18 +79,15 @@ export async function POST(request: NextRequest) {
       if (preset === 'custom') {
         const customTop = parseFloat(String(formData.get('topMargin') || '0'));
         const customHeight = parseFloat(String(formData.get('cropHeight') || String(origH * 0.5)));
-        labelCrop = {
-          x: 0,
-          y: Math.max(0, origH - customTop - customHeight),
-          width: origW,
-          height: Math.min(origH, customHeight),
-        };
-        invoiceCrop = {
-          x: 0,
-          y: 0,
-          width: origW,
-          height: Math.max(0, origH - customHeight),
-        };
+        if (!Number.isFinite(customTop) || !Number.isFinite(customHeight) || customTop < 0 || customHeight <= 0 || customTop >= origH) {
+          return apiError('Enter a valid top margin and crop height inside the page.', 400);
+        }
+        const cropH = Math.min(origH - customTop, customHeight);
+        labelCrop = { x: 0, y: origH - customTop - cropH, width: origW, height: cropH };
+        invoiceCrop = { x: 0, y: 0, width: origW, height: labelCrop.y };
+      } else if (Math.max(origW, origH) <= 470 && Math.min(origW, origH) <= 320) {
+        // Already a single 4x6 label: keep all of it.
+        labelCrop = { x: 0, y: 0, width: origW, height: origH };
       } else {
         const spec = CARRIER_PRESETS[preset] ?? CARRIER_PRESETS.usps;
         // Handle landscape 2-up carrier sheets (e.g. 11x8.5 USPS/UPS side-by-side layout)
@@ -113,30 +112,13 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      const [embeddedLabel] = await outputPdf.embedPdf(sourcePdf, [i]);
       const labelPage = outputPdf.addPage([thermalSpec.width, thermalSpec.height]);
-
-      const scale = Math.min(thermalSpec.width / labelCrop.width, thermalSpec.height / labelCrop.height);
-
-      labelPage.drawPage(embeddedLabel, {
-        x: -labelCrop.x * scale + (thermalSpec.width - labelCrop.width * scale) / 2,
-        y: -labelCrop.y * scale + (thermalSpec.height - labelCrop.height * scale) / 2,
-        xScale: scale,
-        yScale: scale,
-      });
-
-      if (rotationDeg !== 0) {
-        labelPage.setRotation(degrees(rotationDeg));
-      }
+      source.place(labelPage, { x: 0, y: 0, ...thermalSpec }, labelCrop);
+      if (rotationDeg !== 0) labelPage.setRotation(degrees(rotationDeg));
 
       if (keepInvoice && invoiceCrop && invoiceCrop.height > 20 && invoiceCrop.width > 20) {
         const invoicePage = outputPdf.addPage([invoiceCrop.width, invoiceCrop.height]);
-        invoicePage.drawPage(embeddedLabel, {
-          x: -invoiceCrop.x,
-          y: -invoiceCrop.y,
-          xScale: 1,
-          yScale: 1,
-        });
+        source.place(invoicePage, { x: 0, y: 0, width: invoiceCrop.width, height: invoiceCrop.height }, invoiceCrop);
       }
     }
 

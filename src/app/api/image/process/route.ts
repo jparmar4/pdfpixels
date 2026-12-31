@@ -1,4 +1,4 @@
-import { apiError, apiInternalError } from '@/lib/api-response';
+import { apiError, apiInternalError, friendlyImageError } from '@/lib/api-response';
 import { decodeHeicIfNeeded, isImageUpload } from '@/lib/heic';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -72,6 +72,31 @@ export async function POST(request: NextRequest) {
       height: swapsAxes ? rawMetadata.width : rawMetadata.height,
     };
 
+    if (formData.get('framing') === 'face' && params.fit === 'cover' && params.width && params.height && metadata.width && metadata.height && !params.cropWidth) {
+      try {
+        const { detectFaceRegionsONNX } = await import('@/lib/ai/pipelines/face-detection-onnx');
+        const { data, info } = await sharp(buffer, { failOn: 'none' }).rotate().resize(1024, 1024, { fit: 'inside', withoutEnlargement: true }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+        const faces = (await detectFaceRegionsONNX(sharp, { data, width: info.width, height: info.height }, 'high', null, true))?.regions ?? [];
+        const face = faces.sort((a, b) => b.width * b.height - a.width * a.height)[0];
+        if (face) {
+          // Head (chin to crown) fills about 70% of an ID photo.
+          const k = metadata.width / info.width;
+          const aspect = params.width / params.height;
+          let h = Math.min(metadata.height, face.height * k * 2.2);
+          let w = h * aspect;
+          if (w > metadata.width) { w = metadata.width; h = w / aspect; }
+          const cx = (face.left + face.width / 2) * k;
+          const cy = (face.top + face.height / 2) * k;
+          params.cropWidth = Math.floor(w);
+          params.cropHeight = Math.floor(h);
+          params.cropLeft = Math.round(Math.max(0, Math.min(metadata.width - params.cropWidth, cx - w / 2)));
+          params.cropTop = Math.round(Math.max(0, Math.min(metadata.height - params.cropHeight, cy - h * 0.55)));
+        }
+      } catch {
+        // Fall back to a centered crop.
+      }
+    }
+
     // Respect requested output format; only fallback when missing/invalid
     const validFormats = new Set(['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif', 'tiff']);
     if (!params.format || !validFormats.has(params.format)) {
@@ -131,6 +156,9 @@ export async function POST(request: NextRequest) {
         finalBuffer = await increaseToTargetSize(outputBuffer, mimeType, targetBytes);
       } else {
         finalBuffer = await optimizeForTargetSize(sharp, buffer, params, metadata, targetBytes, params.format);
+        // Plain compression must never grow the file.
+        const sameFormat = mimeType === `image/${metadata.format}` && ['jpeg', 'png', 'webp'].includes(metadata.format);
+        if (finalBuffer.length > buffer.length && sameFormat && isPlainCompression(formData)) finalBuffer = buffer;
       }
     }
 
@@ -186,15 +214,20 @@ export async function POST(request: NextRequest) {
 
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown error';
-    if (/corrupt|unsupported|invalid|too large|too many pixels|empty|unable to|decode|bad header|unrecognised|unrecognized/i.test(message)) {
+    if (/corrupt|unsupported|invalid|too large|too many pixels|empty|unable to|decode|bad header|unrecognised|unrecognized|vips|premature end/i.test(message)) {
       console.error('Image processing error:', error);
       return NextResponse.json(
-        { error: message, success: false },
+        { error: friendlyImageError(message), success: false },
         { status: 400, headers: CACHE_HEADERS }
       );
     }
     return apiInternalError(error, 'Failed to process image', 'Image processing error');
   }
+}
+
+function isPlainCompression(formData: FormData): boolean {
+  const allowed = new Set(['image', 'file', 'targetSize', 'sizeMode', 'responseType']);
+  return Array.from(formData.keys()).every((key) => allowed.has(key));
 }
 
 // ─── Parameters ───────────────────────────────────────────────────────────────
@@ -234,6 +267,7 @@ function parseParams(formData: FormData) {
     sepia: formData.get('sepia') === 'true',
     normalise: formData.get('normalise') === 'true',
     density: parsePositiveInt(formData.get('density')),
+    background: /^#[0-9a-f]{6}$/i.test(String(formData.get('background') ?? '')) ? String(formData.get('background')) : '#ffffff',
     sizeMode: ((formData.get('sizeMode') as string) || 'compress').toLowerCase() === 'increase'
       ? 'increase' as const
       : 'compress' as const,
@@ -315,7 +349,7 @@ function prepareSharpPipeline(
   image = applyTransformations(image, params, metadata, downscaleFactor);
 
   if (LOSSY_FORMATS.has(targetFormat) && metadata.hasAlpha) {
-    image = image.flatten({ background: { r: 255, g: 255, b: 255 } });
+    image = image.flatten({ background: params.background });
   }
 
   return image;

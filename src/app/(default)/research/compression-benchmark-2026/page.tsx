@@ -5,7 +5,7 @@ import { AdUnit } from '@/components/ads/ad-unit';
 import { SitePageShell } from '@/components/layout/site-page-shell';
 import { CiteResearchBox } from '@/components/research/cite-research-box';
 import { CompressionCurveChart } from '@/components/research/research-charts';
-import { absoluteUrl, ensureMetaDescription, getRobotsMetadata, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, organizationId } from '@/lib/seo';
+import { absoluteUrl, ensureMetaDescription, getRobotsMetadata, DEFAULT_OG_IMAGE_URL, SECTION_DATES, organizationId } from '@/lib/seo';
 import { siteConfig } from '@/lib/seo-config';
 
 export const metadata: Metadata = {
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     url: absoluteUrl('/research/compression-benchmark-2026'),
     type: 'article',
     publishedTime: '2026-11-18T00:00:00.000Z',
-    modifiedTime: SITE_CONTENT_UPDATED.toISOString(),
+    modifiedTime: SECTION_DATES.compressionBenchmark.toISOString(),
     siteName: siteConfig.name,
     images: [{ url: DEFAULT_OG_IMAGE_URL, width: 1200, height: 630, alt: 'JPEG quality benchmark 2026' }],
   },
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
   },
   other: {
     'article:published_time': '2026-11-18T00:00:00.000Z',
-    'article:modified_time': SITE_CONTENT_UPDATED.toISOString(),
+    'article:modified_time': SECTION_DATES.compressionBenchmark.toISOString(),
   },
 };
 
@@ -72,7 +72,7 @@ export default function CompressionBenchmarkPage() {
         author: { '@type': 'Person', name: 'Yuvi Parmar', url: absoluteUrl('/about#founder') },
         publisher: { '@id': organizationId() },
         datePublished: '2026-11-18',
-        dateModified: SITE_CONTENT_UPDATED.toISOString(),
+        dateModified: SECTION_DATES.compressionBenchmark.toISOString(),
         mainEntityOfPage: absoluteUrl('/research/compression-benchmark-2026'),
         image: {
           '@type': 'ImageObject',
@@ -96,7 +96,7 @@ export default function CompressionBenchmarkPage() {
         creator: { '@id': organizationId() },
         publisher: { '@id': organizationId() },
         datePublished: '2026-11-18',
-        dateModified: SITE_CONTENT_UPDATED.toISOString(),
+        dateModified: SECTION_DATES.compressionBenchmark.toISOString(),
         temporalCoverage: '2026',
         license: 'https://creativecommons.org/licenses/by/4.0/',
         isAccessibleForFree: true,

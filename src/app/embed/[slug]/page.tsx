@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getToolMeta } from '@/lib/tools-data';
 import { Suspense } from 'react';
 import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import { EmbedWidgetFrame } from '@/components/embed/embed-widget-frame';
@@ -85,6 +86,7 @@ export default async function EmbedToolPage({
       <Suspense fallback={<EmbedWidgetLoadingFallback toolName={cleanName} />}>
         <EmbedWidgetFrame
           toolId={resolved.tool.id}
+          toolMeta={getToolMeta(resolved.tool.id)}
           toolName={cleanName}
           toolDescription={cleanDescription}
           canonicalToolUrl={resolved.canonicalToolUrl}

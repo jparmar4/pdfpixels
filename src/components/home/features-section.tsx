@@ -7,21 +7,21 @@ const trustBullets = [
     title: 'Private by design',
     description: 'Browser-based tools process files on your device whenever possible — nothing is stored after your session ends.',
     icon: ShieldCheck,
-    tone: 'text-emerald-500',
+    tone: 'text-emerald-600 dark:text-emerald-400',
     bg: 'bg-emerald-500/10',
   },
   {
     title: 'Reliable results',
     description: 'Professional defaults and clean exports across every PDF and image workflow, with no watermarks.',
     icon: CheckCircle2,
-    tone: 'text-sky-500',
+    tone: 'text-sky-600 dark:text-sky-400',
     bg: 'bg-sky-500/10',
   },
   {
     title: 'No signup friction',
     description: 'Move from upload to final file in seconds — no account walls, no queues, no distractions.',
     icon: Sparkles,
-    tone: 'text-violet-500',
+    tone: 'text-violet-600 dark:text-violet-400',
     bg: 'bg-violet-500/10',
   },
 ];
@@ -40,7 +40,7 @@ const valueCards = [
     label: 'One platform',
     description: 'A single polished experience for the document and image jobs you actually need.',
     icon: Server,
-    tone: 'text-sky-500',
+    tone: 'text-sky-600 dark:text-sky-400',
     bg: 'bg-sky-500/10',
   },
   {
@@ -48,7 +48,7 @@ const valueCards = [
     label: 'Typical job time',
     description: 'High-quality exports and strong defaults, from upload to finished download.',
     icon: Zap,
-    tone: 'text-amber-500',
+    tone: 'text-amber-600 dark:text-amber-400',
     bg: 'bg-amber-500/10',
   },
 ];
@@ -61,9 +61,9 @@ export function FeaturesSection() {
           <span className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/8 px-4 py-1.5 text-xs font-semibold text-primary">
             Trust and quality
           </span>
-          <h2 className="mt-4 text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
+          <h2 className="mt-4 text-3xl font-bold text-foreground md:text-4xl">
             Tooling you can depend on for{' '}
-            <span className="text-primary">documents that matter</span>
+            <span className="gradient-text">documents that matter</span>
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-muted-foreground md:text-lg">
             PdfPixels is built to stay fast and predictable under real work: contracts, applications, invoices, photos, and everything in between.
@@ -95,8 +95,8 @@ export function FeaturesSection() {
 
               <div className="mt-8 grid gap-4 md:grid-cols-3">
                 {trustBullets.map((bullet) => (
-                  <div key={bullet.title} className="group rounded-2xl border border-border bg-background p-4 transition-all duration-300 hover:-translate-y-1 hover:border-primary/25 hover:shadow-lift-sm">
-                    <div className={`mb-3.5 flex h-10 w-10 items-center justify-center rounded-xl ${bullet.bg} transition-transform duration-300 group-hover:scale-105`}>
+                  <div key={bullet.title} className="group rounded-xl border border-border bg-sunken p-4 transition-colors duration-300 hover:border-primary/30">
+                    <div className={`icon-tile-3d mb-3.5 flex h-10 w-10 items-center justify-center rounded-xl ${bullet.bg} ${bullet.tone}`}>
                       <bullet.icon className={`h-5 w-5 ${bullet.tone}`} />
                     </div>
                     <h4 className="text-[15px] font-semibold text-foreground">{bullet.title}</h4>
@@ -123,16 +123,16 @@ export function FeaturesSection() {
             {valueCards.map((card) => (
               <div
                 key={card.label}
-                className="uhd-surface group card-shine relative overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-primary/25 hover:shadow-elevated"
+                className="uhd-surface group relative overflow-hidden rounded-2xl border border-border bg-card p-5"
               >
                 <div className="relative z-10 flex h-full flex-col">
                   <div className="flex items-start justify-between gap-3">
-                    <div className={`flex h-11 w-11 items-center justify-center rounded-xl transition-all duration-300 group-hover:-rotate-3 group-hover:scale-110 ${card.bg} ${card.tone}`}>
+                    <div className={`icon-tile-3d flex h-11 w-11 items-center justify-center rounded-xl ${card.bg} ${card.tone}`}>
                       <card.icon className="h-5 w-5" />
                     </div>
                   </div>
                   <div className="mt-4">
-                    <p className="text-2xl font-semibold tracking-tight text-foreground">{card.value}</p>
+                    <p className="font-display text-2xl font-bold leading-tight tracking-[-0.03em] text-foreground">{card.value}</p>
                     <p className="mt-1 text-[13px] font-medium text-muted-foreground">{card.label}</p>
                   </div>
                   <p className="mt-3 text-[13px] leading-5 text-muted-foreground">{card.description}</p>

@@ -38,12 +38,29 @@ function defaultExhibitLetter(index: number): string {
   return `Exhibit ${index + 1}`;
 }
 
-function sanitizeText(str: string): string {
-  return str
-    .replace(/[\u2018\u2019]/g, "'")
-    .replace(/[\u201C\u201D]/g, '"')
-    .replace(/[\u2013\u2014]/g, '-')
-    .replace(/[^\x20-\x7E\xA0-\xFF]/g, ' ');
+const isImage = (f: File) => /^image\/(jpeg|png)$/.test(f.type) || /\.(jpe?g|png)$/i.test(f.name);
+
+/** Wraps a JPG or PNG photo in a one-page PDF. */
+async function imageToPdfBytes(file: File): Promise<Uint8Array> {
+  const { PDFDocument } = await import('pdf-lib');
+  const bitmap = await createImageBitmap(file);
+  const canvas = document.createElement('canvas');
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas unavailable');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  const blob = await new Promise<Blob>((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('Image conversion failed'))), 'image/jpeg', 0.9));
+  const doc = await PDFDocument.create();
+  const img = await doc.embedJpg(await blob.arrayBuffer());
+  const scale = Math.min(1, 792 / Math.max(img.width, img.height));
+  const w = img.width * scale;
+  const h = img.height * scale;
+  doc.addPage([w, h]).drawImage(img, { x: 0, y: 0, width: w, height: h });
+  return doc.save();
 }
 
 export function UscisPacketWorkspace() {
@@ -54,7 +71,7 @@ export function UscisPacketWorkspace() {
   const [includeToc, setIncludeToc] = useState(true);
   const [normalizeLetter, setNormalizeLetter] = useState(true);
   const [stampExhibits, setStampExhibits] = useState(true);
-  const [splitLimitMb, setSplitLimitMb] = useState<'none' | '24' | '12'>('24');
+  const [splitLimitMb, setSplitLimitMb] = useState<'none' | '24' | '12'>('12');
 
   const [result, setResult] = useState<{
     url: string;
@@ -70,19 +87,23 @@ export function UscisPacketWorkspace() {
 
   const addPdfFiles = useCallback(async (fileList: FileList | File[]) => {
     const pdfs = Array.from(fileList).filter(
-      (f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'),
+      (f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf') || isImage(f),
     );
     if (pdfs.length === 0) {
-      toast.error('Please upload PDF files only.');
+      toast.error('Please upload PDF, JPG or PNG files.');
       return;
     }
 
     const prepared: ExhibitItem[] = [];
     for (let i = 0; i < pdfs.length; i += 1) {
-      const f = pdfs[i];
+      let f = pdfs[i];
       let pageCount = 1;
       try {
         const { PDFDocument } = await import('pdf-lib');
+        if (isImage(f)) {
+          const bytes = await imageToPdfBytes(f);
+          f = new File([new Uint8Array(bytes)], f.name.replace(/\.[^.]+$/, '.pdf'), { type: 'application/pdf' });
+        }
         const buf = await f.arrayBuffer();
         const doc = await PDFDocument.load(buf, { ignoreEncryption: true });
         if (doc.isEncrypted) {
@@ -91,7 +112,7 @@ export function UscisPacketWorkspace() {
         }
         pageCount = doc.getPageCount();
       } catch {
-        toast.warning(`Could not read "${f.name}" cleanly.`);
+        toast.warning(`Could not read "${f.name}". The file may be damaged.`);
         continue;
       }
 
@@ -148,35 +169,37 @@ export function UscisPacketWorkspace() {
     setProgress(10);
 
     try {
-      const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+      const { PDFDocument, StandardFonts, degrees, rgb } = await import('pdf-lib');
+      const { embedPlaceablePage, flattenFormsForEmbedding } = await import('@/lib/pdf-place-page');
+      const { getVisualPageSize, visualPointToPdf } = await import('@/lib/pdf-page-rotation');
+      const { createPdfTextWriter } = await import('@/lib/pdf-unicode-text');
       const packetPdf = await PDFDocument.create();
       const fontBold = await packetPdf.embedFont(StandardFonts.HelveticaBold);
       const fontReg = await packetPdf.embedFont(StandardFonts.Helvetica);
+      const writer = createPdfTextWriter(packetPdf);
+      const prep = (text: string, bold = false) => writer.prepare(text, bold ? fontBold : fontReg, bold);
+      const fit = (t: { width: (s: number) => number }, size: number, max: number) => Math.min(size, max / Math.max(1, t.width(1)));
 
-      // Reserve Table of Contents Cover Page first so page numbers align accurately
-      const tocPage = includeToc ? packetPdf.addPage([612, 792]) : null;
+      // Reserve Table of Contents pages first so page numbers align accurately
+      const perTocPage = 23;
+      const tocPages = includeToc
+        ? Array.from({ length: Math.ceil(exhibits.length / perTocPage) }, () => packetPdf.addPage([612, 792]))
+        : [];
       const tocEntries: Array<{ code: string; title: string; startPage: number; pages: number }> = [];
-      let runningPage = includeToc ? 2 : 1;
+      let runningPage = tocPages.length + 1;
 
       for (let i = 0; i < exhibits.length; i += 1) {
         const item = exhibits[i];
         const buf = await item.file.arrayBuffer();
         const srcDoc = await PDFDocument.load(buf, { ignoreEncryption: true });
+        await flattenFormsForEmbedding(srcDoc);
         const pageIndices = srcDoc.getPageIndices();
         const startPage = runningPage;
 
         if (normalizeLetter) {
-          const embeddedPages = await packetPdf.embedPdf(srcDoc, pageIndices);
-          for (const emb of embeddedPages) {
-            const outPage = packetPdf.addPage([612, 792]);
-            const pad = 24;
-            const scale = Math.min((612 - pad * 2) / emb.width, (792 - pad * 2) / emb.height);
-            outPage.drawPage(emb, {
-              x: (612 - emb.width * scale) / 2,
-              y: (792 - emb.height * scale) / 2,
-              xScale: scale,
-              yScale: scale,
-            });
+          for (const src of srcDoc.getPages()) {
+            const placeable = await embedPlaceablePage(packetPdf, src);
+            placeable.place(packetPdf.addPage([612, 792]), { x: 24, y: 24, width: 564, height: 744 });
           }
         } else {
           const copied = await packetPdf.copyPages(srcDoc, pageIndices);
@@ -197,23 +220,21 @@ export function UscisPacketWorkspace() {
 
       // Draw Exhibit Header & Bottom Page Number across non-TOC pages
       if (stampExhibits) {
-        let cursor = includeToc ? 1 : 0;
+        let cursor = tocPages.length;
         for (const entry of tocEntries) {
+          const label = await prep(`${entry.code}: ${entry.title.slice(0, 42)}`, true);
           for (let offset = 0; offset < entry.pages; offset += 1) {
             const p = packetPdf.getPage(cursor + offset);
-            const { width, height } = p.getSize();
-            const label = sanitizeText(`${entry.code}: ${entry.title.slice(0, 42)}`);
-            p.drawText(label, {
-              x: Math.max(24, width - fontBold.widthOfTextAtSize(label, 8.5) - 24),
-              y: height - 18,
-              size: 8.5,
-              font: fontBold,
-              color: rgb(0.15, 0.25, 0.52),
-            });
+            const { width, height } = getVisualPageSize(p);
+            const size = fit(label, 8.5, width - 48);
+            const top = visualPointToPdf(p, Math.max(24, width - label.width(size) - 24), 18);
+            label.draw(p, { x: top.x, y: top.y, size, rotate: degrees(top.baseAngle), color: rgb(0.15, 0.25, 0.52) });
             const footerText = `Page ${cursor + offset + 1} of ${totalPages}`;
+            const bottom = visualPointToPdf(p, (width - fontReg.widthOfTextAtSize(footerText, 8.5)) / 2, height - 12);
             p.drawText(footerText, {
-              x: (width - fontReg.widthOfTextAtSize(footerText, 8.5)) / 2,
-              y: 12,
+              x: bottom.x,
+              y: bottom.y,
+              rotate: degrees(bottom.baseAngle),
               size: 8.5,
               font: fontReg,
               color: rgb(0.35, 0.4, 0.48),
@@ -223,8 +244,7 @@ export function UscisPacketWorkspace() {
         }
       }
 
-      // Draw Table of Contents cover page
-      if (tocPage) {
+      for (const [tocIndex, tocPage] of tocPages.entries()) {
         const { width, height } = tocPage.getSize();
         tocPage.drawRectangle({
           x: 42,
@@ -242,28 +262,19 @@ export function UscisPacketWorkspace() {
           font: fontBold,
           color: rgb(0.1, 0.2, 0.45),
         });
-        tocPage.drawText(sanitizeText(formCategory), {
-          x: 56,
-          y: height - 98,
-          size: 10.5,
-          font: fontReg,
-          color: rgb(0.25, 0.32, 0.42),
-        });
+        const category = await prep(formCategory);
+        category.draw(tocPage, { x: 56, y: height - 98, size: fit(category, 10.5, 500), color: rgb(0.25, 0.32, 0.42) });
         if (applicantName.trim()) {
-          tocPage.drawText(sanitizeText(`Petitioner / Applicant: ${applicantName}`), {
-            x: 56,
-            y: height - 116,
-            size: 10,
-            font: fontBold,
-            color: rgb(0.12, 0.16, 0.22),
-          });
+          const who = await prep(`Petitioner / Applicant: ${applicantName.trim()}`, true);
+          who.draw(tocPage, { x: 56, y: height - 116, size: fit(who, 10, 500), color: rgb(0.12, 0.16, 0.22) });
         }
 
         let yPos = height - 170;
-        for (const entry of tocEntries) {
-          if (yPos < 72) break;
-          tocPage.drawText(sanitizeText(entry.code), { x: 46, y: yPos, size: 10, font: fontBold, color: rgb(0.15, 0.25, 0.55) });
-          tocPage.drawText(sanitizeText(entry.title.slice(0, 52)), { x: 125, y: yPos, size: 10, font: fontReg, color: rgb(0.12, 0.14, 0.2) });
+        for (const entry of tocEntries.slice(tocIndex * perTocPage, (tocIndex + 1) * perTocPage)) {
+          const code = await prep(entry.code, true);
+          code.draw(tocPage, { x: 46, y: yPos, size: fit(code, 10, 74), color: rgb(0.15, 0.25, 0.55) });
+          const title = await prep(entry.title.slice(0, 52));
+          title.draw(tocPage, { x: 125, y: yPos, size: fit(title, 10, 340), color: rgb(0.12, 0.14, 0.2) });
           const pgLabel = `p. ${entry.startPage} (${entry.pages} pg${entry.pages === 1 ? '' : 's'})`;
           tocPage.drawText(pgLabel, {
             x: width - fontReg.widthOfTextAtSize(pgLabel, 9.5) - 46,
@@ -284,14 +295,15 @@ export function UscisPacketWorkspace() {
       const thresholdBytes =
         splitLimitMb === 'none'
           ? Number.POSITIVE_INFINITY
-          : Number(splitLimitMb) * 1024 * 1024;
+          : Number(splitLimitMb) * 1_000_000;
 
-      // If output exceeds USCIS portal threshold (e.g., 24 MB / 12 MB), auto-split into ZIP volumes
+      // If output exceeds USCIS portal threshold (12 MB for USCIS online filing), auto-split into ZIP volumes
       if (fullBytes.byteLength > thresholdBytes && totalPages > 1) {
         const JSZip = (await import('jszip')).default;
         const zip = new JSZip();
         let partNum = 1;
         let currentStart = 0;
+        let oversized = false;
 
         while (currentStart < totalPages) {
           let low = 1;
@@ -318,6 +330,7 @@ export function UscisPacketWorkspace() {
           }
 
           if (bestBytes) {
+            if (bestBytes.byteLength > thresholdBytes) oversized = true;
             zip.file(`USCIS-Packet-Part-${String(partNum).padStart(2, '0')}.pdf`, bestBytes);
             partNum += 1;
           }
@@ -339,7 +352,8 @@ export function UscisPacketWorkspace() {
             processedSize: zipBlob.size,
           };
         });
-        toast.success(`Packet exceeded ${splitLimitMb}MB — auto-split into ${partNum - 1} compliant PDF parts!`);
+        if (oversized) toast.warning(`Some single pages are larger than ${splitLimitMb} MB. Compress those scans and try again.`);
+        else toast.success(`Packet exceeded ${splitLimitMb} MB and was split into ${partNum - 1} parts.`);
         return;
       }
 
@@ -396,7 +410,7 @@ export function UscisPacketWorkspace() {
     <div className="container mx-auto px-4 lg:px-8 py-8 max-w-6xl">
       <ToolPageHeader
         title={activeTool?.name || 'USCIS & Visa Evidence Packet Merger'}
-        description={activeTool?.description || 'Assemble USCIS Form I-130, I-485, I-140, H-1B, and N-400 evidence packets with automatic Table of Contents, Exhibit A/B/C stamping, US Letter normalization, and <24MB portal splitting.'}
+        description={activeTool?.description || 'Assemble USCIS Form I-130, I-485, I-140, H-1B, and N-400 evidence packets with automatic Table of Contents, Exhibit A/B/C stamping, US Letter normalization, and splitting under 12 MB.'}
         icon={FolderKanban}
         onReset={handleReset}
       />
@@ -404,7 +418,7 @@ export function UscisPacketWorkspace() {
         limits={[
           'USCIS Lockbox US Letter (8.5×11 in) normalization + Auto Table of Contents cover page',
           'Auto-stamps Exhibit codes & Page X of Y footer across every supporting document',
-          'Optional <24 MB or <12 MB automatic splitter for USCIS online ELIS filing portals',
+          'Splits packets into parts under the 12 MB USCIS online upload limit',
         ]}
       />
       <PrivateModeBadge
@@ -426,10 +440,10 @@ export function UscisPacketWorkspace() {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".pdf,application/pdf"
+              accept=".pdf,application/pdf,.jpg,.jpeg,.png,image/jpeg,image/png"
               multiple
               aria-label="Upload PDF documents for USCIS packet"
-              className="hidden"
+              className="sr-only"
               onChange={(e) => {
                 if (e.target.files?.length) void addPdfFiles(e.target.files);
                 e.target.value = '';
@@ -438,8 +452,8 @@ export function UscisPacketWorkspace() {
             <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-3">
               <Plus className="w-6 h-6" />
             </div>
-            <p className="font-bold text-sm">Add Exhibit PDFs to Packet</p>
-            <p className="text-xs text-muted-foreground mt-1">Drop multiple PDF files or click to select forms, IDs, transcripts &amp; leases</p>
+            <p className="font-bold text-sm">Add Exhibit PDFs or Photos</p>
+            <p className="text-xs text-muted-foreground mt-1">Drop PDF, JPG or PNG files or click to select forms, IDs, transcripts &amp; leases</p>
           </div>
 
           {exhibits.length > 0 && (
@@ -481,7 +495,7 @@ export function UscisPacketWorkspace() {
               title="USCIS Evidence Packet Ready"
               description={
                 result.isZip
-                  ? `Split automatically into ${result.partCount} portal-compliant PDF parts inside a ZIP archive.`
+                  ? `Split automatically into ${result.partCount} PDF parts inside a ZIP archive.`
                   : 'Complete packet assembled with Table of Contents and Exhibit stamping.'
               }
               primaryMeta={`${result.totalPages} total pages · ${result.fileName}`}
@@ -533,8 +547,8 @@ export function UscisPacketWorkspace() {
               <Select value={splitLimitMb} onValueChange={(v) => setSplitLimitMb(v as 'none' | '24' | '12')}>
                 <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="24">Auto-Split Under 24 MB (USCIS ELIS Online)</SelectItem>
-                  <SelectItem value="12">Auto-Split Under 12 MB (Strict Upload Forms)</SelectItem>
+                  <SelectItem value="12">Split under 12 MB (USCIS online limit)</SelectItem>
+                  <SelectItem value="24">Split under 24 MB (other portals)</SelectItem>
                   <SelectItem value="none">No Size Split (Single Combined PDF)</SelectItem>
                 </SelectContent>
               </Select>

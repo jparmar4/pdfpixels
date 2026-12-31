@@ -26,9 +26,15 @@ function clampDimension(width: number, height: number, maxEdge: number) {
   };
 }
 
-async function toPngDataUrl(buffer: Buffer, maxEdge = MAX_OUTPUT_EDGE) {
+const MAX_PAYLOAD_BYTES = 12 * 1024 * 1024;
+
+async function toOutputDataUrl(
+  buffer: Buffer,
+  options: { keepAlpha?: boolean; maxEdge?: number } = {},
+) {
   const sharpModule = await import('sharp');
   const sharp = sharpModule.default;
+  const maxEdge = options.maxEdge ?? MAX_OUTPUT_EDGE;
   const meta = await sharp(buffer, { failOn: 'none' }).metadata();
   const w = meta.width || 1;
   const h = meta.height || 1;
@@ -43,22 +49,55 @@ async function toPngDataUrl(buffer: Buffer, maxEdge = MAX_OUTPUT_EDGE) {
     });
   }
 
-  const out = await pipeline.png({ compressionLevel: 6, adaptiveFiltering: true }).toBuffer();
-  // Cap ~12MB base64 payload
-  if (out.length > 12 * 1024 * 1024) {
-    const smaller = await sharp(out)
-      .resize({ width: Math.min(dims.width, 2048), height: Math.min(dims.height, 2048), fit: 'inside' })
+  const png = await pipeline.png({ compressionLevel: 6, adaptiveFiltering: true }).toBuffer();
+  if (png.length <= MAX_PAYLOAD_BYTES || options.keepAlpha) {
+    if (png.length <= MAX_PAYLOAD_BYTES) {
+      return {
+        imageUrl: `data:image/png;base64,${png.toString('base64')}`,
+        bytes: png.length,
+        mimeType: 'image/png' as const,
+        width: dims.width,
+        height: dims.height,
+      };
+    }
+    const smaller = await sharp(png)
+      .resize({ width: Math.min(dims.width, 3200), height: Math.min(dims.height, 3200), fit: 'inside' })
       .png({ compressionLevel: 8 })
       .toBuffer();
+    const smallerMeta = await sharp(smaller).metadata();
     return {
       imageUrl: `data:image/png;base64,${smaller.toString('base64')}`,
       bytes: smaller.length,
+      mimeType: 'image/png' as const,
+      width: smallerMeta.width || dims.width,
+      height: smallerMeta.height || dims.height,
     };
   }
 
+  const jpeg = await sharp(png)
+    .jpeg({ quality: 92, mozjpeg: true, chromaSubsampling: '4:4:4' })
+    .toBuffer();
+  if (jpeg.length <= MAX_PAYLOAD_BYTES) {
+    return {
+      imageUrl: `data:image/jpeg;base64,${jpeg.toString('base64')}`,
+      bytes: jpeg.length,
+      mimeType: 'image/jpeg' as const,
+      width: dims.width,
+      height: dims.height,
+    };
+  }
+
+  const smallerJpeg = await sharp(png)
+    .resize({ width: Math.min(dims.width, 3200), height: Math.min(dims.height, 3200), fit: 'inside' })
+    .jpeg({ quality: 90, mozjpeg: true, chromaSubsampling: '4:4:4' })
+    .toBuffer();
+  const smallerJpegMeta = await sharp(smallerJpeg).metadata();
   return {
-    imageUrl: `data:image/png;base64,${out.toString('base64')}`,
-    bytes: out.length,
+    imageUrl: `data:image/jpeg;base64,${smallerJpeg.toString('base64')}`,
+    bytes: smallerJpeg.length,
+    mimeType: 'image/jpeg' as const,
+    width: smallerJpegMeta.width || dims.width,
+    height: smallerJpegMeta.height || dims.height,
   };
 }
 
@@ -105,13 +144,17 @@ export async function POST(request: NextRequest) {
     const work = clampDimension(srcW, srcH, MAX_EDGE);
 
     let base = sharp(input, { failOn: 'none' }).rotate(); // honor EXIF orientation
-    if (work.width !== srcW || work.height !== srcH) {
-      base = base.resize(work.width, work.height, {
-        fit: 'inside',
-        withoutEnlargement: true,
-        kernel: 'lanczos3',
-      });
-      input = Buffer.from(await base.toBuffer());
+    const needsResize = work.width !== srcW || work.height !== srcH;
+    // Segmentation reads `input` directly, so bake the orientation in.
+    if (needsResize || (meta.orientation ?? 1) > 1) {
+      if (needsResize) {
+        base = base.resize(MAX_EDGE, MAX_EDGE, {
+          fit: 'inside',
+          withoutEnlargement: true,
+          kernel: 'lanczos3',
+        });
+      }
+      input = Buffer.from(await base.png({ compressionLevel: 1 }).toBuffer());
       base = sharp(input, { failOn: 'none' });
     }
 
@@ -133,12 +176,11 @@ export async function POST(request: NextRequest) {
         const strengthRaw = parseInt((formData.get('blurStrength') as string) || '', 10);
         let sigma: number;
         if (Number.isFinite(strengthRaw) && strengthRaw > 0) {
-          // Map 1–100 → ~6–40 Gaussian sigma (portrait-friendly)
           const t = Math.max(1, Math.min(100, strengthRaw)) / 100;
-          sigma = 6 + t * 34;
+          sigma = 2 + t * 16;
         } else {
           // Mode fallbacks for older clients
-          sigma = mode === 'privacy-max' ? 32 : mode === 'high' ? 22 : 14;
+          sigma = mode === 'privacy-max' ? 16 : mode === 'high' ? 11 : 7;
         }
         out = await applyBackgroundBlur(sharp, seg.image, seg.softFgMask, sigma);
         engine = `${seg.engine}:blur-bg:s${Math.round(sigma)}:${mode}`;
@@ -149,16 +191,14 @@ export async function POST(request: NextRequest) {
         const { data, info } = await base.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
         const image = { data, width: info.width, height: info.height };
 
-        const onnx = await detectFaceRegionsONNX(image, mode);
-        const faces = onnx && onnx.regions.length > 0 ? onnx : await detectFaceRegions(sharp, image, mode);
+        // Trust the model when it ran; the color heuristic is only a fallback.
+        const faces = (await detectFaceRegionsONNX(sharp, image, mode, expectedFaces)) ?? await detectFaceRegions(sharp, image, mode);
         const regions = faces.regions;
-        // Do not invent face boxes when detection count is below expectedFaces —
-        // fabricated regions leave real faces unblurred and create false confidence.
 
         if (regions.length === 0) {
           return NextResponse.json(
             {
-              error: 'No faces detected. Try a clearer portrait, better lighting, or Balanced mode.',
+              error: 'No faces detected. Try a clearer, front-facing photo or the Max privacy preset.',
               success: false,
               engine: faces.engine,
               faceCount: 0,
@@ -167,77 +207,13 @@ export async function POST(request: NextRequest) {
           );
         }
 
-        // blurStrength 1–100 optional; faceStyle blur | pixelate
         const strengthRaw = parseInt((formData.get('blurStrength') as string) || '', 10);
-        const faceStyle = ((formData.get('faceStyle') as string) || 'blur').toLowerCase();
-        let sigma: number;
-        if (Number.isFinite(strengthRaw) && strengthRaw > 0) {
-          const t = Math.max(1, Math.min(100, strengthRaw)) / 100;
-          sigma = 14 + t * 36; // ~14–50
-        } else {
-          sigma = mode === 'privacy-max' ? 40 : mode === 'high' ? 30 : 22;
-        }
-
-        const expandPad =
-          mode === 'privacy-max' || (Number.isFinite(strengthRaw) && strengthRaw >= 75) ? 0.28 : 0.12;
-
-        const expanded = regions.map((r) => {
-          const padX = Math.round(r.width * expandPad);
-          const padY = Math.round(r.height * (expandPad + 0.06));
-          const left = Math.max(0, r.left - padX);
-          const top = Math.max(0, r.top - padY);
-          return {
-            left,
-            top,
-            width: Math.min(info.width - left, r.width + padX * 2),
-            height: Math.min(info.height - top, r.height + padY * 2),
-          };
-        });
-
-        if (faceStyle === 'pixelate') {
-          // Mosaic faces: extract → pixelate via resize down/up → composite
-          let pipeline = sharp(image.data, {
-            raw: { width: image.width, height: image.height, channels: 4 },
-          });
-          const block = Math.max(4, Math.round(6 + (sigma / 50) * 22));
-          for (const r of expanded) {
-            const smallW = Math.max(1, Math.round(r.width / block));
-            const smallH = Math.max(1, Math.round(r.height / block));
-            const tile = await sharp(image.data, {
-              raw: { width: image.width, height: image.height, channels: 4 },
-            })
-              .extract({ left: r.left, top: r.top, width: r.width, height: r.height })
-              .resize(smallW, smallH, { kernel: 'nearest' })
-              .resize(r.width, r.height, { kernel: 'nearest' })
-              .png()
-              .toBuffer();
-            pipeline = pipeline.composite([{ input: tile, left: r.left, top: r.top }]);
-          }
-          out = await pipeline.png().toBuffer();
-          engine = `${faces.engine}+pixelate:b${block}:n${regions.length}`;
-        } else {
-          out = await applyRegionBlur(sharp, image, expanded, sigma);
-          if (mode === 'privacy-max' || (Number.isFinite(strengthRaw) && strengthRaw >= 85)) {
-            // Second pass for heavy privacy
-            out = await applyRegionBlur(
-              sharp,
-              await sharp(out)
-                .ensureAlpha()
-                .raw()
-                .toBuffer({ resolveWithObject: true })
-                .then((raw) => ({
-                  data: raw.data,
-                  width: raw.info.width,
-                  height: raw.info.height,
-                })),
-              expanded,
-              Math.max(12, sigma * 0.55),
-            );
-            engine = `${faces.engine}+blur-x2:s${Math.round(sigma)}:n${regions.length}`;
-          } else {
-            engine = `${faces.engine}+blur:s${Math.round(sigma)}:n${regions.length}`;
-          }
-        }
+        const style = ((formData.get('faceStyle') as string) || 'blur').toLowerCase() === 'pixelate' ? 'pixelate' : 'blur';
+        const strength = Number.isFinite(strengthRaw) && strengthRaw > 0
+          ? Math.min(100, strengthRaw) / 100
+          : mode === 'privacy-max' ? 0.95 : mode === 'high' ? 0.7 : 0.4;
+        out = await applyRegionBlur(sharp, image, regions, strength, style);
+        engine = `${faces.engine}+${style}:n${regions.length}`;
 
         faceCount = regions.length;
         break;
@@ -341,7 +317,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const payload = await toPngDataUrl(out);
+    const payload = await toOutputDataUrl(out, { keepAlpha: tool === 'remove-background' });
 
     return NextResponse.json(
       {
@@ -351,6 +327,9 @@ export async function POST(request: NextRequest) {
         engine,
         mode,
         outputBytes: payload.bytes,
+        mimeType: payload.mimeType,
+        width: payload.width,
+        height: payload.height,
         ...(faceCount !== undefined ? { faceCount } : {}),
         ...(tool === 'blur-face' && expectedFaces
           ? {

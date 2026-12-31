@@ -9,6 +9,7 @@ import {
   type LocaleCode,
 } from '@/lib/localized-tools';
 import { INDIAN_EXAM_PRESETS } from '@/lib/indian-exams-data';
+import { examSummary } from '@/lib/exam-spec';
 import { getBusinessWorkflow } from '@/lib/workflows';
 import { siteConfig } from '@/lib/seo-config';
 import {
@@ -22,6 +23,8 @@ import {
   ADSENSE_REVIEW_MODE,
 } from '@/lib/seo';
 import { AdUnit, ToolSkyscraperRail } from '@/components/ads/ad-unit';
+import { localeRegionName } from '@/lib/locale-chrome-extra';
+import { buildLocalizedMetaDescription, hasLocalizedMetaPack } from '@/lib/meta-description-i18n';
 
 export const REGIONAL_WORKFLOW_SLUGS = [
   'irs-w9-1099-tax-pdf-prep',
@@ -92,7 +95,7 @@ const REGION_UI_DICTIONARY: Record<RegionLangKey, RegionUiCopy> = {
       'irs-w9-1099-tax-pdf-prep': 'US-Steuerformulare W-9 & 1099 vorbereiten',
       'bank-statement-pdf-to-quickbooks-csv': 'Kontoauszug PDF in QuickBooks / Excel CSV',
       'uscis-court-efiling-pdf-packet': 'Behörden- & Gerichts-PDF-Paket (PDF/A)',
-      'hipaa-gdpr-safe-pdf-redaction': 'DSGVO- & HIPAA-sicheres PDF-Schwärzen',
+      'hipaa-gdpr-safe-pdf-redaction': 'Sensible Daten in PDFs schwärzen',
       'amazon-fba-shopify-4x6-thermal-label': 'Amazon FBA & Shopify 4×6 Thermo-Etiketten',
     },
   },
@@ -113,7 +116,7 @@ const REGION_UI_DICTIONARY: Record<RegionLangKey, RegionUiCopy> = {
       'irs-w9-1099-tax-pdf-prep': 'Formularios fiscales W-9 y 1099 en PDF',
       'bank-statement-pdf-to-quickbooks-csv': 'Extracto bancario PDF a QuickBooks y Excel',
       'uscis-court-efiling-pdf-packet': 'Expedientes judiciales y PDF/A oficial',
-      'hipaa-gdpr-safe-pdf-redaction': 'Censura segura RGPD e HIPAA en PDF',
+      'hipaa-gdpr-safe-pdf-redaction': 'Ocultar datos sensibles en PDF',
       'amazon-fba-shopify-4x6-thermal-label': 'Etiquetas térmicas 4×6 Amazon FBA y Shopify',
     },
   },
@@ -134,7 +137,7 @@ const REGION_UI_DICTIONARY: Record<RegionLangKey, RegionUiCopy> = {
       'irs-w9-1099-tax-pdf-prep': 'Préparation fiscale PDF W-9 et 1099',
       'bank-statement-pdf-to-quickbooks-csv': 'Relevé bancaire PDF vers QuickBooks et Excel',
       'uscis-court-efiling-pdf-packet': 'Dossiers juridiques et archivage PDF/A',
-      'hipaa-gdpr-safe-pdf-redaction': 'Biffure PDF conforme RGPD et HIPAA',
+      'hipaa-gdpr-safe-pdf-redaction': 'Masquer des données sensibles dans un PDF',
       'amazon-fba-shopify-4x6-thermal-label': 'Étiquettes thermiques 4×6 Amazon FBA et Shopify',
     },
   },
@@ -143,19 +146,19 @@ const REGION_UI_DICTIONARY: Record<RegionLangKey, RegionUiCopy> = {
     openToolLabel: 'Abrir ferramenta →',
     pdfSuiteBadge: 'Suíte PDF',
     pdfSuiteTag: 'Central completa',
-    pdfSuiteHeading: (regionName, count) => `Precisa das ${count} ferramentas de PDF em ${regionName}?`,
+    pdfSuiteHeading: (regionName, count) => `Precisa das ${count} ferramentas de PDF no ${regionName}?`,
     pdfSuiteDesc:
       'Estação completa de PDF: juntar, comprimir, dividir, converter Office, assinar documentos e OCR. Ferramentas do navegador ficam no dispositivo; as do servidor apagam arquivos temporários.',
     pdfSuiteCta: (count) => `Explorar as ${count} ferramentas PDF →`,
-    localTipsHeading: (regionName) => `Dicas locais para ${regionName}`,
-    faqHeading: (regionName) => `Perguntas frequentes para ${regionName}`,
+    localTipsHeading: (regionName) => `Dicas locais para o ${regionName}`,
+    faqHeading: (regionName) => `Perguntas frequentes para o ${regionName}`,
     otherRegionsAria: 'Outros portais regionais',
     workflowsHeading: 'Fluxos de trabalho empresariais',
     workflowLabels: {
       'irs-w9-1099-tax-pdf-prep': 'Preparação fiscal PDF W-9 e 1099',
       'bank-statement-pdf-to-quickbooks-csv': 'Extrato bancário PDF para QuickBooks e Excel',
       'uscis-court-efiling-pdf-packet': 'Protocolo jurídico e arquivo PDF/A',
-      'hipaa-gdpr-safe-pdf-redaction': 'Tarja segura LGPD, GDPR e HIPAA em PDF',
+      'hipaa-gdpr-safe-pdf-redaction': 'Ocultar dados sensíveis em PDF',
       'amazon-fba-shopify-4x6-thermal-label': 'Etiquetas térmicas 4×6 Amazon FBA e Shopify',
     },
   },
@@ -176,7 +179,7 @@ const REGION_UI_DICTIONARY: Record<RegionLangKey, RegionUiCopy> = {
       'irs-w9-1099-tax-pdf-prep': '米国税務書類 W-9・1099 PDF準備',
       'bank-statement-pdf-to-quickbooks-csv': '銀行明細PDFをQuickBooks・Excel CSVへ変換',
       'uscis-court-efiling-pdf-packet': '電子申請・裁判所提出用PDF/Aパケット作成',
-      'hipaa-gdpr-safe-pdf-redaction': 'HIPAA・GDPR準拠の安全なPDF黒塗り（墨消し）',
+      'hipaa-gdpr-safe-pdf-redaction': 'PDFの機密情報を黒塗り（墨消し）',
       'amazon-fba-shopify-4x6-thermal-label': 'Amazon FBA・Shopify向け4×6サーマルラベル作成',
     },
   },
@@ -197,7 +200,7 @@ const REGION_UI_DICTIONARY: Record<RegionLangKey, RegionUiCopy> = {
       'irs-w9-1099-tax-pdf-prep': 'Fiscale PDF-formulieren W-9 & 1099 voorbereiden',
       'bank-statement-pdf-to-quickbooks-csv': 'Bankafschrift PDF naar QuickBooks & Excel CSV',
       'uscis-court-efiling-pdf-packet': 'Juridische dossiers & PDF/A-archivering',
-      'hipaa-gdpr-safe-pdf-redaction': 'AVG/GDPR-veilig PDF zwart maken',
+      'hipaa-gdpr-safe-pdf-redaction': 'Gevoelige gegevens in PDF zwartlakken',
       'amazon-fba-shopify-4x6-thermal-label': 'Amazon FBA & Shopify 4×6 thermische labels',
     },
   },
@@ -218,7 +221,7 @@ const REGION_UI_DICTIONARY: Record<RegionLangKey, RegionUiCopy> = {
       'irs-w9-1099-tax-pdf-prep': 'Moduli fiscali W-9 e 1099 in PDF',
       'bank-statement-pdf-to-quickbooks-csv': 'Estratto conto PDF in QuickBooks ed Excel CSV',
       'uscis-court-efiling-pdf-packet': 'Fascicoli giudiziari e archivio PDF/A',
-      'hipaa-gdpr-safe-pdf-redaction': 'Oscuramento sicuro PDF conforme GDPR',
+      'hipaa-gdpr-safe-pdf-redaction': 'Oscurare dati sensibili nei PDF',
       'amazon-fba-shopify-4x6-thermal-label': 'Etichette termiche 4×6 Amazon FBA e Shopify',
     },
   },
@@ -239,7 +242,7 @@ const REGION_UI_DICTIONARY: Record<RegionLangKey, RegionUiCopy> = {
       'irs-w9-1099-tax-pdf-prep': 'Skatteformulär W-9 & 1099 i PDF',
       'bank-statement-pdf-to-quickbooks-csv': 'Kontoutdrag PDF till QuickBooks & Excel CSV',
       'uscis-court-efiling-pdf-packet': 'Juridiska akter & PDF/A-arkivering',
-      'hipaa-gdpr-safe-pdf-redaction': 'GDPR-säker maskering av PDF',
+      'hipaa-gdpr-safe-pdf-redaction': 'Maskera känsliga uppgifter i PDF',
       'amazon-fba-shopify-4x6-thermal-label': 'Amazon FBA & Shopify 4×6 termoetiketter',
     },
   },
@@ -260,7 +263,7 @@ const REGION_UI_DICTIONARY: Record<RegionLangKey, RegionUiCopy> = {
       'irs-w9-1099-tax-pdf-prep': 'Skatteskjema W-9 og 1099 i PDF',
       'bank-statement-pdf-to-quickbooks-csv': 'Kontoutskrift PDF til QuickBooks og Excel CSV',
       'uscis-court-efiling-pdf-packet': 'Juridiske dokumenter og PDF/A-arkivering',
-      'hipaa-gdpr-safe-pdf-redaction': 'GDPR-sikker sladding av PDF',
+      'hipaa-gdpr-safe-pdf-redaction': 'Sladd sensitive opplysninger i PDF',
       'amazon-fba-shopify-4x6-thermal-label': 'Amazon FBA og Shopify 4×6 termoetiketter',
     },
   },
@@ -281,7 +284,7 @@ const REGION_UI_DICTIONARY: Record<RegionLangKey, RegionUiCopy> = {
       'irs-w9-1099-tax-pdf-prep': 'Skatteformularer W-9 og 1099 i PDF',
       'bank-statement-pdf-to-quickbooks-csv': 'Kontoudtog PDF til QuickBooks og Excel CSV',
       'uscis-court-efiling-pdf-packet': 'Juridiske sagsmapper og PDF/A-arkivering',
-      'hipaa-gdpr-safe-pdf-redaction': 'GDPR-sikker overstregning af PDF',
+      'hipaa-gdpr-safe-pdf-redaction': 'Overstreg følsomme oplysninger i PDF',
       'amazon-fba-shopify-4x6-thermal-label': 'Amazon FBA og Shopify 4×6 termoetiketter',
     },
   },
@@ -366,31 +369,19 @@ function regionMetaTitle(region: { code: string; name: string; locale: string })
 }
 
 function regionMetaTail(locale: string): string {
-  if (locale.startsWith('de')) return 'Kostenlos PDFs komprimieren, zusammenführen und konvertieren — ohne Anmeldung.';
-  if (locale.startsWith('fr')) return 'Compressez, fusionnez et convertissez vos fichiers gratuitement, sans inscription.';
-  if (locale.startsWith('es')) return 'Comprime, une y convierte archivos PDF e imagen gratis, sin registro.';
-  if (locale.startsWith('pt')) return 'Comprima, junte e converta PDFs e imagens grátis, sem cadastro.';
+  if (locale.startsWith('de')) return 'PDFs komprimieren, zusammenführen und konvertieren.';
+  if (locale.startsWith('fr')) return 'Compressez, fusionnez et convertissez vos fichiers.';
+  if (locale.startsWith('es')) return 'Comprime, une y convierte archivos sin registro.';
+  if (locale.startsWith('pt')) return 'Comprima, junte e converta arquivos sem cadastro.';
   if (locale.startsWith('ja')) return '履歴書PDFの結合、申請用の圧縮、HEICからJPGへの変換を無料で使えます。会員登録は不要で、スマホでも利用できます。';
-  if (locale.startsWith('nl')) return 'Comprimeer, voeg samen en converteer PDF- en beeldbestanden gratis, zonder account.';
-  if (locale.startsWith('it')) return 'Comprimi, unisci e converti PDF e immagini gratis, senza registrazione.';
-  if (locale.startsWith('sv')) return 'Komprimera, slå ihop och konvertera PDF- och bildfiler gratis, utan konto.';
-  if (locale.startsWith('nb')) return 'Komprimer, slå sammen og konverter PDF- og bildefiler gratis, uten konto.';
-  if (locale.startsWith('da')) return 'Komprimer, flet og konverter PDF- og billedfiler gratis, uden konto.';
+  if (locale.startsWith('nl')) return 'Comprimeer, voeg samen en converteer bestanden.';
+  if (locale.startsWith('it')) return 'Comprimi, unisci e converti i tuoi file.';
+  if (locale.startsWith('sv')) return 'Komprimera, slå ihop och konvertera filer utan konto.';
+  if (locale.startsWith('nb')) return 'Komprimer, slå sammen og konverter filer uten konto.';
+  if (locale.startsWith('da')) return 'Komprimer, flet og konverter filer uden konto.';
   return 'Compress, merge, convert, and resize files online free with no signup.';
 }
 
-function regionMetaClosers(locale: string): string[] {
-  const tail = regionMetaTail(locale);
-  if (locale.startsWith('de')) return [tail, 'Kostenlos, ohne Anmeldung.', 'Ohne Anmeldung.'];
-  if (locale.startsWith('fr')) return [tail, 'Gratuit, sans inscription.', 'Sans inscription.'];
-  if (locale.startsWith('es')) return [tail, 'Gratis, sin registro.', 'Sin registro.'];
-  if (locale.startsWith('pt')) return [tail, 'Grátis, sem cadastro.', 'Sem cadastro.'];
-  if (locale.startsWith('ja')) return [tail, '会員登録は不要です。スマホでも使えます。', 'パソコンでもすぐに使えます。', '会員登録は不要です。'];
-  if (locale.startsWith('nl')) return [tail, 'Gratis, zonder account.', 'Zonder account.'];
-  if (locale.startsWith('it')) return [tail, 'Gratis, senza registrazione.', 'Senza registrazione.'];
-  if (locale.startsWith('sv') || locale.startsWith('nb') || locale.startsWith('da')) return [tail, 'Gratis, utan konto.', 'Utan konto.'];
-  return [tail, 'Free online, no signup required.', 'No signup required.'];
-}
 
 export function regionMetadata(regionCode: string): Metadata {
   const region = getRegionByCode(regionCode);
@@ -400,19 +391,12 @@ export function regionMetadata(regionCode: string): Metadata {
   const url = `/${region.code}`;
   const canonicalUrl = absoluteUrl(url);
   const title = regionMetaTitle(region);
-  const description = region.locale.startsWith('ja')
-    ? ensureMetaDescription(
-        '就活や確定申告、申請書類の提出向け無料PDF・画像ツールです。履歴書PDFの結合、アップロード用の圧縮、HEICからJPGへの変換、証明写真と署名のリサイズが会員登録なしで使えます。スマートフォンとパソコンの最新ブラウザで動作し、透かしも付きません。ソフトのインストールも不要で、すぐに無料で使えます。',
-        regionMetaClosers(region.locale),
-        150,
-        160,
-      )
-    : ensureMetaDescription(
-        `${region.headline.replace(/[.!?。]+$/, '')}. ${regionMetaTail(region.locale)}`,
-        regionMetaClosers(region.locale),
-        150,
-        160,
-      );
+  const rawDescription = region.locale.startsWith('ja')
+    ? '就活や確定申告、申請書類の提出向け無料PDF・画像ツールです。履歴書PDFの結合、アップロード用の圧縮、HEICからJPGへの変換、証明写真と署名のリサイズが会員登録なしで使えます。スマートフォンとパソコンの最新ブラウザで動作し、透かしも付きません。ソフトのインストールも不要で、すぐに使えます。'
+    : `${region.headline.replace(/[.!?。]+$/, '')}. ${regionMetaTail(region.locale)}`;
+  const description = hasLocalizedMetaPack(region.locale)
+    ? buildLocalizedMetaDescription(region.locale, rawDescription)
+    : ensureMetaDescription(rawDescription, 'Free online, no signup required.');
   const languages = ADSENSE_REVIEW_MODE
     ? undefined
     : isIndiaRegion
@@ -458,6 +442,7 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
   }
 
   const ui = resolveRegionUiCopy(region.locale);
+  const displayName = localeRegionName(region.locale, region.code, region.name);
   const verifiedWorkflows = REGIONAL_WORKFLOW_SLUGS.map((slug) => ({
     slug,
     workflow: getBusinessWorkflow(slug),
@@ -489,7 +474,7 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: ui.homeLabel, item: absoluteUrl('/') },
-        { '@type': 'ListItem', position: 2, name: region.name, item: regionUrl },
+        { '@type': 'ListItem', position: 2, name: displayName, item: regionUrl },
       ],
     },
     {
@@ -542,7 +527,7 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
         <section lang={region.locale} className="border-b border-border/50 bg-background">
           <div className="container mx-auto max-w-6xl px-4 py-12 lg:px-8 md:py-16">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
-              {region.name}
+              {displayName}
             </p>
             <h1
               id="region-hero-title"
@@ -584,7 +569,7 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
                   </span>
                 </div>
                 <h2 className="text-lg font-bold text-foreground">
-                  {ui.pdfSuiteHeading(region.name, TOOL_COUNTS.pdf)}
+                  {ui.pdfSuiteHeading(displayName, TOOL_COUNTS.pdf)}
                 </h2>
                 <p className="text-sm text-muted-foreground max-w-2xl">
                   {ui.pdfSuiteDesc}
@@ -611,7 +596,7 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
                       Indian Exam Photo, Signature &amp; Document Resizer
                     </h2>
                     <p className="text-sm text-muted-foreground mt-1">
-                      Exact pixel and KB dimensions for SSC, UPSC, NSDL PAN, NTA (NEET/JEE), Banking, Railways, Defence, and State PSC portals. Includes optional candidate name &amp; date stamp.
+                      Photo and signature presets for SSC, UPSC, NSDL PAN, NTA (NEET/JEE), Banking, Railways, Defence, and State PSC portals. Includes optional candidate name &amp; date stamp.
                     </p>
                   </div>
                   <div className="p-3 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 text-xs text-emerald-900 dark:text-emerald-300 shrink-0">
@@ -632,14 +617,14 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
                           {exam.category}
                         </span>
                         <span className="text-[10px] font-mono text-muted-foreground">
-                          {exam.photoSpec.minKb}-{exam.photoSpec.maxKb} KB
+                          {examSummary(exam).kb}
                         </span>
                       </div>
                       <h3 className="text-sm font-bold text-foreground group-hover:text-primary transition-colors line-clamp-1">
                         {exam.name}
                       </h3>
                       <p className="text-xs text-muted-foreground line-clamp-2">
-                        {exam.photoSpec.widthMm}x{exam.photoSpec.heightMm}mm · {exam.photoSpec.requiresNameAndDate ? 'Print Name & Date' : 'Pre-calibrated crop'} · {exam.photoSpec.dpi} DPI
+                        {examSummary(exam).size} · {exam.photoSpec.noUpload === 'live' ? 'Live photo capture' : exam.photoSpec.requiresNameAndDate ? 'Print Name & Date' : 'Pre-calibrated crop'}
                       </p>
                     </Link>
                   ))}
@@ -675,7 +660,7 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
                         href={`/${item.code}`}
                         className="rounded-full border border-border/60 bg-background px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-primary/30 hover:text-primary"
                       >
-                        {item.name}
+                        {localeRegionName(region.locale, item.code, item.name)}
                       </Link>
                     ))}
                 </nav>
@@ -684,7 +669,7 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
 
             <div className="mt-10 grid gap-6 lg:grid-cols-2">
               <div className="rounded-2xl border border-border/60 bg-muted/20 p-6">
-                <h2 className="text-lg font-bold text-foreground">{ui.localTipsHeading(region.name)}</h2>
+                <h2 className="text-lg font-bold text-foreground">{ui.localTipsHeading(displayName)}</h2>
                 <ul className="mt-4 space-y-3">
                   {region.localNotes.map((note) => (
                     <li key={note} className="text-sm leading-7 text-muted-foreground">
@@ -694,7 +679,7 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
                 </ul>
               </div>
               <div className="rounded-2xl border border-border/60 bg-muted/20 p-6">
-                <h2 className="text-lg font-bold text-foreground">{ui.faqHeading(region.name)}</h2>
+                <h2 className="text-lg font-bold text-foreground">{ui.faqHeading(displayName)}</h2>
                 <div className="mt-4 space-y-4">
                   {region.faqs.map((faq) => (
                     <div key={faq.question}>
@@ -714,10 +699,10 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
             <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">
-                  {region.name} · {region.locale}
+                  {displayName} · {region.locale}
                 </p>
                 <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-foreground md:text-3xl">
-                  {ui.pdfSuiteHeading(region.name, TOOL_COUNTS.pdf)}
+                  {ui.pdfSuiteHeading(displayName, TOOL_COUNTS.pdf)}
                 </h2>
               </div>
               <Link

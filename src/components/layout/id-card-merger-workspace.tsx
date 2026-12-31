@@ -39,8 +39,8 @@ export function IdCardMergerWorkspace() {
   useEffect(() => {
     const canvas = previewCanvasRef.current;
     if (!canvas) return;
-    // 150 DPI preview sheet (A4 = 1240 x 1754, Letter = 1275 x 1650)
-    const [w, h] = pageSize === 'letter' ? [1275, 1650] : [1240, 1754];
+    // 300 DPI print sheet (A4 = 2480 x 3508, Letter = 2550 x 3300)
+    const [w, h] = pageSize === 'letter' ? [2550, 3300] : [2480, 3508];
     canvas.width = w;
     canvas.height = h;
     const ctx = canvas.getContext('2d');
@@ -48,20 +48,22 @@ export function IdCardMergerWorkspace() {
 
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, w, h);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
 
-    // CR80 real-world ID card (85.6 x 54 mm) at 150 DPI = ~506 x 319 px
-    const cardW = scalePreset === 'cr80' ? 520 : layout === 'vertical' ? 820 : 540;
+    // CR80 real-world ID card (85.6 x 54 mm) at 300 DPI = 1011 x 638 px
+    const cardW = scalePreset === 'cr80' ? 1011 : layout === 'vertical' ? 1640 : 1080;
     const cardH = Math.round(cardW * (54 / 85.6));
 
     const drawSlot = (imgSrc: string | null, x: number, y: number, placeholder: string) => {
       if (!imgSrc) {
         ctx.save();
         ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 3;
-        ctx.setLineDash([12, 8]);
+        ctx.lineWidth = 6;
+        ctx.setLineDash([24, 16]);
         ctx.strokeRect(x, y, cardW, cardH);
         ctx.fillStyle = '#94a3b8';
-        ctx.font = 'bold 26px system-ui, sans-serif';
+        ctx.font = 'bold 52px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(placeholder, x + cardW / 2, y + cardH / 2);
@@ -83,7 +85,7 @@ export function IdCardMergerWorkspace() {
         ctx.drawImage(img, x + (cardW - dw) / 2, y + (cardH - dh) / 2, dw, dh);
         ctx.filter = 'none';
         ctx.strokeStyle = '#e2e8f0';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 4;
         ctx.strokeRect(x, y, cardW, cardH);
         ctx.restore();
       };
@@ -91,14 +93,14 @@ export function IdCardMergerWorkspace() {
     };
 
     if (layout === 'vertical') {
-      const gap = 90;
-      const startY = Math.max(120, Math.round((h - (cardH * 2 + gap)) / 2));
+      const gap = 180;
+      const startY = Math.max(240, Math.round((h - (cardH * 2 + gap)) / 2));
       const startX = Math.round((w - cardW) / 2);
       drawSlot(frontUrl, startX, startY, 'FRONT SIDE');
       drawSlot(backUrl, startX, startY + cardH + gap, 'BACK SIDE');
     } else {
-      const gap = 60;
-      const startX = Math.max(40, Math.round((w - (cardW * 2 + gap)) / 2));
+      const gap = 120;
+      const startX = Math.max(80, Math.round((w - (cardW * 2 + gap)) / 2));
       const startY = Math.round((h - cardH) / 2);
       drawSlot(frontUrl, startX, startY, 'FRONT SIDE');
       drawSlot(backUrl, startX + cardW + gap, startY, 'BACK SIDE');
@@ -134,7 +136,7 @@ export function IdCardMergerWorkspace() {
         toast.success('Downloaded single-page ID Card JPG!');
       },
       'image/jpeg',
-      0.94,
+      0.96,
     );
   };
 
@@ -150,7 +152,7 @@ export function IdCardMergerWorkspace() {
       const [ptW, ptH] = pageSize === 'letter' ? [612, 792] : [595.28, 841.89];
       const page = pdf.addPage([ptW, ptH]);
 
-      const jpgDataUrl = canvas.toDataURL('image/jpeg', 0.94);
+      const jpgDataUrl = canvas.toDataURL('image/jpeg', 0.96);
       const resp = await fetch(jpgDataUrl);
       const jpgBytes = await resp.arrayBuffer();
       const embedded = await pdf.embedJpg(jpgBytes);
@@ -202,6 +204,7 @@ export function IdCardMergerWorkspace() {
         limits={[
           '100% Local On-Device Processing — sensitive ID cards NEVER upload to any server',
           'True CR80 (85.6 × 54 mm) 1:1 print scale or Large KYC scale on A4 / US Letter',
+          '300 DPI print sheet with high-quality JPEG for sharp ID text and photo detail',
           'Export both print-ready PDF and high-resolution JPG with optional B&W photocopy mode',
         ]}
       />

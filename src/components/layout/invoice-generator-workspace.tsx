@@ -33,14 +33,15 @@ const CURRENCIES: Record<string, { symbol: string; decimals: number }> = {
   GBP: { symbol: '\u00A3', decimals: 2 },
   CAD: { symbol: 'CA$', decimals: 2 },
   AUD: { symbol: 'A$', decimals: 2 },
-  INR: { symbol: 'Rs. ', decimals: 2 },
+  INR: { symbol: '\u20B9', decimals: 2 },
+  AED: { symbol: 'AED ', decimals: 2 },
   JPY: { symbol: '\u00A5', decimals: 0 },
 };
 
 function todayISO(offsetDays = 0): string {
   const d = new Date();
   d.setDate(d.getDate() + offsetDays);
-  return d.toISOString().slice(0, 10);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 function parseAmount(value: string): number {
@@ -52,7 +53,9 @@ function formatMoney(amount: number, currencyCode: string): string {
   const { symbol, decimals } = CURRENCIES[currencyCode] ?? CURRENCIES.USD;
   const fixed = Math.abs(amount).toFixed(decimals);
   const [intPart, decPart] = fixed.split('.');
-  const withCommas = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const withCommas = currencyCode === 'INR'
+    ? Number(intPart).toLocaleString('en-IN')
+    : intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const sign = amount < 0 ? '-' : '';
   const body = decPart ? `${withCommas}.${decPart}` : withCommas;
   return `${sign}${symbol}${body}`;
@@ -130,10 +133,19 @@ export function InvoiceGeneratorWorkspace() {
   const renderInvoicePdf = useCallback(async (): Promise<Blob> => {
     const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
     const doc = await PDFDocument.create();
-    const font = await doc.embedFont(StandardFonts.Helvetica);
-    const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+    const { embedLayoutFonts, wrapPdfText } = await import('@/lib/pdf-unicode-text');
+    const { regular: font, bold, clean } = await embedLayoutFonts(
+      doc,
+      [businessName, businessDetails, clientName, clientDetails, invoiceNumber, notes, CURRENCIES[currencyCode]?.symbol ?? '', ...items.map((i) => i.description)],
+      await doc.embedFont(StandardFonts.Helvetica),
+      await doc.embedFont(StandardFonts.HelveticaBold),
+    );
+    const money = (amount: number, code: string) => {
+      const text = formatMoney(amount, code);
+      return clean(text) === text ? text : text.replace('\u20B9', 'Rs. ');
+    };
     const size = pageSize === 'a4' ? [595.28, 841.89] : [612, 792];
-    const page = doc.addPage(size as [number, number]);
+    let page = doc.addPage(size as [number, number]);
     const W = size[0];
     const M = 48; // margin
     const accent = rgb(0.31, 0.27, 0.9); // indigo
@@ -142,19 +154,7 @@ export function InvoiceGeneratorWorkspace() {
     const line = rgb(0.87, 0.88, 0.92);
 
     const wrap = (text: string, maxWidth: number, f = font, fs = 9.5): string[] => {
-      const words = text.split(/\s+/).filter(Boolean);
-      const lines: string[] = [];
-      let current = '';
-      for (const word of words) {
-        const candidate = current ? `${current} ${word}` : word;
-        if (f.widthOfTextAtSize(candidate, fs) > maxWidth && current) {
-          lines.push(current);
-          current = word;
-        } else {
-          current = candidate;
-        }
-      }
-      if (current) lines.push(current);
+      const lines = wrapPdfText(clean(text), f, fs, maxWidth);
       return lines.length ? lines : [''];
     };
 
@@ -163,7 +163,7 @@ export function InvoiceGeneratorWorkspace() {
     // Header band
     page.drawRectangle({ x: 0, y: size[1] - 86, width: W, height: 86, color: accent });
     page.drawText('INVOICE', { x: M, y: size[1] - 56, size: 26, font: bold, color: rgb(1, 1, 1) });
-    const invLabel = `#${invoiceNumber || 'INV-001'}`;
+    const invLabel = clean(`#${invoiceNumber || 'INV-001'}`);
     page.drawText(invLabel, {
       x: W - M - bold.widthOfTextAtSize(invLabel, 13),
       y: size[1] - 56,
@@ -219,26 +219,28 @@ export function InvoiceGeneratorWorkspace() {
       amount: M + descW + qtyW + priceW,
     };
 
+    const drawTableHeader = () => {
     page.drawRectangle({ x: M, y: y - 6, width: W - M * 2, height: 22, color: rgb(0.955, 0.96, 0.985) });
     page.drawText('DESCRIPTION', { x: colX.desc + 8, y, size: 8, font: bold, color: muted });
     page.drawText('QTY', { x: colX.qty + qtyW / 2 - bold.widthOfTextAtSize('QTY', 8) / 2, y, size: 8, font: bold, color: muted });
     page.drawText('UNIT PRICE', { x: colX.price + priceW - bold.widthOfTextAtSize('UNIT PRICE', 8) - 4, y, size: 8, font: bold, color: muted });
     page.drawText('AMOUNT', { x: colX.amount + amountW - bold.widthOfTextAtSize('AMOUNT', 8) - 4, y, size: 8, font: bold, color: muted });
     y -= 28;
+    };
+    drawTableHeader();
+    const nextPage = () => {
+      page = doc.addPage(size as [number, number]);
+      y = size[1] - M - 10;
+    };
 
-    const tableBottom = size[1] - 300;
     const visibleItems = items.filter((i) => i.description.trim() || parseAmount(i.unitPrice) !== 0);
     for (const item of visibleItems.length ? visibleItems : items.slice(0, 1)) {
       const descLines = wrap(item.description || '\u2014', descW - 16);
       const rowH = Math.max(descLines.length * 13 + 10, 24);
 
-      if (y - rowH < tableBottom - 160) {
-        // grow page content area: extend table by continuing below totals is not
-        // needed for typical invoices; stop rendering beyond safe area
-        page.drawText('See attached line-item continuation…', {
-          x: M, y: y - 14, size: 9, font, color: muted,
-        });
-        break;
+      if (y - rowH < M + 10) {
+        nextPage();
+        drawTableHeader();
       }
 
       let ry = y;
@@ -250,9 +252,9 @@ export function InvoiceGeneratorWorkspace() {
             x: colX.qty + qtyW / 2 - font.widthOfTextAtSize(String(qty), 9.5) / 2,
             y: ry, size: 9.5, font, color: ink,
           });
-          const up = formatMoney(parseAmount(item.unitPrice), currencyCode);
+          const up = money(parseAmount(item.unitPrice), currencyCode);
           page.drawText(up, { x: colX.price + priceW - font.widthOfTextAtSize(up, 9.5) - 4, y: ry, size: 9.5, font, color: ink });
-          const amt = formatMoney(qty * parseAmount(item.unitPrice), currencyCode);
+          const amt = money(qty * parseAmount(item.unitPrice), currencyCode);
           page.drawText(amt, { x: colX.amount + amountW - font.widthOfTextAtSize(amt, 9.5) - 4, y: ry, size: 9.5, font, color: ink });
         }
         ry -= 13;
@@ -267,6 +269,7 @@ export function InvoiceGeneratorWorkspace() {
     }
 
     y -= 16;
+    if (y < M + 110) nextPage();
 
     // Totals
     const totalX = W - M - 230;
@@ -284,12 +287,12 @@ export function InvoiceGeneratorWorkspace() {
       y -= isBold ? 24 : 17;
     };
 
-    drawTotalRow('Subtotal', formatMoney(totals.subtotal, currencyCode));
+    drawTotalRow('Subtotal', money(totals.subtotal, currencyCode));
     if (totals.taxPercent > 0) {
-      drawTotalRow(`Tax (${totals.taxPercent}%)`, formatMoney(totals.taxAmount, currencyCode));
+      drawTotalRow(`Tax (${totals.taxPercent}%)`, money(totals.taxAmount, currencyCode));
     }
     if (totals.discountAmount > 0) {
-      drawTotalRow('Discount', `-${formatMoney(totals.discountAmount, currencyCode)}`);
+      drawTotalRow('Discount', `-${money(totals.discountAmount, currencyCode)}`);
     }
     page.drawLine({
       start: { x: totalX, y: y + 6 },
@@ -298,15 +301,17 @@ export function InvoiceGeneratorWorkspace() {
       color: line,
     });
     y -= 10;
-    drawTotalRow('TOTAL DUE', formatMoney(totals.total, currencyCode), true, true);
+    drawTotalRow('TOTAL DUE', money(totals.total, currencyCode), true, true);
 
     // Notes
     if (notes.trim()) {
       y -= 12;
+      if (y < M + 40) nextPage();
       page.drawText('NOTES / PAYMENT TERMS', { x: M, y, size: 8, font: bold, color: muted });
       y -= 14;
       for (const raw of notes.split('\n')) {
         for (const l of wrap(raw, W - M * 2)) {
+          if (y < M) nextPage();
           page.drawText(l, { x: M, y, size: 9.5, font, color: ink });
           y -= 13;
         }

@@ -35,7 +35,7 @@ export function CompareClient({ comparisons }: CompareClientProps) {
     return (
         <>
             {/* Category Filter */}
-            <div className="mb-10 flex justify-center">
+            <div className="mb-8 flex justify-center">
                 <CategoryFilter
                     categories={categories}
                     activeCategory={activeCategory}
@@ -65,31 +65,31 @@ export function CompareClient({ comparisons }: CompareClientProps) {
                                 transition={{ duration: 0.2 }}
                             >
                                 <Link href={`/compare/${item.slug}`} className="block group h-full">
-                                    <div className="h-full bg-card rounded-[1.75rem] border border-border/60 hover:border-primary/30 p-6 transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-primary/5">
+                                    <div className="uhd-surface group flex h-full flex-col bg-card rounded-2xl border border-border p-6 hover:-translate-y-0.5">
                                         {/* Tool logos and VS badge */}
                                         <div className="flex items-center justify-center gap-4 mb-6">
                                             {/* PdfPixels icon */}
-                                            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center text-primary-foreground shadow-lg ring-2 ring-primary/10">
+                                            <div className="icon-tile-solid w-14 h-14 rounded-2xl flex items-center justify-center">
                                                 {ToolIcon ? <ToolIcon className="w-7 h-7" /> : <GitCompareArrows className="w-7 h-7" />}
                                             </div>
 
                                             {/* VS Badge */}
                                             <div className="flex flex-col items-center">
-                                                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">VS</span>
+                                                <span className="hidden">VS</span>
                                                 <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
                                                     <span className="text-xs font-extrabold text-foreground">VS</span>
                                                 </div>
                                             </div>
 
                                             {/* Competitor icon */}
-                                            <div className="w-14 h-14 rounded-2xl bg-muted border border-border flex items-center justify-center text-muted-foreground shadow-sm">
+                                            <div className="w-14 h-14 rounded-2xl bg-sunken border border-border flex items-center justify-center text-muted-foreground shadow-(--control-shadow)">
                                                 <span className="text-xs font-bold text-center leading-tight px-1">{altName.length > 8 ? altName.slice(0, 8) : altName}</span>
                                             </div>
                                         </div>
 
                                         {/* Title & description */}
-                                        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary mb-3">Comparison Guide</p>
-                                        <h2 className="text-xl font-bold text-foreground mb-3 group-hover:text-primary transition-colors leading-snug">
+                                        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-primary mb-2">Comparison Guide</p>
+                                        <h2 className="text-lg font-semibold text-foreground mb-3 group-hover:text-primary transition-colors leading-snug">
                                             {item.title}
                                         </h2>
                                         <p className="text-sm leading-7 text-muted-foreground mb-6 line-clamp-2">
@@ -100,14 +100,14 @@ export function CompareClient({ comparisons }: CompareClientProps) {
                                         <div className="space-y-2 mb-6">
                                             {item.bestFor.slice(0, 3).map((point) => (
                                                 <div key={point} className="flex items-start gap-2">
-                                                    <Check className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
+                                                    <Check className="w-4 h-4 text-success mt-0.5 shrink-0" />
                                                     <span className="text-xs text-muted-foreground leading-relaxed">{point}</span>
                                                 </div>
                                             ))}
                                         </div>
 
                                         {/* CTA */}
-                                        <div className="flex items-center gap-2 text-sm font-bold text-primary group-hover:translate-x-1 transition-transform duration-200 pt-4 border-t border-border/50">
+                                        <div className="mt-auto flex items-center gap-2 text-sm font-semibold text-primary pt-4 border-t border-border">
                                             Read Comparison
                                             <ArrowRight className="w-4 h-4" />
                                         </div>

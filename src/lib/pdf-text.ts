@@ -305,9 +305,22 @@ function resolvePdfJsDistRoot(): string {
   return candidates[0];
 }
 
+/**
+ * pdf.js 5 keeps one process-wide page count and never removes its listeners.
+ * Concurrent requests would otherwise fail with "Invalid page request", and
+ * every parsed document would stay in memory.
+ */
+type SharedPagesMapper = { pagesNumber: number; addListener: (listener: () => void) => void };
+let pagesMapper: SharedPagesMapper | null = null;
+
 async function openPdfJsDocument(buffer: Buffer): Promise<PdfJsTask> {
   await ensurePdfJsCanvasGlobals();
-  const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const { getDocument, PagesMapper } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  if (!pagesMapper && PagesMapper?.instance) {
+    const mapper = PagesMapper.instance as unknown as SharedPagesMapper;
+    mapper.addListener = () => {};
+    pagesMapper = mapper;
+  }
   const root = resolvePdfJsDistRoot();
   const task = getDocument({
     data: new Uint8Array(buffer),
@@ -350,6 +363,8 @@ export async function extractPdfTextItems(buffer: Buffer): Promise<PdfTextItem[]
     const items: PdfTextItem[] = [];
     let characters = 0;
     for (let p = 1; p <= pdf.numPages; p++) {
+      // getPage checks the shared count synchronously.
+      if (pagesMapper) pagesMapper.pagesNumber = pdf.numPages;
       const page = await pdf.getPage(p);
       const content = await page.getTextContent();
       for (const raw of content.items) {
@@ -377,6 +392,20 @@ export async function extractPdfTextItems(buffer: Buffer): Promise<PdfTextItem[]
 /** Read real page text, including encoded fonts; never guess from raw PDF bytes. */
 export async function extractPdfLines(buffer: Buffer): Promise<string[]> {
   return itemsToLines(await extractPdfTextItems(buffer));
+}
+
+/** Per-page text, including empty pages, so mixed scans can keep native pages. */
+export async function extractPdfPageTexts(buffer: Buffer, pageCount = 0): Promise<string[]> {
+  const items = await extractPdfTextItems(buffer);
+  const lastItemPage = items.reduce((max, item) => Math.max(max, item.page), 0);
+  const total = Math.max(pageCount, lastItemPage);
+  const grouped = new Map<number, PdfTextItem[]>();
+  for (const item of items) {
+    const list = grouped.get(item.page) || [];
+    list.push(item);
+    grouped.set(item.page, list);
+  }
+  return Array.from({ length: total }, (_, index) => itemsToLines(grouped.get(index + 1) || []).join('\n'));
 }
 
 export function itemsToLines(items: PdfTextItem[]): string[] {

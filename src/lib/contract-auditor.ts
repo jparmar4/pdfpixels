@@ -39,6 +39,11 @@ function snippetAround(text: string, index: number, span = 140): string {
   return text.slice(start, end).replace(/\s+/g, ' ').trim();
 }
 
+const NUM = String.raw`(?:(?:twenty|thirty|forty|fifty|sixty|ninety)[- ])?(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve|fourteen|fifteen|eighteen|twenty|thirty|forty|forty-five|fifty|sixty|ninety|\d+)(?:\s*\(\d+\))?`;
+const DATE = String.raw`(?:[A-Z][a-z]+\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}|\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?[A-Z][a-z]+,?\s+\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}[/.]\d{1,2}[/.]\d{2,4})`;
+const REST = String.raw`(?:[^.;\n]|\.(?=\d)){0,70}`;
+const rx = (source: string) => new RegExp(source, 'gi');
+
 export async function auditPdfContractClient(file: File): Promise<ContractAuditReport> {
   const buffer = await file.arrayBuffer();
   const sha256 = await computeSha256(buffer.slice(0));
@@ -51,7 +56,18 @@ export async function auditPdfContractClient(file: File): Promise<ContractAuditR
     cMapUrl: '/pdfjs/cmaps/',
     cMapPacked: true,
     standardFontDataUrl: '/pdfjs/standard_fonts/',
-  }).promise;
+  }).promise.catch((err: unknown) => {
+    throw new Error(err instanceof Error && err.name === 'PasswordException'
+      ? 'This PDF is password-protected. Unlock it first, then try again.'
+      : 'This file could not be read as a PDF. It may be damaged or empty.');
+  });
+  const seen = new Set<string>();
+  const isNew = (title: string, value: string) => {
+    const key = `${title}|${value.toLowerCase()}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  };
 
   const dates: ContractFinding[] = [];
   const payments: ContractFinding[] = [];
@@ -74,17 +90,17 @@ export async function auditPdfContractClient(file: File): Promise<ContractAuditR
       // 1. Key Dates & Notice Windows
       const datePatterns: Array<{ re: RegExp; title: string; guidance: string }> = [
         {
-          re: /(?:effective\s+date|commencing\s+on|dated\s+as\s+of|start\s+date)[^.;\n]{0,45}?\b(?:[A-Z][a-z]+\s+\d{1,2},?\s+\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{2,4})/gi,
+          re: rx(String.raw`(?:effective\s+(?:date|as\s+of|on|from)|commenc\w*\s+on|dated\s+as\s+of|entered\s+into\s+(?:as\s+of|on)|made\s+(?:and\s+entered\s+into\s+)?(?:as\s+of|on)|start\s+date|commencement\s+date)[^.;\n]{0,60}?\b${DATE}`),
           title: 'Effective / Start Date',
           guidance: 'Verify execution date aligns with service kickoff.',
         },
         {
-          re: /(?:expir(?:es|ation)|term\s+end(?:ing|s)|initial\s+term|terminat(?:es|ion)\s+date)[^.;\n]{0,55}?\b(?:[A-Z][a-z]+\s+\d{1,2},?\s+\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}\s+(?:months?|years?))/gi,
+          re: rx(String.raw`(?:expir(?:es|ation|y)|term\s+end(?:ing|s)|initial\s+term|terminat(?:es|ion)\s+(?:date|on))[^.;\n]{0,55}?\b(?:${DATE}|${NUM}[\s-]+(?:months?|years?))`),
           title: 'Term / Expiration Date',
           guidance: 'Calendar renewal and contract end dates ahead of cutoff.',
         },
         {
-          re: /\b\d+\s*(?:calendar|business)?\s*days['’]?\s*(?:prior\s+)?(?:written\s+)?notice\b/gi,
+          re: rx(String.raw`\b${NUM}[\s-]*(?:calendar|business|working)?[\s-]*(?:days?|weeks?|months?)['’]?\s*(?:prior\s+|advance\s+)?(?:written\s+)?notice\b`),
           title: 'Notice Window Deadline',
           guidance: 'Missing written notice before this window often triggers auto-renewal.',
         },
@@ -92,6 +108,7 @@ export async function auditPdfContractClient(file: File): Promise<ContractAuditR
 
       for (const pat of datePatterns) {
         for (const m of pageText.matchAll(pat.re)) {
+          if (!isNew(pat.title, m[0].trim())) continue;
           dates.push({
             id: `date-${p}-${dates.length}`,
             category: 'date',
@@ -108,19 +125,19 @@ export async function auditPdfContractClient(file: File): Promise<ContractAuditR
       // 2. Payment Terms
       const paymentPatterns: Array<{ re: RegExp; title: string; severity: ClauseSeverity; guidance: string }> = [
         {
-          re: /\bnet\s*(?:7|10|14|15|30|45|60|90|120)\b/gi,
-          title: 'Net Payment Terms',
+          re: rx(String.raw`\bnet[\s-]*(?:7|10|14|15|21|30|45|60|90|120)\b|\b(?:due|payable|paid|pay)\b[^.;\n]{0,30}?\bwithin\s+${NUM}\s+(?:calendar\s+|business\s+|working\s+)?days`),
+          title: 'Payment Terms',
           severity: 'medium',
           guidance: 'Confirm Net-60+ payment windows fit your cash-flow runway.',
         },
         {
-          re: /(?:late\s+(?:fee|charge|interest)|overdue\s+balances?)[^.;\n]{0,65}/gi,
+          re: rx(String.raw`(?:late\s+(?:fees?|charges?|interest|payments?)|overdue\s+(?:balances?|amounts?|invoices?|payments?|sums?)|interest\s+(?:at|of)\s+(?:the\s+rate\s+of\s+)?\d)${REST}`),
           title: 'Late Fee / Interest Penalty',
           severity: 'medium',
           guidance: 'Review compounding monthly interest caps.',
         },
         {
-          re: /(?:retainer|upfront\s+deposit|milestone\s+payment|total\s+(?:fee|compensation|cap))[^.;\n]{0,60}/gi,
+          re: rx(String.raw`(?:retainer|(?:upfront|advance|security)\s+(?:deposit|payment)|milestone\s+payments?|total\s+(?:fees?|compensation|cap|contract\s+(?:value|price)|price|amount))${REST}`),
           title: 'Compensation / Deposit Clause',
           severity: 'info',
           guidance: 'Verify milestone deliverables match invoicing schedule.',
@@ -129,6 +146,7 @@ export async function auditPdfContractClient(file: File): Promise<ContractAuditR
 
       for (const pat of paymentPatterns) {
         for (const m of pageText.matchAll(pat.re)) {
+          if (!isNew(pat.title, m[0].trim())) continue;
           payments.push({
             id: `pay-${p}-${payments.length}`,
             category: 'payment',
@@ -145,37 +163,37 @@ export async function auditPdfContractClient(file: File): Promise<ContractAuditR
       // 3. Risk Clauses
       const riskPatterns: Array<{ re: RegExp; title: string; severity: ClauseSeverity; guidance: string }> = [
         {
-          re: /(?:unlimited\s+liability|no\s+cap\s+on\s+liability|shall\s+not\s+limit\s+liability|aggregate\s+liability[^.;\n]{0,40}uncapped)/gi,
+          re: /(?:unlimited\s+liability|uncapped\s+liability|no\s+(?:cap|limit)\s+on\s+(?:\w+\s+)?liability|shall\s+not\s+limit\s+liability|liability[^.;\n]{0,40}\b(?:unlimited|uncapped)|indemnif\w*[^.;\n]{0,80}without\s+limit(?:ation)?)/gi,
           title: 'Unlimited Liability Exposure',
           severity: 'high',
           guidance: 'Negotiate a liability cap equal to fees paid over the prior 12 months.',
         },
         {
-          re: /(?:auto[- ]?renew(?:al|s|ing)?|automatically\s+renew|evergreen\s+term)/gi,
+          re: /(?:auto[- ]?renew(?:al|s|ed|ing)?|automatically\s+(?:be\s+)?(?:renew|extend)\w*|(?:renew|extend)(?:s|ed)?\s+automatically|evergreen\s+(?:term|clause))/gi,
           title: 'Automatic Renewal / Evergreen Clause',
           severity: 'high',
           guidance: 'Require opt-in renewal or shorten cancellation notice to 15-30 days.',
         },
         {
-          re: /(?:non[- ]?compete|non[- ]?solicitation|exclusive\s+(?:services|engagement)|restricted\s+from\s+(?:working|providing))/gi,
+          re: /(?:non[- ]?compet\w*|non[- ]?solicit\w*|exclusive\s+(?:services|engagement|provider|supplier)|exclusivity|restricted\s+from\s+(?:working|providing))/gi,
           title: 'Non-Compete / Exclusivity Restriction',
           severity: 'high',
           guidance: 'Narrow restrictions to direct named competitors using confidential materials.',
         },
         {
-          re: /(?:work\s+made\s+for\s+hire|assign(?:s|ment)?\s+all\s+right,?\s+title,?\s+and\s+interest|intellectual\s+property\s+ownership)/gi,
+          re: /(?:works?\s+(?:made\s+)?for\s+hire|assign(?:s|ment\s+of)?\s+(?:to\s+\w+\s+)?all\s+(?:of\s+its\s+)?(?:right|intellectual\s+property)\w*|intellectual\s+property\s+(?:ownership|assignment))/gi,
           title: 'IP Assignment / Work-for-Hire',
           severity: 'medium',
           guidance: 'Carve out pre-existing background tools, templates, and open-source libraries.',
         },
         {
-          re: /(?:indemnify,?\s+defend,?\s+and\s+hold\s+harmless|broad\s+indemnification|sole\s+discretion\s+to\s+terminate)/gi,
-          title: 'Indemnification / Unilateral Termination',
+          re: /(?:\b(?:shall|will|agrees?\s+to|must)\s+(?:\w+,?\s+(?:and\s+)?){0,3}(?:indemnify|hold\s+harmless)|broad\s+indemnification|sole\s+discretion\s+to\s+terminate|terminat\w*[^.;\n]{0,50}\b(?:for\s+convenience|without\s+cause|for\s+any\s+reason))/gi,
+          title: 'Indemnification / Termination',
           severity: 'medium',
           guidance: 'Make indemnification mutual and ensure payment for work performed prior to termination.',
         },
         {
-          re: /(?:binding\s+arbitration|governing\s+law|exclusive\s+jurisdiction\s+(?:of|in)\s+[A-Za-z\s]+)/gi,
+          re: /(?:binding\s+arbitration|governing\s+law|governed\s+by\s+(?:and\s+construed\s+in\s+accordance\s+with\s+)?the\s+laws?\s+of\s+[A-Za-z ]{2,40}|exclusive\s+jurisdiction\s+(?:of|in)\s+[A-Za-z ]{2,40})/gi,
           title: 'Governing Law / Arbitration Venue',
           severity: 'info',
           guidance: 'Check whether litigation or arbitration requires travel out of state/country.',
@@ -184,6 +202,7 @@ export async function auditPdfContractClient(file: File): Promise<ContractAuditR
 
       for (const pat of riskPatterns) {
         for (const m of pageText.matchAll(pat.re)) {
+          if (!isNew(pat.title, m[0].trim())) continue;
           risks.push({
             id: `risk-${p}-${risks.length}`,
             category: 'risk',
@@ -198,6 +217,9 @@ export async function auditPdfContractClient(file: File): Promise<ContractAuditR
       }
     }
 
+    if (totalWords === 0) {
+      throw new Error('No readable text found. If this is a scan, run OCR PDF first.');
+    }
     const highCount = risks.filter((r) => r.severity === 'high').length;
     const riskLevel: ContractAuditReport['riskLevel'] =
       highCount >= 2 ? 'Elevated' : highCount === 1 || risks.length >= 2 ? 'Moderate' : 'Low';

@@ -1,16 +1,19 @@
 import { Metadata } from 'next';
 import { APISchema } from '@/components/seo/json-ld';
 import { ApiDocsPage } from './api-docs-page';
-import { ensureMetaDescription } from '@/lib/seo';
+import { buildPageSocialMetadata, ensureMetaDescription } from '@/lib/seo';
+
+const pageDescription = ensureMetaDescription(
+  'API reference for PdfPixels PDF and image processing: endpoint schemas, request parameters, and OpenAPI docs. Browser tools use a same-origin session cookie.',
+);
 
 export const metadata: Metadata = {
   title: 'API Documentation',
-  description: ensureMetaDescription(
-    'Complete API reference, endpoint schemas, and OpenAPI docs for PdfPixels free online PDF and image processing APIs — fast, secure, and zero authentication required.',
-  ),
+  description: pageDescription,
   alternates: {
     canonical: '/api-docs',
   },
+  ...buildPageSocialMetadata('/api-docs', 'API Documentation', pageDescription),
   robots: {
     index: true,
     follow: true,

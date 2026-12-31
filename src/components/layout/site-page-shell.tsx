@@ -87,11 +87,11 @@ export function SitePageShell({
       <main id="main-content" className="flex-1">
         <section className="relative overflow-hidden border-b border-border/40">
           <div className="hero-grid absolute inset-0 opacity-60" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(79,70,229,0.16),transparent_28%),radial-gradient(circle_at_top_right,rgba(124,58,237,0.12),transparent_26%),radial-gradient(circle_at_bottom,rgba(59,130,246,0.08),transparent_32%)]" />
-          <div className="pointer-events-none absolute left-[-8rem] top-12 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
-          <div className="pointer-events-none absolute bottom-[-8rem] right-[-6rem] h-72 w-72 rounded-full bg-violet-400/10 blur-3xl" />
+          <div className="hero-spot absolute inset-0" />
+          <div className="hidden" />
+          <div className="hidden" />
 
-          <div className="container mx-auto px-4 py-20 lg:px-8 md:py-24">
+          <div className="relative container mx-auto px-4 py-10 lg:px-8 md:py-16">
             <div className={cn('mx-auto max-w-5xl', centered && 'text-center')}>
               {eyebrow ? (
                 <Badge className="badge-gradient mb-6 inline-flex rounded-full px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.22em] text-primary">
@@ -100,10 +100,10 @@ export function SitePageShell({
                 </Badge>
               ) : null}
 
-              <h1 className="text-balance text-4xl font-extrabold tracking-tight text-foreground md:text-5xl lg:text-6xl">
+              <h1 className="text-balance text-4xl font-bold leading-[1.1] text-foreground md:text-5xl lg:text-[3.5rem]">
                 {title}
               </h1>
-              <p className={cn('mt-6 max-w-3xl text-lg leading-8 text-muted-foreground', centered && 'mx-auto')}>
+              <p className={cn('mt-5 max-w-3xl text-base leading-7 text-muted-foreground md:text-lg md:leading-8', centered && 'mx-auto')}>
                 {description}
               </p>
 
@@ -115,7 +115,7 @@ export function SitePageShell({
                       asChild
                       size="lg"
                       variant={action.variant === 'outline' ? 'outline' : 'default'}
-                      className={cn('rounded-2xl px-6', action.variant !== 'outline' && 'btn-premium')}
+                      className={cn('rounded-lg px-6', action.variant !== 'outline' && 'btn-premium')}
                     >
                       <Link href={action.href} className="inline-flex items-center gap-2">
                         {action.label}
@@ -127,12 +127,12 @@ export function SitePageShell({
               ) : null}
 
               {stats.length > 0 ? (
-                <div className={cn('mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4', centered && 'mx-auto max-w-4xl')}>
+                <div className={cn('mt-10 grid grid-cols-2 gap-3 lg:grid-cols-4', centered && 'mx-auto max-w-4xl')}>
                   {stats.map((stat) => (
-                    <div key={stat.label} className="section-panel uhd-surface rounded-[1.5rem] p-4">
-                      <div className="mb-3 h-1 w-16 rounded-full bg-[linear-gradient(90deg,rgba(79,70,229,0.9),rgba(124,58,237,0.7),rgba(59,130,246,0.6))]" />
-                      <p className="text-2xl font-extrabold tracking-tight text-foreground">{stat.value}</p>
-                      <p className="mt-1 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">{stat.label}</p>
+                    <div key={stat.label} className="section-panel uhd-surface rounded-2xl p-4">
+                      <div className={cn('mb-3 h-1 w-12 rounded-full bg-[linear-gradient(90deg,#2456dc,#38a3e8)]', centered && 'mx-auto')} />
+                      <p className="font-display text-2xl font-bold leading-tight tracking-[-0.03em] text-foreground">{stat.value}</p>
+                      <p className="mt-1.5 text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-muted-foreground">{stat.label}</p>
                     </div>
                   ))}
                 </div>
@@ -142,7 +142,7 @@ export function SitePageShell({
         </section>
 
         <div className="container mx-auto px-4 py-6 lg:px-8">
-          <div className="uhd-surface flex flex-wrap items-center justify-center gap-x-5 gap-y-2 rounded-[1.5rem] border border-border/50 bg-card/75 px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground shadow-soft backdrop-blur-sm">
+          <div className="uhd-surface flex flex-wrap items-center justify-center gap-x-5 gap-y-2 rounded-2xl border border-border bg-card px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
             {technicalSpecs.map((spec, index) => (
               <span key={spec.label} className="inline-flex items-center gap-2">
                 {index > 0 && <span aria-hidden="true" className="hidden h-4 w-px bg-border/80 sm:mr-3 sm:inline-block" />}

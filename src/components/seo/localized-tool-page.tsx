@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ToolPageClient } from '@/components/layout/tool-page-client';
+import { getToolMeta } from '@/lib/tools-data';
 import { AdUnit } from '@/components/ads/ad-unit';
 import { hasInlineFileUploadAd } from '@/lib/tool-upload-layout';
 import { SetHtmlLang } from '@/components/seo/set-html-lang';
@@ -16,69 +17,10 @@ import {
 import { getToolBySlug } from '@/lib/tools-data';
 import { getToolRatingSummary, MIN_RATINGS_FOR_SCHEMA } from '@/lib/tool-ratings';
 import { siteConfig } from '@/lib/seo-config';
-import { ADSENSE_REVIEW_MODE, absoluteUrl, buildSerpTitle, ensureMetaDescription, getRobotsMetadata, organizationId, websiteId } from '@/lib/seo';
+import { ADSENSE_REVIEW_MODE, absoluteUrl, buildSerpTitle, getRobotsMetadata, organizationId, websiteId } from '@/lib/seo';
+import { getChromeExtra } from '@/lib/locale-chrome-extra';
+import { buildLocalizedMetaDescription } from '@/lib/meta-description-i18n';
 
-const LOCALIZED_DESC_TAILS: Record<LocaleCode, string[]> = {
-  de: [
-    'Kostenlos im Browser, ohne Anmeldung und ohne Wasserzeichen. Funktioniert auf Smartphone und Computer.',
-    'Kostenlos im Browser, ohne Anmeldung und ohne Wasserzeichen.',
-    'Kostenlos im Browser, ohne Anmeldung.',
-    'Ohne Anmeldung nutzbar.',
-    'Kostenlos.',
-    'Gratis.',
-  ],
-  fr: [
-    'Gratuit dans le navigateur, sans inscription ni filigrane. Fonctionne sur mobile et ordinateur.',
-    'Gratuit dans le navigateur, sans inscription ni filigrane.',
-    'Gratuit dans le navigateur, sans inscription.',
-    'Sans inscription.',
-    'Gratuit.',
-    'En ligne.',
-  ],
-  es: [
-    'Gratis en tu navegador, sin registro ni marcas de agua. Funciona en el móvil y el ordenador.',
-    'Gratis en tu navegador, sin registro ni marcas de agua.',
-    'Gratis en tu navegador, sin registro.',
-    'Sin registro.',
-    'Gratis.',
-    'Online.',
-  ],
-  pt: [
-    'Grátis no navegador, sem cadastro nem marca d’água. Funciona no telemóvel e no computador.',
-    'Grátis no navegador, sem cadastro nem marca d’água.',
-    'Grátis no navegador, sem cadastro.',
-    'Sem cadastro.',
-    'Grátis.',
-    'Online.',
-  ],
-  it: [
-    'Gratis nel browser, senza registrazione né filigrane. Funziona su smartphone e computer.',
-    'Gratis nel browser, senza registrazione né filigrane.',
-    'Gratis nel browser, senza registrazione.',
-    'Senza registrazione.',
-    'Gratis.',
-    'Online.',
-  ],
-  nl: [
-    'Gratis in je browser, zonder account of watermerk. Werkt op telefoon en computer.',
-    'Gratis in je browser, zonder account of watermerk.',
-    'Gratis in je browser, zonder account.',
-    'Zonder account.',
-    'Gratis.',
-    'Online.',
-  ],
-  jp: [
-    '登録やソフトのインストール不要・透かしなしで完全無料。PCやスマホの最新ブラウザ上で安全に処理でき、一時ファイルも完了後すぐ自動削除されます。申請書類にも使えます。',
-    '登録不要・透かしなしで無料。スマホとパソコンのブラウザで使え、申請書類の作成にも便利です。',
-    '登録不要・透かしなしで無料。スマホとパソコンのブラウザで使えます。',
-    '登録不要で無料。ブラウザですぐ使えます。',
-    '無料です。',
-  ],
-};
-
-function buildLocalizedDescription(locale: LocaleCode, rawDesc: string): string {
-  return ensureMetaDescription(rawDesc, LOCALIZED_DESC_TAILS[locale], 150, 160);
-}
 
 export function localizedMetadata(locale: LocaleCode, slug: string): Metadata {
   const copy = getLocalizedTool(locale, slug);
@@ -87,7 +29,7 @@ export function localizedMetadata(locale: LocaleCode, slug: string): Metadata {
   const pack = getLocalePack(locale);
   const canonicalUrl = absoluteUrl(`/${locale}/tools/${slug}`);
   const ogImageUrl = absoluteUrl(`/tools/${slug}/opengraph-image${locale !== 'jp' ? `?lang=${locale}` : ''}`);
-  const enrichedDescription = buildLocalizedDescription(locale, copy.description);
+  const enrichedDescription = buildLocalizedMetaDescription(locale, copy.description, [copy.intro]);
   return {
     title: buildSerpTitle(copy.title),
     description: enrichedDescription,
@@ -235,9 +177,8 @@ export async function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; 
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: pack.homeLabel, item: absoluteUrl('/') },
-        { '@type': 'ListItem', position: 2, name: pack.hubLabel, item: hubUrl },
-        { '@type': 'ListItem', position: 3, name: copy.name, item: pageUrl },
+        { '@type': 'ListItem', position: 1, name: pack.homeLabel, item: hubUrl },
+        { '@type': 'ListItem', position: 2, name: copy.name, item: pageUrl },
       ],
     },
   ];
@@ -261,12 +202,10 @@ export async function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; 
         />
       ))}
       <div className="container mx-auto max-w-5xl px-4 pt-5 lg:px-8 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-2 flex-wrap">
-          <Link href="/" className="hover:text-foreground transition-colors">{pack.homeLabel}</Link>
+        <nav aria-label={getChromeExtra(locale).breadcrumb} className="flex items-center gap-2 flex-wrap">
+          <Link href={`/${locale}`} className="hover:text-foreground transition-colors">{pack.homeLabel}</Link>
           <span aria-hidden="true">/</span>
-          <Link href={`/${locale}`} className="hover:text-foreground transition-colors">{pack.hubLabel}</Link>
-          <span aria-hidden="true">/</span>
-          <span className="font-semibold text-foreground">{copy.name}</span>
+          <span aria-current="page" className="font-semibold text-foreground">{copy.name}</span>
         </nav>
         <div className="flex flex-wrap items-center gap-1.5">
           <Link
@@ -296,7 +235,7 @@ export async function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; 
       {/* Above-the-fold in-flow companion 160x600 rail on 1280px+ Tier-1/2 desktop sessions (zero overlap) */}
       <div className="mx-auto w-full max-w-[1440px] xl:grid xl:grid-cols-[minmax(0,1fr)_188px] xl:gap-5 xl:items-start xl:px-4">
         <div className="min-w-0">
-          <ToolPageClient toolId={tool.id} toolName={copy.name} toolDescription={copy.description} locale={locale} />
+          <ToolPageClient toolId={tool.id} toolMeta={getToolMeta(tool.id)} toolName={copy.name} toolDescription={copy.description} locale={locale} />
           {/* Engagement + Monetization Studio Dock: avoid duplicating 300x250 when FileUpload mounts it inline */}
           <div className="container mx-auto px-4 lg:px-8 max-w-5xl my-3">
             {(() => {

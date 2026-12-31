@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 
 const SELECTOR =
-  'button, a, [role="button"], label, .btn-premium, .tool-card, .press, .icon-btn-premium';
+  'button, a, [role="button"], [data-dropzone], label, .btn-premium, .tool-card, .press, .icon-btn-premium';
 
 const MAX_RIPPLES = 6;
 

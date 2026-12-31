@@ -57,6 +57,18 @@ const answerCards = [
     cta: 'Convert PDF to Markdown',
   },
   {
+    question: 'How do I convert a PDF to HTML for a webpage or archive?',
+    answer: 'Open PDF to HTML, upload a text PDF, then preview, copy, or download a standalone .html file with headings, lists, and page sections. Scanned PDFs need OCR first.',
+    href: '/tools/pdf-to-html',
+    cta: 'Convert PDF to HTML',
+  },
+  {
+    question: 'How do I upscale a blurry PDF or increase PDF resolution?',
+    answer: 'Open Upscale PDF, choose a scanned file, pick a preset to whiten the background, remove shadows, and sharpen text, then download the enhanced PDF. Existing searchable text is kept and digital pages are left unchanged.',
+    href: '/tools/upscale-pdf',
+    cta: 'Upscale PDF',
+  },
+  {
     question: 'How do I turn a public webpage URL into a PDF?',
     answer: 'Open HTML to PDF, paste a public http or https URL, fetch the page, then generate an A4 or US Letter PDF from the preview.',
     href: '/tools/html-to-pdf',
@@ -72,10 +84,10 @@ const answerCards = [
 
 export function AnswerEngineSection() {
   return (
-    <section className="border-t border-border/50 bg-background py-16 md:py-20" aria-labelledby="aeo-heading">
+    <section className="border-t border-border/50 py-16 md:py-20" aria-labelledby="aeo-heading">
       <div className="container mx-auto max-w-6xl px-4 lg:px-8">
         <div className="mb-10 max-w-3xl">
-          <span className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/8 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-primary">
+          <span className="eyebrow-pill">
             Search and AI answers
           </span>
           <h2 id="aeo-heading" className="mt-4 text-3xl font-extrabold tracking-tight text-foreground md:text-4xl">
@@ -90,7 +102,7 @@ export function AnswerEngineSection() {
           {answerCards.map((card) => (
             <article
               key={card.question}
-              className="group card-shine flex h-full flex-col rounded-2xl border border-border/60 bg-card/75 p-5 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-premium"
+              className="uhd-surface group flex h-full flex-col rounded-2xl border border-border bg-card p-5 sm:p-6"
               itemScope
               itemType="https://schema.org/Question"
             >

@@ -15,6 +15,14 @@ export function apiError(message: string, status: number = 400, code: string = '
   );
 }
 
+/** Hides libvips internals behind a message people can act on. */
+export function friendlyImageError(message: string): string {
+  if (/too large|too many pixels|pixel limit/i.test(message)) return message;
+  return /vips|input buffer|input file|corrupt|unsupported image|premature end|bad header|unrecogni[sz]ed|pngload|webpload|heif/i.test(message)
+    ? 'Could not read this image. The file may be damaged or in an unsupported format.'
+    : message;
+}
+
 function isTimeoutMessage(message: string): boolean {
   return /timed out|timed-out|timeout|aborted|abort/i.test(message);
 }

@@ -167,12 +167,12 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
       />
       <main id="main-content" className="premium-page-bg min-h-screen bg-background pb-16">
         {/* Hero Section */}
-        <section className="relative overflow-hidden border-b border-border/60 bg-gradient-to-b from-accent/60 to-background">
+        <section className="page-hero relative overflow-hidden border-b border-border/70">
           <div className="absolute inset-0 hero-grid opacity-70" aria-hidden="true" />
           <div className="absolute inset-0 hero-spot" aria-hidden="true" />
 
           <div className="container relative z-10 mx-auto px-4 py-12 text-center lg:px-8 md:py-16">
-            <nav aria-label="Breadcrumb" className="mb-8 flex items-center justify-center gap-1.5 text-[13px] text-muted-foreground">
+            <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center justify-center gap-1.5 text-[13px] text-muted-foreground">
               <Link href="/" className="transition-colors hover:text-foreground">Home</Link>
               <ChevronRight className="h-3.5 w-3.5 opacity-50" />
               <Link href="/tools" className="transition-colors hover:text-foreground">All tools</Link>
@@ -182,9 +182,9 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
 
             <div className="mb-5 flex justify-center">
               <div className="relative flex h-16 w-16 items-center justify-center">
-                <div className="absolute inset-0 rounded-2xl bg-primary/15 blur-lg opacity-60" aria-hidden="true" />
-                <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl border border-primary/15 bg-card shadow-soft">
-                  <CategoryIcon className="h-8 w-8 text-primary" />
+                <div className="hidden" aria-hidden="true" />
+                <div className="icon-tile-solid relative flex h-16 w-16 items-center justify-center rounded-[18px]">
+                  <CategoryIcon className="h-8 w-8 text-white" />
                 </div>
               </div>
             </div>
@@ -220,14 +220,14 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
         <section className="container mx-auto px-4 py-8 lg:px-8">
           <div className="mb-7 flex items-end justify-between gap-4">
             <div>
-              <h2 className="text-xl font-semibold tracking-tight text-foreground md:text-2xl">
+              <h2 className="text-xl font-bold text-foreground md:text-2xl">
                 All {cleanName.toLowerCase()} tools
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 Select any tool below to open a free workspace — no signup needed.
               </p>
             </div>
-            <Link href="/tools" className="hidden shrink-0 items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary sm:inline-flex">
+            <Link href="/tools" className="btn-surface hidden h-9 shrink-0 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold hover:text-primary sm:inline-flex">
               <ArrowLeft className="h-4 w-4" />
               All tool categories
             </Link>
@@ -263,7 +263,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
                       key={benefit.title}
                       className="rounded-2xl border border-border bg-background p-5"
                     >
-                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/8 text-primary">
+                      <div className="icon-tile-3d flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
                         <CheckCircle2 className="h-4 w-4" />
                       </div>
                       <h3 className="mt-3 text-[15px] font-semibold text-foreground">{benefit.title}</h3>
@@ -279,7 +279,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
               <div className="grid gap-6 lg:grid-cols-2">
                 <div className="rounded-3xl border border-border bg-card p-6 shadow-soft md:p-8">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500">
+                    <div className="icon-tile-solid flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
                       <Cpu className="h-5 w-5" />
                     </div>
                     <div>
@@ -305,7 +305,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
                 {/* Common Use Cases */}
                 <div className="rounded-3xl border border-border bg-card p-6 shadow-soft md:p-8">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-500">
+                    <div className="icon-tile-solid tile-emerald flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
                       <Layers className="h-5 w-5" />
                     </div>
                     <div>
@@ -327,7 +327,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
               {/* Pro Tips Banner */}
               <div className="rounded-3xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.04] via-card to-card p-6 md:p-8">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-400">
+                  <div className="icon-tile-solid tile-amber flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
                     <Lightbulb className="h-5 w-5" />
                   </div>
                   <div>
@@ -350,7 +350,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
               {/* Category FAQs */}
               <div className="rounded-3xl border border-border bg-card p-6 shadow-soft md:p-8">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/8 text-primary">
+                  <div className="icon-tile-solid flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
                     <HelpCircle className="h-5 w-5" />
                   </div>
                   <div>
@@ -395,7 +395,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
                   href={`/tools/category/${cat.id}`}
                   className="group flex items-center gap-3.5 rounded-2xl border border-border bg-card p-4 shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-elevated"
                 >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground transition-colors group-hover:bg-primary/10 group-hover:text-primary">
+                  <span className="icon-tile-3d flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                     <Icon className="h-5 w-5" />
                   </span>
                   <span className="min-w-0">

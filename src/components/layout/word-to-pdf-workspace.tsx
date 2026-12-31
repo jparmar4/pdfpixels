@@ -7,6 +7,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useActiveTool } from '@/hooks/use-active-tool';
 import { getUiDictionary } from '@/lib/locale-ui';
+import { getOfficeConvertDictionary } from '@/lib/locale-office-convert-ui';
 import { PdfPagePreview } from './pdf-page-preview';
 import { ToolResultBar } from './tool-result-bar';
 import { ServerProgressHint } from './server-progress-hint';
@@ -20,6 +21,7 @@ import { Badge } from '@/components/ui/badge';
 export function WordToPDFWorkspace() {
   const { activeTool, uploadedFile, isProcessing, progress, setIsProcessing, setProgress, reset } = useActiveTool();
   const ui = getUiDictionary(activeTool?.locale);
+  const officeCopy = getOfficeConvertDictionary(activeTool?.locale);
   const [resultFile, setResultFile] = useState<File | null>(null);
   const [resultSize, setResultSize] = useState<number>(0);
 
@@ -36,12 +38,12 @@ export function WordToPDFWorkspace() {
       return;
     }
     if (!uploadedFile.name.toLowerCase().endsWith('.docx')) {
-      toast.error('Please upload a Microsoft Word (.docx) document');
+      toast.error(officeCopy.needWord);
       reset();
       return;
     }
-    toast.success('Word document loaded');
-  }, [uploadedFile, reset]);
+    toast.success(officeCopy.wordLoaded);
+  }, [uploadedFile, reset, officeCopy]);
 
   const handleReset = useCallback(() => {
     if (resultUrl?.startsWith('blob:')) {
@@ -53,7 +55,7 @@ export function WordToPDFWorkspace() {
 
   const handleConvert = async () => {
     if (!uploadedFile) {
-      toast.error('Please upload a Word document');
+      toast.error(officeCopy.needWordUpload);
       return;
     }
 
@@ -74,14 +76,14 @@ export function WordToPDFWorkspace() {
       setProgress(90);
 
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: 'Conversion failed' }));
-        throw new Error(err.error || 'Failed to convert Word to PDF');
+        const err = await res.json().catch(() => ({ error: officeCopy.conversionFailed }));
+        throw new Error(err.error || officeCopy.wordFailed);
       }
 
       const convertEngine = res.headers.get('x-convert-engine');
       const convertNote = res.headers.get('x-convert-note');
       if (convertEngine === 'text-layout') {
-        setEngineNote(convertNote || 'LibreOffice was unavailable. Text, lists, tables, and images were laid out; exact Word styling may differ.');
+        setEngineNote(convertNote || officeCopy.wordLibreNote);
       }
 
       const blob = await res.blob();
@@ -96,12 +98,12 @@ export function WordToPDFWorkspace() {
       setResultFileName(outName);
       setProgress(100);
       if (convertEngine === 'libreoffice') {
-        toast.success('Word document converted with full layout preservation!');
+        toast.success(officeCopy.wordLibreOk);
       } else {
-        toast.success('Word document converted to PDF (text layout).');
+        toast.success(officeCopy.wordLayoutOk);
       }
     } catch (err: any) {
-      const message = err.message || 'Conversion failed';
+      const message = err.message || officeCopy.conversionFailed;
       setConvertError(message);
       toast.error(message);
     } finally {
@@ -117,7 +119,7 @@ export function WordToPDFWorkspace() {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    toast.success('Download started');
+    toast.success(ui.office.downloadStarted);
   };
 
   return (
@@ -139,7 +141,7 @@ export function WordToPDFWorkspace() {
         </div>
       ) : (
         <div className="mt-8 space-y-8">
-          <div className="grid md:grid-cols-12 gap-8 items-start">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start [&>*]:min-w-0">
             <div className="md:col-span-7 bg-card border rounded-2xl p-6 shadow-sm space-y-6">
               <div className="flex items-center justify-between border-b pb-4">
                 <div>
@@ -178,7 +180,7 @@ export function WordToPDFWorkspace() {
                 <ServerProgressHint
                   active={isProcessing}
                   progress={progress}
-                  engineLabel="LibreOffice Writer engine"
+                  engineLabel={officeCopy.wordEngine}
                   typicalRange="4–20s"
                 />
                 <Button

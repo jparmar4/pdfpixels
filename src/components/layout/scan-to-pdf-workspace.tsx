@@ -17,6 +17,7 @@ import { ToolLimitNotice } from './tool-limit-notice';
 import { PostDownloadPanel } from '@/components/layout/post-download-panel';
 import { recordDownloadSuccess } from '@/lib/ads-config';
 import { toast } from 'sonner';
+import { enhanceScan } from '@/lib/scan-enhance';
 
 type Enhancement = 'original' | 'gray' | 'boosted' | 'bw';
 type PageMode = 'fit' | 'letter' | 'a4';
@@ -37,42 +38,9 @@ const ENHANCEMENTS: Array<{ id: Enhancement; label: string }> = [
 
 function applyEnhancement(ctx: CanvasRenderingContext2D, mode: Enhancement) {
   if (mode === 'original') return;
-  const image = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
-  const d = image.data;
-  if (mode === 'bw') {
-    // Otsu-style global threshold on luminance (fast single pass with histogram)
-    const histogram = new Uint32Array(256);
-    for (let i = 0; i < d.length; i += 4) {
-      const lum = (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) | 0;
-      histogram[lum]++;
-    }
-    // Find the darkest 45th-percentile as the threshold — keeps faint ink while
-    // pushing gray paper backgrounds to white.
-    const total = (d.length / 4) * 0.45;
-    let threshold = 128;
-    let acc = 0;
-    for (let v = 0; v < 256; v++) {
-      acc += histogram[v];
-      if (acc >= total) { threshold = v; break; }
-    }
-    for (let i = 0; i < d.length; i += 4) {
-      const lum = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
-      const v = lum > threshold + 12 ? 255 : 0;
-      d[i] = v; d[i + 1] = v; d[i + 2] = v;
-    }
-  } else {
-    for (let i = 0; i < d.length; i += 4) {
-      const lum = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
-      let v = lum;
-      if (mode === 'boosted') {
-        // Contrast stretch: push paper toward white, ink toward black.
-        v = Math.max(0, Math.min(255, (v - 70) * (255 / 175)));
-        // Slight gamma lift for readability.
-        v = 255 * Math.pow(v / 255, 0.92);
-      }
-      d[i] = v; d[i + 1] = v; d[i + 2] = v;
-    }
-  }
+  const { width, height } = ctx.canvas;
+  const image = ctx.getImageData(0, 0, width, height);
+  enhanceScan(image.data, width, height, mode);
   ctx.putImageData(image, 0, 0);
 }
 
@@ -103,6 +71,13 @@ export function ScanToPdfWorkspace() {
 
   useEffect(() => stopCamera, [stopCamera]);
 
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!cameraOn || !video || !streamRef.current) return;
+    video.srcObject = streamRef.current;
+    video.play().catch(() => undefined);
+  }, [cameraOn]);
+
   const startCamera = useCallback(async () => {
     setCameraError(null);
     if (!navigator.mediaDevices?.getUserMedia) {
@@ -116,14 +91,6 @@ export function ScanToPdfWorkspace() {
       });
       streamRef.current = stream;
       setCameraOn(true);
-      // Wait for the video element then attach
-      requestAnimationFrame(() => {
-        const video = videoRef.current;
-        if (video) {
-          video.srcObject = stream;
-          void video.play();
-        }
-      });
     } catch (err) {
       const message = err instanceof Error && /permission|denied/i.test(err.message)
         ? 'Camera permission denied — allow access or import photos instead.'
@@ -162,31 +129,26 @@ export function ScanToPdfWorkspace() {
     try {
       for (const file of Array.from(files)) {
         if (!file.type.startsWith('image/')) continue;
-        const dataUrl = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result as string);
-          reader.onerror = () => reject(new Error('read failed'));
-          reader.readAsDataURL(file);
-        });
-        const dims = await new Promise<{ w: number; h: number }>((resolve, reject) => {
-          const img = new Image();
-          img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
-          img.onerror = () => reject(new Error('decode failed'));
-          img.src = dataUrl;
-        });
-        // Re-draw through canvas so the chosen enhancement applies to imports too
-        const canvas = captureCanvasRef.current ?? document.createElement('canvas');
-        const scale = Math.min(1, 2000 / Math.max(dims.w, dims.h));
-        canvas.width = Math.round(dims.w * scale);
-        canvas.height = Math.round(dims.h * scale);
-        const ctx = canvas.getContext('2d');
-        if (!ctx) continue;
+        const url = URL.createObjectURL(file);
         const img = new Image();
-        await new Promise<void>((resolve, reject) => {
-          img.onload = () => { ctx.drawImage(img, 0, 0, canvas.width, canvas.height); resolve(); };
-          img.onerror = () => reject(new Error('draw failed'));
-          img.src = dataUrl;
-        });
+        img.src = url;
+        try {
+          await img.decode();
+        } catch (error) {
+          URL.revokeObjectURL(url);
+          throw error;
+        }
+        const canvas = document.createElement('canvas');
+        const scale = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
+        canvas.width = Math.round(img.naturalWidth * scale);
+        canvas.height = Math.round(img.naturalHeight * scale);
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) continue;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
         applyEnhancement(ctx, enhancement);
         const processed = canvas.toDataURL('image/jpeg', 0.9);
         setPages((prev) => [...prev, { id: nextIdRef.current++, dataUrl: processed, width: canvas.width, height: canvas.height }]);
@@ -217,14 +179,16 @@ export function ScanToPdfWorkspace() {
         const bytes = new Uint8Array(raw.length);
         for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
         const image = await pdf.embedJpg(bytes);
-        const pxToPt = 72 / 96;
+        // Size the long edge like an A4 sheet so pages print sensibly.
+        const pxToPt = Math.min(0.75, 842 / Math.max(page.width, page.height));
         const imgW = page.width * pxToPt;
         const imgH = page.height * pxToPt;
         if (pageMode === 'fit') {
           const p = pdf.addPage([imgW, imgH]);
           p.drawImage(image, { x: 0, y: 0, width: imgW, height: imgH });
         } else {
-          const size = pageMode === 'letter' ? [612, 792] as [number, number] : [595.28, 841.89] as [number, number];
+          const sheet: [number, number] = pageMode === 'letter' ? [612, 792] : [595.28, 841.89];
+          const size: [number, number] = imgW > imgH ? [sheet[1], sheet[0]] : sheet;
           const [pw, ph] = size;
           const p = pdf.addPage(size);
           const margin = 18;
@@ -252,6 +216,10 @@ export function ScanToPdfWorkspace() {
       setIsProcessing(false);
     }
   }, [pages, pageMode, setIsProcessing, setProgress]);
+
+  useEffect(() => {
+    setResultUrl(null);
+  }, [pages, pageMode]);
 
   useEffect(() => {
     return () => {
@@ -408,7 +376,7 @@ export function ScanToPdfWorkspace() {
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                   {pages.map((page, index) => (
                     <div key={page.id} className="rounded-xl border border-border overflow-hidden bg-background group relative">
-                      <img src={page.dataUrl} alt={`Scanned page ${index + 1}`} className="w-full aspect-[3/4] object-cover" />
+                      <img src={page.dataUrl} alt={`Scanned page ${index + 1}`} className="w-full aspect-[3/4] object-contain bg-muted/30" />
                       <span className="absolute top-1.5 left-1.5 w-6 h-6 rounded-full bg-background/90 text-foreground text-xs font-bold flex items-center justify-center shadow">
                         {index + 1}
                       </span>

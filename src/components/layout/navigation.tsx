@@ -19,29 +19,44 @@ import {
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { WORKFLOW_RECIPES } from '@/lib/workflow-recipes';
-import { BUSINESS_WORKFLOWS } from '@/lib/workflows';
-import {
-  TOOL_COUNTS,
-  allTools,
-  allPdfTools,
-  allImageTools,
-  toolCategories,
-  type Tool,
-  pdfToolGroups,
-  searchTools,
-} from '@/lib/tools-data';
+import type { Tool } from '@/lib/tools-data';
+import { preloadToolCatalog, useNavCounts, useToolCatalog, type ToolCatalog } from '@/hooks/use-tool-catalog';
 import { useAppStore } from '@/store/app-store';
 import { normalizeDisplayText } from '@/lib/display-text';
 import { RecentFilesVaultTrigger } from '@/components/layout/recent-files-drawer';
 import { BrandMark } from '@/components/layout/brand-mark';
+import {
+  getChromeDictionary,
+  localeHubHref,
+  localeToolHref,
+  localeToolName,
+} from '@/lib/locale-chrome';
+import { getChromeExtra } from '@/lib/locale-chrome-extra';
 
-export function Navigation() {
+type SearchFilter = 'all' | 'pdf' | 'image' | 'popular';
+
+function findTools(catalog: ToolCatalog | null, query: string, filter: SearchFilter): Tool[] {
+  if (!catalog) return [];
+  const { allTools, allPdfTools, allImageTools, searchTools } = catalog;
+  if (!query.trim()) {
+    if (filter === 'all') return [];
+    const pool = filter === 'pdf' ? allPdfTools : filter === 'image' ? allImageTools : allTools.filter((t) => t.popular);
+    return pool.slice(0, 20);
+  }
+  const matched = searchTools(query);
+  if (filter === 'all') return matched.slice(0, 20);
+  if (filter === 'popular') return matched.filter((t) => t.popular).slice(0, 20);
+  const pdfIds = new Set(allPdfTools.map((t) => t.id));
+  return matched.filter((t) => pdfIds.has(t.id) === (filter === 'pdf')).slice(0, 20);
+}
+
+export function Navigation({ lang = 'en' }: { lang?: string }) {
+  const chrome = getChromeDictionary(lang);
+  const hubHref = localeHubHref(lang);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<Tool[]>([]);
-  const [searchFilter, setSearchFilter] = useState<'all' | 'pdf' | 'image' | 'popular'>('all');
+  const [searchFilter, setSearchFilter] = useState<SearchFilter>('all');
   const [scrolled, setScrolled] = useState(false);
   const [activeMegaCategory, setActiveMegaCategory] = useState<string | null>(null);
   const { setTheme, resolvedTheme } = useTheme();
@@ -59,8 +74,13 @@ export function Navigation() {
   const router = useRouter();
   const setActiveTool = useAppStore((state) => state.setActiveTool);
 
-  const featuredTools = useMemo(() => allTools.filter((tool) => tool.popular).slice(0, 6), []);
-  const activeCategory = toolCategories.find((category) => category.id === activeMegaCategory) ?? null;
+  const catalog = useToolCatalog(searchOpen || mobileMenuOpen || activeMegaCategory !== null, searchOpen || mobileMenuOpen);
+  const counts = useNavCounts(catalog);
+  const TOOL_COUNTS = counts ?? { total: 0, pdf: 0, image: 0, workflows: 0 };
+  const toolCategories = catalog?.toolCategories ?? [];
+  const pdfToolGroups = catalog?.pdfToolGroups ?? [];
+  const featuredTools = useMemo(() => catalog?.allTools.filter((tool) => tool.popular).slice(0, 6) ?? [], [catalog]);
+  const searchResults = useMemo(() => findTools(catalog, searchQuery, searchFilter), [catalog, searchQuery, searchFilter]);
 
 
   useEffect(() => {
@@ -88,7 +108,6 @@ export function Navigation() {
       if (event.key === 'Escape') {
         setSearchOpen(false);
         setSearchQuery('');
-        setSearchResults([]);
         setSearchFocused(false);
         setActiveMegaCategory(null);
       }
@@ -98,39 +117,9 @@ export function Navigation() {
     return () => window.removeEventListener('keydown', handleKey);
   }, []);
 
-  const executeSearch = (query: string, filter: 'all' | 'pdf' | 'image' | 'popular') => {
-    let pool: Tool[];
-    if (filter === 'pdf') {
-      pool = allPdfTools;
-    } else if (filter === 'image') {
-      pool = allImageTools;
-    } else if (filter === 'popular') {
-      pool = allTools.filter((t) => t.popular);
-    } else {
-      pool = allTools;
-    }
-
-    if (!query.trim()) {
-      setSearchResults(filter === 'all' ? [] : pool.slice(0, 20));
-      return;
-    }
-
-    const matched = searchTools(query);
-    const pdfIds = new Set(allPdfTools.map((t) => t.id));
-    const filtered = filter === 'all'
-      ? matched
-      : filter === 'pdf'
-        ? matched.filter((t) => pdfIds.has(t.id))
-        : filter === 'image'
-          ? matched.filter((t) => !pdfIds.has(t.id))
-          : matched.filter((t) => t.popular);
-    setSearchResults(filtered.slice(0, 20));
-  };
-
   const closeSearch = () => {
     setSearchOpen(false);
     setSearchQuery('');
-    setSearchResults([]);
     setSearchFilter('all');
     setSearchFocused(false);
   };
@@ -158,15 +147,8 @@ export function Navigation() {
     }
   };
 
-  const handleSearch = (query: string) => {
-    setSearchQuery(query);
-    executeSearch(query, searchFilter);
-  };
-
-  const handleFilterSelect = (filter: 'all' | 'pdf' | 'image' | 'popular') => {
-    setSearchFilter(filter);
-    executeSearch(searchQuery, filter);
-  };
+  const handleSearch = (query: string) => setSearchQuery(query);
+  const handleFilterSelect = (filter: SearchFilter) => setSearchFilter(filter);
 
   const handleToolSelect = (tool: Tool) => {
     setActiveTool({
@@ -206,12 +188,12 @@ export function Navigation() {
     <>
       <header className={`sticky top-0 z-50 w-full pointer-events-none transition-all duration-300 ${scrolled ? 'pt-0' : 'pt-0'}`}>
         <div className="mx-auto w-full pointer-events-auto">
-          <div className={`site-header-bar mx-auto flex w-full items-center justify-between gap-2 px-4 py-3.5 sm:px-6 lg:px-8 ${scrolled ? 'shadow-[0_10px_30px_-20px_rgba(15,23,42,0.4)]' : ''}`}>
+          <div onPointerEnter={preloadToolCatalog} onFocus={preloadToolCatalog} className={`site-header-bar mx-auto flex w-full items-center justify-between gap-2 px-4 py-3.5 sm:px-6 lg:px-8 ${scrolled ? 'is-scrolled' : ''}`}>
             <Link
-              href="/"
+              href={hubHref}
               className="group flex flex-shrink-0 items-center gap-2.5"
               onClick={(event) => {
-                if (window.location.pathname === '/') {
+                if (window.location.pathname === hubHref || window.location.pathname === '/') {
                   event.preventDefault();
                   useAppStore.getState().reset();
                   handleHomeLink();
@@ -219,13 +201,13 @@ export function Navigation() {
               }}
             >
               <BrandMark className="h-9 w-9 transition-transform duration-300 group-hover:scale-[1.04]" />
-              <div className="text-[1.35rem] font-extrabold tracking-tight text-foreground leading-none">
+              <div className="font-display text-[1.2rem] font-bold tracking-[-0.04em] text-foreground leading-none">
                 PdfPixels
               </div>
             </Link>
 
             {/* Center Desktop Navigation */}
-            <nav aria-label="Primary navigation" className="hidden lg:flex min-w-0 flex-1 items-center justify-center gap-1">
+            <nav aria-label={getChromeExtra(lang).primaryNav} className="hidden lg:flex min-w-0 flex-1 items-center justify-center gap-1">
               <div
                 className="relative group shrink-0"
                 onMouseEnter={() => openMega('pdf-tools')}
@@ -234,41 +216,41 @@ export function Navigation() {
                 onBlur={closeMega}
               >
                 <Link
-                  href="/tools"
+                  href={lang === 'en' ? '/tools' : hubHref}
                   onClick={dismissMega}
                   aria-haspopup="true"
                   aria-expanded={activeMegaCategory === 'pdf-tools'}
-                  className={`inline-flex items-center gap-1 rounded-full px-3 py-2 text-sm font-medium transition-colors ${
+                  className={`inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                     activeMegaCategory === 'pdf-tools' ? 'text-primary' : 'text-foreground/80 hover:text-foreground'
                   }`}
                 >
-                  Tools
+                  {chrome.tools}
                   <ChevronRight className={`h-3.5 w-3.5 rotate-90 opacity-70 ${activeMegaCategory === 'pdf-tools' ? 'text-primary' : ''}`} />
                 </Link>
               </div>
 
-              <Link href="/pdf-tools" className="rounded-full px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground">
-                PDF Tools
+              <Link href={lang === 'en' ? '/pdf-tools' : hubHref} className="rounded-lg px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground">
+                {chrome.pdfTools}
               </Link>
-              <Link href="/tools?tab=image" className="rounded-full px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground">
-                Image Tools
+              <Link href={lang === 'en' ? '/tools?tab=image' : hubHref} className="rounded-lg px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground">
+                {chrome.imageTools}
               </Link>
-              <Link href="/about" className="rounded-full px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground">
-                About
+              <Link href="/about" className="rounded-lg px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground">
+                {chrome.about}
               </Link>
-              <Link href="/blog" className="rounded-full px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground">
-                Blog
+              <Link href="/blog" className="rounded-lg px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground">
+                {chrome.blog}
               </Link>
             </nav>
 
             {/* Right Actions */}
             <div className="flex flex-shrink-0 items-center gap-1.5">
-              <RecentFilesVaultTrigger />
+              <RecentFilesVaultTrigger lang={lang} />
 
               <button
                 type="button"
-                aria-label="Search tools"
-                className="hidden h-10 items-center gap-2 rounded-full border border-border bg-card px-3.5 text-sm font-medium text-muted-foreground shadow-soft transition-colors hover:border-primary/30 hover:text-foreground md:inline-flex"
+                aria-label={chrome.searchAria}
+                className="hidden h-10 items-center gap-2 rounded-lg border border-border bg-sunken pl-3 pr-2 text-sm font-medium text-muted-foreground shadow-(--field-shadow) transition-colors hover:border-primary/40 hover:text-foreground md:inline-flex"
                 onClick={() => {
                   setSearchOpen(true);
                   setSearchFocused(true);
@@ -276,14 +258,14 @@ export function Navigation() {
                 }}
               >
                 <Search className="h-4 w-4" aria-hidden="true" />
-                Search
-                <kbd className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">Ctrl K</kbd>
+                {chrome.search}
+                <kbd className="ml-2 rounded-md border border-border bg-card px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">Ctrl K</kbd>
               </button>
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Search tools"
-                className="h-10 w-10 text-muted-foreground hover:text-foreground md:hidden"
+                aria-label={chrome.searchAria}
+                className="h-10 w-10 text-muted-foreground hover:text-foreground max-sm:w-[38px] md:hidden"
                 onClick={() => {
                   setSearchOpen(true);
                   setSearchFocused(true);
@@ -296,26 +278,27 @@ export function Navigation() {
               <button
                 type="button"
                 onClick={toggleDarkMode}
-                className="hidden h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground sm:inline-flex"
-                aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                data-theme-toggle=""
+                className="btn-surface inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
+                aria-label={isDark ? chrome.lightMode : chrome.darkMode}
               >
                 {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </button>
 
               <Link
                 href="/privacy"
-                className="hidden items-center gap-1.5 rounded-full border border-primary/25 bg-primary/5 px-3.5 py-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 sm:inline-flex"
+                className="hidden h-10 items-center gap-1.5 rounded-lg border border-primary/25 bg-accent px-3.5 text-sm font-semibold text-accent-foreground shadow-(--control-shadow) transition-colors hover:border-primary/50 active:translate-y-px sm:inline-flex"
               >
                 <ShieldCheck className="h-4 w-4" />
-                Private by Design
+                {chrome.privateByDesign}
               </Link>
 
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-11 w-11 rounded-full lg:hidden text-foreground"
+                className="h-11 w-11 rounded-lg border border-border bg-card shadow-(--control-shadow) max-sm:ml-1 max-sm:w-10 lg:hidden text-foreground"
                 onClick={() => setMobileMenuOpen((current) => !current)}
-                aria-label="Toggle menu"
+                aria-label={chrome.toggleMenu}
                 aria-expanded={mobileMenuOpen}
                 aria-controls="mobile-menu"
               >
@@ -328,60 +311,7 @@ export function Navigation() {
             {/* Tool pages render their breadcrumb server-side (see app/tools/[slug]/page.tsx)
                 so it is present in the HTML without JS and mirrors the JSON-LD. */}
 
-            {activeMegaCategory === 'workflows' ? (
-              <div
-                id="mega-menu-workflows"
-                role="group"
-                aria-label="Multi-step workflow recipes"
-                onMouseEnter={() => openMega('workflows')}
-                onMouseLeave={closeMega}
-                className="hidden lg:block pb-4 animate-in fade-in slide-in-from-top-2 duration-200"
-              >
-                <div className="rounded-[1.75rem] border border-border/50 bg-card/95 p-6 shadow-premium">
-                  <div className="mb-4 flex items-center justify-between border-b border-border/40 pb-3">
-                    <div>
-                      <h3 className="text-base font-extrabold text-foreground">Business Workflows &amp; Automated Pipelines</h3>
-                      <p className="text-xs text-muted-foreground">Tier-1 playbooks and multi-step chains for US tax, 4×6 shipping, USCIS PDF/A, QuickBooks, and HIPAA/GDPR.</p>
-                    </div>
-                    <Link
-                      href="/workflows"
-                      onClick={dismissMega}
-                      className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white shadow-sm hover:opacity-95"
-                    >
-                      All {BUSINESS_WORKFLOWS.length + WORKFLOW_RECIPES.length} Workflows →
-                    </Link>
-                  </div>
-                  <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5 mb-4 pb-4 border-b border-border/40">
-                    {BUSINESS_WORKFLOWS.map((wf) => (
-                      <Link
-                        key={wf.slug}
-                        href={`/workflows/${wf.slug}`}
-                        onClick={dismissMega}
-                        className="group rounded-[1.25rem] border border-primary/25 bg-primary/[0.04] p-3 transition-all hover:border-primary/50 hover:bg-primary/[0.08]"
-                      >
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-primary">{wf.category}</p>
-                        <p className="text-xs font-bold text-foreground group-hover:text-primary mt-1 line-clamp-1">{wf.shortTitle}</p>
-                        <p className="text-[10px] text-muted-foreground mt-1 line-clamp-1">{wf.badge}</p>
-                      </Link>
-                    ))}
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                    {WORKFLOW_RECIPES.map((recipe) => (
-                      <Link
-                        key={recipe.slug}
-                        href={`/workflows/${recipe.slug}`}
-                        onClick={dismissMega}
-                        className="group rounded-[1.25rem] border border-border/50 bg-background/75 p-3.5 transition-all hover:border-primary/40 hover:bg-background"
-                      >
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-primary">{recipe.category}</p>
-                        <p className="text-sm font-semibold text-foreground group-hover:text-primary mt-1 line-clamp-1">{recipe.shortTitle}</p>
-                        <p className="text-[11px] text-muted-foreground mt-1 line-clamp-2">{recipe.steps.map((s) => s.title).join(' → ')}</p>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ) : activeMegaCategory === 'pdf-tools' ? (
+            {activeMegaCategory === 'pdf-tools' && catalog ? (
               <div
                 id="mega-menu-pdf-tools"
                 role="group"
@@ -390,43 +320,43 @@ export function Navigation() {
                 onMouseLeave={closeMega}
                 className="hidden lg:block pb-4 animate-in fade-in slide-in-from-top-2 duration-200"
               >
-                <div className="rounded-[1.75rem] border border-border/50 bg-card/95 p-6 shadow-premium">
-                  <div className="grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
-                    <div className="flex flex-col justify-between rounded-[1.5rem] border border-border/50 bg-background/80 p-5">
+                <div className="nav-menu-panel mt-2 rounded-2xl border p-4 xl:p-5">
+                  <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)] xl:gap-6">
+                    <div className="flex flex-col justify-between rounded-xl border border-border bg-sunken bg-[radial-gradient(ellipse_100%_60%_at_0%_0%,var(--gradient-glow),transparent_70%)] p-5">
                       <div>
-                        <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-sky-500 text-white shadow-md shadow-primary/20">
+                        <div className="icon-tile-solid mb-4 flex h-11 w-11 items-center justify-center rounded-[13px]">
                           <FileText className="h-5 w-5" />
                         </div>
-                        <h3 className="text-lg font-extrabold text-foreground">PDF Super Suite</h3>
+                        <h3 className="text-lg font-extrabold text-foreground">{chrome.pdfSuiteTitle}</h3>
                         <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                          All {TOOL_COUNTS.pdf} free PDF tools: compress, merge, convert to Word &amp; Excel, sign, fill forms, and protect files.
+                          {chrome.pdfSuiteBody(TOOL_COUNTS.pdf)}
                         </p>
                         <div className="mt-4 flex flex-wrap gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                          <span className="rounded-full border border-border/60 bg-card px-2 py-0.5 text-primary">{TOOL_COUNTS.pdf} Tools</span>
-                          <span className="rounded-full border border-border/60 bg-card px-2 py-0.5 text-success">100% Free</span>
-                          <span className="rounded-full border border-border/60 bg-card px-2 py-0.5 text-info">No Signup</span>
+                          <span className="rounded-full border border-border/60 bg-card px-2 py-0.5 text-primary">{TOOL_COUNTS.pdf} {chrome.tools}</span>
+                          <span className="rounded-full border border-border/60 bg-card px-2 py-0.5 text-success">{chrome.freeLabel}</span>
+                          <span className="rounded-full border border-border/60 bg-card px-2 py-0.5 text-info">{chrome.noSignup}</span>
                         </div>
                       </div>
                       <div className="mt-5 border-t border-border/40 pt-4">
                         <Link
-                          href="/pdf-tools"
+                          href={lang === 'en' ? '/pdf-tools' : hubHref}
                           onClick={dismissMega}
-                          className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary py-2.5 text-xs font-bold text-white shadow-sm hover:opacity-95 transition-all hover:scale-[1.02]"
+                          className="btn-premium flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-center text-[13px] font-semibold leading-tight"
                         >
-                          View All {TOOL_COUNTS.pdf} PDF Tools
+                          {chrome.viewAllPdfTools(TOOL_COUNTS.pdf)}
                           <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
                       </div>
                     </div>
 
-                    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4 lg:max-h-[60vh] lg:overflow-y-auto lg:pr-1">
+                    <div className="grid content-start gap-x-5 gap-y-6 py-1 sm:grid-cols-2 lg:max-h-[min(64vh,calc(100dvh-10rem))] lg:overflow-y-auto lg:overflow-x-hidden lg:pl-1 lg:pr-4 lg:[scrollbar-gutter:stable] xl:grid-cols-4">
                       {pdfToolGroups.map((group) => (
-                        <div key={group.id} className="space-y-1.5">
-                          <div className="border-b border-border/40 pb-1.5 flex items-center justify-between">
-                            <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-foreground">
+                        <div key={group.id} className="min-w-0 space-y-2">
+                          <div className="flex items-center justify-between gap-2 border-b border-border px-2 pb-2">
+                            <h4 className="text-[11px] font-semibold uppercase text-muted-foreground">
                               {group.name}
                             </h4>
-                            <span className="text-[10px] font-semibold text-muted-foreground">
+                            <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted-foreground">
                               {group.tools.length}
                             </span>
                           </div>
@@ -434,15 +364,15 @@ export function Navigation() {
                             {group.tools.map((tool) => (
                               <Link
                                 key={tool.id}
-                                href={`/tools/${tool.slug}`}
+                                href={localeToolHref(lang, tool.slug)}
                                 onClick={() => handleToolSelect(tool)}
-                                className="group flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs transition-colors hover:bg-primary/10 hover:text-primary"
+                                className="group flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-[13px] leading-5 transition-colors hover:bg-accent hover:text-primary focus-visible:-outline-offset-2"
                               >
-                                <span className="truncate font-medium text-foreground group-hover:text-primary">
-                                  {normalizeDisplayText(tool.name)}
+                                <span className="min-w-0 truncate font-medium text-foreground group-hover:text-primary">
+                                  {normalizeDisplayText(localeToolName(lang, tool.slug, tool.name))}
                                 </span>
                                 {tool.badge && (
-                                  <span className="ml-1 shrink-0 rounded-full border border-border/60 px-1 py-0.2 text-[8px] font-bold text-muted-foreground">
+                                  <span className="shrink-0 rounded-full bg-muted px-1.5 py-1 text-[10px] font-medium leading-none text-muted-foreground group-hover:bg-card">
                                     {tool.badge}
                                   </span>
                                 )}
@@ -451,61 +381,6 @@ export function Navigation() {
                           </div>
                         </div>
                       ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ) : activeCategory ? (
-              <div
-                id={`mega-menu-${activeCategory.id}`}
-                role="group"
-                aria-label={`${activeCategory.name} tools`}
-                onMouseEnter={() => openMega(activeCategory.id)}
-                onMouseLeave={closeMega}
-                className="hidden lg:block pb-4 animate-in fade-in slide-in-from-top-2 duration-200"
-              >
-                <div className="rounded-[1.75rem] border border-border/50 bg-card/95 p-6 shadow-premium">
-                  <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-                    <div className="rounded-[1.5rem] border border-border/50 bg-background/75 p-5">
-                      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/15 to-sky-500/10 text-primary">
-                        <activeCategory.icon className="h-5 w-5" />
-                      </div>
-                      <h3 className="text-xl font-bold text-foreground">{normalizeDisplayText(activeCategory.name)}</h3>
-                      <p className="mt-2 text-sm leading-6 text-muted-foreground">{normalizeDisplayText(activeCategory.description)}</p>
-                      <div className="mt-5 flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                        <span className="rounded-full border border-border/60 bg-card px-3 py-1.5">{activeCategory.tools.length} tools</span>
-                        <Link
-                          href={`/tools/category/${activeCategory.id}`}
-                          onClick={dismissMega}
-                          className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-primary hover:bg-primary/20 transition-colors"
-                        >
-                          View all →
-                        </Link>
-                      </div>
-                    </div>
-
-                    {/* Full category listing — every tool in the category stays visible here */}
-                    <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3 lg:max-h-[58vh] lg:overflow-y-auto lg:pr-1">
-                      {activeCategory.tools.map((tool) => {
-                        const Icon = tool.icon;
-                        return (
-                          <Link
-                            key={tool.id}
-                            href={`/tools/${tool.slug}`}
-                            onClick={() => handleToolSelect(tool)}
-                            className="group rounded-[1.35rem] border border-border/50 bg-background/75 p-3.5 text-left transition-all duration-200 hover:border-primary/30 hover:bg-background hover:shadow-soft"
-                          >
-                            <div className="mb-2 flex items-start justify-between gap-3">
-                              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                <Icon className="h-4 w-4" />
-                              </div>
-                              {tool.badge ? <span className="rounded-full border border-border/60 px-2 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{tool.badge}</span> : null}
-                            </div>
-                            <p className="text-sm font-semibold text-foreground group-hover:text-primary">{normalizeDisplayText(tool.name)}</p>
-                            <p className="mt-1 line-clamp-1 text-sm leading-5 text-muted-foreground">{normalizeDisplayText(tool.description)}</p>
-                          </Link>
-                        );
-                      })}
                     </div>
                   </div>
                 </div>
@@ -520,86 +395,86 @@ export function Navigation() {
                 <div className="space-y-5 py-4">
                   <div className="grid gap-2 sm:grid-cols-4">
                     <Button asChild className="btn-premium h-11 rounded-2xl shadow-primary/20">
-                      <Link href="/pdf-tools" onClick={() => setMobileMenuOpen(false)}>
+                      <Link href={lang === 'en' ? '/pdf-tools' : hubHref} onClick={() => setMobileMenuOpen(false)}>
                         <FileText className="mr-2 h-4 w-4" />
-                        All PDF Tools ({TOOL_COUNTS.pdf})
+                        {chrome.allPdfTools(TOOL_COUNTS.pdf)}
                       </Link>
                     </Button>
                     <Button asChild variant="outline" className="h-11 rounded-2xl">
                       <Link href="/workflows" onClick={() => setMobileMenuOpen(false)}>
                         <Workflow className="mr-2 h-4 w-4 text-primary" />
-                        Business Workflows ({BUSINESS_WORKFLOWS.length + WORKFLOW_RECIPES.length})
+                        {chrome.businessWorkflows(TOOL_COUNTS.workflows)}
                       </Link>
                     </Button>
                     <Button asChild variant="outline" className="h-11 rounded-2xl">
-                      <Link href="/tools" onClick={() => setMobileMenuOpen(false)}>
-                        Browse all categories
+                      <Link href={lang === 'en' ? '/tools' : hubHref} onClick={() => setMobileMenuOpen(false)}>
+                        {chrome.browseCategories}
                       </Link>
                     </Button>
                     <Button asChild variant="outline" className="h-11 rounded-2xl">
                       <Link href="/blog" onClick={() => setMobileMenuOpen(false)}>
                         <BookOpen className="mr-2 h-4 w-4" />
-                        Blog
+                        {chrome.blog}
                       </Link>
                     </Button>
                   </div>
 
                   {/* Featured Mobile PDF Suite Card */}
-                  <div className="rounded-[1.4rem] border border-primary/40 bg-gradient-to-br from-primary/10 via-background to-sky-500/10 p-4 shadow-soft">
-                    <div className="mb-3 flex items-center justify-between gap-3">
-                      <div>
+                  <div className="rounded-2xl border border-primary/25 bg-card bg-[linear-gradient(160deg,var(--gradient-glow),transparent_60%)] p-4 shadow-soft">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                      <div className="min-w-[12rem] flex-1">
                         <p className="text-sm font-bold text-foreground flex items-center gap-1.5">
                           <FileText className="h-4 w-4 text-primary" />
-                          PDF Super Suite
+                          {chrome.pdfSuiteTitle}
                         </p>
-                        <p className="text-xs text-muted-foreground">{TOOL_COUNTS.pdf} free tools · Compress, merge, convert, sign &amp; protect</p>
+                        <p className="text-xs text-muted-foreground">{chrome.pdfSuiteBody(TOOL_COUNTS.pdf)}</p>
                       </div>
                       <Link
-                        href="/pdf-tools"
+                        href={lang === 'en' ? '/pdf-tools' : hubHref}
                         onClick={() => setMobileMenuOpen(false)}
-                        className="rounded-full bg-primary px-3 py-1 text-[11px] font-bold text-white shadow-xs"
+                        className="btn-premium shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold"
                       >
-                        View All {TOOL_COUNTS.pdf} →
+                        {chrome.viewAllPdfTools(TOOL_COUNTS.pdf)} →
                       </Link>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <Link
-                        href="/tools/compress-pdf"
+                        href={localeToolHref(lang, 'compress-pdf')}
                         onClick={() => setMobileMenuOpen(false)}
                         className="rounded-xl border border-border/50 bg-background/80 p-2.5 text-xs font-semibold text-foreground hover:text-primary transition-colors text-center"
                       >
-                        Compress PDF
+                        {localeToolName(lang, 'compress-pdf', 'Compress PDF')}
                       </Link>
                       <Link
-                        href="/tools/merge-pdf"
+                        href={localeToolHref(lang, 'merge-pdf')}
                         onClick={() => setMobileMenuOpen(false)}
                         className="rounded-xl border border-border/50 bg-background/80 p-2.5 text-xs font-semibold text-foreground hover:text-primary transition-colors text-center"
                       >
-                        Merge PDF
+                        {localeToolName(lang, 'merge-pdf', 'Merge PDF')}
                       </Link>
                       <Link
-                        href="/tools/pdf-to-word"
+                        href={localeToolHref(lang, 'pdf-to-word')}
                         onClick={() => setMobileMenuOpen(false)}
                         className="rounded-xl border border-border/50 bg-background/80 p-2.5 text-xs font-semibold text-foreground hover:text-primary transition-colors text-center"
                       >
-                        PDF to Word
+                        {localeToolName(lang, 'pdf-to-word', 'PDF to Word')}
                       </Link>
                       <Link
-                        href="/tools/sign-pdf"
+                        href={localeToolHref(lang, 'sign-pdf')}
                         onClick={() => setMobileMenuOpen(false)}
                         className="rounded-xl border border-border/50 bg-background/80 p-2.5 text-xs font-semibold text-foreground hover:text-primary transition-colors text-center"
                       >
-                        Sign PDF
+                        {localeToolName(lang, 'sign-pdf', 'Sign PDF')}
                       </Link>
                     </div>
                   </div>
 
                   {toolCategories.map((category) => (
-                    <div key={category.id} className="rounded-[1.4rem] border border-border/50 bg-card/65 p-4 shadow-soft">
+                    <div key={category.id} className="rounded-2xl border border-border bg-card p-4">
                       <div className="mb-3 flex items-center justify-between gap-3">
                         <div>
                           <p className="text-sm font-bold text-foreground">{normalizeDisplayText(category.name)}</p>
-                          <p className="text-xs text-muted-foreground">{category.tools.length} tools</p>
+                          <p className="text-xs text-muted-foreground">{category.tools.length} {chrome.tools}</p>
                         </div>
                         <Link
                           href={`/tools/category/${category.id}`}
@@ -613,15 +488,15 @@ export function Navigation() {
                         {category.tools.map((tool) => (
                           <Link
                             key={tool.id}
-                            href={`/tools/${tool.slug}`}
+                            href={localeToolHref(lang, tool.slug)}
                             onClick={() => handleToolSelect(tool)}
-                            className="flex items-center gap-3 rounded-2xl border border-border/50 bg-background/75 px-3 py-3 text-left"
+                            className="flex items-center gap-3 rounded-xl border border-border bg-sunken px-3 py-3 text-left active:bg-accent"
                           >
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                            <div className="icon-tile-3d flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                               <tool.icon className="h-4 w-4" />
                             </div>
                             <div className="min-w-0">
-                              <p className="truncate text-sm font-semibold text-foreground">{normalizeDisplayText(tool.name)}</p>
+                              <p className="truncate text-sm font-semibold text-foreground">{normalizeDisplayText(localeToolName(lang, tool.slug, tool.name))}</p>
                               <p className="truncate text-xs text-muted-foreground">{normalizeDisplayText(tool.description)}</p>
                             </div>
                           </Link>
@@ -640,15 +515,15 @@ export function Navigation() {
       <div
         className="fixed inset-0 z-[60] flex items-start justify-center px-4 pt-[12vh] animate-in fade-in duration-200"
       >
-        <button type="button" className="absolute inset-0 bg-background/95" onClick={closeSearch} aria-label="Close search" />
+        <button type="button" className="absolute inset-0 bg-slate-950/50 backdrop-blur-sm" onClick={closeSearch} aria-label={chrome.closeSearch} />
 
         <div
           ref={searchDialogRef}
           role="dialog"
           aria-modal="true"
-          aria-label="Search tools"
+          aria-label={chrome.searchAria}
           onKeyDown={handleSearchKeyDown}
-          className={`relative w-full max-w-3xl overflow-hidden rounded-[2rem] border bg-card/98 shadow-premium transition-all duration-300 animate-in fade-in zoom-in-95 slide-in-from-top-4 ${searchFocused ? 'border-primary/40 shadow-primary/10' : 'border-border/50'}`}
+          className={`relative w-full max-w-3xl overflow-hidden rounded-2xl border bg-popover shadow-premium transition-all duration-300 animate-in fade-in zoom-in-95 slide-in-from-top-4 ${searchFocused ? 'border-primary/40 shadow-primary/10' : 'border-border/50'}`}
         >
           {/* Gradient border animation when focused */}
           {searchFocused && (
@@ -680,8 +555,8 @@ export function Navigation() {
                     onChange={(event) => handleSearch(event.target.value)}
                     onFocus={() => setSearchFocused(true)}
                     onBlur={() => setSearchFocused(false)}
-                    placeholder="Search PDF and image tools"
-                    aria-label="Search PDF and image tools"
+                    placeholder={chrome.searchPlaceholder}
+                    aria-label={chrome.searchPlaceholder}
                     className="flex-1 border-none bg-transparent text-base font-semibold outline-none placeholder:text-muted-foreground/70"
                     autoFocus
                   />
@@ -714,7 +589,7 @@ export function Navigation() {
                       : 'bg-background/80 text-muted-foreground hover:text-foreground'
                   }`}
                 >
-                  📄 PDF Tools ({TOOL_COUNTS.pdf})
+                  📄 {chrome.pdfTools} ({TOOL_COUNTS.pdf})
                 </button>
                 <button
                   type="button"
@@ -725,7 +600,7 @@ export function Navigation() {
                       : 'bg-background/80 text-muted-foreground hover:text-foreground'
                   }`}
                 >
-                  🖼️ Image Tools ({TOOL_COUNTS.image})
+                  🖼️ {chrome.imageTools} ({TOOL_COUNTS.image})
                 </button>
                 <button
                   type="button"
@@ -736,7 +611,7 @@ export function Navigation() {
                       : 'bg-background/80 text-muted-foreground hover:text-foreground'
                   }`}
                 >
-                  ⭐ Popular
+                  ⭐ {chrome.popular}
                 </button>
               </div>
 
@@ -747,7 +622,7 @@ export function Navigation() {
                       {searchResults.map((tool) => (
                         <Link
                           key={tool.id}
-                          href={`/tools/${tool.slug}`}
+                          href={localeToolHref(lang, tool.slug)}
                           onClick={() => handleToolSelect(tool)}
                           className="flex w-full items-center gap-3 rounded-[1.35rem] border border-transparent px-3 py-3 text-left transition-colors hover:border-primary/20 hover:bg-primary/5"
                         >
@@ -756,7 +631,7 @@ export function Navigation() {
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
-                              <p className="truncate text-sm font-semibold text-foreground">{normalizeDisplayText(tool.name)}</p>
+                              <p className="truncate text-sm font-semibold text-foreground">{normalizeDisplayText(localeToolName(lang, tool.slug, tool.name))}</p>
                               {tool.badge ? <span className="rounded-full border border-border/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{tool.badge}</span> : null}
                             </div>
                             <p className="truncate text-sm text-muted-foreground">{normalizeDisplayText(tool.description)}</p>
@@ -765,33 +640,33 @@ export function Navigation() {
                         </Link>
                       ))}
                     </div>
-                  ) : searchQuery.length > 0 ? (
+                  ) : searchQuery.length > 0 && catalog ? (
                     <div className="flex min-h-48 flex-col items-center justify-center gap-3 text-center">
                       <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
                         <Search className="h-5 w-5" />
                       </div>
                       <div>
-                        <p className="text-sm font-semibold text-foreground">No tools found</p>
-                        <p className="text-sm text-muted-foreground">Try a broader keyword like compress, convert, resize, or merge.</p>
+                        <p className="text-sm font-semibold text-foreground">{chrome.noToolsFound}</p>
+                        <p className="text-sm text-muted-foreground">{chrome.noToolsHint}</p>
                       </div>
                     </div>
                   ) : (
                     <div className="space-y-5 p-2">
                       <div>
-                        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Popular starts</p>
+                        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">{chrome.popularStarts}</p>
                         <div className="grid gap-2 sm:grid-cols-2">
                           {featuredTools.map((tool) => (
                             <Link
                               key={tool.id}
-                              href={`/tools/${tool.slug}`}
+                              href={localeToolHref(lang, tool.slug)}
                               onClick={() => handleToolSelect(tool)}
                               className="flex items-center gap-3 rounded-[1.2rem] border border-border/50 bg-background/75 px-3 py-3 text-left"
                             >
-                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                              <div className="icon-tile-3d flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                                 <tool.icon className="h-4 w-4" />
                               </div>
                               <div className="min-w-0">
-                                <p className="truncate text-sm font-semibold text-foreground">{normalizeDisplayText(tool.name)}</p>
+                                <p className="truncate text-sm font-semibold text-foreground">{normalizeDisplayText(localeToolName(lang, tool.slug, tool.name))}</p>
                                 <p className="truncate text-xs text-muted-foreground">{normalizeDisplayText(tool.description)}</p>
                               </div>
                             </Link>
@@ -803,24 +678,24 @@ export function Navigation() {
                 </div>
 
                 <div className="border-t border-border/40 bg-background/65 p-4 lg:border-l lg:border-t-0">
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Quick actions</p>
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">{chrome.quickActions}</p>
                   <div className="mt-3 space-y-2">
-                    <Link href="/tools/compress-pdf" onClick={closeSearch} className="flex items-center justify-between rounded-[1.2rem] border border-border/50 bg-card/75 px-4 py-3 text-sm font-semibold text-foreground transition-colors hover:border-primary/30 hover:text-primary">
-                      Compress PDF
+                    <Link href={localeToolHref(lang, 'compress-pdf')} onClick={closeSearch} className="flex items-center justify-between rounded-[1.2rem] border border-border/50 bg-card/75 px-4 py-3 text-sm font-semibold text-foreground transition-colors hover:border-primary/30 hover:text-primary">
+                      {chrome.compressPdf}
                       <ArrowRight className="h-4 w-4" />
                     </Link>
-                    <Link href="/tools/image-to-pdf" onClick={closeSearch} className="flex items-center justify-between rounded-[1.2rem] border border-border/50 bg-card/75 px-4 py-3 text-sm font-semibold text-foreground transition-colors hover:border-primary/30 hover:text-primary">
-                      Image to PDF
+                    <Link href={localeToolHref(lang, 'image-to-pdf')} onClick={closeSearch} className="flex items-center justify-between rounded-[1.2rem] border border-border/50 bg-card/75 px-4 py-3 text-sm font-semibold text-foreground transition-colors hover:border-primary/30 hover:text-primary">
+                      {chrome.imageToPdf}
                       <Upload className="h-4 w-4" />
                     </Link>
                   </div>
 
                   <div className="mt-5 rounded-[1.35rem] border border-border/50 bg-card/75 p-4">
-                    <p className="text-sm font-semibold text-foreground">Why teams choose PdfPixels</p>
+                    <p className="text-sm font-semibold text-foreground">{chrome.whyTeams}</p>
                     <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-                      <li>Consistent output quality across mobile and desktop.</li>
-                      <li>Fast upload, preview, and download loops.</li>
-                      <li>Clean UI without account friction.</li>
+                      <li>{chrome.whyQuality}</li>
+                      <li>{chrome.whyFast}</li>
+                      <li>{chrome.whyClean}</li>
                     </ul>
                   </div>
                 </div>

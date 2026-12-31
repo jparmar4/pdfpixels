@@ -90,9 +90,15 @@ export function ResumeBuilderWorkspace() {
   const renderResumePdf = useCallback(async (): Promise<Blob> => {
     const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
     const doc = await PDFDocument.create();
-    const font = await doc.embedFont(StandardFonts.Helvetica);
-    const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-    const italic = await doc.embedFont(StandardFonts.HelveticaOblique);
+    const { embedLayoutFonts, wrapPdfText } = await import('@/lib/pdf-unicode-text');
+    const baseFont = await doc.embedFont(StandardFonts.Helvetica);
+    const { regular: font, bold, clean: sanitize } = await embedLayoutFonts(
+      doc,
+      [fullName, jobTitle, phone, email, location, links, summary, skills, ...experiences.flatMap((e) => Object.values(e)), ...education.flatMap((e) => Object.values(e))],
+      baseFont,
+      await doc.embedFont(StandardFonts.HelveticaBold),
+    );
+    const italic = font === baseFont ? await doc.embedFont(StandardFonts.HelveticaOblique) : font;
     const [PW, PH] = PAGE_SIZES[pageSize];
     const M = 54;
     const contentW = PW - M * 2;
@@ -101,28 +107,7 @@ export function ResumeBuilderWorkspace() {
     const accent = rgb(0.31, 0.27, 0.9);
     const rule = rgb(0.87, 0.88, 0.92);
 
-    const sanitize = (value: string) => value
-      .replace(/[\u2018\u2019]/g, "'")
-      .replace(/[\u201C\u201D]/g, '"')
-      .replace(/[\u2013\u2014]/g, '-')
-      .replace(/[^\x20-\x7E\xA0-\xFF]/g, ' ');
-
-    const wrap = (text: string, maxWidth: number, f = font, fs = 9.5): string[] => {
-      const words = sanitize(text).split(/\s+/).filter(Boolean);
-      const lines: string[] = [];
-      let current = '';
-      for (const word of words) {
-        const candidate = current ? `${current} ${word}` : word;
-        if (f.widthOfTextAtSize(candidate, fs) > maxWidth && current) {
-          lines.push(current);
-          current = word;
-        } else {
-          current = candidate;
-        }
-      }
-      if (current) lines.push(current);
-      return lines;
-    };
+    const wrap = (text: string, maxWidth: number, f = font, fs = 9.5): string[] => wrapPdfText(sanitize(text), f, fs, maxWidth);
 
     let page = doc.addPage([PW, PH]);
     let y = PH - M;
@@ -175,7 +160,7 @@ export function ResumeBuilderWorkspace() {
       drawSectionHeading('Experience');
       for (const exp of expEntries) {
         ensureSpace(52);
-        const dateRange = [exp.startDate, exp.endDate].filter(Boolean).join(' – ');
+        const dateRange = sanitize([exp.startDate, exp.endDate].filter(Boolean).join(' – '));
         const dateWidth = dateRange ? bold.widthOfTextAtSize(dateRange, 9) : 0;
         page.drawText(sanitize(exp.role || 'Role'), { x: M, y, size: 11.5, font: bold, color: ink });
         if (dateRange) {
@@ -192,7 +177,7 @@ export function ResumeBuilderWorkspace() {
           wrapped.forEach((line, i) => {
             ensureSpace(12);
             if (i === 0) {
-              page.drawText('•', { x: M + 2, y, size: 9.5, font, color: ink });
+              page.drawText(sanitize('•'), { x: M + 2, y, size: 9.5, font, color: ink });
             }
             page.drawText(line, { x: M + 14, y, size: 9.5, font, color: ink });
             y -= 12.5;
@@ -208,10 +193,11 @@ export function ResumeBuilderWorkspace() {
       drawSectionHeading('Education');
       for (const edu of eduEntries) {
         ensureSpace(26);
-        const yearWidth = edu.year ? font.widthOfTextAtSize(edu.year, 9) : 0;
+        const year = sanitize(edu.year);
+        const yearWidth = year ? font.widthOfTextAtSize(year, 9) : 0;
         page.drawText(sanitize(edu.degree || 'Degree'), { x: M, y, size: 10.5, font: bold, color: ink });
-        if (edu.year) {
-          page.drawText(edu.year, { x: PW - M - yearWidth, y: y + 1, size: 9, font, color: muted });
+        if (year) {
+          page.drawText(year, { x: PW - M - yearWidth, y: y + 1, size: 9, font, color: muted });
         }
         y -= 13;
         if (edu.school.trim()) {

@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { getToolBySlug, allTools, toolCategories } from '@/lib/tools-data';
 import { useCasePages, type UseCasePage } from '@/lib/use-cases';
 import { AdUnit, ToolSkyscraperRail } from '@/components/ads/ad-unit';
+import { VerifiedFactsSection } from '@/components/seo/verified-facts';
 
 interface UseCaseDetailContentProps {
   entry: UseCasePage;
@@ -162,6 +163,8 @@ export function UseCaseDetailContent({
               </div>
             </div>
           </section>
+
+          <VerifiedFactsSection path={`/use-cases/${entry.slug}`} className="mt-6" />
 
           <AdUnit placement="in-article" className="my-8" />
 

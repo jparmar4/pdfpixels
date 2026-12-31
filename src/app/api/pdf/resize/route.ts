@@ -1,4 +1,5 @@
 import { apiError, apiInternalError } from '@/lib/api-response';
+import { embedPlaceablePage, flattenFormsForEmbedding } from '@/lib/pdf-place-page';
 import { PDFDocument } from 'pdf-lib';
 import { NextRequest, NextResponse } from 'next/server';
 import {
@@ -18,7 +19,6 @@ const SHEETS: Record<string, { width: number; height: number; label: string }> =
   legal: { width: 612, height: 1008, label: 'Legal' },
 };
 
-const MARGIN = 0; // full-bleed scale-and-center
 
 export async function POST(request: NextRequest) {
   try {
@@ -41,30 +41,14 @@ export async function POST(request: NextRequest) {
     const out = await PDFDocument.create();
     const base = SHEETS[sheet];
 
+    await flattenFormsForEmbedding(pdf);
     for (const index of pdf.getPageIndices()) {
-      const page = pdf.getPage(index);
-      const { width, height } = page.getSize();
-
-      const isLandscapeSource = width > height;
+      const source = await embedPlaceablePage(out, pdf.getPage(index));
       const wantLandscape =
-        orientation === 'landscape' ? true : orientation === 'portrait' ? false : isLandscapeSource;
-
+        orientation === 'landscape' ? true : orientation === 'portrait' ? false : source.width > source.height;
       const sheetWidth = wantLandscape ? base.height : base.width;
       const sheetHeight = wantLandscape ? base.width : base.height;
-
-      const newPage = out.addPage([sheetWidth, sheetHeight]);
-      const embedded = await out.embedPage(page);
-
-      const scale = Math.min(
-        (sheetWidth - MARGIN * 2) / width,
-        (sheetHeight - MARGIN * 2) / height,
-      );
-      const drawWidth = width * scale;
-      const drawHeight = height * scale;
-      const x = (sheetWidth - drawWidth) / 2;
-      const y = (sheetHeight - drawHeight) / 2;
-
-      newPage.drawPage(embedded, { x, y, xScale: scale, yScale: scale });
+      source.place(out.addPage([sheetWidth, sheetHeight]), { x: 0, y: 0, width: sheetWidth, height: sheetHeight });
     }
 
     const bytes = await out.save();

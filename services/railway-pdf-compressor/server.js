@@ -47,10 +47,10 @@ const compressionProfiles = {
   },
   less: {
     pdfSettings: '/printer',
-    colorImageResolution: 220,
-    grayImageResolution: 220,
+    colorImageResolution: 300,
+    grayImageResolution: 300,
     monoImageResolution: 400,
-    jpegQuality: 88,
+    jpegQuality: 92,
     colorDownsampleThreshold: 1.5,
     grayDownsampleThreshold: 1.5,
   },

@@ -1,7 +1,10 @@
 import { apiError, apiInternalError } from '@/lib/api-response';
-import { openEditablePdf, pdfBinaryResponse, sanitizeDownloadFileName, toSafeWinAnsi } from '@/lib/pdf-api';
+import { openEditablePdf, pdfBinaryResponse, sanitizeDownloadFileName } from '@/lib/pdf-api';
+import { getVisualPageSize, visualPointToPdf } from '@/lib/pdf-page-rotation';
+import { createServerPdfTextWriter } from '@/lib/pdf-unicode-text-server';
 import { NextRequest } from 'next/server';
 import {
+  degrees,
   PDFCheckBox,
   PDFDropdown,
   PDFOptionList,
@@ -42,6 +45,7 @@ export async function POST(request: NextRequest) {
     const { pdf } = opened;
 
     let filledCount = 0;
+    const writer = createServerPdfTextWriter(pdf);
 
     // 1. Fill AcroForm fields if present
     if (formFieldsJson) {
@@ -87,6 +91,12 @@ export async function POST(request: NextRequest) {
               return apiError(`Could not fill field: ${name}. Check its name and field type.`, 400);
             }
           }
+          for (const field of form.getFields()) {
+            if (!field.needsAppearancesUpdate()) continue;
+            const value = fields[field.getName()];
+            const unicodeFont = typeof value === 'string' ? await writer.fontForAll([value]) : null;
+            if (unicodeFont) field.defaultUpdateAppearances(unicodeFont);
+          }
         }
       } catch {
         return apiError('Invalid form fields or unsupported field values.', 400);
@@ -105,40 +115,33 @@ export async function POST(request: NextRequest) {
           if (!Number.isInteger(entry.pageNumber) || pageIdx < 0 || pageIdx >= totalPages || !Number.isFinite(entry.x) || !Number.isFinite(entry.y) || entry.x < 0 || entry.y < 0 || typeof entry.text !== 'string') return apiError('Invalid text entry position or page.', 400);
 
           const page = pdf.getPage(pageIdx);
-          const { height: pageHeight } = page.getSize();
+          const { width: pageWidth, height: pageHeight } = getVisualPageSize(page);
           const size = entry.fontSize ?? 12;
           if (!Number.isFinite(size) || size < 6 || size > 96) return apiError('Font size must be between 6 and 96 points.', 400);
           const colorObj = entry.color ? hexToRgb(entry.color) : { r: 0, g: 0, b: 0 };
 
-          const yPos = pageHeight - entry.y - size;
-          if (yPos < 0 || entry.x >= page.getWidth()) return apiError('Text entries must fit inside the page.', 400);
+          const baseline = entry.y + size;
+          if (baseline > pageHeight || entry.x >= pageWidth) return apiError('Text entries must fit inside the page.', 400);
 
           const trimmed = entry.text.trim();
           const drawColor = rgb(colorObj.r, colorObj.g, colorObj.b);
           if (trimmed === '✓' || trimmed === '✔' || trimmed === '☑') {
-            // Draw crisp vector checkmark so StandardFonts WinAnsi doesn't downgrade ✓ to '?'
-            const baseX = Math.max(0, entry.x);
-            const baseY = Math.max(0, yPos);
+            // Crisp vector checkmark, independent of font coverage.
             const stroke = Math.max(1.2, size * 0.14);
-            page.drawLine({
-              start: { x: baseX + size * 0.12, y: baseY + size * 0.42 },
-              end: { x: baseX + size * 0.4, y: baseY + size * 0.14 },
-              thickness: stroke,
-              color: drawColor,
-            });
-            page.drawLine({
-              start: { x: baseX + size * 0.4, y: baseY + size * 0.14 },
-              end: { x: baseX + size * 0.92, y: baseY + size * 0.84 },
-              thickness: stroke,
-              color: drawColor,
-            });
+            const at = (dx: number, dy: number) => {
+              const { x, y } = visualPointToPdf(page, entry.x + size * dx, baseline - size * dy);
+              return { x, y };
+            };
+            page.drawLine({ start: at(0.12, 0.42), end: at(0.4, 0.14), thickness: stroke, color: drawColor });
+            page.drawLine({ start: at(0.4, 0.14), end: at(0.92, 0.84), thickness: stroke, color: drawColor });
           } else {
-            const safeText = toSafeWinAnsi(entry.text || '');
-            page.drawText(safeText, {
-              x: Math.max(0, entry.x),
-              y: Math.max(0, yPos),
+            const anchor = visualPointToPdf(page, entry.x, baseline);
+            const prepared = await writer.prepare(entry.text, font);
+            prepared.draw(page, {
+              x: anchor.x,
+              y: anchor.y,
+              rotate: degrees(anchor.baseAngle),
               size,
-              font,
               color: drawColor,
             });
           }

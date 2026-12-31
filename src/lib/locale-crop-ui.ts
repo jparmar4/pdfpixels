@@ -1,0 +1,28 @@
+import { createLocaleTable } from '@/lib/locale-table';
+
+export const getCropCopy = createLocaleTable({
+  failed: ["Failed to crop PDF","Não foi possível cortar o PDF","No se pudo recortar el PDF","Impossible de rogner le PDF","PDF konnte nicht zugeschnitten werden","PDFをトリミングできませんでした","Impossibile ritagliare il PDF","PDF kon niet worden bijgesneden"],
+  done: ["PDF cropped successfully!","PDF cortado com sucesso!","¡PDF recortado correctamente!","PDF rogné avec succès !","PDF erfolgreich zugeschnitten!","PDFをトリミングしました","PDF ritagliato correttamente!","PDF succesvol bijgesneden!"],
+  l2: ["Adjust margins in typography points (72pt = 1 inch)","Margens em pontos (72 pt = 2,54 cm)","Márgenes en puntos (72 pt = 2,54 cm)","Marges en points (72 pt = 2,54 cm)","Ränder in Punkt (72 pt = 2,54 cm)","余白はポイント単位（72pt = 2.54cm）","Margini in punti (72 pt = 2,54 cm)","Marges in punten (72 pt = 2,54 cm)"],
+  l3: ["Choose scope: all pages, odd/even, or current page","Aplique em todas as páginas, ímpares, pares ou só na atual","Aplica a todas las páginas, pares, impares o solo la actual","Toutes les pages, paires, impaires ou page actuelle","Alle, gerade, ungerade oder nur die aktuelle Seite","全ページ・奇数・偶数・現在のページを選択","Tutte le pagine, pari, dispari o solo quella attuale","Alle, even, oneven of alleen de huidige pagina"],
+  keep: ["Preserved Crop Area","Área mantida","Área conservada","Zone conservée","Beibehaltener Bereich","残す範囲","Area mantenuta","Behouden gebied"],
+  panel: ["Crop Dimensions","Dimensões do corte","Dimensiones del recorte","Dimensions du rognage","Zuschnitt","トリミング範囲","Dimensioni del ritaglio","Afmetingen"],
+  presets: ["Quick Margin Presets:","Margens rápidas:","Márgenes rápidos:","Marges rapides :","Schnellauswahl:","余白プリセット:","Margini rapidi:","Snelle marges:"],
+  narrow: ["Narrow (0.25\")","Estreita","Estrecho","Étroite","Schmal","狭い","Stretto","Smal"],
+  standard: ["Standard (0.5\")","Padrão","Estándar","Standard","Standard","標準","Standard","Standaard"],
+  wide: ["Wide (1.0\")","Larga","Ancho","Large","Breit","広い","Largo","Breed"],
+  top: ["Top Margin:","Superior:","Superior:","Haut :","Oben:","上:","Superiore:","Boven:"],
+  bottom: ["Bottom Margin:","Inferior:","Inferior:","Bas :","Unten:","下:","Inferiore:","Onder:"],
+  left: ["Left Margin:","Esquerda:","Izquierdo:","Gauche :","Links:","左:","Sinistro:","Links:"],
+  right: ["Right Margin:","Direita:","Derecho:","Droite :","Rechts:","右:","Destro:","Rechts:"],
+  scope: ["Apply Crop To:","Aplicar corte em:","Aplicar recorte a:","Appliquer à :","Anwenden auf:","適用範囲:","Applica a:","Toepassen op:"],
+  all: ["All Pages ({n})","Todas as páginas ({n})","Todas las páginas ({n})","Toutes les pages ({n})","Alle Seiten ({n})","すべてのページ（{n}）","Tutte le pagine ({n})","Alle pagina’s ({n})"],
+  current: ["Current Page Only (Page {n})","Somente a página {n}","Solo la página {n}","Page {n} uniquement","Nur Seite {n}","{n}ページのみ","Solo pagina {n}","Alleen pagina {n}"],
+  odd: ["Odd Pages Only","Somente páginas ímpares","Solo páginas impares","Pages impaires uniquement","Nur ungerade Seiten","奇数ページのみ","Solo pagine dispari","Alleen oneven pagina’s"],
+  even: ["Even Pages Only","Somente páginas pares","Solo páginas pares","Pages paires uniquement","Nur gerade Seiten","偶数ページのみ","Solo pagine pari","Alleen even pagina’s"],
+  working: ["Cropping Pages...","Cortando páginas...","Recortando páginas...","Rognage en cours...","Wird zugeschnitten...","トリミング中...","Ritaglio in corso...","Bezig met bijsnijden..."],
+  apply: ["Crop & Export PDF","Cortar e exportar PDF","Recortar y exportar PDF","Rogner et exporter le PDF","Zuschneiden und exportieren","トリミングして書き出す","Ritaglia ed esporta PDF","Bijsnijden en exporteren"],
+  doneTitle: ["Crop Completed!","Corte concluído!","¡Recorte completado!","Rognage terminé !","Zuschnitt abgeschlossen!","トリミングが完了しました","Ritaglio completato!","Bijsnijden voltooid!"],
+  doneBody: ["MediaBox and CropBox boundaries updated.","As margens das páginas foram atualizadas.","Los márgenes de las páginas se han actualizado.","Les marges des pages ont été mises à jour.","Die Seitenränder wurden angepasst.","ページの余白を更新しました。","I margini delle pagine sono stati aggiornati.","De paginamarges zijn aangepast."],
+  download: ["Download Cropped PDF","Baixar PDF cortado","Descargar PDF recortado","Télécharger le PDF rogné","Zugeschnittenes PDF herunterladen","トリミングしたPDFをダウンロード","Scarica PDF ritagliato","Bijgesneden PDF downloaden"],
+});

@@ -3,12 +3,15 @@
 import { motion } from 'framer-motion';
 import {
   Download, RotateCcw, Pencil, Check, Trash2, ArrowLeft, ArrowRight,
-  Calendar, CheckSquare, Type
+  Calendar, CheckSquare, Type, GripVertical
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useActiveTool } from '@/hooks/use-active-tool';
+import { getFillCopy } from '@/lib/locale-fill-ui';
+import { formatStampDate, getPdfCommonCopy, localIsoDate, localizeToolError } from '@/lib/locale-table';
+import { resolveDictionaryLocale } from '@/lib/locale-ui';
 import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
@@ -45,6 +48,9 @@ interface DetectedAcroField {
 
 export function PDFFillWorkspace() {
   const { activeTool, uploadedFile, isProcessing, setIsProcessing, setProgress, reset } = useActiveTool();
+  const locale = resolveDictionaryLocale(activeTool?.locale);
+  const t = getFillCopy(locale);
+  const common = getPdfCommonCopy(locale);
 
   const [totalPages, setTotalPages] = useState<number>(1);
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -82,7 +88,7 @@ export function PDFFillWorkspace() {
         if (pdf.isEncrypted) {
           if (active) {
             setTotalPages(1);
-            toast.warning('This PDF is password-protected — please unlock it before filling forms.');
+            toast.warning(common.passwordProtected);
           }
           return;
         }
@@ -90,7 +96,8 @@ export function PDFFillWorkspace() {
         if (active) {
           setTotalPages(pages.length);
           if (pages.length > 0) {
-            const sz = pages[0].getSize();
+            const { getVisualPageSize } = await import('@/lib/pdf-page-rotation');
+            const sz = getVisualPageSize(pages[0]);
             setPageWidth(sz.width);
             setPageHeight(sz.height);
           }
@@ -98,8 +105,8 @@ export function PDFFillWorkspace() {
           try {
             const form = pdf.getForm();
             if (form) {
-              const { PDFCheckBox, PDFDropdown, PDFOptionList, PDFRadioGroup } = await import('pdf-lib');
-              const fields = form.getFields();
+              const { PDFCheckBox, PDFDropdown, PDFOptionList, PDFRadioGroup, PDFTextField } = await import('pdf-lib');
+              const fields = form.getFields().filter((f) => !f.isReadOnly() && (f instanceof PDFTextField || f instanceof PDFCheckBox || f instanceof PDFDropdown || f instanceof PDFOptionList || f instanceof PDFRadioGroup));
               const initial: Record<string, string | boolean> = {};
               const list: DetectedAcroField[] = fields.map((f) => {
                 const name = f.getName();
@@ -128,24 +135,43 @@ export function PDFFillWorkspace() {
                 setFieldValues(initial);
               }
               if (list.length > 0) {
-                toast.success(`Detected ${list.length} interactive form fields.`);
+                toast.success(t.fmt('found', { n: list.length }));
               } else {
-                toast.success('PDF document loaded (click Text/Check/Date to place entries).');
+                toast.success(t.loadedFlat);
               }
             }
           } catch {
-            toast.success('PDF document loaded');
+            toast.success(t.loaded);
           }
         }
       } catch {
-        if (active) setTotalPages(1);
+        if (active) {
+          setTotalPages(1);
+          toast.error(common.readFailed);
+        }
       }
     })();
 
     return () => {
       active = false;
     };
-  }, [uploadedFile]);
+  }, [uploadedFile, t, common]);
+
+  const [previewScale, setPreviewScale] = useState(1);
+  useEffect(() => {
+    const el = previewRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => setPreviewScale(el.clientWidth / pageWidth || 1));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [uploadedFile, pageWidth]);
+
+  useEffect(() => {
+    setResultUrl((prev) => {
+      if (prev?.startsWith('blob:')) URL.revokeObjectURL(prev);
+      return null;
+    });
+  }, [entries, fieldValues]);
 
   const handleReset = useCallback(() => {
     if (resultUrl?.startsWith('blob:')) {
@@ -157,7 +183,7 @@ export function PDFFillWorkspace() {
     setFieldValues({});
   }, [reset, resultUrl]);
 
-  const addTextEntry = (initialText = 'Type text here') => {
+  const addTextEntry = (initialText = t.sample) => {
     const newEntry: FormEntry = {
       id: Math.random().toString(36).substring(2, 9),
       pageNumber: currentPage,
@@ -167,7 +193,7 @@ export function PDFFillWorkspace() {
       fontSize: 12,
     };
     setEntries(prev => [...prev, newEntry]);
-    toast.success('Text field added. Drag to place anywhere on the page.');
+    if (entries.length === 0) toast.success(t.added);
   };
 
   const addCheckmark = () => {
@@ -175,7 +201,7 @@ export function PDFFillWorkspace() {
   };
 
   const addDateStamp = () => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = formatStampDate(localIsoDate(), locale);
     addTextEntry(today);
   };
 
@@ -218,7 +244,12 @@ export function PDFFillWorkspace() {
 
   const handleFillPdf = async () => {
     if (!uploadedFile) {
-      toast.error('Please upload a PDF document');
+      toast.error(common.uploadFirst);
+      return;
+    }
+    const filledEntries = entries.filter((e) => e.text.trim());
+    if (filledEntries.length === 0 && Object.keys(fieldValues).length === 0) {
+      toast.error(t.needEntry);
       return;
     }
 
@@ -231,8 +262,8 @@ export function PDFFillWorkspace() {
       if (Object.keys(fieldValues).length > 0) {
         formData.append('fields', JSON.stringify(fieldValues));
       }
-      if (entries.length > 0) {
-        formData.append('textEntries', JSON.stringify(entries));
+      if (filledEntries.length > 0) {
+        formData.append('textEntries', JSON.stringify(filledEntries));
       }
 
       const { fetchWithUploadProgress } = await import('@/lib/upload-with-progress');
@@ -241,8 +272,8 @@ export function PDFFillWorkspace() {
       setProgress(90);
 
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: 'Form fill failed' }));
-        throw new Error(err.error || 'Failed to fill PDF');
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || t.failed);
       }
 
       const blob = await res.blob();
@@ -250,13 +281,19 @@ export function PDFFillWorkspace() {
       setResultUrl(url);
       setResultFileName(uploadedFile.name.replace(/\.pdf$/i, '-filled.pdf'));
       setProgress(100);
-      toast.success('PDF form filled and saved!');
+      toast.success(t.saved);
     } catch (err: any) {
-      toast.error(err.message || 'Form filling failed');
+      toast.error(localizeToolError(err, locale, t.failed));
     } finally {
       setIsProcessing(false);
     }
   };
+
+  useEffect(() => {
+    if (!resultUrl) return;
+    const timer = window.setTimeout(() => document.getElementById('tool-result-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+    return () => window.clearTimeout(timer);
+  }, [resultUrl]);
 
   const handleDownload = () => {
     if (!resultUrl) return;
@@ -266,7 +303,7 @@ export function PDFFillWorkspace() {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    toast.success('Download started');
+    toast.success(common.downloadStarted);
     recordDownloadSuccess();
   };
 
@@ -282,9 +319,9 @@ export function PDFFillWorkspace() {
       />
       <ToolLimitNotice
         limits={[
-          'PDF only · max 50 MB',
-          'Supports interactive fillable forms and flat non-interactive scans',
-          'Freeform placement for custom text, checkmarks (✓), and date stamps',
+          common.limitPdf,
+          t.limit2,
+          t.limit3,
         ]}
       />
 
@@ -294,13 +331,13 @@ export function PDFFillWorkspace() {
         </div>
       ) : (
         <div className="mt-8 space-y-8">
-          <div className="grid lg:grid-cols-12 gap-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 [&>*]:min-w-0">
             {/* Left: Document Mockup & Placed Entries (7 cols) */}
             <div className="lg:col-span-7 space-y-4">
               <div className="flex items-center justify-between bg-card p-3 rounded-xl border">
                 <div className="flex items-center gap-2">
                   <Badge variant="outline" className="font-mono text-xs">
-                    Page {currentPage} of {totalPages}
+                    {common.fmt('pageOf', { n: currentPage, total: totalPages })}
                   </Badge>
                   <span className="text-xs text-muted-foreground truncate max-w-[200px]">
                     {uploadedFile.name}
@@ -310,6 +347,7 @@ export function PDFFillWorkspace() {
                   <Button
                     size="sm"
                     variant="outline"
+                    aria-label={common.prevPage}
                     disabled={currentPage <= 1}
                     onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                   >
@@ -318,6 +356,7 @@ export function PDFFillWorkspace() {
                   <Button
                     size="sm"
                     variant="outline"
+                    aria-label={common.nextPage}
                     disabled={currentPage >= totalPages}
                     onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                   >
@@ -349,24 +388,31 @@ export function PDFFillWorkspace() {
                     key={entry.id}
                     role="presentation"
                     onPointerDown={(e) => startEntryDrag(e, entry)}
-                    className="absolute z-10 bg-blue-50/95 dark:bg-blue-950/95 border border-blue-500/80 rounded px-2 py-1 shadow-sm group cursor-move touch-none select-none"
+                    className="absolute z-10 bg-blue-50/60 outline outline-1 outline-blue-500/80 rounded-sm group cursor-move touch-none select-none"
                     style={{
                       left: `${(entry.x / pageWidth) * 100}%`,
                       top: `${(entry.y / pageHeight) * 100}%`,
                     }}
                   >
-                    <div className="flex items-center gap-1.5">
+                    <div className="relative flex items-start">
+                      <span aria-hidden className="absolute right-full top-0 flex h-full min-h-4 items-center rounded-l bg-blue-500 px-0.5 text-white">
+                        <GripVertical className="w-3 h-3" />
+                      </span>
                       <input
+                        aria-label={t.text}
+                        size={Math.max(2, entry.text.length + 1)}
                         type="text"
                         value={entry.text}
+                        onFocus={(e) => { if (entry.text === t.sample) e.currentTarget.select(); }}
                         onChange={(e) => updateEntry(entry.id, { text: e.target.value })}
-                        className="bg-transparent text-foreground text-xs font-medium border-b border-transparent focus:border-primary outline-none min-w-[48px]"
-                        style={{ fontSize: `${entry.fontSize}px` }}
+                        className="bg-transparent text-black p-0 m-0 border-0 outline-none min-w-[12px]"
+                        style={{ fontSize: `${entry.fontSize * previewScale}px`, lineHeight: 1.2, fontFamily: 'Helvetica, Arial, sans-serif', fieldSizing: 'content' } as React.CSSProperties}
                       />
                       <button
                         type="button"
                         onClick={() => removeEntry(entry.id)}
-                        className="text-muted-foreground hover:text-red-500 opacity-70"
+                        aria-label={common.remove}
+                        className="absolute left-full top-0 ml-1 rounded bg-white/90 p-0.5 text-zinc-600 hover:text-red-500"
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>
@@ -382,10 +428,10 @@ export function PDFFillWorkspace() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Pencil className="w-5 h-5 text-primary" />
-                    <h3 className="font-semibold text-base">Fill Form Fields</h3>
+                    <h3 className="font-semibold text-base">{t.panel}</h3>
                   </div>
                   <Badge variant="secondary" className="font-mono text-xs">
-                    {entries.length} Entr{entries.length === 1 ? 'y' : 'ies'}
+                    {t.fmt('count', { n: entries.length })}
                   </Badge>
                 </div>
 
@@ -395,36 +441,36 @@ export function PDFFillWorkspace() {
                     type="button"
                     size="sm"
                     variant="outline"
-                    className="text-xs gap-1"
-                    onClick={() => addTextEntry('Sample Text')}
+                    className="text-xs gap-1 px-1.5"
+                    onClick={() => addTextEntry(t.sample)}
                   >
-                    <Type className="w-3.5 h-3.5" /> Text
+                    <Type className="w-3.5 h-3.5" /> {t.text}
                   </Button>
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    className="text-xs gap-1"
+                    className="text-xs gap-1 px-1.5"
                     onClick={addCheckmark}
                   >
-                    <CheckSquare className="w-3.5 h-3.5" /> Check (✓)
+                    <CheckSquare className="w-3.5 h-3.5" /> {t.check}
                   </Button>
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    className="text-xs gap-1"
+                    className="text-xs gap-1 px-1.5"
                     onClick={addDateStamp}
                   >
-                    <Calendar className="w-3.5 h-3.5" /> Date
+                    <Calendar className="w-3.5 h-3.5" /> {t.date}
                   </Button>
                 </div>
 
                 {/* Detected AcroForm Fields if available */}
                 {detectedFields.length > 0 && (
                   <div className="space-y-3 border-t pt-4 max-h-72 overflow-y-auto pr-1">
-                    <Label className="text-xs font-semibold">Detected AcroForm Fields ({detectedFields.length}):</Label>
-                    {detectedFields.slice(0, 25).map((field, idx) => {
+                    <Label className="text-xs font-semibold">{t.fmt('fields', { n: detectedFields.length })}</Label>
+                    {detectedFields.map((field, idx) => {
                       const fieldDomId = `acroform-field-${idx}`;
                       if (field.kind === 'checkbox') {
                         return (
@@ -453,7 +499,7 @@ export function PDFFillWorkspace() {
                               onValueChange={(value) => setFieldValues((prev) => ({ ...prev, [field.name]: value }))}
                             >
                               <SelectTrigger id={fieldDomId} className="h-8 text-xs font-medium">
-                                <SelectValue placeholder={`Select ${field.name}...`} />
+                                <SelectValue placeholder={t.fmt('select', { f: field.name })} />
                               </SelectTrigger>
                               <SelectContent>
                                 {field.options.map((opt) => (
@@ -473,7 +519,7 @@ export function PDFFillWorkspace() {
                           </Label>
                           <Input
                             id={fieldDomId}
-                            placeholder={`Enter ${field.name}...`}
+                            placeholder={t.fmt('enter', { f: field.name })}
                             value={String(fieldValues[field.name] || '')}
                             onChange={(e) => setFieldValues(prev => ({ ...prev, [field.name]: e.target.value }))}
                             className="h-8 text-xs font-medium"
@@ -491,7 +537,7 @@ export function PDFFillWorkspace() {
                     className="w-full rounded-xl font-semibold gap-2"
                     onClick={handleFillPdf}
                   >
-                    <Check className="w-4 h-4" /> {isProcessing ? 'Saving Filled PDF...' : 'Save & Download Filled PDF'}
+                    <Check className="w-4 h-4" /> {isProcessing ? t.saving : t.save}
                   </Button>
                   <Button
                     type="button"
@@ -500,13 +546,15 @@ export function PDFFillWorkspace() {
                     className="w-full text-xs text-muted-foreground"
                     onClick={handleReset}
                   >
-                    <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> Start Over
+                    <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> {common.startOver}
                   </Button>
                 </div>
               </div>
 
               {resultUrl && (
                 <motion.div
+                  id="tool-result-card"
+                  style={{ scrollMarginTop: 96 }}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   className="bg-primary/5 border border-primary/20 rounded-2xl p-6 text-center space-y-4"
@@ -515,13 +563,13 @@ export function PDFFillWorkspace() {
                     <Check className="w-6 h-6" />
                   </div>
                   <div>
-                    <h4 className="font-semibold text-base">PDF Form Filled!</h4>
+                    <h4 className="font-semibold text-base">{t.doneTitle}</h4>
                     <p className="text-xs text-muted-foreground mt-1">
-                      All inputs, checkmarks, and annotations have been embedded.
+                      {t.doneBody}
                     </p>
                   </div>
                   <Button onClick={handleDownload} className="w-full font-semibold gap-2 rounded-xl">
-                    <Download className="w-4 h-4" /> Download Completed PDF
+                    <Download className="w-4 h-4" /> {t.download}
                   </Button>
                   <PostDownloadPanel refreshKey={resultUrl} />
                 </motion.div>

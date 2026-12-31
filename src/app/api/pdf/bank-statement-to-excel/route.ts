@@ -1,4 +1,6 @@
 import { apiError } from '@/lib/api-response';
+import { getBankColumns, normalizeEditedAmount } from '@/lib/bank-statement-locale';
+import { normalizeUiLocale } from '@/lib/locale-ui';
 import { parseBankStatement, parseFailureMessage, type TransactionRow } from '@/lib/bank-statement';
 import { openEditablePdf, pdfTextErrorMessage, pdfTextErrorStatus, sanitizeDownloadFileName } from '@/lib/pdf-api';
 import { extractPdfTextItems, itemsToLines, itemsToTableRows } from '@/lib/pdf-text';
@@ -19,9 +21,9 @@ function sanitizeCustomTransactions(value: unknown): TransactionRow[] | null {
     return {
       date: pick('date'),
       description: pick('description'),
-      debit: pick('debit'),
-      credit: pick('credit'),
-      balance: pick('balance'),
+      debit: normalizeEditedAmount(pick('debit')),
+      credit: normalizeEditedAmount(pick('credit')),
+      balance: normalizeEditedAmount(pick('balance')),
     } as TransactionRow;
   });
 }
@@ -58,7 +60,8 @@ function scoreParse(rows: TransactionRow[]): number {
   return rows.length * 10 + directed * 2 + withBalance;
 }
 
-async function buildFinancialXlsx(rows: TransactionRow[]): Promise<Buffer> {
+async function buildFinancialXlsx(rows: TransactionRow[], locale = 'en'): Promise<Buffer> {
+  const cols = getBankColumns(locale);
   const zip = new JSZip();
 
   zip.file(
@@ -95,7 +98,7 @@ async function buildFinancialXlsx(rows: TransactionRow[]): Promise<Buffer> {
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
   <sheets>
-    <sheet name="Bank Statement" sheetId="1" r:id="rId1"/>
+    <sheet name="${escapeXml(cols.sheet)}" sheetId="1" r:id="rId1"/>
   </sheets>
 </workbook>`
   );
@@ -130,7 +133,9 @@ async function buildFinancialXlsx(rows: TransactionRow[]): Promise<Buffer> {
 </styleSheet>`
   );
 
-  const headers = ['Date', 'Description', 'Withdrawals (Debit)', 'Deposits (Credit)', 'Ending Balance'];
+  const headers = locale === 'en'
+    ? ['Date', 'Description', 'Withdrawals (Debit)', 'Deposits (Credit)', 'Ending Balance']
+    : [cols.date, cols.description, cols.debit, cols.credit, cols.balance];
   let sheetDataXml = '<row r="1" ht="26" customHeight="1">';
   for (let c = 0; c < headers.length; c++) {
     const cellRef = `${colIndexToLetters(c)}1`;
@@ -171,7 +176,7 @@ async function buildFinancialXlsx(rows: TransactionRow[]): Promise<Buffer> {
     const lastDataRow = rows.length + 1;
     sheetDataXml += `<row r="${totalRowNum}" ht="20" customHeight="1">
       <c r="A${totalRowNum}" s="3" t="inlineStr"><is><t></t></is></c>
-      <c r="B${totalRowNum}" s="3" t="inlineStr"><is><t>Total</t></is></c>
+      <c r="B${totalRowNum}" s="3" t="inlineStr"><is><t>${escapeXml(cols.total)}</t></is></c>
       <c r="C${totalRowNum}" s="4"><f>SUM(C2:C${lastDataRow})</f><v>${sumDebits.toFixed(2)}</v></c>
       <c r="D${totalRowNum}" s="4"><f>SUM(D2:D${lastDataRow})</f><v>${sumCredits.toFixed(2)}</v></c>
       <c r="E${totalRowNum}" s="3" t="inlineStr"><is><t></t></is></c>
@@ -210,6 +215,7 @@ export async function POST(request: NextRequest) {
     const file = formData.get('file') as File | null;
     const format = (formData.get('format') as string) || 'xlsx';
     const customRowsJson = formData.get('transactions') as string | null;
+    const locale = normalizeUiLocale(String(formData.get('locale') ?? ''));
 
     let transactions: TransactionRow[] = [];
     let summary: import('@/lib/bank-statement').StatementSummary | undefined;
@@ -396,7 +402,10 @@ export async function POST(request: NextRequest) {
     }
 
     if (format === 'csv') {
-      const csvHeader = 'Date,Description,Withdrawal (Debit),Deposit (Credit),Balance\n';
+      const cols = getBankColumns(locale);
+      const csvHeader = locale === 'en'
+        ? 'Date,Description,Withdrawal (Debit),Deposit (Credit),Balance\n'
+        : `\uFEFF${[cols.date, cols.description, cols.debit, cols.credit, cols.balance].join(',')}\n`;
       const csvBody = transactions
         .map(
           t =>
@@ -414,7 +423,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const xlsxBuffer = await buildFinancialXlsx(transactions);
+    const xlsxBuffer = await buildFinancialXlsx(transactions, locale);
     const fileName = `${sanitizeDownloadFileName(baseName)}.xlsx`;
 
     return new NextResponse(new Uint8Array(xlsxBuffer), {

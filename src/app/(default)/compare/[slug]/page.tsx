@@ -8,6 +8,8 @@ import { AnimatedMeshBg } from '@/components/ui/animated-mesh-bg';
 import { AdUnit, ToolSkyscraperRail } from '@/components/ads/ad-unit';
 import { Button } from '@/components/ui/button';
 import { comparisonPages } from '@/lib/comparisons';
+import { NOINDEX_PAGES } from '@/lib/consolidated-pages';
+import { FACTS_CHECKED, getCompetitorSource } from '@/lib/verified-facts';
 import { getToolBySlug, type Tool } from '@/lib/tools-data';
 import { ADSENSE_REVIEW_MODE, DEFAULT_OG_IMAGE_URL, SITE_CONTENT_UPDATED, absoluteUrl, buildSerpTitle, ensureMetaDescription, getRobotsMetadata, organizationId } from '@/lib/seo';
 
@@ -47,7 +49,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       description: item.description,
       images: [DEFAULT_OG_IMAGE_URL],
     },
-    robots: getRobotsMetadata(!ADSENSE_REVIEW_MODE),
+    robots: getRobotsMetadata(!ADSENSE_REVIEW_MODE && !NOINDEX_PAGES.has(`/compare/${item.slug}`)),
   };
 }
 
@@ -70,6 +72,7 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
 
   const ToolIcon = tool.icon;
   const altName = item.alternatives[0] || 'Competitor';
+  const source = getCompetitorSource(item.slug);
 
   const schema = {
     '@context': 'https://schema.org',
@@ -143,11 +146,11 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
       )}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }} />
 
-      <main id="main-content" className="min-h-screen bg-background">
-        <section className="relative overflow-hidden border-b border-border/40">
+      <main id="main-content" className="min-h-screen">
+        <section className="page-hero relative overflow-hidden border-b border-border/70">
           <AnimatedMeshBg />
-          <div className="container relative z-10 mx-auto px-4 py-20 lg:px-8 md:py-28">
-            <div className="mb-10 text-sm text-muted-foreground">
+          <div className="container relative z-10 mx-auto px-4 py-8 lg:px-8 md:py-14">
+            <div className="mb-8 text-[13px] text-muted-foreground">
               <Link href="/" className="transition-colors hover:text-primary">Home</Link>
               <span className="mx-2">/</span>
               <Link href="/compare" className="transition-colors hover:text-primary">Compare</Link>
@@ -155,41 +158,41 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
               <span className="font-medium text-foreground">{item.title}</span>
             </div>
 
-            <div className="mb-10 flex flex-col items-center justify-center gap-6 md:flex-row md:gap-10">
-              <div className="flex flex-col items-center text-center">
-                <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary/70 text-primary-foreground shadow-xl ring-2 ring-primary/20">
-                  <ToolIcon className="h-10 w-10" />
+            <div className="mb-8 flex flex-row items-start justify-center gap-4 sm:gap-8 md:items-center md:gap-10">
+              <div className="flex min-w-0 max-w-[40%] flex-col items-center text-center">
+                <div className="icon-tile-solid mb-3 flex h-16 w-16 items-center justify-center rounded-[18px] md:h-20 md:w-20 md:rounded-[22px]">
+                  <ToolIcon className="h-8 w-8 md:h-10 md:w-10" />
                 </div>
-                <p className="text-2xl font-extrabold text-foreground">PdfPixels</p>
-                <p className="mt-1 text-sm text-muted-foreground">{tool.name}</p>
+                <p className="font-display break-words text-base font-bold leading-tight tracking-[-0.02em] text-foreground sm:text-xl md:text-2xl">PdfPixels</p>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-sm">{tool.name}</p>
               </div>
-              <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-border bg-muted shadow-lg">
-                <span className="text-lg font-black tracking-wider text-foreground">VS</span>
+              <div className="mt-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-card md:mt-0 md:h-14 md:w-14">
+                <span className="font-display text-xs font-bold text-muted-foreground md:text-base">VS</span>
               </div>
-              <div className="flex flex-col items-center text-center">
-                <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-2xl border-2 border-border bg-muted text-muted-foreground shadow-xl">
-                  <span className="px-2 text-center text-sm font-bold leading-tight">{altName}</span>
+              <div className="flex min-w-0 max-w-[40%] flex-col items-center text-center">
+                <div className="mb-3 flex h-16 w-16 items-center justify-center overflow-hidden rounded-[18px] border border-border bg-card text-muted-foreground md:h-20 md:w-20 md:rounded-[22px]">
+                  <span className="break-all px-1.5 text-center text-[11px] font-bold leading-tight md:text-sm">{altName}</span>
                 </div>
-                <p className="text-2xl font-extrabold text-foreground">{altName}</p>
-                <p className="mt-1 text-sm text-muted-foreground">Alternative</p>
+                <p className="font-display break-words text-base font-bold leading-tight tracking-[-0.02em] text-foreground sm:text-xl md:text-2xl">{altName}</p>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-sm">Alternative</p>
               </div>
             </div>
 
-            <h1 className="mx-auto mb-6 max-w-4xl text-center text-3xl font-extrabold leading-tight tracking-tight text-foreground md:text-4xl lg:text-5xl">
+            <h1 className="mx-auto mb-5 max-w-4xl text-center text-[1.75rem] sm:text-3xl font-bold leading-[1.15] text-foreground md:text-4xl lg:text-[2.75rem]">
               {item.title}
             </h1>
-            <p className="compare-summary mx-auto max-w-2xl text-center text-lg font-medium leading-relaxed text-muted-foreground">
+            <p className="compare-summary mx-auto max-w-2xl text-center text-base md:text-lg leading-relaxed text-muted-foreground">
               {item.description}
             </p>
           </div>
         </section>
 
-        <div className="container mx-auto px-4 py-12 lg:px-8 lg:py-16">
+        <div className="container mx-auto px-4 py-8 lg:px-8 lg:py-12">
           <div className="mx-auto max-w-5xl space-y-8">
             {/* Answer-first verdict block for direct AI citation & fast buyer scanning */}
             <section
               aria-labelledby="quick-verdict-heading"
-              className="rounded-[2rem] border border-primary/25 bg-primary/[0.04] p-6 shadow-sm md:p-8"
+              className="footer-cta-panel rounded-3xl p-5 sm:p-6 md:p-8"
             >
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-primary">
                 <Trophy className="h-4 w-4" />
@@ -203,7 +206,7 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
               </p>
             </section>
 
-            <section className="rounded-[2rem] border border-border bg-card p-6 shadow-sm md:p-8">
+            <section className="rounded-3xl border border-border bg-card p-5 sm:p-6 md:p-8">
               <h2 className="text-2xl font-bold text-foreground">Honest overview</h2>
               <p className="mt-4 text-sm leading-7 text-muted-foreground md:text-base">{item.overview}</p>
             </section>
@@ -216,7 +219,7 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
                 </h2>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+                <table className="w-full border-collapse text-left text-sm md:min-w-[640px] max-md:block max-md:[&_thead]:sr-only max-md:[&_tbody]:block max-md:[&_tbody_tr]:grid max-md:[&_tbody_tr]:gap-2 max-md:[&_tbody_tr]:p-5 max-md:[&_tbody_th]:p-0 max-md:[&_tbody_th]:whitespace-normal max-md:[&_td]:p-0 max-md:[&_td]:before:block max-md:[&_td]:before:text-xs max-md:[&_td]:before:font-semibold max-md:[&_td]:before:uppercase max-md:[&_td]:before:tracking-wider max-md:[&_td]:before:content-[attr(data-label)]">
                   <caption className="sr-only">{item.title} comparison matrix</caption>
                   <thead>
                     <tr className="border-b border-border bg-muted/20 text-xs font-bold uppercase tracking-wider text-muted-foreground">
@@ -231,10 +234,10 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
                         <th scope="row" className="px-6 py-4 font-semibold text-foreground align-top whitespace-nowrap">
                           {row.topic}
                         </th>
-                        <td className="px-6 py-4 text-foreground/90 leading-6 align-top">
+                        <td data-label="PdfPixels" className="px-6 py-4 text-foreground/90 leading-6 align-top before:text-primary">
                           {row.pdfpixels}
                         </td>
-                        <td className="px-6 py-4 text-muted-foreground leading-6 align-top">
+                        <td data-label={altName} className="px-6 py-4 text-muted-foreground leading-6 align-top">
                           {row.alternative}
                         </td>
                       </tr>
@@ -242,12 +245,21 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
                   </tbody>
                 </table>
               </div>
+              <p className="border-t border-border px-5 py-3 text-xs leading-5 text-muted-foreground">
+                {source ? (
+                  <>
+                    {altName} details checked on {FACTS_CHECKED} against{' '}
+                    <a href={source.url} target="_blank" rel="noopener noreferrer nofollow" className="font-medium text-primary hover:underline">{source.label}</a>.{' '}
+                  </>
+                ) : null}
+                Prices and limits change, so confirm with the provider.
+              </p>
             </section>
 
             <AdUnit placement="in-article" className="my-6" />
 
             <section className="grid gap-6 md:grid-cols-2">
-              <div className="rounded-[2rem] border border-border bg-card p-6 shadow-sm md:p-8">
+              <div className="rounded-3xl border border-border bg-card p-5 sm:p-6 md:p-8">
                 <h2 className="flex items-center gap-2 text-xl font-bold text-foreground">
                   <Check className="h-5 w-5 text-emerald-500" />
                   Choose PdfPixels when
@@ -261,15 +273,15 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
                   ))}
                 </ul>
               </div>
-              <div className="rounded-[2rem] border border-border bg-card p-6 shadow-sm md:p-8">
+              <div className="rounded-3xl border border-border bg-card p-5 sm:p-6 md:p-8">
                 <h2 className="flex items-center gap-2 text-xl font-bold text-foreground">
-                  <Sparkles className="h-5 w-5 text-violet-500" />
+                  <Sparkles className="h-5 w-5 text-primary" />
                   Choose {altName} when
                 </h2>
                 <ul className="mt-4 space-y-3">
                   {item.whenToChooseAlt.map((line) => (
                     <li key={line} className="flex items-start gap-2 text-sm leading-6 text-muted-foreground">
-                      <Zap className="mt-0.5 h-4 w-4 shrink-0 text-violet-500" />
+                      <Zap className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                       <span>{line}</span>
                     </li>
                   ))}
@@ -277,10 +289,10 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
               </div>
             </section>
 
-            <section className="relative overflow-hidden rounded-[2rem] border border-border p-8 shadow-xl md:p-10">
+            <section className="footer-cta-panel relative overflow-hidden rounded-3xl p-6 md:p-10">
               <div className="relative z-10">
                 <div className="mb-6 flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-violet-500 text-white shadow-lg">
+                  <div className="icon-tile-solid flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
                     <Trophy className="h-5 w-5" />
                   </div>
                   <h2 className="text-2xl font-bold text-foreground">Verdict</h2>
@@ -300,7 +312,7 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
             </section>
 
             {item.faqs.length > 0 && (
-              <section className="rounded-[2rem] border border-border bg-card p-6 shadow-sm md:p-8">
+              <section className="rounded-3xl border border-border bg-card p-5 sm:p-6 md:p-8">
                 <h2 className="flex items-center gap-2 text-2xl font-bold text-foreground">
                   <Shield className="h-6 w-6 text-sky-500" />
                   FAQ
@@ -317,7 +329,7 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
             )}
 
             {relatedTools.length > 0 && (
-              <section className="rounded-[2rem] border border-border bg-card p-6 shadow-sm md:p-8 space-y-4">
+              <section className="rounded-3xl border border-border bg-card p-5 sm:p-6 md:p-8 space-y-4">
                 <h2 className="text-xl font-bold text-foreground">
                   Matching free PdfPixels tools
                 </h2>
@@ -337,13 +349,13 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
             )}
 
             <section className="flex flex-col flex-wrap items-center justify-center gap-4 pt-4 sm:flex-row">
-              <Button asChild size="lg" className="btn-premium rounded-2xl px-8 shadow-xl shadow-primary/20 transition-all hover:-translate-y-1">
+              <Button asChild size="lg" className="btn-premium h-auto min-h-11 max-w-full whitespace-normal rounded-xl px-7 py-2.5 text-center">
                 <Link href={`/tools/${tool.slug}`} className="inline-flex items-center gap-2">
                   Try {tool.name}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
-              <Button asChild variant="outline" size="lg" className="rounded-2xl px-8 transition-all hover:-translate-y-1">
+              <Button asChild variant="outline" size="lg" className="h-auto min-h-11 max-w-full whitespace-normal rounded-xl px-7 py-2.5 text-center">
                 <Link href="/compare">View all comparisons</Link>
               </Button>
             </section>

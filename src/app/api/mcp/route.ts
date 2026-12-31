@@ -96,7 +96,7 @@ const MCP_TOOLS = [
       properties: {
         task: {
           type: 'string',
-          description: 'User task description (e.g. shrink PDF under 2MB for USCIS)',
+          description: 'User task description (e.g. shrink PDF under 2MB)',
         },
         includeA2ui: {
           type: 'boolean',

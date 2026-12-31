@@ -138,7 +138,7 @@ const ARCHITECTURE_COMPARISON: Array<{
   },
   {
     dimension: 'HIPAA / PHI & Legal Privilege',
-    clientSide: 'Safe offline execution in browser memory without external API storage or logging.',
+    clientSide: 'Files are processed in browser memory without external API storage or logging.',
     cloudSaas: 'Prohibited on free plans without a signed Business Associate Agreement (BAA).',
   },
   {
@@ -153,7 +153,7 @@ const ARCHITECTURE_COMPARISON: Array<{
   },
   {
     dimension: 'Offline / Airplane Mode Support',
-    clientSide: 'Supported once initial route JS chunk is loaded in browser cache.',
+    clientSide: 'Keeps working offline once your file is open. Loading the page needs a connection.',
     cloudSaas: 'Impossible — requires live bidirectional connectivity to remote job queues.',
   },
 ];
@@ -182,7 +182,7 @@ const COMMERCIAL_FRICTION_MATRIX: Array<{
   {
     workflow: 'Permanent PDF Redaction & PII Scrub',
     engineMode: '100% Client-Side (pdfjs-dist + Canvas + pdf-lib)',
-    clientCeiling: 'Up to 50 MB; 150 DPI pixel rasterization',
+    clientCeiling: 'Up to 50 MB; 300 DPI pixel rasterization',
     typicalCloudLimit: 'Redaction locked behind Pro tiers; uploads PHI',
     paywallAvoidance: 'Local SSN/EIN/IBAN boxing with zero upload',
   },
@@ -591,13 +591,13 @@ export default function ClientSideVsCloudBenchmarkPage() {
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {[
                   {
-                    title: 'Merge PDFs Offline',
+                    title: 'Merge PDFs Locally',
                     desc: 'Combine up to 20 PDFs directly in browser RAM with zero server upload.',
                     href: '/tools/merge-pdf',
                   },
                   {
                     title: 'Permanent PDF Redaction',
-                    desc: 'Raster-scrub SSNs, EINs & IBANs at 150 DPI locally for HIPAA & GDPR safety.',
+                    desc: 'Raster-scrub SSNs, EINs & IBANs at 300 DPI locally for HIPAA & GDPR safety.',
                     href: '/tools/redact-pdf',
                   },
                   {

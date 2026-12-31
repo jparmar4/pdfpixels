@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { getToolAnchor } from '@/lib/internal-links';
+import { VerifiedFactsSection } from '@/components/seo/verified-facts';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowRight, Wrench, BookMarked, ChevronLeft } from 'lucide-react';
@@ -22,7 +24,7 @@ export async function generateMetadata({ params }: GlossaryTermPageProps): Promi
   const term = getGlossaryTerm(slug);
   if (!term) return {};
   return {
-    title: buildSerpTitle(`What Is ${term.term}? ${term.term.split(' ').length > 2 ? 'Explained' : 'Definition'}`),
+    title: buildSerpTitle(term.seoTitle ?? `What Is ${term.term}? ${term.term.split(' ').length > 2 ? 'Explained' : 'Definition'}`),
     description: ensureMetaDescription(
       term.shortDef,
       'Plain-English technical guide, standards context, and free PdfPixels tools.',
@@ -109,6 +111,8 @@ export default async function GlossaryTermPage({ params }: GlossaryTermPageProps
             ))}
           </article>
 
+          <VerifiedFactsSection path={`/glossary/${term.slug}`} className="mt-8" />
+
           {tools.length > 0 && (
             <section className="mt-10">
               <h2 className="text-xl font-extrabold tracking-tight mb-4 flex items-center gap-2">
@@ -122,7 +126,7 @@ export default async function GlossaryTermPage({ params }: GlossaryTermPageProps
                     className="group rounded-xl border border-border/50 bg-card/50 p-4 hover:border-primary/30 transition-all"
                   >
                     <span className="flex items-center justify-between gap-2 text-sm font-bold text-foreground group-hover:text-primary transition-colors">
-                      {tool!.name} <ArrowRight className="w-4 h-4 flex-shrink-0" />
+                      {getToolAnchor(tool!.slug, tool!.name)} <ArrowRight className="w-4 h-4 flex-shrink-0" />
                     </span>
                     <p className="text-xs text-muted-foreground mt-1 leading-relaxed line-clamp-2">{tool!.description}</p>
                   </Link>

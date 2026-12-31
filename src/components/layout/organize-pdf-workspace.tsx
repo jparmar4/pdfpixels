@@ -19,6 +19,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useActiveTool } from '@/hooks/use-active-tool';
+import { getOrganizeCopy } from '@/lib/locale-organize-ui';
+import { getPdfCommonCopy, localizeToolError } from '@/lib/locale-table';
+import { resolveDictionaryLocale } from '@/lib/locale-ui';
 import { useConsumeChainedFile } from '@/hooks/use-consume-chained-file';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
@@ -45,6 +48,9 @@ interface SourceDocEntry {
 
 export function OrganizePdfWorkspace() {
   const { activeTool, reset } = useActiveTool();
+  const locale = resolveDictionaryLocale(activeTool?.locale);
+  const t = getOrganizeCopy(locale);
+  const common = getPdfCommonCopy(locale);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const nextUidRef = useRef(1);
 
@@ -64,6 +70,10 @@ export function OrganizePdfWorkspace() {
     };
   }, [resultUrl]);
 
+  useEffect(() => {
+    setResultUrl(null);
+  }, [pages]);
+
   const pushHistory = useCallback((snapshot: PageItem[]) => {
     setHistory((prev) => [...prev.slice(-14), snapshot]);
   }, []);
@@ -73,13 +83,16 @@ export function OrganizePdfWorkspace() {
       (f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'),
     );
     if (incoming.length === 0) {
-      toast.error('Please select PDF files only.');
+      toast.error(t.onlyPdf);
       return;
     }
 
     setIsLoading(true);
     try {
-      const pdfjs = await import('pdfjs-dist');
+      const [{ PDFDocument }, pdfjs] = await Promise.all([
+        import('pdf-lib'),
+        import('pdfjs-dist'),
+      ]);
       pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
 
       const newSources = new Map(sources);
@@ -87,17 +100,31 @@ export function OrganizePdfWorkspace() {
 
       for (const file of incoming) {
         if (file.size === 0) {
-          toast.warning(`Skipped empty file "${file.name}".`);
+          toast.warning(t.fmt('empty', { f: file.name }));
           continue;
         }
         if (file.size > 50 * 1024 * 1024) {
-          toast.warning(`Skipped "${file.name}" (over 50 MB limit).`);
+          toast.warning(t.fmt('big', { f: file.name }));
           continue;
         }
         const sourceId = `src-${nextUidRef.current++}`;
         const rawBytes = await file.arrayBuffer();
         // Store an independent copy for pdf-lib export because pdfjs transfers/detaches buffers
         const exportCopy = rawBytes.slice(0);
+        try {
+          const probe = await PDFDocument.load(exportCopy.slice(0), { ignoreEncryption: true });
+          if (probe.isEncrypted) {
+            toast.error(t.fmt('locked', { f: file.name }));
+            continue;
+          }
+          if (probe.getPageCount() === 0) {
+            toast.warning(t.fmt('noPages', { f: file.name }));
+            continue;
+          }
+        } catch {
+          toast.error(t.fmt('unreadable', { f: file.name }));
+          continue;
+        }
         const doc = await pdfjs.getDocument({
           data: new Uint8Array(rawBytes),
           cMapUrl: '/pdfjs/cmaps/',
@@ -107,7 +134,7 @@ export function OrganizePdfWorkspace() {
 
         const previewThumbLimit = 80;
         if (doc.numPages > previewThumbLimit) {
-          toast.info(`"${file.name}" has ${doc.numPages} pages. All pages stay in the export; the first ${previewThumbLimit} show thumbnails.`);
+          toast.info(t.fmt('many', { f: file.name, n: doc.numPages, m: previewThumbLimit }));
         }
 
         newSources.set(sourceId, { id: sourceId, name: file.name, bytes: exportCopy });
@@ -118,7 +145,7 @@ export function OrganizePdfWorkspace() {
             try {
               const page = await doc.getPage(p);
               const baseVp = page.getViewport({ scale: 1 });
-              const scale = Math.min(0.45, 190 / Math.max(1, baseVp.width));
+              const scale = Math.min(1, 360 / Math.max(1, baseVp.width));
               const vp = page.getViewport({ scale });
               const canvas = document.createElement('canvas');
               canvas.width = Math.max(1, Math.floor(vp.width));
@@ -129,7 +156,7 @@ export function OrganizePdfWorkspace() {
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
               }
               await page.render({ canvas, viewport: vp }).promise;
-              thumbUrl = canvas.toDataURL('image/jpeg', 0.72);
+              thumbUrl = canvas.toDataURL('image/jpeg', 0.8);
               page.cleanup();
             } catch {
               thumbUrl = null;
@@ -158,14 +185,14 @@ export function OrganizePdfWorkspace() {
           setOutputName(incoming[0].name.replace(/\.pdf$/i, '') + '-organized.pdf');
         }
         setResultUrl(null);
-        toast.success(`Loaded ${addedItems.length} page${addedItems.length === 1 ? '' : 's'} — drag cards to reorder!`);
+        toast.success(t.fmt('loaded', { n: addedItems.length }));
       }
     } catch {
-      toast.error('Could not read one or more PDFs. If password-protected, unlock them first.');
+      toast.error(t.loadFailed);
     } finally {
       setIsLoading(false);
     }
-  }, [pages.length, pushHistory, sources]);
+  }, [pages.length, pushHistory, sources, t]);
 
   useConsumeChainedFile(
     (chained) => void loadPdfFiles([chained]),
@@ -223,7 +250,7 @@ export function OrganizePdfWorkspace() {
     if (pages.length < 2) return;
     pushHistory(pages);
     setPages((prev) => [...prev].reverse());
-    toast.success('Reversed page order');
+    toast.success(t.reversed);
   };
 
   const insertBlankPage = (afterIndex?: number) => {
@@ -231,7 +258,7 @@ export function OrganizePdfWorkspace() {
     const blank: PageItem = {
       uid: `pg-${nextUidRef.current++}`,
       sourceId: 'blank-a4',
-      sourceName: 'Blank A4 Page',
+      sourceName: t.blankA4,
       sourcePageIndex: 0,
       rotation: 0,
       thumbUrl: null,
@@ -245,14 +272,27 @@ export function OrganizePdfWorkspace() {
 
   const handleExport = async () => {
     if (pages.length === 0) {
-      toast.error('Add at least one PDF page before exporting.');
+      toast.error(t.needPage);
       return;
     }
     setIsExporting(true);
     try {
       const { PDFDocument, degrees } = await import('pdf-lib');
       const outDoc = await PDFDocument.create();
-      const loadedCache = new Map<string, Awaited<ReturnType<typeof PDFDocument.load>>>();
+      // Copy each source's pages in one call so shared fonts and images are
+      // embedded once instead of once per page.
+      type OutPage = ReturnType<typeof outDoc.addPage>;
+      const copiedByUid = new Map<string, OutPage>();
+      for (const entry of sources.values()) {
+        const items = pages.filter((item) => item.sourceId === entry.id && !item.isBlank);
+        if (items.length === 0) continue;
+        const srcDoc = await PDFDocument.load(entry.bytes.slice(0), { ignoreEncryption: true });
+        if (srcDoc.isEncrypted) {
+          throw new Error(`"${entry.name}" is password-protected — unlock it before organizing.`);
+        }
+        const copied = await outDoc.copyPages(srcDoc, items.map((item) => item.sourcePageIndex));
+        items.forEach((item, i) => copiedByUid.set(item.uid, copied[i]));
+      }
 
       for (const item of pages) {
         if (item.isBlank || item.sourceId === 'blank-a4') {
@@ -260,17 +300,11 @@ export function OrganizePdfWorkspace() {
           if (item.rotation) blank.setRotation(degrees(item.rotation));
           continue;
         }
-        const entry = sources.get(item.sourceId);
-        if (!entry) continue;
-        let srcDoc = loadedCache.get(entry.id);
-        if (!srcDoc) {
-          srcDoc = await PDFDocument.load(entry.bytes.slice(0), { ignoreEncryption: true });
-          loadedCache.set(entry.id, srcDoc);
-        }
-        const [copied] = await outDoc.copyPages(srcDoc, [item.sourcePageIndex]);
+        const copied = copiedByUid.get(item.uid);
+        if (!copied) continue;
         if (item.rotation) {
           const currentRot = copied.getRotation().angle;
-          copied.setRotation(degrees((currentRot + item.rotation) % 360));
+          copied.setRotation(degrees((((currentRot + item.rotation) % 360) + 360) % 360));
         }
         outDoc.addPage(copied);
       }
@@ -283,9 +317,9 @@ export function OrganizePdfWorkspace() {
         return url;
       });
       setResultSize(blob.size);
-      toast.success(`Organized PDF ready (${pages.length} pages · ${(blob.size / 1024).toFixed(1)} KB)`);
-    } catch {
-      toast.error('Failed to assemble organized PDF.');
+      toast.success(t.fmt('ready', { n: pages.length, kb: (blob.size / 1024).toFixed(1) }));
+    } catch (err) {
+      toast.error(localizeToolError(err, locale, t.failed));
     } finally {
       setIsExporting(false);
     }
@@ -307,7 +341,7 @@ export function OrganizePdfWorkspace() {
       processedSize: resultSize,
       formatLabel: 'PDF',
     });
-    toast.success('Download started');
+    toast.success(common.downloadStarted);
   };
 
   const handleReset = () => {
@@ -334,14 +368,14 @@ export function OrganizePdfWorkspace() {
 
       <PrivateModeBadge
         className="mb-3"
-        description="Every PDF page thumbnail is rendered locally in your browser. Zero uploads, zero daily caps, and unlimited page sorting."
+        description={t.private}
       />
 
       <ToolLimitNotice
         limits={[
-          'Multi-PDF supported (up to 50 MB each · every page stays in the export)',
-          '100% Browser-Native · Zero daily task limit · No watermarks or signup',
-          'Drag thumbnails on desktop, or tap ← / → arrow controls on mobile',
+          t.l1,
+          t.l2,
+          t.l3,
         ]}
       />
 
@@ -359,33 +393,26 @@ export function OrganizePdfWorkspace() {
 
       {pages.length === 0 ? (
         <div
-          role="button"
-          tabIndex={0}
+          data-dropzone=""
           onClick={() => !isLoading && fileInputRef.current?.click()}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              if (!isLoading) fileInputRef.current?.click();
-            }
-          }}
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault();
             if (e.dataTransfer.files?.length) void loadPdfFiles(e.dataTransfer.files);
           }}
-          className="mt-4 cursor-pointer rounded-[2rem] border-2 border-dashed border-primary/40 bg-card/75 p-7 md:p-8 text-center shadow-premium transition-colors hover:border-primary hover:bg-primary/[0.04]"
+          className="premium-dropzone workspace-dropzone mt-4 cursor-pointer rounded-3xl"
         >
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/12 text-primary">
+          <div className="icon-tile-solid mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-[18px] md:h-16 md:w-16">
             <Upload className="h-7 w-7" />
           </div>
-          <h2 className="text-lg sm:text-xl font-bold text-foreground">
-            {isLoading ? 'Rendering page thumbnails…' : 'Drop one or more PDFs to organize pages visually'}
+          <h2 className="text-xl md:text-2xl font-bold text-foreground">
+            {isLoading ? t.rendering : t.drop}
           </h2>
-          <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground">
-            Mix pages from multiple PDFs, rotate sideways scans, delete blanks, or duplicate sheets in seconds.
+          <p className="mx-auto mt-2 max-w-lg text-[13px] sm:text-sm leading-6 text-muted-foreground">
+            {t.dropSub}
           </p>
-          <Button type="button" className="btn-premium mt-4 rounded-xl px-6 font-bold" disabled={isLoading}>
-            {isLoading ? 'Loading PDFs…' : 'Choose PDF File(s)'}
+          <Button type="button" className="btn-premium mt-5 h-12 rounded-xl px-8 text-[15px] font-semibold" disabled={isLoading}>
+            {isLoading ? t.loading : t.choose}
           </Button>
         </div>
       ) : (
@@ -394,28 +421,28 @@ export function OrganizePdfWorkspace() {
           <div className="sticky top-16 z-30 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-border/60 bg-card/95 p-3 shadow-premium backdrop-blur-md">
             <div className="flex flex-wrap items-center gap-2">
               <Button type="button" size="sm" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isLoading} className="gap-1.5 rounded-xl text-xs">
-                <FilePlus2 className="h-3.5 w-3.5" /> Add PDF
+                <FilePlus2 className="h-3.5 w-3.5" /> {t.addPdf}
               </Button>
               <Button type="button" size="sm" variant="outline" onClick={() => insertBlankPage()} className="gap-1.5 rounded-xl text-xs">
-                <Plus className="h-3.5 w-3.5" /> Blank Page
+                <Plus className="h-3.5 w-3.5" /> {t.blank}
               </Button>
               <Button type="button" size="sm" variant="outline" onClick={() => rotateAll(90)} className="gap-1.5 rounded-xl text-xs">
-                <RotateCw className="h-3.5 w-3.5" /> Rotate All
+                <RotateCw className="h-3.5 w-3.5" /> {t.rotAll}
               </Button>
               <Button type="button" size="sm" variant="outline" onClick={reverseOrder} className="gap-1.5 rounded-xl text-xs">
-                <FlipHorizontal2 className="h-3.5 w-3.5" /> Reverse
+                <FlipHorizontal2 className="h-3.5 w-3.5" /> {t.reverse}
               </Button>
               <Button type="button" size="sm" variant="outline" onClick={handleUndo} disabled={history.length === 0} className="gap-1.5 rounded-xl text-xs">
-                <Undo2 className="h-3.5 w-3.5" /> Undo
+                <Undo2 className="h-3.5 w-3.5" /> {t.undo}
               </Button>
               <Badge variant="secondary" className="font-mono text-xs">
-                {pages.length} page{pages.length === 1 ? '' : 's'}
+                {common.fmt('pages', { n: pages.length })}
               </Badge>
             </div>
 
             <div className="flex items-center gap-2">
               <Button type="button" size="sm" variant="ghost" onClick={handleReset} className="text-xs text-muted-foreground">
-                Reset
+                {t.reset}
               </Button>
               <Button
                 type="button"
@@ -425,19 +452,19 @@ export function OrganizePdfWorkspace() {
                 className="btn-premium gap-1.5 rounded-xl px-4 font-bold text-xs"
               >
                 <Download className="h-3.5 w-3.5" />
-                {isExporting ? 'Building PDF…' : 'Export Organized PDF'}
+                {isExporting ? t.building : t.export}
               </Button>
             </div>
           </div>
 
           {resultUrl && (
-            <div className="space-y-3 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-4">
+            <div className="result-panel-premium space-y-3 rounded-2xl p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm font-bold text-emerald-800 dark:text-emerald-300">
-                  Organized PDF ready — {pages.length} pages · {(resultSize / 1024).toFixed(1)} KB
+                  {t.fmt('ready', { n: pages.length, kb: (resultSize / 1024).toFixed(1) })}
                 </p>
-                <Button type="button" onClick={handleDownload} className="gap-2 rounded-xl font-bold">
-                  <Download className="h-4 w-4" /> Download {outputName}
+                <Button type="button" onClick={handleDownload} className="gap-2 rounded-xl font-bold max-w-full h-auto min-h-9 whitespace-normal break-all">
+                  <Download className="h-4 w-4" /> {t.fmt('downloadF', { f: outputName })}
                 </Button>
               </div>
               <PostDownloadPanel
@@ -455,7 +482,10 @@ export function OrganizePdfWorkspace() {
               <div
                 key={item.uid}
                 draggable
-                onDragStart={() => setDragIndex(idx)}
+                onDragStart={(e) => {
+                  e.dataTransfer.setData('text/plain', String(idx));
+                  setDragIndex(idx);
+                }}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={() => {
                   if (dragIndex !== null && dragIndex !== idx) {
@@ -472,29 +502,29 @@ export function OrganizePdfWorkspace() {
                   {item.thumbUrl ? (
                     <img
                       src={item.thumbUrl}
-                      alt={`Page ${idx + 1} from ${item.sourceName}`}
+                      alt={t.fmt('alt', { n: idx + 1, f: item.sourceName })}
                       draggable={false}
-                      style={{ transform: `rotate(${item.rotation}deg)` }}
+                      style={{ transform: `rotate(${item.rotation}deg)${item.rotation % 180 ? ' scale(0.75)' : ''}` }}
                       className="max-h-full max-w-full object-contain transition-transform duration-200"
                     />
                   ) : (
                     <div className="flex flex-col items-center justify-center p-2 text-center text-[11px] text-muted-foreground">
                       <LayoutGrid className="mb-1 h-5 w-5 opacity-40" />
-                      {item.isBlank ? 'Blank A4' : `Page ${item.sourcePageIndex + 1}`}
+                      {item.isBlank ? t.blankShort : common.fmt('pageN', { n: item.sourcePageIndex + 1 })}
                     </div>
                   )}
                   <span className="absolute left-1.5 top-1.5 rounded-md bg-foreground/85 px-1.5 py-0.5 font-mono text-[10px] font-bold text-background">
                     #{idx + 1}
                   </span>
                   {item.rotation !== 0 && (
-                    <span className="absolute right-1.5 top-1.5 rounded-md bg-primary/90 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                    <span className="absolute right-1.5 top-1.5 rounded-md bg-brand px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
                       {item.rotation}°
                     </span>
                   )}
                 </div>
 
                 <p className="mt-1.5 truncate text-center text-[10px] font-medium text-muted-foreground" title={item.sourceName}>
-                  {item.isBlank ? 'Blank A4' : `${item.sourceName} · p.${item.sourcePageIndex + 1}`}
+                  {item.isBlank ? t.blankShort : `${item.sourceName} · p.${item.sourcePageIndex + 1}`}
                 </p>
 
                 <div className="mt-2 grid grid-cols-5 gap-1">
@@ -502,45 +532,45 @@ export function OrganizePdfWorkspace() {
                     type="button"
                     onClick={() => movePage(idx, idx - 1)}
                     disabled={idx === 0}
-                    title="Move page left"
-                    aria-label={`Move page ${idx + 1} left`}
-                    className="inline-flex h-8 items-center justify-center rounded-lg border border-border/60 bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground disabled:opacity-30"
+                    title={t.mLeft}
+                    aria-label={`${t.mLeft} (${idx + 1})`}
+                    className="workspace-option inline-flex h-8 items-center justify-center rounded-lg border disabled:opacity-30"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => rotatePage(item.uid, -90)}
-                    title="Rotate left 90°"
-                    aria-label={`Rotate page ${idx + 1} left`}
-                    className="inline-flex h-8 items-center justify-center rounded-lg border border-border/60 bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                    title={t.rLeft}
+                    aria-label={`${t.rLeft} (${idx + 1})`}
+                    className="workspace-option inline-flex h-8 items-center justify-center rounded-lg border"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => rotatePage(item.uid, 90)}
-                    title="Rotate right 90°"
-                    aria-label={`Rotate page ${idx + 1} right`}
-                    className="inline-flex h-8 items-center justify-center rounded-lg border border-border/60 bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                    title={t.rRight}
+                    aria-label={`${t.rRight} (${idx + 1})`}
+                    className="workspace-option inline-flex h-8 items-center justify-center rounded-lg border"
                   >
                     <RotateCw className="h-3.5 w-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => duplicatePage(idx)}
-                    title="Duplicate page"
-                    aria-label={`Duplicate page ${idx + 1}`}
-                    className="inline-flex h-8 items-center justify-center rounded-lg border border-border/60 bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                    title={t.dup}
+                    aria-label={`${t.dup} (${idx + 1})`}
+                    className="workspace-option inline-flex h-8 items-center justify-center rounded-lg border"
                   >
                     <Copy className="h-3.5 w-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => deletePage(item.uid)}
-                    title="Delete page"
-                    aria-label={`Delete page ${idx + 1}`}
-                    className="inline-flex h-8 items-center justify-center rounded-lg border border-border/60 bg-background text-muted-foreground hover:border-destructive hover:text-destructive"
+                    title={t.del}
+                    aria-label={`${t.del} (${idx + 1})`}
+                    className="inline-flex h-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-(--control-shadow) hover:border-destructive hover:text-destructive"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -551,7 +581,7 @@ export function OrganizePdfWorkspace() {
                     onClick={() => movePage(idx, idx + 1)}
                     className="mt-1 inline-flex h-6 w-full items-center justify-center gap-1 rounded-md text-[10px] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground sm:hidden"
                   >
-                    Move right <ArrowRight className="h-3 w-3" />
+                    {t.mRight} <ArrowRight className="h-3 w-3" />
                   </button>
                 )}
               </div>

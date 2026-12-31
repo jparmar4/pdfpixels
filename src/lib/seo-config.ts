@@ -110,8 +110,8 @@ export const faqData = [
   },
   {
     question: 'How do I convert a Word document to PDF for free?',
-    answer: 'Upload a DOC or DOCX file to Word to PDF on PdfPixels and download a standard PDF. No Microsoft 365 subscription is required. When the Office conversion engine is available, layout is preserved; otherwise text, lists, tables, and images are placed into a clean PDF.',
-    keywords: ['word to pdf free', 'convert docx to pdf online', 'doc to pdf converter', 'word to pdf no subscription'],
+    answer: 'Upload a DOCX file to Word to PDF on PdfPixels and download a standard PDF. No Microsoft 365 subscription is required. When the Office conversion engine is available, layout is preserved; otherwise text, lists, tables, and images are placed into a clean PDF.',
+    keywords: ['word to pdf free', 'convert docx to pdf online', 'word to pdf no subscription'],
   },
   {
     question: 'How do I compress an image online for free?',

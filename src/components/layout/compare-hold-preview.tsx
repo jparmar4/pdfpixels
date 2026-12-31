@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { Eye } from 'lucide-react';
 import { useSpaceCompareHold } from '@/hooks/use-pro-tool-shortcuts';
+import { useActiveTool } from '@/hooks/use-active-tool';
+import { getConvertDictionary } from '@/lib/locale-convert-ui';
 import { cn } from '@/lib/utils';
 
 interface CompareHoldPreviewProps {
@@ -27,6 +29,8 @@ export function CompareHoldPreview({
   imgClassName,
 }: CompareHoldPreviewProps) {
   const spaceHeld = useSpaceCompareHold();
+  const { activeTool } = useActiveTool();
+  const copy = getConvertDictionary(activeTool?.locale);
   const [pointerHeld, setPointerHeld] = useState(false);
   const [fileUrl, setFileUrl] = useState<string | null>(null);
 
@@ -47,7 +51,7 @@ export function CompareHoldPreview({
     <div className={cn('relative flex items-center justify-center overflow-hidden rounded-[1.35rem]', containerClassName)}>
       <img
         src={showingOriginal && resolvedOriginal ? resolvedOriginal : processedSrc}
-        alt={showingOriginal ? 'Original source preview' : alt}
+        alt={showingOriginal ? copy.originalPreview : alt}
         loading="lazy"
         decoding="async"
         className={cn('max-h-full max-w-full object-contain transition-opacity duration-75', imgClassName)}
@@ -68,7 +72,7 @@ export function CompareHoldPreview({
           )}
         >
           <Eye className="h-3.5 w-3.5" />
-          {showingOriginal ? 'Original Preview' : 'Hold Space / Press to Compare'}
+          {showingOriginal ? copy.originalPreview : copy.holdCompare}
         </button>
       )}
     </div>

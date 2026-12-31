@@ -1,0 +1,15 @@
+import { createLocaleTable } from '@/lib/locale-table';
+
+export const getFeatureCopy = createLocaleTable({
+  bgColor: ['Background color', 'Cor de fundo', 'Color de fondo', 'Couleur de fond', 'Hintergrundfarbe', '背景色', 'Colore di sfondo', 'Achtergrondkleur'],
+  bgHint: ['Fills transparent areas, since JPG has no transparency.', 'Preenche as áreas transparentes, pois o JPG não tem transparência.', 'Rellena las zonas transparentes, ya que JPG no admite transparencia.', 'Remplit les zones transparentes, car le JPG ne gère pas la transparence.', 'Füllt transparente Bereiche, da JPG keine Transparenz unterstützt.', 'JPGは透過に対応していないため、透明部分を塗りつぶします。', 'Riempie le aree trasparenti, perché il JPG non supporta la trasparenza.', 'Vult transparante delen, omdat JPG geen transparantie ondersteunt.'],
+  find: ['Find and redact text', 'Localizar e tarjar texto', 'Buscar y censurar texto', 'Rechercher et biffer du texte', 'Text suchen und schwärzen', 'テキストを検索して黒塗り', 'Trova e oscura testo', 'Tekst zoeken en zwartlakken'],
+  findPh: ['Names or words, separated by commas', 'Nomes ou palavras, separados por vírgula', 'Nombres o palabras, separados por comas', 'Noms ou mots, séparés par des virgules', 'Namen oder Wörter, durch Kommas getrennt', '名前や語句をカンマ区切りで入力', 'Nomi o parole, separati da virgole', 'Namen of woorden, gescheiden door komma’s'],
+  findBtn: ['Find', 'Buscar', 'Buscar', 'Rechercher', 'Suchen', '検索', 'Trova', 'Zoeken'],
+  wholeWord: ['Whole words only', 'Somente palavras inteiras', 'Solo palabras completas', 'Mots entiers uniquement', 'Nur ganze Wörter', '単語単位で一致', 'Solo parole intere', 'Alleen hele woorden'],
+  notFound: ['No matches for “{q}”. Scanned pages need OCR first.', 'Nenhum resultado para “{q}”. Páginas digitalizadas precisam de OCR antes.', 'Sin resultados para «{q}». Las páginas escaneadas necesitan OCR antes.', 'Aucun résultat pour « {q} ». Les pages numérisées nécessitent d’abord un OCR.', 'Keine Treffer für „{q}“. Gescannte Seiten benötigen zuerst OCR.', '「{q}」は見つかりませんでした。スキャンしたページは先にOCRが必要です。', 'Nessun risultato per “{q}”. Le pagine scansionate richiedono prima l’OCR.', 'Geen resultaten voor ‘{q}’. Gescande pagina’s hebben eerst OCR nodig.'],
+  matches: ['Matches', 'Resultados', 'Coincidencias', 'Résultats', 'Treffer', '一致', 'Risultati', 'Treffers'],
+  settings: ['Settings', 'Configurações', 'Ajustes', 'Paramètres', 'Einstellungen', '設定', 'Impostazioni', 'Instellingen'],
+  serverPipeline: ['Automatic image adjustments', 'Ajustes automáticos de imagem', 'Ajustes automáticos de imagen', 'Réglages d’image automatiques', 'Automatische Bildanpassung', '自動画像補正', 'Regolazioni automatiche', 'Automatische beeldaanpassing'],
+  ready: ['Your processed image is ready to download.', 'Sua imagem está pronta para baixar.', 'Tu imagen está lista para descargar.', 'Votre image est prête à être téléchargée.', 'Ihr bearbeitetes Bild ist bereit zum Download.', '処理した画像をダウンロードできます。', 'La tua immagine è pronta da scaricare.', 'Uw bewerkte afbeelding is klaar om te downloaden.'],
+});

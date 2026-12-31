@@ -1,37 +1,36 @@
 'use client';
 
 import { isHeicFileName, isHeicMime } from '@/lib/heic-detect';
-import { apiFetch } from '@/lib/api-client';
+import { fetchWithUploadProgress } from '@/lib/upload-with-progress';
 
 export function isHeicUpload(file: File): boolean {
   return isHeicFileName(file.name) || isHeicMime(file.type);
 }
 
 /** Decode a HEIC/HEIF file to a JPEG File so canvas tools and previews work. */
-export async function normalizeHeicFile(file: File, signal?: AbortSignal): Promise<File> {
+export async function normalizeHeicFile(file: File, signal?: AbortSignal, timeoutMs = 30_000): Promise<File> {
   if (!isHeicUpload(file)) return file;
 
   const formData = new FormData();
   formData.append('file', file);
 
   const timeout = new AbortController();
-  const timeoutId = setTimeout(() => timeout.abort(), 30_000);
-  const combinedSignal = signal ?? timeout.signal;
+  const timeoutId = setTimeout(() => timeout.abort(), timeoutMs);
+  const cancel = () => timeout.abort();
+  if (signal?.aborted) cancel();
+  signal?.addEventListener('abort', cancel);
 
   let response: Response;
   try {
-    response = await apiFetch('/api/image/heic', {
-      method: 'POST',
-      body: formData,
-      signal: combinedSignal,
-    });
+    response = await fetchWithUploadProgress('/api/image/heic', formData, undefined, timeout.signal);
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') {
+    if (timeout.signal.aborted && !signal?.aborted) {
       throw new Error('HEIC conversion timed out. Try a smaller photo.');
     }
     throw error;
   } finally {
     clearTimeout(timeoutId);
+    signal?.removeEventListener('abort', cancel);
   }
 
   if (!response.ok) {

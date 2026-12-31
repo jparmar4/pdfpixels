@@ -9,6 +9,7 @@ import { useActiveTool } from '@/hooks/use-active-tool';
 import { useConsumeChainedFile } from '@/hooks/use-consume-chained-file';
 import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
+import { ServerProgressHint } from './server-progress-hint';
 import { PostDownloadPanel } from '@/components/layout/post-download-panel';
 import { recordDownloadSuccess } from '@/lib/ads-config';
 import { toast } from 'sonner';
@@ -17,7 +18,7 @@ const ALL_SIZES = [16, 32, 48, 64, 128, 256] as const;
 const DEFAULT_SIZES: number[] = [16, 32, 48, 64];
 
 export function PNGToIcoWorkspace() {
-  const { activeTool, isProcessing, setIsProcessing, setProgress, reset } = useActiveTool();
+  const { activeTool, isProcessing, progress, setIsProcessing, setProgress, reset } = useActiveTool();
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [sizes, setSizes] = useState<number[]>(DEFAULT_SIZES);
@@ -50,14 +51,13 @@ export function PNGToIcoWorkspace() {
   const handleConvert = useCallback(async () => {
     if (!file || sizes.length === 0) return;
     setIsProcessing(true);
-    setProgress(10);
+    setProgress(0);
     try {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('sizes', sizes.join(','));
-      setProgress(45);
-      const { apiFetch } = await import('@/lib/api-client');
-      const res = await apiFetch('/api/image/ico', { method: 'POST', body: formData });
+      const { fetchWithUploadProgress } = await import('@/lib/upload-with-progress');
+      const res = await fetchWithUploadProgress('/api/image/ico', formData, setProgress);
       setProgress(90);
       if (!res.ok) {
         const err = await res.json().catch(() => ({ error: 'Conversion failed' }));
@@ -123,25 +123,18 @@ export function PNGToIcoWorkspace() {
         <div className="lg:col-span-2 space-y-6">
           {!file ? (
             <div
-              role="button"
-              tabIndex={0}
-              aria-label="Upload an image for favicon conversion"
+              data-dropzone=""
               onClick={() => document.getElementById('ico-file-input')?.click()}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  document.getElementById('ico-file-input')?.click();
-                }
-              }}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();
                 handleSelect(e.dataTransfer.files[0]);
               }}
-              className="drop-zone flex flex-col items-center justify-center p-12 rounded-2xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="drop-zone flex flex-col items-center justify-center p-12 rounded-2xl cursor-pointer"
             >
               <input
                 id="ico-file-input"
+                aria-label="Upload an image for favicon conversion"
                 type="file"
                 accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
                 className="sr-only"
@@ -229,8 +222,14 @@ export function PNGToIcoWorkspace() {
                 disabled={!file || isProcessing}
                 size="lg"
               >
-                {isProcessing ? 'Converting…' : 'Create favicon.ico'}
+                {isProcessing ? `Converting… ${Math.round(progress)}%` : 'Create favicon.ico'}
               </Button>
+              <ServerProgressHint
+                active={isProcessing}
+                progress={progress}
+                engineLabel="favicon packer"
+                typicalRange="1–4s"
+              />
               <Button variant="outline" className="w-full gap-2 rounded-xl" onClick={handleReset}>
                 <RotateCcw className="w-4 h-4" /> Start Over
               </Button>

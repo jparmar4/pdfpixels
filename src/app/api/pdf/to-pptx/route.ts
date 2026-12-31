@@ -4,8 +4,9 @@ import {
   sanitizeDownloadFileName,
 } from '@/lib/pdf-api';
 import { runGhostscriptWithFallback } from '@/lib/ghostscript';
+import { chooseDocumentDpi, getPageSizesPt } from '@/lib/pdf-raster-budget';
 import { NextRequest, NextResponse } from 'next/server';
-import { mkdtemp, writeFile, readFile, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, writeFile, readFile, readdir, rm, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import PptxGenJS from 'pptxgenjs';
@@ -14,6 +15,11 @@ export const maxDuration = 120;
 export const runtime = 'nodejs';
 
 const MAX_SLIDES = 300;
+/** About 25 A4 pages at 300 DPI; longer decks step down toward 110 DPI. */
+const TOTAL_PIXEL_BUDGET = 220_000_000;
+/** pptxgenjs holds every image as base64, so large decks switch heavy pages to JPEG. */
+const PNG_TOTAL_BUDGET = 20 * 1024 * 1024;
+const HEAVY_PAGE_BYTES = 1024 * 1024;
 
 export async function POST(request: NextRequest) {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'pdfpixels-pptx-'));
@@ -33,10 +39,11 @@ export async function POST(request: NextRequest) {
     // Render every page to PNG via Ghostscript (same engine as secure rasterization).
     const input = path.join(dir, 'input.pdf');
     await writeFile(input, buffer);
+    const dpi = chooseDocumentDpi(getPageSizesPt(pdf), { totalPixels: TOTAL_PIXEL_BUDGET, floor: 110, maxEdge: 5000 });
     try {
       await runGhostscriptWithFallback([
         '-dSAFER', '-dBATCH', '-dNOPAUSE', '-dQUIET', '-sDEVICE=png16m',
-        '-r200', '-dTextAlphaBits=4', '-dGraphicsAlphaBits=4', '-dUseCropBox',
+        `-r${dpi}`, '-dAutoRotatePages=/None', '-dTextAlphaBits=4', '-dGraphicsAlphaBits=4', '-dUseCropBox',
         `-sOutputFile=${path.join(dir, 'page-%05d.png')}`, input,
       ], { timeoutMs: 90_000 });
     } catch (gsError) {
@@ -56,6 +63,10 @@ export async function POST(request: NextRequest) {
     }
 
     const sharp = (await import('sharp')).default;
+    let totalBytes = 0;
+    for (const pageFile of files) totalBytes += (await stat(path.join(dir, pageFile))).size;
+    const compressHeavyPages = totalBytes > PNG_TOTAL_BUDGET;
+    const jpegQuality = pageCount > 100 ? 80 : 88;
     const pptx = new PptxGenJS();
     const slideW = 13.333;
     const slideH = 7.5;
@@ -80,9 +91,13 @@ export async function POST(request: NextRequest) {
       const x = (slideW - drawW) / 2;
       const y = (slideH - drawH) / 2;
 
+      const data = compressHeavyPages && png.length > HEAVY_PAGE_BYTES
+        ? `image/jpeg;base64,${(await sharp(png).jpeg({ quality: jpegQuality }).toBuffer()).toString('base64')}`
+        : `image/png;base64,${png.toString('base64')}`;
+
       const slide = pptx.addSlide();
       slide.addImage({
-        data: `image/png;base64,${png.toString('base64')}`,
+        data,
         x,
         y,
         w: drawW,
@@ -98,6 +113,7 @@ export async function POST(request: NextRequest) {
         'Content-Type': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
         'Content-Disposition': `attachment; filename="${outName}"`,
         'Cache-Control': 'no-store',
+        'X-Dpi': String(dpi),
       },
     });
   } catch (error) {

@@ -3,25 +3,26 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Star } from 'lucide-react';
 import { useActiveTool } from '@/hooks/use-active-tool';
-import { getToolById } from '@/lib/tools-data';
+import { useToolMeta } from '@/hooks/use-tool-catalog';
+import { getUiDictionary } from '@/lib/locale-ui';
 import { trackToolEvent } from '@/lib/analytics-events';
 import { cn } from '@/lib/utils';
-
-const ISSUE_OPTIONS = [
-  { id: 'blurry', label: 'Quality / sharpness' },
-  { id: 'formatting', label: 'Layout / formatting' },
-  { id: 'size', label: 'File size' },
-  { id: 'slow', label: 'Speed' },
-  { id: 'other', label: 'Other' },
-] as const;
 
 const LOCAL_RATING_PREFIX = 'pp-rated-tool:';
 export const TOOL_RATING_UPDATED_EVENT = 'pp-tool-rating-updated';
 
 export function ToolRatingWidget({ className }: { className?: string }) {
   const { activeTool } = useActiveTool();
-  const tool = activeTool?.id ? getToolById(activeTool.id) : undefined;
+  const tool = useToolMeta(activeTool?.id);
   const toolSlug = tool?.slug;
+  const ui = getUiDictionary(activeTool?.locale);
+  const issueOptions = [
+    { id: 'blurry', label: ui.result.rateIssueQuality },
+    { id: 'formatting', label: ui.result.rateIssueFormatting },
+    { id: 'size', label: ui.result.rateIssueSize },
+    { id: 'slow', label: ui.result.rateIssueSpeed },
+    { id: 'other', label: ui.result.rateIssueOther },
+  ] as const;
 
   const [hovered, setHovered] = useState<number>(0);
   const [selected, setSelected] = useState<number>(0);
@@ -121,7 +122,7 @@ export function ToolRatingWidget({ className }: { className?: string }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <span className="text-xs font-bold text-foreground">
-            {submitted ? 'Thanks for rating this output!' : 'How was your output quality?'}
+            {submitted ? ui.result.rateThanks : ui.result.ratePrompt}
           </span>
           {summary && summary.ratingCount > 0 && (
             <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
@@ -131,7 +132,7 @@ export function ToolRatingWidget({ className }: { className?: string }) {
           )}
         </div>
 
-        <div className="flex items-center gap-1" role="group" aria-label={`Rate ${tool?.name || 'this tool'} from 1 to 5 stars`}>
+        <div className="flex items-center gap-1" role="group" aria-label={ui.result.rateGroup(tool?.name || 'this tool')}>
           {[1, 2, 3, 4, 5].map((star) => {
             const active = (hovered || selected) >= star;
             return (
@@ -142,7 +143,7 @@ export function ToolRatingWidget({ className }: { className?: string }) {
                 onMouseEnter={() => setHovered(star)}
                 onMouseLeave={() => setHovered(0)}
                 onClick={() => void submitVote(star)}
-                aria-label={`Rate ${star} out of 5 stars`}
+                aria-label={ui.result.rateStar(star)}
                 aria-pressed={selected === star}
                 className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-60 sm:min-h-0 sm:min-w-0 sm:p-1"
               >
@@ -164,9 +165,9 @@ export function ToolRatingWidget({ className }: { className?: string }) {
       {selected > 0 && selected <= 3 && (
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-border/40 pt-2.5">
           <span className="text-[11px] font-medium text-muted-foreground mr-1">
-            What could be better?
+            {ui.result.rateIssuePrompt}
           </span>
-          {ISSUE_OPTIONS.map((opt) => {
+          {issueOptions.map((opt) => {
             const isChosen = issueTag === opt.id;
             return (
               <button

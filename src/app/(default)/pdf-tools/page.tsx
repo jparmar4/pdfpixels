@@ -116,7 +116,7 @@ export default function PdfToolsPage() {
         name: 'Is it safe to upload confidential business, tax, or legal documents?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Security is our highest priority. All data in transit is encrypted using TLS 1.3 encryption. For tools that execute in the browser, your files never leave your computer. For server-assisted tools, your files are processed in isolated sandboxes and automatically deleted within 60 minutes. We never index, sell, or inspect document content.',
+          text: 'Security is our highest priority. All data in transit is encrypted using TLS 1.3 encryption. For tools that execute in the browser, your files never leave your computer. For server-assisted tools, your files are processed in isolated sandboxes and deleted immediately after the response, and always within 60 minutes. We never index, sell, or inspect document content.',
         },
       },
       {

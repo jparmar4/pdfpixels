@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import {
   clearChainedFileFromIdb,
   loadChainedFileFromIdb,
-  prefersSourceFileForChain,
+  pickChainSource,
   saveChainedFileToIdb,
 } from '@/lib/workflow-chain';
 import { useAppStore } from '@/store/app-store';
@@ -99,7 +99,10 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
     }
 
     const appState = useAppStore.getState();
-    const prev = get().latestOutput;
+    const last = get().latestOutput;
+    const toolId = override?.toolId || appState.activeTool?.id;
+    // Never inherit another tool's file, or an older file under a new URL.
+    const prev = last && ((toolId && last.toolId && last.toolId !== toolId) || (override?.url && override.url !== last.url)) ? null : last;
     const merged: OutputTelemetry | null =
       override || prev
         ? {
@@ -119,32 +122,6 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
       lastDownloadedAt: Date.now(),
       latestOutput: merged ?? state.latestOutput,
     }));
-
-    // Persist output locally in browser IndexedDB vault (100% on-device) for quick re-download
-    void (async () => {
-      try {
-        const candidateFile = merged?.file;
-        const candidateBlob = merged?.blob;
-        const candidateUrl = merged?.url || appState.processedImage;
-        let blobToSave: Blob | null = candidateFile ?? candidateBlob ?? null;
-        if (!blobToSave && candidateUrl && (candidateUrl.startsWith('blob:') || candidateUrl.startsWith('data:'))) {
-          const resp = await fetch(candidateUrl);
-          blobToSave = await resp.blob();
-        }
-        if (blobToSave && blobToSave.size > 0) {
-          const { saveFileToRecentVault } = await import('@/lib/recent-files-vault');
-          await saveFileToRecentVault({
-            blob: blobToSave,
-            fileName: merged?.fileName || appState.uploadedFile?.name || 'pdfpixels-output',
-            mimeType: merged?.mimeType || blobToSave.type,
-            toolId: merged?.toolId || appState.activeTool?.id,
-            toolName: merged?.toolName || appState.activeTool?.name,
-          });
-        }
-      } catch {
-        // Ignore revoked blob URLs or private-mode IndexedDB caps
-      }
-    })();
   },
 
   queueChainedFile: (file, sourceToolId, sourceToolName) => {
@@ -204,12 +181,19 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
 export async function resolveFileForWorkflowChain(
   sourceToolId: string,
   overrideOutput?: Partial<OutputTelemetry> | null,
+  targetSlug?: string,
+  declared?: File | null,
 ): Promise<File | null> {
   const appState = useAppStore.getState();
   const wfState = useWorkflowStore.getState();
-  const output = { ...wfState.latestOutput, ...overrideOutput };
+  const latest = wfState.latestOutput;
+  const foreign = Boolean(latest?.toolId && latest.toolId !== sourceToolId);
+  const replaced = Boolean(overrideOutput?.url && (latest?.file || latest?.blob) && overrideOutput.url !== latest.url);
+  const output = { ...(foreign || replaced ? null : latest), ...overrideOutput };
 
-  if (prefersSourceFileForChain(sourceToolId) && appState.uploadedFile) {
+  const choice = pickChainSource(sourceToolId, targetSlug, declared);
+  if (choice === 'declared' && declared) return declared;
+  if (choice === 'source' && appState.uploadedFile) {
     return appState.uploadedFile;
   }
 
