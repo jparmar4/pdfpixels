@@ -2,7 +2,7 @@ import { apiError } from '@/lib/api-response';
 import { verifySameOriginRequest } from '@/lib/api-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { rateLimit } from '@/lib/rate-limit';
-import { db } from '@/lib/db';
+import { db, ensureDatabase } from '@/lib/db';
 import { escapeHtml, sanitizeEmailSubject, sendEmail } from '@/lib/email';
 
 const notifyEmail = process.env.CONTACT_NOTIFY_EMAIL || '';
@@ -67,6 +67,7 @@ export async function POST(request: NextRequest) {
       return apiError(`Message must be ${MAX_MESSAGE_LEN} characters or fewer`, 400);
     }
 
+    await ensureDatabase();
     await db.contactMessage.create({
       data: {
         name: normalizedName,

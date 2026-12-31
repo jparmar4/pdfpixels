@@ -1,5 +1,8 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import type { NextRequest, NextResponse } from 'next/server';
+import { sqliteDatabaseDirectory } from '@/lib/sqlite-url';
 
 export const API_TOKEN_COOKIE = 'pp_api_token';
 export const API_READY_COOKIE = 'pp_api_ready';
@@ -14,11 +17,46 @@ declare global {
   var __pdfpixelsApiSecretWarned: boolean | undefined;
 }
 
-function getSigningKey(): Buffer {
-  const configured = process.env.API_SIGNING_SECRET?.trim();
-  if (configured) {
-    return createHash('sha256').update(configured).digest();
+function readOrCreatePersistedSecret(): string | null {
+  try {
+    const dir = sqliteDatabaseDirectory();
+    fs.mkdirSync(dir, { recursive: true });
+    const secretPath = path.join(dir, '.api-signing-secret');
+    if (fs.existsSync(secretPath)) {
+      const existing = fs.readFileSync(secretPath, 'utf8').trim();
+      if (existing) return existing;
+    }
+    const created = randomBytes(32).toString('hex');
+    try {
+      fs.writeFileSync(secretPath, created, { encoding: 'utf8', mode: 0o600, flag: 'wx' });
+      return created;
+    } catch {
+      const raced = fs.readFileSync(secretPath, 'utf8').trim();
+      return raced || null;
+    }
+  } catch {
+    return null;
   }
+}
+
+export function getApiSigningSecret(): string | null {
+  const configured = process.env.API_SIGNING_SECRET?.trim();
+  if (configured) return configured;
+
+  const persisted = readOrCreatePersistedSecret();
+  if (persisted) {
+    process.env.API_SIGNING_SECRET = persisted;
+    return persisted;
+  }
+  return null;
+}
+
+function getSigningKey(): Buffer {
+  const secret = getApiSigningSecret();
+  if (secret) {
+    return createHash('sha256').update(secret).digest();
+  }
+
   if (process.env.NODE_ENV === 'production' && !globalThis.__pdfpixelsApiSecretWarned) {
     globalThis.__pdfpixelsApiSecretWarned = true;
     console.warn('[api-auth] API_SIGNING_SECRET is not configured; falling back to ephemeral per-process key.');

@@ -64,6 +64,16 @@ const run = () => {
     copyDir(modelsDir, path.join(standaloneDir, 'models'));
   }
 
+  // Keep the Prisma schema next to the standalone server so SQLite can resolve
+  // file:./dev.db when Hostinger starts from .next/standalone.
+  const prismaSchema = path.join(process.cwd(), 'prisma', 'schema.prisma');
+  if (fs.existsSync(prismaSchema)) {
+    const standalonePrismaDir = path.join(standaloneDir, 'prisma');
+    fs.mkdirSync(standalonePrismaDir, { recursive: true });
+    fs.copyFileSync(prismaSchema, path.join(standalonePrismaDir, 'schema.prisma'));
+    console.log(`Successfully copied ${prismaSchema} to ${standalonePrismaDir}`);
+  }
+
   // Bundled OCR language data for the tesseract.js fallback.
   const tessdataDir = path.join(process.cwd(), 'tessdata');
   if (fs.existsSync(tessdataDir)) copyDir(tessdataDir, path.join(standaloneDir, 'tessdata'));

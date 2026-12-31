@@ -58,6 +58,8 @@ server.log
 # Local dev databases (recreated via prisma db push; may contain real data)
 /db/*.db
 /prisma/*.db
+/prisma/.api-signing-secret
+/db/.api-signing-secret
 *.db-journal
 # Root-level scratch artifacts (kept on disk, never committed)
 /compressed-test.pdf

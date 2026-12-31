@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 if (!process.env.DATABASE_URL) {
-  process.env.DATABASE_URL = 'file:./prisma/dev.db';
+  // Prisma resolves this relative path from prisma/, so the file is prisma/dev.db.
+  process.env.DATABASE_URL = 'file:./dev.db';
 }
 
 const result = spawnSync('npx', ['prisma', 'generate'], {

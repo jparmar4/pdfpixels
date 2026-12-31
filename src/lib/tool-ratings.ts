@@ -1,7 +1,6 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
-import { db } from '@/lib/db';
+import { getApiSigningSecret } from '@/lib/api-auth';
+import { db, ensureDatabase } from '@/lib/db';
 import { getToolById, getToolBySlug } from '@/lib/tools-data';
 
 export const MIN_RATINGS_FOR_SCHEMA = 5;
@@ -22,44 +21,9 @@ export interface ToolRatingSummary {
   ratingCount: number;
 }
 
-let ratingTableEnsured = false;
-
-function ensureSqliteDirectory(): void {
-  const rawUrl = process.env.DATABASE_URL || 'file:./db/custom.db';
-  if (!rawUrl.startsWith('file:')) return;
-  const rel = rawUrl.slice('file:'.length).split('?')[0];
-  if (!rel || rel === ':memory:') return;
-  const fullPath = path.isAbsolute(rel) ? rel : path.resolve(process.cwd(), rel);
-  const dir = path.dirname(fullPath);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-}
-
 async function ensureToolRatingTable(): Promise<boolean> {
-  if (ratingTableEnsured) return true;
   try {
-    ensureSqliteDirectory();
-    await db.$executeRawUnsafe(`
-      CREATE TABLE IF NOT EXISTS "ToolRating" (
-        "id" TEXT NOT NULL PRIMARY KEY,
-        "toolSlug" TEXT NOT NULL,
-        "rating" INTEGER NOT NULL,
-        "issueTag" TEXT,
-        "voterHash" TEXT NOT NULL,
-        "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        "updatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-      );
-    `);
-    await db.$executeRawUnsafe(`
-      CREATE UNIQUE INDEX IF NOT EXISTS "ToolRating_toolSlug_voterHash_key"
-      ON "ToolRating"("toolSlug", "voterHash");
-    `);
-    await db.$executeRawUnsafe(`
-      CREATE INDEX IF NOT EXISTS "ToolRating_toolSlug_idx"
-      ON "ToolRating"("toolSlug");
-    `);
-    ratingTableEnsured = true;
+    await ensureDatabase();
     return true;
   } catch {
     return false;
@@ -74,7 +38,7 @@ export function resolveCanonicalToolSlug(rawToolRef: string | null | undefined):
 }
 
 export function hashVoterIdentity(ip: string, userAgent: string): string {
-  const salt = process.env.API_SIGNING_SECRET?.trim() || 'pdfpixels-rating-v1';
+  const salt = getApiSigningSecret() || 'pdfpixels-rating-v1';
   return crypto
     .createHash('sha256')
     .update(`${salt}:${ip}:${userAgent.slice(0, 120)}`)

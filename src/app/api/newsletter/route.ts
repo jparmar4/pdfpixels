@@ -2,7 +2,7 @@ import { apiError } from '@/lib/api-response';
 import { verifySameOriginRequest } from '@/lib/api-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { rateLimit } from '@/lib/rate-limit';
-import { db } from '@/lib/db';
+import { db, ensureDatabase } from '@/lib/db';
 import { sendEmail } from '@/lib/email';
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -37,6 +37,7 @@ export async function POST(request: NextRequest) {
       return apiError('Please provide a valid email address', 400);
     }
 
+    await ensureDatabase();
     const existing = await db.subscriber.findUnique({ where: { email: normalizedEmail } });
     if (existing) {
       return NextResponse.json(
