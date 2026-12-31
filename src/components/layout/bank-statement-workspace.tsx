@@ -47,7 +47,7 @@ interface Transaction {
   balance: string;
 }
 
-type ExportFormatId = 'xlsx' | 'quickbooks-3col' | 'quickbooks-4col' | 'xero' | 'wave' | 'csv';
+type ExportFormatId = 'xlsx' | 'quickbooks-3col' | 'quickbooks-4col' | 'xero' | 'wave' | 'tally' | 'csv';
 
 const EXPORT_PRESETS: Array<{ id: ExportFormatId; label: string; schema: string; badge?: string }> = [
   { id: 'xlsx', label: 'Standard Excel (.xlsx)', schema: 'Date | Description | Debit | Credit | Balance + =SUM()', badge: 'Excel' },
@@ -74,6 +74,9 @@ export function BankStatementWorkspace() {
       });
   const setUploadedFile = useAppStore((s) => s.setUploadedFile);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [creditCard, setCreditCard] = useState(false);
+  const [dateOrder, setDateOrder] = useState('');
+  const toolId = activeTool?.id ?? '';
   const [exportFormat, setExportFormat] = useState<ExportFormatId>('xlsx');
   const [visibleCols, setVisibleCols] = useState({
     date: true,
@@ -116,6 +119,8 @@ export function BankStatementWorkspace() {
         const formData = new FormData();
         formData.append('file', uploadedFile);
         formData.append('format', 'json');
+        formData.append('tool', toolId);
+        formData.append('locale', locale);
 
         const { fetchWithUploadProgress } = await import('@/lib/upload-with-progress');
         const res = await fetchWithUploadProgress('/api/pdf/bank-statement-to-excel', formData, setProgress);
@@ -133,6 +138,8 @@ export function BankStatementWorkspace() {
         if (active) {
           const rows: Transaction[] = data.transactions || [];
           setTransactions(rows);
+          setCreditCard(Boolean(data.summary?.creditCard));
+          setDateOrder(typeof data.dateOrder === 'string' ? data.dateOrder : '');
           setProgress(100);
           if (rows.length > 0) {
             toast.success(t.fmt('extracted', { n: rows.length }));
@@ -158,7 +165,7 @@ export function BankStatementWorkspace() {
     return () => {
       active = false;
     };
-  }, [uploadedFile, setIsProcessing, setProgress, t, locale]);
+  }, [uploadedFile, setIsProcessing, setProgress, t, locale, toolId]);
 
   const handleReset = useCallback(() => {
     reset();
@@ -248,6 +255,7 @@ export function BankStatementWorkspace() {
       formData.append('format', format);
       formData.append('transactions', JSON.stringify(transactions));
       formData.append('locale', locale);
+      if (dateOrder) formData.append('dateOrder', dateOrder);
 
       const { fetchWithUploadProgress } = await import('@/lib/upload-with-progress');
       const res = await fetchWithUploadProgress('/api/pdf/bank-statement-to-excel', formData, setProgress);
@@ -267,6 +275,7 @@ export function BankStatementWorkspace() {
         'quickbooks-4col': '-quickbooks-4col',
         xero: '-xero',
         wave: '-wave',
+        tally: '-tally',
         csv: '',
       };
       const fileName = `${baseName}${suffixMap[format]}.${ext}`;
@@ -516,6 +525,7 @@ export function BankStatementWorkspace() {
 
           {/* Editable Reconciliation Grid & SVG Cash-Flow Summary */}
           <ReconciliationGrid
+            creditCard={creditCard}
             transactions={transactions as ReconciliationRow[]}
             onChangeTransactions={(next) => setTransactions(next)}
             presetLabel={activePreset.label}
@@ -552,6 +562,11 @@ export function BankStatementWorkspace() {
                 <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => void handleDownload('wave')}>
                   Wave CSV
                 </Button>
+                {locale === 'en' && (
+                  <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => void handleDownload('tally')}>
+                    Tally CSV
+                  </Button>
+                )}
               </div>
             </div>
           )}

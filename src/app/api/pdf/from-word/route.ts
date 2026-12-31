@@ -17,6 +17,13 @@ interface ParagraphItem {
   headingLevel: number;
   isBold: boolean;
   isList: boolean;
+  marker?: string;
+  level?: number;
+  align?: 'center' | 'right';
+}
+
+interface BreakItem {
+  type: 'break';
 }
 
 interface TableItem {
@@ -31,7 +38,7 @@ interface ImageItem {
   heightPt: number;
 }
 
-type DocBlock = ParagraphItem | TableItem | ImageItem;
+type DocBlock = ParagraphItem | TableItem | ImageItem | BreakItem;
 
 const EMU_PER_POINT = 12700;
 
@@ -52,16 +59,63 @@ function decodeXmlEntities(raw: string): string {
     });
 }
 
-function extractWordText(xml: string): string {
+function extractWordText(xml: string, keepBreaks = false): string {
   let text = '';
   const tokenRegex = /<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:tab\b[^/]*\/>|<w:br\b[^/]*\/>|<w:cr\b[^/]*\/>/g;
   let match: RegExpExecArray | null;
   while ((match = tokenRegex.exec(xml)) !== null) {
     if (match[1] !== undefined) text += decodeXmlEntities(match[1]);
     else if (match[0].startsWith('<w:tab')) text += ' ';
-    else text += ' ';
+    else text += keepBreaks && !/w:type="page"/.test(match[0]) ? '\n' : ' ';
   }
-  return text.replace(/\s+/g, ' ').trim();
+  return keepBreaks ? text.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).join('\n').trim() : text.replace(/\s+/g, ' ').trim();
+}
+
+const BOLD_RE = /<w:b\b(?![^>]*w:val="(?:0|false|off)")/i;
+
+/** Bold only when most of the paragraph is bold, not for one emphasized word. */
+function mostlyBold(xml: string): boolean {
+  let bold = 0, total = 0;
+  for (const run of xml.matchAll(/<w:r(?:\s[^>]*)?>([\s\S]*?)<\/w:r>/g)) {
+    const len = extractWordText(run[1]).length;
+    total += len;
+    if (BOLD_RE.test(run[1])) bold += len;
+  }
+  return total > 0 && bold / total > 0.6;
+}
+
+/** Resolves list numbering from word/numbering.xml. */
+function createListNumberer(xml: string) {
+  const abstract = new Map<string, Map<string, { fmt: string; start: number }>>();
+  for (const a of xml.matchAll(/<w:abstractNum\b[^>]*w:abstractNumId="(\d+)"[^>]*>([\s\S]*?)<\/w:abstractNum>/g)) {
+    const levels = new Map<string, { fmt: string; start: number }>();
+    for (const l of a[2].matchAll(/<w:lvl\b[^>]*w:ilvl="(\d+)"[^>]*>([\s\S]*?)<\/w:lvl>/g)) {
+      levels.set(l[1], { fmt: /<w:numFmt\s+w:val="([^"]+)"/.exec(l[2])?.[1] ?? 'bullet', start: Number(/<w:start\s+w:val="(\d+)"/.exec(l[2])?.[1] ?? 1) });
+    }
+    abstract.set(a[1], levels);
+  }
+  const nums = new Map<string, string>();
+  for (const n of xml.matchAll(/<w:num\b[^>]*w:numId="(\d+)"[^>]*>([\s\S]*?)<\/w:num>/g)) {
+    nums.set(n[1], /<w:abstractNumId\s+w:val="(\d+)"/.exec(n[2])?.[1] ?? '');
+  }
+  const counters = new Map<string, number>();
+  return (numId: string, level: number): string => {
+    const def = abstract.get(nums.get(numId) ?? '')?.get(String(level));
+    if (!def || def.fmt === 'bullet' || def.fmt === 'none') return '';
+    const key = `${numId}:${level}`;
+    const n = (counters.get(key) ?? def.start - 1) + 1;
+    counters.set(key, n);
+    for (let deeper = level + 1; deeper < 9; deeper++) counters.delete(`${numId}:${deeper}`);
+    if (/letter/i.test(def.fmt)) {
+      const ch = String.fromCharCode(97 + ((n - 1) % 26));
+      return `${def.fmt.startsWith('upper') ? ch.toUpperCase() : ch}.`;
+    }
+    if (/roman/i.test(def.fmt) && n < 40) {
+      const r = ['', 'x', 'xx', 'xxx'][Math.floor(n / 10)] + ['', 'i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix'][n % 10];
+      return `${def.fmt.startsWith('upper') ? r.toUpperCase() : r}.`;
+    }
+    return `${n}.`;
+  };
 }
 
 function findMatchingClose(xml: string, openEnd: number, tag: string): number {
@@ -87,7 +141,7 @@ function findMatchingClose(xml: string, openEnd: number, tag: string): number {
   return -1;
 }
 
-function parseParagraph(pContent: string): ParagraphItem | null {
+function parseParagraph(pContent: string, numberer: (id: string, level: number) => string): ParagraphItem | null {
   let isHeading = false;
   let headingLevel = 1;
   const styleMatch = /<w:pStyle\s+[^>]*w:val="([^"]+)"/i.exec(pContent);
@@ -101,15 +155,22 @@ function parseParagraph(pContent: string): ParagraphItem | null {
     }
   }
 
-  const text = extractWordText(pContent);
+  const text = extractWordText(pContent, true);
   if (!text) return null;
+  const numId = /<w:numId\s+w:val="(\d+)"/.exec(pContent)?.[1];
+  const level = Math.min(6, Number(/<w:ilvl\s+w:val="(\d+)"/.exec(pContent)?.[1] ?? 0));
+  const isList = /<w:numPr\b/i.test(pContent) && numId !== '0' && !isHeading;
+  const jc = /<w:jc\s+w:val="(center|right|end)"/.exec(pContent)?.[1];
   return {
     type: 'paragraph',
     text,
     isHeading,
     headingLevel,
-    isBold: /<w:b\b(?![^>]*w:val="(?:0|false)")/i.test(pContent),
-    isList: /<w:numPr\b/i.test(pContent),
+    isBold: mostlyBold(pContent),
+    isList,
+    level,
+    marker: isList && numId ? numberer(numId, level) : '',
+    align: jc === 'center' ? 'center' : jc ? 'right' : undefined,
   };
 }
 
@@ -127,7 +188,7 @@ function parseTable(tableXml: string): TableItem | null {
     while ((cellMatch = cellOpen.exec(rowXml)) !== null) {
       const cellEnd = findMatchingClose(rowXml, cellMatch.index + cellMatch[0].length, 'w:tc');
       if (cellEnd < 0) break;
-      cells.push(extractWordText(rowXml.slice(cellMatch.index, cellEnd)));
+      cells.push(extractWordText(rowXml.slice(cellMatch.index, cellEnd).replace(/<\/w:p>/g, '<w:br/>')));
       cellOpen.lastIndex = cellEnd;
     }
     if (cells.some((cell) => cell.length > 0)) rows.push(cells);
@@ -192,7 +253,9 @@ async function extractParagraphImages(
     const raw = await loadDocxImage(zip, target);
     if (!raw) continue;
     try {
-      const normalized = await sharp(raw, { failOn: 'none' }).rotate().png().toBuffer();
+      const upright = sharp(raw, { failOn: 'none' }).rotate();
+      const isJpeg = raw[0] === 0xff && raw[1] === 0xd8;
+      const normalized = await (isJpeg ? upright.jpeg({ quality: 88 }) : upright.png()).toBuffer();
       const meta = await sharp(normalized).metadata();
       const pixelWidth = meta.width || 1;
       const pixelHeight = meta.height || 1;
@@ -219,7 +282,11 @@ async function parseDocxContent(buffer: Buffer): Promise<DocBlock[]> {
   const relsXml = (await zip.file('word/_rels/document.xml.rels')?.async('text')) ?? '';
   const relationships = imageRelationshipMap(relsXml);
   const xmlText = await docXmlFile.async('text');
-  const body = /<w:body\b[^>]*>([\s\S]*)<\/w:body>/.exec(xmlText)?.[1] ?? xmlText;
+  const numberer = createListNumberer((await zip.file('word/numbering.xml')?.async('text')) ?? '');
+  const body = (/<w:body\b[^>]*>([\s\S]*)<\/w:body>/.exec(xmlText)?.[1] ?? xmlText)
+    // Empty self-closing paragraphs and duplicate fallback content.
+    .replace(/<w:p(?:\s[^>]*)?\/>/g, '')
+    .replace(/<mc:Fallback>[\s\S]*?<\/mc:Fallback>/g, '');
   const blocks: DocBlock[] = [];
   const blockOpen = /<w:(p|tbl)(?:\s[^>]*)?>/g;
   let match: RegExpExecArray | null;
@@ -234,13 +301,17 @@ async function parseDocxContent(buffer: Buffer): Promise<DocBlock[]> {
       if (table) blocks.push(table);
     } else {
       const images = relationships.size > 0 ? await extractParagraphImages(chunk, zip, relationships) : [];
-      const paragraph = parseParagraph(chunk);
+      const paragraph = parseParagraph(chunk, numberer);
       const drawingAt = chunk.search(/<w:drawing\b|<w:pict\b|<v:imagedata\b/i);
       const textAt = chunk.search(/<w:t[\s>]/);
+      const breakAt = chunk.search(/<w:br\b[^>]*w:type="page"/);
+      const breakBefore = /<w:pageBreakBefore\b(?![^>]*w:val="(?:0|false)")/.test(chunk) || (breakAt >= 0 && textAt > breakAt);
+      if (breakBefore) blocks.push({ type: 'break' });
       const imageFirst = images.length > 0 && drawingAt >= 0 && (textAt < 0 || drawingAt < textAt);
       if (imageFirst) blocks.push(...images);
       if (paragraph) blocks.push(paragraph);
       if (!imageFirst) blocks.push(...images);
+      if (breakAt >= 0 && !breakBefore) blocks.push({ type: 'break' });
     }
     blockOpen.lastIndex = end;
   }
@@ -384,6 +455,10 @@ export async function POST(request: NextRequest) {
     };
 
     for (const block of blocks) {
+      if (block.type === 'break') {
+        if (currentY < pageHeight - margin) ensureSpace(pageHeight);
+        continue;
+      }
       if (block.type === 'image') {
         const maxWidth = contentWidth;
         const maxHeight = pageHeight - margin * 2;
@@ -394,7 +469,7 @@ export async function POST(request: NextRequest) {
           return apiError('This Word document is too long (500 page max). Split it into smaller files.', 413);
         }
         try {
-          const embedded = await pdf.embedPng(block.bytes);
+          const embedded = block.bytes[0] === 0xff ? await pdf.embedJpg(block.bytes) : await pdf.embedPng(block.bytes);
           currentPage.drawImage(embedded, {
             x: margin,
             y: currentY - drawHeight,
@@ -470,7 +545,8 @@ export async function POST(request: NextRequest) {
       let lineSpacing = 16;
       let spaceAfter = 8;
       let color = rgb(0.15, 0.15, 0.15);
-      const indent = p.isList ? 16 : 0;
+      const indent = p.isList ? 30 + (p.level ?? 0) * 16 : 0;
+      if (p.isList) spaceAfter = 4;
 
       if (p.isHeading) {
         font = boldFont;
@@ -493,18 +569,28 @@ export async function POST(request: NextRequest) {
         font = boldFont;
       }
 
-      const prefix = p.isList ? '• ' : '';
-      const safeParagraph = clean(`${prefix}${p.text}`);
-      const lines = wrap(safeParagraph, contentWidth - indent, font, fontSize);
+      // Keep a heading on the same page as the text after it.
+      if (p.isHeading && currentY < pageHeight - margin) {
+        if (!ensureSpace(lineSpacing * 3)) {
+          return apiError('This Word document is too long (500 page max). Split it into smaller files.', 413);
+        }
+        currentY -= 6;
+      }
+      const lines = p.text.split('\n').flatMap((part) => wrap(clean(part), contentWidth - indent, font, fontSize));
 
-      for (const line of lines) {
+      for (const [index, line] of lines.entries()) {
         if (!ensureSpace(lineSpacing)) {
           return apiError('This Word document is too long (500 page max). Split it into smaller files.', 413);
         }
 
         const safeLine = encode(font, line);
+        if (p.isList && index === 0) {
+          if (p.marker) currentPage.drawText(p.marker, { x: margin + indent - 20, y: currentY - fontSize, size: fontSize, font: regularFont, color });
+          else currentPage.drawEllipse({ x: margin + indent - 10, y: currentY - fontSize * 0.65, xScale: 2, yScale: 2, color });
+        }
+        const slack = p.align ? Math.max(0, contentWidth - indent - font.widthOfTextAtSize(safeLine, fontSize)) : 0;
         currentPage.drawText(safeLine, {
-          x: margin + indent,
+          x: margin + indent + (p.align === 'center' ? slack / 2 : slack),
           y: currentY - fontSize,
           size: fontSize,
           font,

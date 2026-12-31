@@ -116,7 +116,7 @@ export function PrivacyPolicyContent() {
               Browser-First · Optional Server Step ({hybridTools.length} tools)
             </h3>
             <p className="mt-1 text-xs text-muted-foreground">
-              Core processing runs in your browser. Image to Text (OCR) uploads only when High Accuracy contrast preprocessing (on by default) or HEIC conversion is used; HTML to PDF uploads only when fetching a public webpage URL. Local HTML files and pasted markup stay on your device.
+              Core processing runs in your browser. Image to Text (OCR) uploads only when a HEIC photo must be converted first; contrast cleanup for High Accuracy runs in the browser. HTML to PDF uploads only when fetching a public webpage URL. Local HTML files and pasted markup stay on your device.
             </p>
             <ul className="mt-3 flex flex-wrap gap-1.5">
               {hybridTools.map((tool) => (
@@ -149,7 +149,7 @@ export function PrivacyPolicyContent() {
       <section>
         <h2>4. Advertising, Consent &amp; Third-Party Vendors</h2>
         <p>
-          To keep PdfPixels free to use, we display limited, static-height display and native advertisements via third-party advertising networks, including Adsterra and Google AdSense. This can include a dismissible sticky banner at the bottom of the screen. Advertising partners never access your uploaded PDF or image file contents, and we do not use popunders, forced redirects, or misleading download-button ads.
+          To keep PdfPixels free to use, we display limited, static-height display advertisements via third-party advertising networks, including Adsterra and Google AdSense. Ads are labeled, kept apart from upload and download controls, and can include a dismissible sticky banner at the bottom of the screen. Advertising partners never access your uploaded PDF or image file contents, and we do not use popunders, forced redirects, or misleading download-button ads.
         </p>
         <p>
           Depending on your consent selection, third-party vendors may use cookies, web beacons, or non-personally identifiable browser signals (such as viewport size, referrer URL, and approximate IP region) to deliver and measure advertisements.

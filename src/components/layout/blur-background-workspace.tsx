@@ -146,7 +146,7 @@ export function BlurBackgroundWorkspace() {
     const base = uploadedFile?.name?.replace(/\.[^.]+$/, '') || 'image';
     const link = document.createElement('a');
     link.href = processedImage;
-    link.download = `${base}-blur-background.png`;
+    link.download = `${base}-blur-background.${processedImage.startsWith('data:image/jpeg') ? 'jpg' : 'png'}`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -164,6 +164,9 @@ export function BlurBackgroundWorkspace() {
   }, [reset]);
 
   if (!activeTool) return null;
+  // Very large results come back as JPEG.
+  const outExt = processedImage?.startsWith('data:image/jpeg') ? 'jpg' : 'png';
+  const outLabel = outExt === 'jpg' ? 'JPG' : 'PNG';
 
   return (
     <motion.div initial={false} animate={{ opacity: 1 }} className="container mx-auto px-4 py-8 lg:px-8">
@@ -259,7 +262,7 @@ export function BlurBackgroundWorkspace() {
                       </Button>
                     ) : null}
                     <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
-                      PNG ready
+                      {outLabel} ready
                     </Badge>
                   </div>
                 </div>
@@ -308,15 +311,15 @@ export function BlurBackgroundWorkspace() {
                 title="Background blur complete"
                 description="Subject stays sharp while the background is soft-focused for a portrait-style look."
                 onDownload={handleDownload}
-                downloadLabel="Download PNG"
+                downloadLabel={`Download ${outLabel}`}
                 primaryMeta={`Blur strength ${blurStrength}%${activePreset ? ` · ${activePreset.label}` : ''}`}
                 originalSize={uploadedFile?.size}
-                formatLabel="PNG"
+                formatLabel={outLabel}
                 resultUrl={processedImage}
                 resultFileName={
                   uploadedFile?.name
-                    ? `${uploadedFile.name.replace(/\.[^.]+$/, '')}-blurred.png`
-                    : 'blurred-background.png'
+                    ? `${uploadedFile.name.replace(/\.[^.]+$/, '')}-blurred.${outExt}`
+                    : `blurred-background.${outExt}`
                 }
                 nextActions={[
                   { label: 'Remove background', href: '/tools/remove-image-background' },

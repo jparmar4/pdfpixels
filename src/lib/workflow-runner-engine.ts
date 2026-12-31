@@ -39,6 +39,8 @@ export interface PipelineExecutionResult {
   sha256: string;
   formatLabel: string;
   pageCountOrDims: string;
+  /** Replaces the recipe's download label when a step fell back. */
+  outputLabel?: string;
 }
 
 export interface PipelineCallbacks {
@@ -61,7 +63,7 @@ function formatBytesShort(bytes: number): string {
 
 async function openPdfJsDoc(buffer: ArrayBuffer | Uint8Array) {
   const pdfjs = await import('pdfjs-dist');
-  pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+  pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
   const data = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
   return pdfjs.getDocument({
     data,
@@ -69,6 +71,11 @@ async function openPdfJsDoc(buffer: ArrayBuffer | Uint8Array) {
     cMapPacked: true,
     standardFontDataUrl: '/pdfjs/standard_fonts/',
   }).promise;
+}
+
+/** A silently dropped exhibit or label is worse than a stopped run. */
+function assertNoneSkipped(skipped: Array<{ name: string; reason: string }>) {
+  if (skipped.length) throw new Error(`Could not include ${skipped.map((s) => `"${s.name}" (${s.reason.toLowerCase()})`).join(', ')}. Remove or fix it and try again.`);
 }
 
 async function loadEditablePdf(file: File) {
@@ -209,25 +216,90 @@ async function callBinaryPdfApi(endpoint: string, formData: FormData, fallbackNa
   return new File([blob], fallbackName, { type: 'application/pdf' });
 }
 
+/** Chooses the form fields that should receive the client's name. */
+export function pickPartyFields<T>(fields: T[], nameOf: (field: T) => string): T[] {
+  const norm = (f: T) => nameOf(f).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[^a-z0-9]+/gi, ' ').trim().toLowerCase();
+  const other = /address|addr|street|city|state|zip|postal|country|e ?mail|phone|\btel\b|mobile|\bfax\b|date|dob|birth|title|\brole\b|position|signature|sign\b|initial|\bid\b|number|\bno\b|tax|\bein\b|\bvat\b|website|url|bank|account|project|file|user ?name|product|service|amount|\bfees?\b/;
+  const counterparty = /freelancer|contractor|consultant|provider|vendor|supplier|designer|developer|seller|worker|employee|witness|agent/;
+  const usable = fields.filter((f) => !other.test(norm(f)) && !counterparty.test(norm(f)));
+  const client = usable.filter((f) => /client|customer|buyer|hirer|employer/.test(norm(f)));
+  if (client.length) {
+    const named = client.filter((f) => /name/.test(norm(f)));
+    return named.length ? named : client.slice(0, 1);
+  }
+  const generic = usable.filter((f) => /\bparty\b|\bname\b|company|organi[sz]ation/.test(norm(f)));
+  return generic.slice(0, 1);
+}
+
+/** Finds clear space for the signature near the bottom of the page. */
+async function findSignatureSpot(file: File, pageNumber: number, w: number, h: number): Promise<{ x: number; y: number } | null | undefined> {
+  try {
+    const doc = await openPdfJsDoc(await file.arrayBuffer());
+    try {
+      const page = await doc.getPage(pageNumber);
+      const vp = page.getViewport({ scale: 1 });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.ceil(vp.width);
+      canvas.height = Math.ceil(vp.height);
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return undefined;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport: vp, canvas }).promise;
+      const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const W = canvas.width, H = canvas.height;
+      // Summed-area table of inked pixels.
+      const sum = new Uint32Array((W + 1) * (H + 1));
+      for (let y = 0; y < H; y++) {
+        let run = 0;
+        for (let x = 0; x < W; x++) {
+          const i = (y * W + x) * 4;
+          if (data[i] + data[i + 1] + data[i + 2] < 690) run++;
+          sum[(y + 1) * (W + 1) + x + 1] = sum[y * (W + 1) + x + 1] + run;
+        }
+      }
+      const boxH = h + 22; // room for the date line
+      const ink = (x: number, y: number) => {
+        const x0 = Math.max(0, x - 6), y0 = Math.max(0, y - 6), x1 = Math.min(W, x + w + 6), y1 = Math.min(H, y + boxH + 4);
+        return sum[y1 * (W + 1) + x1] - sum[y0 * (W + 1) + x1] - sum[y1 * (W + 1) + x0] + sum[y0 * (W + 1) + x0];
+      };
+      const xs = [W - w - 60, 60, Math.round((W - w) / 2)].filter((x) => x >= 0 && x + w <= W);
+      // Prefer the lowest clear spot, but sit just under the content when the lower page is empty.
+      for (const x of xs) {
+        let found = -1;
+        for (let y = H - boxH - 30; y >= H * 0.3; y -= 4) {
+          if (ink(x, y) <= 12) { if (found < 0) found = y; }
+          else if (found >= 0) return { x, y: Math.min(found, y + 24) };
+        }
+        if (found >= 0) return { x, y: found };
+      }
+      return null;
+    } finally {
+      await doc.destroy();
+    }
+  } catch {
+    return undefined;
+  }
+}
+
 async function fillAcroFormClient(file: File, partyName: string): Promise<{ file: File; filledCount: number }> {
   const party = partyName.trim();
   if (!party) return { file, filledCount: 0 };
   const { PDFTextField, StandardFonts, degrees, rgb } = await import('pdf-lib');
   const { createPdfTextWriter } = await import('@/lib/pdf-unicode-text');
-  const { visualPointToPdf } = await import('@/lib/pdf-page-rotation');
+  const { getVisualPageSize, visualPointToPdf } = await import('@/lib/pdf-page-rotation');
   const pdf = await loadEditablePdf(file);
   const writer = createPdfTextWriter(pdf);
   let filledCount = 0;
   try {
     const form = pdf.getForm();
     const formFont = await writer.fontForAll([party]);
-    for (const field of form.getFields()) {
-      // Only empty party fields; existing values and choices stay untouched.
-      if (field instanceof PDFTextField && !field.getText() && /name|client|party/i.test(field.getName())) {
-        field.setText(party);
-        if (formFont) field.updateAppearances(formFont);
-        filledCount += 1;
-      }
+    // Only empty party fields; existing values and choices stay untouched.
+    const empty = form.getFields().filter((f): f is import('pdf-lib').PDFTextField => f instanceof PDFTextField && !f.getText());
+    for (const field of pickPartyFields(empty, (f) => f.getName())) {
+      field.setText(party);
+      if (formFont) field.updateAppearances(formFont);
+      filledCount += 1;
     }
   } catch {
     // Ignore non-AcroForm contracts
@@ -237,7 +309,7 @@ async function fillAcroFormClient(file: File, partyName: string): Promise<{ file
     const page = pdf.getPage(0);
     const font = await pdf.embedFont(StandardFonts.Helvetica);
     const label = await writer.prepare(`Contract Party: ${party}`, font);
-    const at = visualPointToPdf(page, 40, 28);
+    const at = visualPointToPdf(page, 40, getVisualPageSize(page).height - 28);
     label.draw(page, { x: at.x, y: at.y, size: 9, color: rgb(0.2, 0.25, 0.35), rotate: degrees(at.baseAngle) });
     filledCount = 1;
   }
@@ -337,9 +409,9 @@ async function assembleUscisPacketClient(pdfFiles: File[]): Promise<{ file: File
     });
     const copied = await out.copyPages(src, indices);
     copied.forEach((p, pageIdx) => {
-      const { width } = getVisualPageSize(p);
+      const { width, height } = getVisualPageSize(p);
       const stamp = `${exhibit} · Page ${pageIdx + 1}/${indices.length}`;
-      const at = visualPointToPdf(p, Math.max(12, width - 24 - bold.widthOfTextAtSize(stamp, 8.5)), 22);
+      const at = visualPointToPdf(p, Math.max(12, width - 24 - bold.widthOfTextAtSize(stamp, 8.5)), height - 20);
       p.drawText(stamp, {
         x: at.x,
         y: at.y,
@@ -380,7 +452,7 @@ async function removeBgWithClientFallback(file: File): Promise<{ file: File; eng
   const normalized = await normalizeHeicFile(file);
   try {
     const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 45_000);
+    const timeoutId = window.setTimeout(() => controller.abort(), 60_000);
     const fd = new FormData();
     fd.append('image', normalized);
     fd.append('tool', 'remove-background');
@@ -437,6 +509,73 @@ async function removeBgWithClientFallback(file: File): Promise<{ file: File; eng
   }
 }
 
+/** Bounds of the visible subject, ignoring transparent margins. */
+function opaqueBounds(img: HTMLImageElement, iw: number, ih: number) {
+  const full = { x: 0, y: 0, w: iw, h: ih };
+  const k = Math.min(1, 800 / Math.max(iw, ih));
+  const w = Math.max(1, Math.round(iw * k)), h = Math.max(1, Math.round(ih * k));
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return full;
+  ctx.drawImage(img, 0, 0, w, h);
+  const { data } = ctx.getImageData(0, 0, w, h);
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (data[(y * w + x) * 4 + 3] > 40) {
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  }
+  if (x1 < x0 || (x1 - x0) * (y1 - y0) < w * h * 0.005) return full;
+  const sx = Math.max(0, (x0 - 1) / k), sy = Math.max(0, (y0 - 1) / k);
+  return { x: sx, y: sy, w: Math.min(iw, (x1 + 2) / k) - sx, h: Math.min(ih, (y1 + 2) / k) - sy };
+}
+
+async function withDpi(file: File, dpi: number, name = file.name): Promise<File> {
+  const { setImageDpi } = await import('@/lib/image-metadata');
+  const bytes = setImageDpi(new Uint8Array(await file.arrayBuffer()), dpi);
+  return bytes ? fileFromBytes(bytes, name, file.type) : new File([file], name, { type: file.type });
+}
+
+/** Frames head and shoulders with the server's face detection. */
+async function framePortrait(cutout: File, size: number): Promise<{ file: File; previewUrl: string } | null> {
+  try {
+    const { img, objectUrl } = await loadImageElementFromFile(cutout);
+    const canvas = document.createElement('canvas');
+    // Add white headroom when the hair is close to the top edge.
+    const subject = opaqueBounds(img, img.naturalWidth, img.naturalHeight);
+    const pad = Math.max(0, Math.round(img.naturalHeight * 0.15 - subject.y));
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight + pad;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, pad);
+    URL.revokeObjectURL(objectUrl);
+    const flat = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.95));
+    if (!flat) return null;
+    const fd = new FormData();
+    fd.append('image', new File([flat], 'portrait.jpg', { type: 'image/jpeg' }));
+    fd.append('format', 'jpg');
+    fd.append('width', String(size));
+    fd.append('height', String(size));
+    fd.append('fit', 'cover');
+    fd.append('framing', 'face');
+    fd.append('withoutEnlargement', 'false');
+    fd.append('quality', '94');
+    const res = await requestProcessedImage(fd);
+    const blob = await (await fetch(res.imageUrl)).blob();
+    return { file: new File([blob], cutout.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' }), previewUrl: res.imageUrl };
+  } catch {
+    return null;
+  }
+}
+
 async function compositeOnWhiteCanvas(
   file: File,
   targetW: number,
@@ -458,10 +597,12 @@ async function compositeOnWhiteCanvas(
     const iw = img.naturalWidth || targetW;
     const ih = img.naturalHeight || targetH;
     if (cropMode === 'contain') {
-      const scale = Math.min((targetW * fillRatio) / iw, (targetH * fillRatio) / ih);
-      const dw = iw * scale;
-      const dh = ih * scale;
-      ctx.drawImage(img, (targetW - dw) / 2, (targetH - dh) / 2, dw, dh);
+      const box = opaqueBounds(img, iw, ih);
+      const scale = Math.min((targetW * fillRatio) / box.w, (targetH * fillRatio) / box.h);
+      const dw = box.w * scale;
+      const dh = box.h * scale;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, box.x, box.y, box.w, box.h, (targetW - dw) / 2, (targetH - dh) / 2, dw, dh);
     } else {
       const scale = Math.max(targetW / iw, targetH / ih);
       const dw = iw * scale;
@@ -562,21 +703,7 @@ async function buildWalgreensPrintSheet(single2x2File: File): Promise<{ file: Fi
     const rawBlob = await new Promise<Blob>((res, rej) =>
       canvas.toBlob((b) => (b ? res(b) : rej(new Error('Sheet encode failed'))), 'image/jpeg', 0.95),
     );
-    let finalFile = new File([rawBlob], 'passport-4x6-walgreens-sheet.jpg', { type: 'image/jpeg' });
-
-    try {
-      const fd = new FormData();
-      fd.append('image', finalFile);
-      fd.append('format', 'jpg');
-      fd.append('quality', '95');
-      fd.append('density', '300');
-      fd.append('responseType', 'binary');
-      const sharpRes = await requestProcessedImage(fd);
-      const taggedBlob = await (await fetch(sharpRes.imageUrl)).blob();
-      finalFile = new File([taggedBlob], 'passport-4x6-walgreens-sheet.jpg', { type: 'image/jpeg' });
-    } catch {
-      // Keep client 1800x1200 JPEG if server process fails
-    }
+    const finalFile = await withDpi(new File([rawBlob], 'passport-4x6-walgreens-sheet.jpg', { type: 'image/jpeg' }), 300);
 
     return { file: finalFile, previewUrl: canvas.toDataURL('image/jpeg', 0.85) };
   } finally {
@@ -673,6 +800,7 @@ export async function executeWorkflowRecipe(
     callbacks.onStepStart(0);
     let t0 = performance.now();
     const merged = await mergePdfsClient(files);
+    assertNoneSkipped(merged.skipped);
     let current = fileFromBytes(merged.bytes, 'pacer-merged.pdf', 'application/pdf');
     let preview = await renderPdfThumbAndCount(current);
     recordStep(0, {
@@ -768,6 +896,7 @@ export async function executeWorkflowRecipe(
       checkpoints,
       sha256,
       formatLabel: isPdfa ? 'PDF/A' : 'PDF',
+      outputLabel: isPdfa ? undefined : 'Download PDF (not PDF/A)',
       pageCountOrDims: `${preview.pageCount} page(s)`,
     };
   }
@@ -798,17 +927,29 @@ export async function executeWorkflowRecipe(
     t0 = performance.now();
     const { getVisualPageSize } = await import('@/lib/pdf-page-rotation');
     const contract = await loadEditablePdf(current);
-    const lastPage = contract.getPageCount();
+    let lastPage = contract.getPageCount();
     const lastSize = getVisualPageSize(contract.getPage(lastPage - 1));
+    let spot = await findSignatureSpot(current, lastPage, 190, 54);
+    const addedPage = spot === null;
+    if (addedPage) {
+      // A full last page gets a signature page, so nothing is covered.
+      const { StandardFonts, rgb } = await import('pdf-lib');
+      const bold = await contract.embedFont(StandardFonts.HelveticaBold);
+      const sigPage = contract.addPage([lastSize.width, lastSize.height]);
+      sigPage.drawText('Signature page', { x: 60, y: lastSize.height - 80, size: 14, font: bold, color: rgb(0.1, 0.12, 0.2) });
+      current = fileFromBytes(await contract.save(), current.name, 'application/pdf');
+      lastPage += 1;
+      spot = { x: 60, y: 110 };
+    }
     const sigPng = await buildTypedSignaturePng(signer);
     const signed = await signPdfClient(current, {
       signatureDataUrl: sigPng,
       pageNumber: lastPage,
-      x: lastSize.width - 250,
-      y: lastSize.height - 130,
+      x: spot?.x ?? lastSize.width - 250,
+      y: spot?.y ?? lastSize.height - 130,
       width: 190,
       height: 54,
-      dateText: `Signed ${new Date().toISOString().slice(0, 10)}`,
+      dateText: `Signed ${new Date().toLocaleDateString('en-CA')}`,
       includeAuditTrail: true,
       signerName: signer,
       signerEmail: config.signerEmail,
@@ -819,9 +960,9 @@ export async function executeWorkflowRecipe(
       stepId: 'sign',
       stepTitle: 'Sign PDF + SHA-256 Audit Certificate',
       engineLabel: 'Browser ESIGN Engine (Zero Upload)',
-      note: `Certificate ${signed.certificateId} appended`,
+      note: `${addedPage ? 'The last page was full, so the signature went on a new page. ' : ''}Certificate ${signed.certificateId} appended`,
       outputSize: current.size,
-      summaryBadge: `Cert ${signed.certificateId}`,
+      summaryBadge: `Cert ${signed.certificateId?.slice(0, 16) ?? ''}`,
       elapsedMs: Math.round(performance.now() - t0),
       previewImageUrl: preview.thumb,
     });
@@ -986,12 +1127,15 @@ export async function executeWorkflowRecipe(
     if (!parseRes.ok || !Array.isArray(parseJson.transactions) || parseJson.transactions.length === 0) {
       throw new Error(parseJson?.error || 'Could not detect transaction rows in this bank statement PDF.');
     }
-    const rawRows = parseJson.transactions as Array<{ date: string; description: string; debit: string; credit: string }>;
+    const parsedRows = parseJson.transactions as Array<{ date: string; description: string; debit: string; credit: string }>;
     const amountOf = (r: { debit: string; credit: string }) => {
       const clean = (v: string) => String(v || '').replace(/[^\d.]/g, '');
       if (Number(clean(r.credit))) return clean(r.credit);
       return Number(clean(r.debit)) ? `-${clean(r.debit)}` : '0.00';
     };
+    // QuickBooks rejects balance-only rows.
+    const rawRows = parsedRows.filter((r) => amountOf(r) !== '0.00');
+    if (!rawRows.length) throw new Error('Could not detect transaction rows in this bank statement PDF.');
     recordStep(1, {
       stepId: 'extract-qbo',
       stepTitle: 'Extract QuickBooks Online CSV',
@@ -1129,7 +1273,8 @@ export async function executeWorkflowRecipe(
     callbacks.onStepStart(0);
     let t0 = performance.now();
     const cutout = await removeBgWithClientFallback(files[0]);
-    const whiteCutout = await compositeOnWhiteCanvas(cutout.file, 900, 900, 0.96, 'cover-top', 'image/png');
+    const framed = await framePortrait(cutout.file, 600);
+    const whiteCutout = framed ?? await compositeOnWhiteCanvas(cutout.file, 900, 900, 0.96, 'cover-top', 'image/png');
     recordStep(0, {
       stepId: 'remove-bg-white',
       stepTitle: 'Remove Background to Biometric White',
@@ -1143,7 +1288,8 @@ export async function executeWorkflowRecipe(
 
     callbacks.onStepStart(1);
     t0 = performance.now();
-    const crop2x2 = await compositeOnWhiteCanvas(whiteCutout.file, 600, 600, 1, 'cover-top', 'image/jpeg');
+    const crop2x2 = framed ?? await compositeOnWhiteCanvas(whiteCutout.file, 600, 600, 1, 'cover-top', 'image/jpeg');
+    crop2x2.file = await withDpi(crop2x2.file, 300, 'passport-2x2-600px.jpg');
     companionFiles.push({
       label: 'Download Single 2×2" (600×600 JPG)',
       file: crop2x2.file,
@@ -1152,8 +1298,8 @@ export async function executeWorkflowRecipe(
     recordStep(1, {
       stepId: 'crop-2x2',
       stepTitle: 'Crop to 2×2 Inch (600×600 px)',
-      engineLabel: 'Browser Biometric Frame',
-      note: 'Sized to exact 600×600 px (2×2 in @ 300 DPI)',
+      engineLabel: framed ? 'Face-aware framing' : 'Browser center crop',
+      note: framed ? 'Framed head and shoulders at 600×600 px (2×2 in @ 300 DPI)' : 'Center-cropped to 600×600 px. Check that the head fills about half the frame.',
       outputSize: crop2x2.file.size,
       summaryBadge: '600×600 px',
       elapsedMs: Math.round(performance.now() - t0),
@@ -1190,6 +1336,7 @@ export async function executeWorkflowRecipe(
     callbacks.onStepStart(0);
     let t0 = performance.now();
     const merged = await mergePdfsClient(files);
+    assertNoneSkipped(merged.skipped);
     let current = fileFromBytes(merged.bytes, 'labels-merged.pdf', 'application/pdf');
     let preview = await renderPdfThumbAndCount(current);
     recordStep(0, {
@@ -1225,11 +1372,13 @@ export async function executeWorkflowRecipe(
     callbacks.onStepStart(2);
     t0 = performance.now();
     let grayEngine = 'High-Contrast Monochrome (Browser)';
+    let grayNote = 'Converted to pure black and white for thermal printheads';
     try {
       const gsFd = new FormData();
       gsFd.append('file', current);
       current = await callBinaryPdfApi('/api/pdf/grayscale', gsFd, 'batch-4x6-thermal-ready.pdf');
-      grayEngine = 'Server Ghostscript Monochrome';
+      grayEngine = 'Server Ghostscript Grayscale';
+      grayNote = 'Converted to grayscale and kept vector barcodes sharp';
     } catch {
       current = await rasterizePdfGrayscaleClient(current, true);
     }
@@ -1238,7 +1387,7 @@ export async function executeWorkflowRecipe(
       stepId: 'contrast-gray',
       stepTitle: 'High-Contrast Monochrome Optimize',
       engineLabel: grayEngine,
-      note: 'Optimized barcode contrast for thermal printheads',
+      note: grayNote,
       outputSize: current.size,
       summaryBadge: `${preview.pageCount} label(s)`,
       elapsedMs: Math.round(performance.now() - t0),

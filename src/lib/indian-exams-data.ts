@@ -47,7 +47,11 @@ export interface IndianExamPreset {
     maxKb: number;
     description: string;
   };
+  declarationSpec?: ExamSpecBase & { description: string };
+  /** Second signature in another language, using the same limits as signatureSpec. */
+  secondSignature?: string;
   docPdfLimitKb?: number;
+  docPdfMinKb?: number;
   officialPortalUrl?: string;
   /** Official documents these specs were checked against. */
   sources?: { label: string; url: string }[];
@@ -55,6 +59,16 @@ export interface IndianExamPreset {
   rulesSummary: string[];
   faqs: { question: string; answer: string }[];
 }
+
+const IBPS_DECLARATION = {
+  widthMm: 100,
+  heightMm: 50,
+  widthPx: 800,
+  heightPx: 400,
+  minKb: 50,
+  maxKb: 100,
+  description: 'Handwritten declaration in English with black ink, not in capital letters, 800 x 400 px (10 cm x 5 cm), 50-100 KB.',
+};
 
 export const INDIAN_EXAM_PRESETS: IndianExamPreset[] = [
   // ── SSC Exams ──
@@ -604,6 +618,7 @@ export const INDIAN_EXAM_PRESETS: IndianExamPreset[] = [
       description: '10-100 KB JPG/JPEG.',
     },
     docPdfLimitKb: 300,
+    docPdfMinKb: 50,
     sources: [
       { label: 'NEET (UG) 2026 Information Bulletin', url: 'https://cdnbbsr.s3waas.gov.in/s37bc1ec1d9c3426357e69acd5bf320061/uploads/2026/02/202602231394640855.pdf' },
     ],
@@ -656,6 +671,7 @@ export const INDIAN_EXAM_PRESETS: IndianExamPreset[] = [
       description: '10-100 KB JPG/JPEG.',
     },
     docPdfLimitKb: 300,
+    docPdfMinKb: 50,
     sources: [
       { label: 'JEE (Main) 2027 Information Bulletin', url: 'https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/10/202610241890224107.pdf' },
     ],
@@ -803,6 +819,7 @@ export const INDIAN_EXAM_PRESETS: IndianExamPreset[] = [
       maxKb: 50,
       description: 'Left thumb impression in black or blue ink on white paper, 240 x 240 px (3 cm x 3 cm), 20-50 KB.',
     },
+    declarationSpec: IBPS_DECLARATION,
     sources: [
       { label: 'IBPS CRP PO/MT-XVI notification', url: 'https://www.ibps.in/wp-content/uploads/Detailed-Notification_CRP-PO-XVI_Final_V1_30.06.2026.pdf' },
     ],
@@ -864,6 +881,7 @@ export const INDIAN_EXAM_PRESETS: IndianExamPreset[] = [
       maxKb: 50,
       description: 'Left thumb impression in black or blue ink on white paper, 240 x 240 px (3 cm x 3 cm), 20-50 KB.',
     },
+    declarationSpec: IBPS_DECLARATION,
     sources: [
       { label: 'IBPS CRP CSA-XVI notification', url: 'https://www.ibps.in/wp-content/uploads/Notification_CRP_CSA_XVI-Final.pdf' },
     ],
@@ -925,6 +943,7 @@ export const INDIAN_EXAM_PRESETS: IndianExamPreset[] = [
       maxKb: 50,
       description: 'Left thumb impression in black or blue ink on white paper, 240 x 240 px (3 cm x 3 cm), 20-50 KB.',
     },
+    declarationSpec: IBPS_DECLARATION,
     sources: [
       { label: 'SBI PO 2026 application portal (CRPD/PO/2026-27/09): scanning guidelines', url: 'https://ibpsreg.ibps.in/sbipojun26/' },
     ],
@@ -986,6 +1005,7 @@ export const INDIAN_EXAM_PRESETS: IndianExamPreset[] = [
       maxKb: 50,
       description: 'Left thumb impression in black or blue ink on white paper, 240 x 240 px (3 cm x 3 cm), 20-50 KB.',
     },
+    declarationSpec: IBPS_DECLARATION,
     sources: [
       { label: 'SBI Junior Associate 2026 application portal (CRPD/CR/2026-27/17): scanning guidelines', url: 'https://ibpsreg.ibps.in/sbijajul26/' },
     ],
@@ -1065,7 +1085,17 @@ export const INDIAN_EXAM_PRESETS: IndianExamPreset[] = [
       background: 'White paper with black ink',
       description: 'Signature between 10 KB and 20 KB.',
     },
-    rulesSummary: ['Standard IBPS guidelines apply.'],
+    thumbSpec: {
+      widthMm: 30,
+      heightMm: 30,
+      widthPx: 240,
+      heightPx: 240,
+      minKb: 20,
+      maxKb: 50,
+      description: 'Left thumb impression in black or blue ink on white paper, 240 x 240 px (3 cm x 3 cm), 20-50 KB (IBPS pattern).',
+    },
+    declarationSpec: IBPS_DECLARATION,
+    rulesSummary: ['Standard IBPS guidelines apply.', 'Left thumb impression: 240 x 240 px, 20-50 KB.', 'Handwritten declaration: 800 x 400 px, 50-100 KB.'],
     faqs: [{ question: 'What ink for LIC AAO signature?', answer: 'Black ink on white paper.' }],
   },
   {
@@ -1122,6 +1152,7 @@ export const INDIAN_EXAM_PRESETS: IndianExamPreset[] = [
       maxKb: 50,
       description: 'Left thumb impression in black or blue ink on white paper, 240 x 240 px (3 cm x 3 cm), 20-50 KB.',
     },
+    declarationSpec: IBPS_DECLARATION,
     officialPortalUrl: 'https://www.nabard.org/',
     sources: [
       { label: 'NABARD Grade A 2026-27 application portal: Guidelines for scanning the Photograph & Signature', url: 'https://ibpsreg.ibps.in/nabrdamdec26/' },
@@ -1535,6 +1566,7 @@ export const INDIAN_EXAM_PRESETS: IndianExamPreset[] = [
       description: '10-50 KB.',
     },
     docPdfLimitKb: 300,
+    docPdfMinKb: 50,
     sources: [
       { label: 'UGC-NET December 2026 Information Bulletin', url: 'https://cdnbbsr.s3waas.gov.in/s301eee509ee2f68dc6014898c309e86bf/uploads/2026/10/20261016860019603.pdf' },
     ],
@@ -1584,6 +1616,7 @@ export const INDIAN_EXAM_PRESETS: IndianExamPreset[] = [
       description: '10-50 KB JPG/JPEG.',
     },
     docPdfLimitKb: 300,
+    docPdfMinKb: 50,
     sources: [
       { label: 'Joint CSIR-UGC NET December 2026 Information Bulletin', url: 'https://cdnbbsr.s3waas.gov.in/s3efdf562ce2fb0ad460fd8e9d33e57f57/uploads/2026/10/202610071407707951.pdf' },
     ],
@@ -1626,6 +1659,7 @@ export const INDIAN_EXAM_PRESETS: IndianExamPreset[] = [
       background: 'White paper (Separate Hindi & English signatures)',
       description: 'Signature strictly under 15 KB.',
     },
+    secondSignature: 'Hindi',
     rulesSummary: [
       'Photo size must be strictly under 25 KB.',
       'Signatures must be uploaded in both English and Hindi, each under 15 KB.',
@@ -1877,6 +1911,7 @@ export const INDIAN_EXAM_PRESETS: IndianExamPreset[] = [
       description: '10-50 KB JPG/JPEG.',
     },
     docPdfLimitKb: 300,
+    docPdfMinKb: 50,
     sources: [
       { label: 'CUET (UG) 2026 Information Bulletin', url: 'https://cdnbbsr.s3waas.gov.in/s3d1a21da7bca4abff8b0b61b87597de73/uploads/2026/01/202601031633478370.pdf' },
     ],
@@ -1926,6 +1961,7 @@ export const INDIAN_EXAM_PRESETS: IndianExamPreset[] = [
       description: '10-50 KB JPG/JPEG.',
     },
     docPdfLimitKb: 300,
+    docPdfMinKb: 50,
     sources: [
       { label: 'CUET (PG) 2026 Information Bulletin', url: 'https://cdnbbsr.s3waas.gov.in/s388a839f2f6f1427879fc33ee4acf4f66/uploads/2025/12/202512161583029269.pdf' },
     ],
@@ -2068,7 +2104,7 @@ export const INDIAN_EXAM_PRESETS: IndianExamPreset[] = [
   },
   {
     slug: 'agniveer-navy-airforce-photo-maker',
-    name: 'Agniveer (Army / Navy / Air Force) Photo Maker with Slate',
+    name: 'Agniveer (Army / Navy / Air Force) Photo Resizer',
     shortName: 'Agniveer Recruitment',
     category: 'Defence & Other',
     authority: 'Indian Armed Forces (Agneepath Scheme)',

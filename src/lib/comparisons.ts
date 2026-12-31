@@ -1,5 +1,3 @@
-import { TOOL_COUNTS } from '@/lib/tools-data';
-
 export type ComparisonPage = {
   slug: string;
   title: string;
@@ -995,7 +993,7 @@ export const comparisonPages: ComparisonPage[] = [
     ],
     verdict: 'Choose PdfPixels Word to PDF for private, frictionless conversion of DOCX documents with crisp typography. Choose iLovePDF if you regularly convert legacy 90s .DOC files in massive multi-file batches.',
     faqs: [
-      { question: 'Will Word formatting, headings, and margins stay identical after conversion?', answer: 'Yes. Our conversion engine preserves standard document styling, tables, fonts, and page layouts faithfully.' },
+      { question: 'Will Word formatting, headings, and margins stay identical after conversion?', answer: 'The PDF keeps the document text, headings, lists, and tables. Exact fonts, spacing, and page breaks can differ when the full office engine is unavailable, so check the download before you submit it.' },
       { question: 'Does the converted PDF contain any watermark?', answer: 'No. PdfPixels produces completely clean, unwatermarked PDF files ready for professional submission.' },
     ],
   },

@@ -1064,7 +1064,7 @@ export const geoRegions: GeoRegion[] = [
       {
         title: 'Kontoauszug in Excel / CSV umwandeln',
         detail: 'PDF-Bankauszüge sauber als strukturierte Excel-Tabelle für die Buchhaltung exportieren.',
-        href: '/tools/bank-statement-to-excel',
+        href: '/de/tools/bank-statement-to-excel',
       },
       {
         title: 'PDF komprimieren & verbinden',
@@ -1121,32 +1121,32 @@ export const geoRegions: GeoRegion[] = [
       {
         title: 'Bankafschrift PDF naar Excel',
         detail: 'Zet zakelijke en particuliere bankafschriften om naar Excel of CSV voor uw boekhouding.',
-        href: '/tools/bank-statement-to-excel',
+        href: '/nl/tools/bank-statement-to-excel',
       },
       {
         title: 'PDF verkleinen & samenvoegen',
         detail: 'Combineer contracten, facturen en bijlagen tot één compacte PDF voor e-mail of portalen.',
-        href: '/tools/compress-pdf',
+        href: '/nl/tools/compress-pdf',
       },
       {
         title: 'PDF digitaal ondertekenen & invullen',
         detail: 'Vul formulieren in en plaats een handtekening zonder printer of betaald abonnement.',
-        href: '/tools/sign-pdf',
+        href: '/nl/tools/sign-pdf',
       },
       {
         title: 'BSN & gevoelige tekst zwart maken',
         detail: 'Verwijder BSN-nummers, IBAN en persoonsgegevens permanent uit PDF-documenten.',
-        href: '/tools/redact-pdf',
+        href: '/nl/tools/redact-pdf',
       },
       {
         title: 'OCR-tekstherkenning voor scans',
         detail: 'Zet gescande facturen en brieven om naar selecteerbare en doorzoekbare tekst.',
-        href: '/tools/ocr-pdf',
+        href: '/nl/tools/ocr-pdf',
       },
       {
         title: 'PDF/A voor archivering',
         detail: 'Converteer dossiers naar ISO 19005 PDF/A voor duurzame zakelijke en fiscale opslag.',
-        href: '/tools/pdf-to-pdfa',
+        href: '/nl/tools/pdf-to-pdfa',
       },
     ],
     localNotes: [
@@ -1178,32 +1178,32 @@ export const geoRegions: GeoRegion[] = [
       {
         title: 'Comprimi PDF per PEC e portali',
         detail: 'Riduci il peso dei documenti scansionati mantenendo il testo nitido per invii PEC e bandi.',
-        href: '/tools/compress-pdf',
+        href: '/it/tools/compress-pdf',
       },
       {
         title: 'Unisci e firma PDF online',
         detail: 'Combina carta d’identità, moduli e allegati in un unico file pronto da firmare.',
-        href: '/tools/merge-pdf',
+        href: '/it/tools/merge-pdf',
       },
       {
         title: 'Da PDF ed estratti conto a Excel',
         detail: 'Estrai tabelle, fatture ed estratti conto PDF in fogli Excel (.xlsx) o CSV.',
-        href: '/tools/bank-statement-to-excel',
+        href: '/it/tools/bank-statement-to-excel',
       },
       {
         title: 'Firma PDF online in sicurezza',
         detail: 'Apponi la tua firma su contratti e moduli direttamente dal browser senza registrazione.',
-        href: '/tools/sign-pdf',
+        href: '/it/tools/sign-pdf',
       },
       {
         title: 'Oscura dati sensibili (GDPR)',
         detail: 'Rimuovi in modo permanente codice fiscale, IBAN e dati riservati prima dell’invio.',
-        href: '/tools/redact-pdf',
+        href: '/it/tools/redact-pdf',
       },
       {
         title: 'Converti in PDF/A per PA e PEC',
         detail: 'Crea file conformi ISO 19005 PDF/A richiesti per bandi, tribunali e archiviazione.',
-        href: '/tools/pdf-to-pdfa',
+        href: '/it/tools/pdf-to-pdfa',
       },
     ],
     localNotes: [
@@ -1468,7 +1468,7 @@ export const geoRegions: GeoRegion[] = [
       {
         title: 'Kontoauszug PDF in Excel / CSV',
         detail: 'Bankumsätze aus österreichischen Kontoauszügen strukturiert als Excel-Tabelle exportieren.',
-        href: '/tools/bank-statement-to-excel',
+        href: '/de/tools/bank-statement-to-excel',
       },
       {
         title: 'PDF dauerhaft schwärzen & signieren',
@@ -1520,32 +1520,32 @@ export const geoRegions: GeoRegion[] = [
       {
         title: 'PDF verkleinen & samenvoegen',
         detail: 'Bundel attesten, facturen en bewijsstukken tot één licht PDF-bestand voor MyMinfin of e-mail.',
-        href: '/tools/compress-pdf',
+        href: '/nl/tools/compress-pdf',
       },
       {
         title: 'Rekeninguittreksel PDF naar Excel / CSV',
         detail: 'Converteer bankafschriften en financiële tabellen naar overzichtelijke Excel- en CSV-bestanden.',
-        href: '/tools/bank-statement-to-excel',
+        href: '/nl/tools/bank-statement-to-excel',
       },
       {
         title: 'Rijksregisternummer zwart maken & ondertekenen',
         detail: 'Verwijder gevoelige gegevens definitief uit een PDF of plaats snel uw handtekening online.',
-        href: '/tools/redact-pdf',
+        href: '/nl/tools/redact-pdf',
       },
       {
         title: 'PDF digitaal ondertekenen',
         detail: 'Onderteken contracten, huuraktes en formulieren rechtstreeks in de browser.',
-        href: '/tools/sign-pdf',
+        href: '/nl/tools/sign-pdf',
       },
       {
         title: 'PDF/A voor archivering',
         detail: 'Converteer bedrijfsdossiers en boekhouding naar de ISO 19005 PDF/A-norm.',
-        href: '/tools/pdf-to-pdfa',
+        href: '/nl/tools/pdf-to-pdfa',
       },
       {
         title: 'OCR-tekstherkenning voor scans',
         detail: 'Maak ingescande attesten en facturen meteen doorzoekbaar en kopieerbaar.',
-        href: '/tools/ocr-pdf',
+        href: '/nl/tools/ocr-pdf',
       },
     ],
     localNotes: [

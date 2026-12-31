@@ -81,8 +81,8 @@ export function ToolsClient() {
             <h1 className="mt-5 text-balance text-4xl font-bold leading-[1.1] text-foreground md:text-5xl">
               Find the right PDF or image tool
             </h1>
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">
-              {TOOL_COUNTS.total} free tools, grouped by job. Search, jump to a category, or start with a popular workflow.
+            <p id="direct-answer" className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">
+              PdfPixels has {TOOL_COUNTS.total} free PDF and image tools, grouped by job. Search, jump to a category, or start with a popular workflow. No signup and no watermark.
             </p>
           </div>
 

@@ -22,6 +22,42 @@ import { platformLimits } from '@/lib/limits';
 import { PostDownloadPanel } from '@/components/layout/post-download-panel';
 import { recordDownloadSuccess } from '@/lib/ads-config';
 
+async function preprocessForOcr(file: File): Promise<string> {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) throw new Error('Canvas unavailable');
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const px = image.data;
+    const gray = new Uint8ClampedArray(canvas.width * canvas.height);
+    for (let i = 0, p = 0; i < px.length; i += 4, p++) {
+        const y = px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114;
+        gray[p] = Math.max(0, Math.min(255, (y - 128) * 1.5 + 128));
+    }
+    const w = canvas.width;
+    const h = canvas.height;
+    for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+            const i = y * w + x;
+            const sharp = gray[i] * 5 - gray[i - 1] - gray[i + 1] - gray[i - w] - gray[i + w];
+            const v = Math.max(0, Math.min(255, sharp));
+            const o = i * 4;
+            px[o] = px[o + 1] = px[o + 2] = v;
+            px[o + 3] = 255;
+        }
+    }
+    ctx.putImageData(image, 0, 0);
+    const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((next) => (next ? resolve(next) : reject(new Error('Could not prepare the image'))), 'image/png');
+    });
+    return URL.createObjectURL(blob);
+}
+
 const LANGUAGES = [
     { value: 'eng', label: 'English' },
     { value: 'fra', label: 'French' },
@@ -65,25 +101,10 @@ export function OCRWorkspace() {
             if (highAccuracy) {
                 setProgress(5);
                 toast.info('Preprocessing image for accuracy...', { duration: 1500 });
-
-                const formData = new FormData();
-                formData.append('image', uploadedFile);
-                formData.append('format', 'png');
-                formData.append('contrast', '1.5'); // High contrast for text
-                formData.append('sharpen', '1.0');  // Sharpen edges
-                formData.append('grayscale', 'true'); // Best for OCR
-
                 try {
-                    const { requestProcessedImage } = await import('@/lib/image-process-client');
-                    const data = await requestProcessedImage(formData, (pct) => {
-                        setProgress(Math.min(24, Math.round(pct * 0.24)));
-                    });
-                    if (data.imageUrl) {
-                        processUrl = data.imageUrl;
-                        if (data.isBlobUrl) {
-                            preprocessedBlobUrl = data.imageUrl;
-                        }
-                    }
+                    const cleaned = await preprocessForOcr(uploadedFile);
+                    processUrl = cleaned;
+                    preprocessedBlobUrl = cleaned;
                 } catch {
                     // Fall back cleanly to original uploaded image for Tesseract OCR
                 }
@@ -204,7 +225,7 @@ export function OCRWorkspace() {
                         limits={[
                             `Images only · max ${platformLimits.image.ocr.maxFileMb} MB`,
                             'Recognition runs in your browser (Tesseract.js)',
-                            'High Accuracy Mode and HEIC conversion upload the image for that step',
+                            'High Accuracy cleanup stays in the browser. HEIC conversion uploads the photo for that step',
                             'Editable text · copy or .txt download',
                         ]}
                     />

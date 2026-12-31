@@ -126,7 +126,9 @@ export const adsenseConfig = {
 
 function resolveAdsterraRefreshSeconds(): number {
   const raw = process.env.NEXT_PUBLIC_ADSTERRA_REFRESH_SECONDS?.trim();
-  if (!raw) return 60;
+  // Default off so display units are not refreshed without a user request.
+  // AdSense policy treats publisher auto-refresh as an unrequested refresh.
+  if (!raw) return 0;
   const parsed = Number(raw);
   if (!Number.isFinite(parsed) || parsed <= 0) return 0;
   return Math.max(45, Math.min(300, Math.round(parsed)));
@@ -137,9 +139,8 @@ export const adsterraConfig = {
   scriptHost: ADSTERRA_SCRIPT_HOST,
   fallbackScriptHost: ADSTERRA_FALLBACK_HOST,
   /**
-   * Safe, viewable-only, user-active refresh interval (seconds) for long-session
-   * Adsterra units (sidebar 160x600, tool-rectangle 300x250, anchor 728x90/320x50).
-   * Set NEXT_PUBLIC_ADSTERRA_REFRESH_SECONDS=0 to disable. Never applies to AdSense.
+   * Optional viewable refresh interval (seconds) for long-session Adsterra units.
+   * Default 0. Set NEXT_PUBLIC_ADSTERRA_REFRESH_SECONDS to opt in. Never applies to AdSense.
    */
   refreshSeconds: resolveAdsterraRefreshSeconds(),
   slots: {
@@ -212,7 +213,9 @@ export const adsterraConfig = {
     },
     smartlink: {
       unitId: '31836521',
-      enabled: process.env.NEXT_PUBLIC_ADSTERRA_SMARTLINK_ENABLED !== 'false',
+      // Off unless explicitly enabled. The fallback link is not a display unit
+      // and can be mistaken for a site action when a banner fails to fill.
+      enabled: process.env.NEXT_PUBLIC_ADSTERRA_SMARTLINK_ENABLED === 'true',
       url:
         resolveOptionalHttpsUrl(process.env.NEXT_PUBLIC_ADSTERRA_SMARTLINK_URL) ||
         DEFAULT_ADSTERRA_SMARTLINK_URL,

@@ -1,10 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
+  Brush,
   CheckCircle2,
   Download,
   Eraser,
@@ -25,11 +27,14 @@ import { localeToolHref } from '@/lib/locale-chrome';
 import { getAiDictionary, type AiLocaleDictionary } from '@/lib/locale-ai-ui';
 import { resolveDictionaryLocale } from '@/lib/locale-ui';
 import { getFeatureCopy } from '@/lib/locale-tool-features-ui';
+import { getCutoutCopy } from '@/lib/ai/cutout-editor-copy';
 import { FileUpload } from './file-upload';
 import { CompareHoldPreview } from './compare-hold-preview';
 import { ToolPageHeader } from './tool-page-header';
 import { ResultCard } from './result-card';
 import { ToolLimitNotice } from './tool-limit-notice';
+
+const CutoutBrushEditor = dynamic(() => import('./cutout-brush-editor').then((m) => m.CutoutBrushEditor), { ssr: false });
 
 type ProcessingMode = 'balanced' | 'high';
 
@@ -124,6 +129,9 @@ export function AIWorkspace() {
   const [mode, setMode] = useState<ProcessingMode>('high');
   const [sourcePreview, setSourcePreview] = useState<string | null>(null);
   const [showCompare, setShowCompare] = useState(false);
+  const [baseCutout, setBaseCutout] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [sourceEdge, setSourceEdge] = useState(0);
 
   const locale = resolveDictionaryLocale(activeTool?.locale);
   const copy = getAiDictionary(locale);
@@ -133,16 +141,24 @@ export function AIWorkspace() {
   // Only background removal runs a model; the rest are image filters.
   const usesModel = isRemoveBg;
   const plain = getFeatureCopy(locale);
+  const cutoutCopy = getCutoutCopy(locale);
+  const showEditor = isRemoveBg && editing && Boolean(sourcePreview && baseCutout && processedImage);
 
   useEffect(() => {
+    setEditing(false);
+    setBaseCutout(null);
     if (!uploadedFile || !uploadedFile.type.startsWith('image/')) {
       setSourcePreview(null);
+      setSourceEdge(0);
       setProcessedImage(null);
       setError(null);
       setShowCompare(false);
       return;
     }
     const url = URL.createObjectURL(uploadedFile);
+    const probe = new Image();
+    probe.onload = () => setSourceEdge(Math.max(probe.naturalWidth, probe.naturalHeight));
+    probe.src = url;
     setSourcePreview(url);
     setProcessedImage(null);
     setError(null);
@@ -159,6 +175,7 @@ export function AIWorkspace() {
     setIsProcessing(true);
     setProgress(12);
     setError(null);
+    setEditing(false);
 
     try {
       const formData = new FormData();
@@ -181,6 +198,7 @@ export function AIWorkspace() {
       }
 
       setProcessedImage(data.imageUrl);
+      setBaseCutout(data.imageUrl);
       setProgress(100);
       setShowCompare(true);
       toast.success(copy.completed(toolConfig.label));
@@ -232,7 +250,7 @@ export function AIWorkspace() {
         onReset={handleReset}
         isAI={usesModel}
       >
-        {processedImage ? (
+        {processedImage && !showEditor ? (
           <Button onClick={handleDownload} className="btn-premium rounded-xl gap-2">
             <Download className="w-4 h-4" />
             {copy.download}
@@ -261,6 +279,11 @@ export function AIWorkspace() {
               <div className={`flex min-h-[240px] items-center justify-center p-4 ${isRemoveBg ? checker : 'bg-muted/25'}`}>
                 <img src={sourcePreview} alt={copy.originalAlt} loading="lazy" decoding="async" className="max-h-[420px] max-w-full rounded-xl object-contain" />
               </div>
+              {toolId === 'upscale' && sourceEdge > 2048 ? (
+                <p className="border-t border-border/40 px-5 py-3 text-xs leading-5 text-muted-foreground">
+                  This photo is already {sourceEdge} px on the long edge. Upscale stops at 4096 px, so the result will be less than 2×.
+                </p>
+              ) : null}
             </div>
           ) : null}
 
@@ -286,10 +309,16 @@ export function AIWorkspace() {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 bg-background/75 px-5 py-4">
                   <div className="flex items-center gap-2 text-sm font-semibold">
                     <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                    {showCompare && sourcePreview ? copy.beforeAfter : copy.resultPreview}
+                    {showEditor ? cutoutCopy.edit : showCompare && sourcePreview ? copy.beforeAfter : copy.resultPreview}
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {sourcePreview ? (
+                    {isRemoveBg && sourcePreview && baseCutout && !showEditor ? (
+                      <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 rounded-lg text-xs" onClick={() => setEditing(true)}>
+                        <Brush className="h-3.5 w-3.5" />
+                        {cutoutCopy.edit}
+                      </Button>
+                    ) : null}
+                    {sourcePreview && !showEditor ? (
                       <Button type="button" size="sm" variant="outline" className="h-8 rounded-lg text-xs" onClick={() => setShowCompare((v) => !v)}>
                         {showCompare ? copy.resultOnly : copy.compare}
                       </Button>
@@ -298,7 +327,20 @@ export function AIWorkspace() {
                   </div>
                 </div>
 
-                {showCompare && sourcePreview ? (
+                {showEditor && sourcePreview && baseCutout ? (
+                  <CutoutBrushEditor
+                    sourceSrc={sourcePreview}
+                    baseSrc={baseCutout}
+                    currentSrc={processedImage}
+                    locale={locale}
+                    checkerClassName={checker}
+                    onCancel={() => setEditing(false)}
+                    onApply={(url) => {
+                      setProcessedImage(url);
+                      setEditing(false);
+                    }}
+                  />
+                ) : showCompare && sourcePreview ? (
                   <div className="grid sm:grid-cols-2">
                     <div className="border-b border-border/40 p-4 sm:border-b-0 sm:border-r">
                       <p className="mb-2 text-center text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{copy.original}</p>
@@ -324,12 +366,13 @@ export function AIWorkspace() {
                 )}
               </div>
 
+              {showEditor ? null : (
               <ResultCard
                 title={copy.completeTitle(toolConfig.label)}
                 description={usesModel ? copy.completeBody : plain.ready}
                 onDownload={handleDownload}
                 downloadLabel={processedImage.startsWith('data:image/jpeg') ? copy.downloadJpg : copy.downloadPng}
-                primaryMeta={mode === 'high' ? copy.vividProfile : copy.naturalProfile}
+                primaryMeta={isRemoveBg ? undefined : mode === 'high' ? copy.vividProfile : copy.naturalProfile}
                 originalSize={uploadedFile?.size}
                 formatLabel={processedImage.startsWith('data:image/jpeg') ? 'JPG' : 'PNG'}
                 resultUrl={processedImage}
@@ -340,6 +383,7 @@ export function AIWorkspace() {
                 }
                 nextActions={toolConfig.nextActions}
               />
+              )}
             </motion.div>
           ) : null}
 
@@ -365,6 +409,8 @@ export function AIWorkspace() {
                 <p className="text-xs leading-5 text-muted-foreground">{toolConfig.prompt}</p>
               </div>
 
+              {/* Both modes run the same cutout model. */}
+              {isRemoveBg ? null : (
               <div className="space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">{copy.qualityMode}</p>
                 <div className="grid grid-cols-2 gap-2">
@@ -389,6 +435,7 @@ export function AIWorkspace() {
                   ))}
                 </div>
               </div>
+              )}
 
               <div className="grid gap-3 rounded-[1.25rem] border border-border/60 bg-background/75 p-4 text-sm text-muted-foreground">
                 <div className="flex items-center justify-between gap-3">

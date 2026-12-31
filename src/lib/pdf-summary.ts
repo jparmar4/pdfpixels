@@ -5,6 +5,7 @@ const STOPWORDS = new Set([
   'do', 'does', 'did', 'can', 'could', 'should', 'would', 'will', 'may', 'might', 'into', 'about', 'over',
   'after', 'before', 'between', 'through', 'during', 'without', 'within', 'also', 'just', 'more', 'most',
   'such', 'only', 'other', 'any', 'each', 'few', 'all', 'both', 'own', 'same', 'too', 'very',
+  'has', 'have', 'had', 'across', 'new', 'despite', 'while', 'where', 'when', 'what', 'which', 'who', 'per', 'out', 'one', 'two', 'may', 'must', 'shall', 'upon', 'within',
 ]);
 
 export type SummaryLength = 'short' | 'medium' | 'long';
@@ -36,9 +37,18 @@ function looksLikeSummaryCandidate(text: string): boolean {
 }
 
 function splitSentences(text: string): string[] {
-  return text
-    .split(/\n+/)
-    .flatMap((line) => line.replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+(?=[A-Z0-9“"'])/))
+  // Rejoin lines that were wrapped mid-sentence so fragments are not scored as sentences.
+  const paragraphs: string[] = [];
+  for (const raw of text.split(/\n+/)) {
+    const line = raw.replace(/\s+/g, ' ').trim();
+    if (!line) continue;
+    const prev = paragraphs[paragraphs.length - 1];
+    if (prev && !/[.!?:]["')\]]?$/.test(prev) && prev.length >= 40 && !/^[•●▪◦‣·\-*]\s|^\d{1,3}[.)]\s/.test(line) && !raw.includes('\t')) {
+      paragraphs[paragraphs.length - 1] = `${prev} ${line}`;
+    } else paragraphs.push(line);
+  }
+  return paragraphs
+    .flatMap((line) => line.split(/(?<=[.!?])\s+(?=[\p{Lu}0-9“"'])/u))
     .map((sentence) => sentence.replace(/^[•●▪◦‣·\-*]\s+/, '').trim())
     .filter(looksLikeSummaryCandidate);
 }
@@ -46,7 +56,7 @@ function splitSentences(text: string): string[] {
 function tokens(text: string): string[] {
   return text
     .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, ' ')
+    .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
     .split(/\s+/)
     .filter((word) => word.length > 2 && !STOPWORDS.has(word) && !/^\d+$/.test(word) && word !== 'com' && word !== 'www' && word !== 'pdfpixels');
 }
@@ -82,7 +92,8 @@ export function summarizeText(text: string, length: SummaryLength = 'medium'): P
     for (const word of tokens(sentence)) freq.set(word, (freq.get(word) || 0) + 1);
   }
 
-  const scored = sentences.map((sentence, index) => {
+  const unique = [...new Set(sentences)];
+  const scored = unique.map((sentence, index) => {
     const words = tokens(sentence);
     const raw = words.reduce((sum, word) => sum + (freq.get(word) || 0), 0);
     const density = words.length ? raw / Math.sqrt(words.length) : 0;
@@ -91,7 +102,7 @@ export function summarizeText(text: string, length: SummaryLength = 'medium'): P
     return { sentence, index, score: density * positionBoost * numberBoost };
   });
 
-  const keep = targetCount(length, sentences.length);
+  const keep = targetCount(length, unique.length);
   const chosen = [...scored].sort((a, b) => b.score - a.score).slice(0, keep).sort((a, b) => a.index - b.index);
   const keyPoints = chosen.map((item) => item.sentence);
   const keywords = [...freq.entries()]

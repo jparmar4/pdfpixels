@@ -13,80 +13,9 @@ import { PostDownloadPanel } from './post-download-panel';
 import { recordDownloadSuccess } from '@/lib/ads-config';
 import { toast } from 'sonner';
 
-type VectorPaletteMode = 'mono' | '4col' | '8col' | '16col';
+import { traceToSvg, type TraceMode } from '@/lib/image-trace';
 
-function rgbToHex(r: number, g: number, b: number): string {
-  return (
-    '#' +
-    [r, g, b]
-      .map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0'))
-      .join('')
-  );
-}
-
-/**
- * Fast browser-native scanline run-length SVG vectorizer.
- * Quantizes raster pixels into clean flat-color palettes and merges horizontal runs into compact `<path>` vectors.
- */
-function vectorizeImageDataToSvg(
-  imgData: ImageData,
-  mode: VectorPaletteMode,
-  threshold = 135,
-): string {
-  const { width, height, data } = imgData;
-  const buckets = new Map<string, string[]>();
-
-  const stepLevels = mode === '4col' ? 85 : mode === '8col' ? 64 : 42;
-
-  for (let y = 0; y < height; y++) {
-    let runColor: string | null = null;
-    let runStart = 0;
-
-    const flushRun = (endX: number) => {
-      if (!runColor) return;
-      const w = endX - runStart;
-      if (w <= 0) return;
-      const list = buckets.get(runColor) || [];
-      list.push(`M${runStart},${y}h${w}v1h-${w}z`);
-      buckets.set(runColor, list);
-    };
-
-    for (let x = 0; x < width; x++) {
-      const idx = (y * width + x) * 4;
-      const a = data[idx + 3];
-      let hex: string | null = null;
-
-      if (a >= 40) {
-        const r = data[idx];
-        const g = data[idx + 1];
-        const b = data[idx + 2];
-        if (mode === 'mono') {
-          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-          hex = lum < threshold ? '#0f172a' : null; // transparent white background for crisp logo cutouts
-        } else {
-          const qr = Math.round(r / stepLevels) * stepLevels;
-          const qg = Math.round(g / stepLevels) * stepLevels;
-          const qb = Math.round(b / stepLevels) * stepLevels;
-          hex = rgbToHex(qr, qg, qb);
-        }
-      }
-
-      if (hex !== runColor) {
-        flushRun(x);
-        runColor = hex;
-        runStart = x;
-      }
-    }
-    flushRun(width);
-  }
-
-  let paths = '';
-  for (const [color, segments] of buckets.entries()) {
-    paths += `<path fill="${color}" d="${segments.join('')}"/>`;
-  }
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width * 2}" height="${height * 2}" shape-rendering="geometricPrecision">${paths}</svg>`;
-}
+type VectorPaletteMode = TraceMode;
 
 export function ImageToSvgWorkspace() {
   const { activeTool, uploadedFile, reset } = useActiveTool();
@@ -109,7 +38,8 @@ export function ImageToSvgWorkspace() {
       });
 
       const maxDim = Math.max(160, Math.min(720, detailSize));
-      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+      // Small icons are enlarged first so their outlines come out smooth.
+      const scale = maxDim / Math.max(img.naturalWidth, img.naturalHeight, 1);
       const w = Math.max(16, Math.round(img.naturalWidth * scale));
       const h = Math.max(16, Math.round(img.naturalHeight * scale));
 
@@ -118,10 +48,10 @@ export function ImageToSvgWorkspace() {
       canvas.height = h;
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error('Canvas unavailable');
+      ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, 0, 0, w, h);
       const imgData = ctx.getImageData(0, 0, w, h);
-
-      const svg = vectorizeImageDataToSvg(imgData, paletteMode);
+      const svg = traceToSvg(imgData, paletteMode);
       const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
       const url = URL.createObjectURL(blob);
 
@@ -212,9 +142,9 @@ export function ImageToSvgWorkspace() {
                   <SelectTrigger className="text-xs"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="mono">Monochrome Logo / Line Art (Transparent BG)</SelectItem>
-                    <SelectItem value="4col">Posterized Flat (4-Level Palette)</SelectItem>
-                    <SelectItem value="8col">Balanced Vector (8-Level Palette)</SelectItem>
-                    <SelectItem value="16col">High Color Illustration</SelectItem>
+                    <SelectItem value="4col">Posterized Flat (4 Colors)</SelectItem>
+                    <SelectItem value="8col">Balanced Vector (8 Colors)</SelectItem>
+                    <SelectItem value="16col">High Color Illustration (16 Colors)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

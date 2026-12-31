@@ -20,6 +20,7 @@ import { ToolLimitNotice } from './tool-limit-notice';
 import { PostDownloadPanel } from '@/components/layout/post-download-panel';
 import { recordDownloadSuccess } from '@/lib/ads-config';
 import { toast } from 'sonner';
+import { detectCsvDelimiter, fitTableColumns } from '@/lib/table-columns';
 
 type PageFormat = 'letter' | 'a4';
 type Orientation = 'portrait' | 'landscape';
@@ -31,32 +32,23 @@ const PAGE_SIZES: Record<PageFormat, [number, number]> = {
 
 // ── RFC 4180 state-machine parser ────────────────────────────────────────────
 // Handles quoted fields with embedded commas/newlines and escaped quotes ("" ),
-// CRLF / LF / CR row endings, and skips a UTF-8 BOM. Tolerant of Excel-style
-// `""value""` double-quoted literals (a quote followed by content is literal,
-// a quote followed by , \n \r or EOF closes the field).
+// CRLF / LF / CR row endings, and skips a UTF-8 BOM. A quote followed by
+// content is literal; a quote followed by a delimiter, \n, \r or EOF closes the field.
 function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = '';
   let inQuotes = false;
   const src = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+  const delimiter = detectCsvDelimiter(src);
   let i = 0;
   while (i < src.length) {
     const ch = src[i];
     if (inQuotes) {
       if (ch === '"') {
         const next = src[i + 1];
-        const afterPair = src[i + 2];
-        const isBoundary = (c: string | undefined) => c === ',' || c === '\n' || c === '\r' || c === undefined;
+        const isBoundary = (c: string | undefined) => c === delimiter || c === '\n' || c === '\r' || c === undefined;
         if (next === '"') {
-          // `""` pair: if a boundary follows, it's an escaped quote + closing
-          // quote (Excel-style `""value""` literals); otherwise a plain escape.
-          if (isBoundary(afterPair)) {
-            field += '"';
-            inQuotes = false;
-            i += 2;
-            continue;
-          }
           field += '"';
           i += 2;
           continue;
@@ -81,7 +73,7 @@ function parseCsv(text: string): string[][] {
       i++;
       continue;
     }
-    if (ch === ',') {
+    if (ch === delimiter) {
       row.push(field);
       field = '';
       i++;
@@ -156,9 +148,17 @@ export function CsvToPdfWorkspace() {
     }
     let cancelled = false;
     (async () => {
-      const text = await uploadedFile.text();
+      const buffer = await uploadedFile.arrayBuffer();
+      let text: string;
+      try {
+        text = new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+      } catch {
+        // Excel on Windows still saves plain "CSV" as Windows-1252.
+        text = new TextDecoder('windows-1252').decode(buffer);
+      }
       if (!cancelled) {
         setCsvText(text);
+        setOrientation((parseCsv(text.slice(0, 20000))[0]?.length ?? 0) > 6 ? 'landscape' : 'portrait');
         setResultName(uploadedFile.name.replace(/\.csv$/i, '') + '.pdf');
         toast.success(`CSV loaded — parsing now`);
       }
@@ -189,27 +189,29 @@ export function CsvToPdfWorkspace() {
       const [PW, PH] = orientation === 'landscape' ? [base[1], base[0]] : base;
       const M = 40;
       const contentW = PW - M * 2;
-      const fs = 8.5;
-      const pad = 4;
-      const lineH = 11;
+      const colCount = rows.reduce((max, r) => Math.max(max, r.length), 1);
+      const fs = colCount > 16 ? 6.5 : colCount > 10 ? 7.5 : 8.5;
+      const pad = colCount > 10 ? 3 : 4;
+      const lineH = fs + 2.5;
       const headerH = 20;
 
-      // Column widths: proportional to max content width, clamped
-      const colCount = Math.max(...rows.map((r) => r.length));
-      const rawWidths = Array.from({ length: colCount }, (_, c) => {
+      // Column widths follow content but keep each column's longest word intact.
+      const sample = rows.slice(0, 200);
+      const measure = (text: string) => bold.widthOfTextAtSize(text, fs);
+      const rawWidths: number[] = [];
+      const minWidths: number[] = [];
+      for (let c = 0; c < colCount; c++) {
         let w = 0;
-        for (const row of rows.slice(0, 200)) {
-          const cell = sanitize(row[c] ?? '');
-          w = Math.max(w, bold.widthOfTextAtSize(cell, fs), font.widthOfTextAtSize(cell, fs));
+        let word = 0;
+        for (const row of sample) {
+          const cell = sanitize(row[c] ?? '').replace(/\s+/g, ' ').slice(0, 300);
+          w = Math.max(w, measure(cell));
+          for (const part of cell.split(' ')) word = Math.max(word, measure(part));
         }
-        return Math.min(w + pad * 2, contentW * 0.42);
-      });
-      const minColW = contentW / colCount * 0.55;
-      const widths = rawWidths.map((w) => Math.max(w, minColW));
-      const sum2 = widths.reduce((a, b) => a + b, 0);
-      const colWidths = sum2 > contentW
-        ? widths.map((w) => (w / sum2) * contentW)
-        : widths.map((w) => w + ((contentW - sum2) / colCount));
+        rawWidths.push(Math.min(w + pad * 2 + 1, contentW * 0.42));
+        minWidths.push(Math.min(word + pad * 2 + 1, contentW * 0.2));
+      }
+      const colWidths = fitTableColumns(rawWidths, minWidths, contentW);
 
       const wrapCell = (cell: string, col: number, f = font): string[] => {
         const lines = wrapPdfText(sanitize(cell), f, fs, Math.max(8, colWidths[col] - pad * 2));
@@ -339,7 +341,7 @@ export function CsvToPdfWorkspace() {
           <FileUpload accept=".csv,text/csv" />
         </div>
       ) : (
-        <div className="mt-8 grid lg:grid-cols-[1fr_300px] gap-6 items-start">
+        <div className="mt-8 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-6 items-start">
           {/* ── Preview ── */}
           <div className="space-y-4">
             <div className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur-md overflow-hidden shadow-premium">

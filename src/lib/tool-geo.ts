@@ -158,7 +158,7 @@ function buildSpecsTable(tool: Tool, content?: ToolContent): ToolTechnicalSpecRo
   const imageOcrHybrid = tool.slug === 'image-to-text' || tool.slug === 'image-ocr';
   const htmlToPdfHybrid = tool.slug === 'html-to-pdf';
   const processingMode = imageOcrHybrid
-    ? 'Browser OCR, with server upload for HEIC conversion and High Accuracy preprocessing'
+    ? 'Browser OCR, with server upload only for HEIC conversion'
     : htmlToPdfHybrid
       ? 'Browser rendering for local HTML; server fetch when converting a public webpage URL'
       : isClient
@@ -168,7 +168,7 @@ function buildSpecsTable(tool: Tool, content?: ToolContent): ToolTechnicalSpecRo
           : 'Ephemeral Server-Side Engine (TLS 1.3 Worker)';
 
   const privacyRetention = imageOcrHybrid
-    ? 'JPG, PNG, and WebP stay in the browser when High Accuracy Mode is off. HEIC conversion and High Accuracy preprocessing upload the image over HTTPS; temporary files are deleted immediately after the response, and always within 60 minutes.'
+    ? 'JPG, PNG, and WebP stay in the browser, including High Accuracy cleanup. HEIC conversion uploads the photo over HTTPS; temporary files are deleted immediately after the response, and always within 60 minutes.'
     : htmlToPdfHybrid
       ? 'Pasted HTML and uploaded HTML files stay in your browser with zero server upload. Public URL conversion fetches the target webpage over HTTPS on our server without storing the result.'
       : isClient
@@ -199,7 +199,7 @@ function buildAnswerSummary(tool: Tool, content?: ToolContent): string {
   const rawWhat = sanitizeDirectText(content?.directAnswer || tool.description);
   const privacyFastTail =
     tool.slug === 'image-to-text' || tool.slug === 'image-ocr'
-      ? 'Recognition runs in the browser. High Accuracy Mode and HEIC conversion upload the image for that step, with no signup or watermarks.'
+      ? 'Recognition runs in the browser. HEIC conversion uploads the photo for that step, with no signup or watermarks.'
       : tool.slug === 'html-to-pdf'
         ? 'Local HTML files and pasted markup render in your browser; fetching a public webpage URL uses our server, with no signup or watermarks.'
         : tool.processing === 'client'
@@ -301,7 +301,7 @@ function buildFiveFaqs(
         question: `Does ${cleanName} upload or store my files?`,
         answer:
           tool.slug === 'image-to-text' || tool.slug === 'image-ocr'
-            ? `${cleanName} recognizes text in the browser. High Accuracy Mode and HEIC conversion upload the image for that step only; temporary files are deleted immediately after the response, and always within 60 minutes.`
+            ? `${cleanName} recognizes text in the browser. HEIC conversion uploads the photo for that step only; temporary files are deleted immediately after the response, and always within 60 minutes.`
             : tool.slug === 'html-to-pdf'
               ? `Local HTML files and pasted markup stay in your browser with zero server upload. When you paste a public webpage URL, our server fetches that page over HTTPS and does not retain the output.`
               : tool.processing === 'client'

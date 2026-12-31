@@ -27,8 +27,12 @@ export async function POST(request: NextRequest) {
     const keywords = pdf.getKeywords() || '';
     const creator = pdf.getCreator() || '';
     const producer = pdf.getProducer() || '';
-    const creationDate = pdf.getCreationDate() ? pdf.getCreationDate()!.toISOString() : '';
-    const modificationDate = pdf.getModificationDate() ? pdf.getModificationDate()!.toISOString() : '';
+    // Malformed date strings must not block cleaning the file.
+    const readDate = (get: () => Date | undefined) => {
+      try { return get()?.toISOString() || ''; } catch { return ''; }
+    };
+    const creationDate = readDate(() => pdf.getCreationDate());
+    const modificationDate = readDate(() => pdf.getModificationDate());
 
     // Check for catalog-level XMP Metadata stream
     const catalog = pdf.catalog;
@@ -63,6 +67,10 @@ export async function POST(request: NextRequest) {
       const metadata = dict.get(PDFName.of('Metadata'));
       if (metadata instanceof PDFRef) metadataRefs.add(metadata);
       dict.delete(PDFName.of('Metadata'));
+      // Private application data (editing history, authoring-tool state).
+      const pieceInfo = dict.get(PDFName.of('PieceInfo'));
+      if (pieceInfo instanceof PDFRef) metadataRefs.add(pieceInfo);
+      dict.delete(PDFName.of('PieceInfo'));
       if (dict.get(PDFName.of('Type')) === PDFName.of('Metadata')) metadataRefs.add(ref);
     }
     for (const ref of metadataRefs) pdf.context.delete(ref);

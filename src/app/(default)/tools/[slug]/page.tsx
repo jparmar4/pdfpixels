@@ -8,12 +8,11 @@ import { ToolGeoSection } from '@/components/seo/tool-geo-section';
 import { ToolPageClient } from '@/components/layout/tool-page-client';
 import { getToolMeta } from '@/lib/tools-data';
 import { AdUnit } from '@/components/ads/ad-unit';
-import { hasInlineFileUploadAd } from '@/lib/tool-upload-layout';
 import { ErrorBoundary } from '@/components/ui/error-boundary';
 import { comparisonPages } from '@/lib/comparisons';
 import { normalizeDisplayText } from '@/lib/display-text';
 import { siteConfig } from '@/lib/seo-config';
-import { absoluteUrl, buildSerpTitle, dedupeKeywords, organizationId, SITE_CONTENT_UPDATED, ADSENSE_REVIEW_MODE } from '@/lib/seo';
+import { absoluteUrl, buildSerpTitle, dedupeKeywords, organizationId, websiteId, SITE_CONTENT_UPDATED, ADSENSE_REVIEW_MODE } from '@/lib/seo';
 import { toolLanguageAlternates } from '@/lib/localized-tools';
 import { toolContentMap } from '@/lib/tool-content-data';
 import { buildToolSeoMetadata } from '@/lib/tool-seo';
@@ -385,6 +384,21 @@ function getToolJsonLd(tool: ReturnType<typeof getToolBySlug>, ratingSummary?: T
     '@context': 'https://schema.org',
     '@graph': [
       {
+        '@type': 'WebPage',
+        '@id': `${url}#webpage`,
+        url,
+        name: cleanName,
+        description: geoData.answerSummary || cleanDescription,
+        inLanguage: 'en-US',
+        isPartOf: { '@id': websiteId() },
+        publisher: { '@id': organizationId() },
+        speakable: {
+          '@type': 'SpeakableSpecification',
+          cssSelector: ['h1', '#direct-answer'],
+        },
+        mainEntity: { '@id': `${url}#software` },
+      },
+      {
         '@type': 'SoftwareApplication',
         '@id': `${url}#software`,
         name: cleanName,
@@ -486,6 +500,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
   const relatedPosts = getPostsForTool(tool.slug).slice(0, 3);
   const helpfulLinks = getInternalLinks(tool.slug);
   const pdfHandoff = getPdfHandoff(tool.slug);
+  const answerSummary = buildToolGeoData(tool, content).answerSummary;
 
   return (
     <>
@@ -555,70 +570,70 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
               </Suspense>
             </ErrorBoundary>
 
-            {/* Engagement + Monetization Studio Dock: keeps exactly one 300x250 near every tool (custom-upload tools show it here; FileUpload tools show it inline directly below Upload) */}
-            <div className="container mx-auto px-4 lg:px-8 max-w-5xl my-3">
-              {(() => {
-                const showDockRect = !hasInlineFileUploadAd(tool.id);
-                return (
-                  <div
-                    className={`uhd-surface grid gap-5 rounded-3xl border border-border/55 bg-card/80 p-4 sm:p-5 shadow-soft backdrop-blur-sm ${
-                      showDockRect ? 'md:grid-cols-[minmax(0,1fr)_324px] md:items-center' : ''
-                    }`}
-                  >
-                    <div className="min-w-0 space-y-3.5">
-                      <div>
-                        <p className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/8 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-primary">
-                          100% Free · No Signup · Zero Watermarks
-                        </p>
-                        <h2 className="mt-2 text-lg font-extrabold tracking-tight text-foreground">
-                          Continue your workflow after {cleanToolName}
-                        </h2>
-                        <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                          {tool.slug === 'image-to-text'
-                            ? 'Recognition runs in the browser. High Accuracy Mode and HEIC conversion upload the image for that step.'
-                            : tool.slug === 'html-to-pdf'
-                              ? 'Local HTML files and pasted markup render in your browser. Fetching a public webpage URL uses our server.'
-                              : tool.processing === 'client'
-                                ? 'Runs directly inside your browser — files never leave your device.'
-                                : 'Encrypted TLS processing with automatic ephemeral cleanup after download.'}
-                        </p>
-                      </div>
-                      {relatedTools.length > 0 && (
-                        <div className={`grid gap-2 sm:grid-cols-2 ${showDockRect ? '' : 'lg:grid-cols-4'}`}>
-                          {relatedTools.slice(0, 4).map((item) => {
-                            const ItemIcon = item.icon;
-                            return (
-                              <Link
-                                key={`quick-${item.id}`}
-                                href={`/tools/${item.slug}`}
-                                className="group flex items-center gap-2.5 rounded-2xl border border-border/55 bg-background/80 px-3 py-2.5 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm"
-                              >
-                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary/15">
-                                  <ItemIcon className="h-4 w-4" />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <p className="truncate text-xs font-bold text-foreground group-hover:text-primary">
-                                    {normalizeDisplayText(item.name)}
-                                  </p>
-                                  <p className="text-[10px] font-medium text-muted-foreground">
-                                    {item.slug === 'image-to-text' ? 'Browser OCR' : item.slug === 'html-to-pdf' ? 'Browser + URL fetch' : item.processing === 'client' ? 'Local · Instant' : item.isAI ? 'AI-powered' : 'Server-optimized'}
-                                  </p>
-                                </div>
-                                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-                              </Link>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                    {showDockRect && <AdUnit placement="tool-rectangle" eager />}
+            <section aria-labelledby="tool-answer-heading" className="container mx-auto max-w-5xl px-4 pt-2 lg:px-8">
+              <h2 id="tool-answer-heading" className="text-base font-bold tracking-tight text-foreground">
+                What is {cleanToolName}?
+              </h2>
+              <p id="direct-answer" className="mt-1.5 max-w-3xl text-sm leading-6 text-muted-foreground">
+                {answerSummary}
+              </p>
+            </section>
+
+            {/* One 300x250 below the finished workspace, separated from upload and download controls. */}
+            <div className="container mx-auto px-4 lg:px-8 max-w-5xl my-6">
+              <div className="uhd-surface grid gap-5 rounded-3xl border border-border/55 bg-card/80 p-4 sm:p-5 shadow-soft backdrop-blur-sm md:grid-cols-[minmax(0,1fr)_324px] md:items-center">
+                <div className="min-w-0 space-y-3.5">
+                  <div>
+                    <p className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/8 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-primary">
+                      100% Free · No Signup · Zero Watermarks
+                    </p>
+                    <h2 className="mt-2 text-lg font-extrabold tracking-tight text-foreground">
+                      Continue your workflow after {cleanToolName}
+                    </h2>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                      {tool.slug === 'image-to-text'
+                        ? 'Recognition runs in the browser. HEIC conversion uploads the photo for that step.'
+                        : tool.slug === 'html-to-pdf'
+                          ? 'Local HTML files and pasted markup render in your browser. Fetching a public webpage URL uses our server.'
+                          : tool.processing === 'client'
+                            ? 'Runs directly inside your browser — files never leave your device.'
+                            : 'Encrypted TLS processing with automatic ephemeral cleanup after download.'}
+                    </p>
                   </div>
-                );
-              })()}
+                  {relatedTools.length > 0 && (
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {relatedTools.slice(0, 4).map((item) => {
+                        const ItemIcon = item.icon;
+                        return (
+                          <Link
+                            key={`quick-${item.id}`}
+                            href={`/tools/${item.slug}`}
+                            className="group flex items-center gap-2.5 rounded-2xl border border-border/55 bg-background/80 px-3 py-2.5 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm"
+                          >
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary/15">
+                              <ItemIcon className="h-4 w-4" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-xs font-bold text-foreground group-hover:text-primary">
+                                {normalizeDisplayText(item.name)}
+                              </p>
+                              <p className="text-[10px] font-medium text-muted-foreground">
+                                {item.slug === 'image-to-text' ? 'Browser OCR' : item.slug === 'html-to-pdf' ? 'Browser + URL fetch' : item.processing === 'client' ? 'Local · Instant' : item.isAI ? 'AI-powered' : 'Server-optimized'}
+                              </p>
+                            </div>
+                            <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+                <AdUnit placement="tool-rectangle" />
+              </div>
             </div>
 
-            <div className="container mx-auto px-4 lg:px-8 max-w-5xl my-3">
-              <AdUnit placement="below-tool" eager className="my-2" />
+            <div className="container mx-auto px-4 lg:px-8 max-w-5xl my-6">
+              <AdUnit placement="below-tool" className="my-2" />
             </div>
 
             {(() => {

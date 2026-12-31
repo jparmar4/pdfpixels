@@ -133,7 +133,7 @@ export function BlurFaceWorkspace() {
       setShowCompare(true);
       if (data.faceCountMismatch && typeof data.faceCount === 'number' && typeof data.expectedFaces === 'number') {
         toast.message(
-          `Detected and blurred ${data.faceCount} of ${data.expectedFaces} expected faces. Try High quality or Privacy max if some faces remain visible.`,
+          `Detected and blurred ${data.faceCount} of ${data.expectedFaces} expected faces. Try the Max privacy preset if some faces remain visible.`,
         );
       } else {
         toast.success(
@@ -171,7 +171,7 @@ export function BlurFaceWorkspace() {
     const base = uploadedFile?.name?.replace(/\.[^.]+$/, '') || 'image';
     const link = document.createElement('a');
     link.href = processedImage;
-    link.download = `${base}-faces-${faceStyle}.png`;
+    link.download = `${base}-faces-${faceStyle}.${processedImage.startsWith('data:image/jpeg') ? 'jpg' : 'png'}`;
     document.body.appendChild(link);
     link.click();
     link.remove();

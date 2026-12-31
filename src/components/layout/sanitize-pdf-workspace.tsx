@@ -165,7 +165,7 @@ export function SanitizePdfWorkspace() {
                 Security & Metadata Audit
               </div>
               <Badge variant={hasAnyMetadata ? 'destructive' : 'outline'} className="text-xs">
-                {hasAnyMetadata ? 'Metadata Detected' : 'Clean Document'}
+                {!metadata ? (isProcessing ? 'Scanning...' : 'Not inspected') : hasAnyMetadata ? 'Metadata Detected' : 'Clean Document'}
               </Badge>
             </div>
 
@@ -223,7 +223,7 @@ export function SanitizePdfWorkspace() {
                   className="gap-2 bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-sm font-semibold"
                 >
                   <Trash2 className="w-4 h-4" />
-                  {isProcessing ? 'Purging Metadata...' : 'Purge All Metadata & Sanitize'}
+                  {isProcessing ? (metadata ? 'Purging Metadata...' : 'Scanning...') : 'Purge All Metadata & Sanitize'}
                 </Button>
               ) : (
                 <div className="flex items-center gap-3">

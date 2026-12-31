@@ -222,7 +222,7 @@ export function UscisPacketWorkspace() {
       if (stampExhibits) {
         let cursor = tocPages.length;
         for (const entry of tocEntries) {
-          const label = await prep(`${entry.code}: ${entry.title.slice(0, 42)}`, true);
+          const label = await prep(`${entry.code}: ${entry.title.length > 42 ? `${entry.title.slice(0, 41)}…` : entry.title}`, true);
           for (let offset = 0; offset < entry.pages; offset += 1) {
             const p = packetPdf.getPage(cursor + offset);
             const { width, height } = getVisualPageSize(p);
@@ -273,7 +273,7 @@ export function UscisPacketWorkspace() {
         for (const entry of tocEntries.slice(tocIndex * perTocPage, (tocIndex + 1) * perTocPage)) {
           const code = await prep(entry.code, true);
           code.draw(tocPage, { x: 46, y: yPos, size: fit(code, 10, 74), color: rgb(0.15, 0.25, 0.55) });
-          const title = await prep(entry.title.slice(0, 52));
+          const title = await prep(entry.title.length > 52 ? `${entry.title.slice(0, 51)}…` : entry.title);
           title.draw(tocPage, { x: 125, y: yPos, size: fit(title, 10, 340), color: rgb(0.12, 0.14, 0.2) });
           const pgLabel = `p. ${entry.startPage} (${entry.pages} pg${entry.pages === 1 ? '' : 's'})`;
           tocPage.drawText(pgLabel, {

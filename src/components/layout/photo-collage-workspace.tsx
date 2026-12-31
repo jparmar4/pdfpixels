@@ -23,13 +23,25 @@ const MAX_IMAGES = 9;
 const CELL = 640; // px per grid cell in the exported canvas
 
 const LAYOUTS = [
+  { value: '1x1', rows: 1, cols: 1, label: '1 × 1' },
   { value: '1x2', rows: 1, cols: 2, label: '1 × 2' },
   { value: '2x1', rows: 2, cols: 1, label: '2 × 1' },
+  { value: '1x3', rows: 1, cols: 3, label: '1 × 3' },
+  { value: '3x1', rows: 3, cols: 1, label: '3 × 1' },
   { value: '2x2', rows: 2, cols: 2, label: '2 × 2' },
   { value: '3x2', rows: 3, cols: 2, label: '3 × 2' },
   { value: '2x3', rows: 2, cols: 3, label: '2 × 3' },
   { value: '3x3', rows: 3, cols: 3, label: '3 × 3' },
 ] as const;
+
+function layoutForCount(count: number) {
+  if (count <= 1) return '1x1';
+  if (count === 2) return '1x2';
+  if (count === 3) return '1x3';
+  if (count === 4) return '2x2';
+  if (count <= 6) return '2x3';
+  return '3x3';
+}
 
 type Loaded = { id: string; url: string; img: HTMLImageElement };
 
@@ -46,6 +58,7 @@ export function PhotoCollageWorkspace() {
   const { activeTool, reset } = useActiveTool();
   const [images, setImages] = useState<Loaded[]>([]);
   const [layout, setLayout] = useState('2x2');
+  const [layoutLocked, setLayoutLocked] = useState(false);
   const [gap, setGap] = useState(12);
   const [background, setBackground] = useState('#ffffff');
   const [format, setFormat] = useState('jpeg');
@@ -59,7 +72,7 @@ export function PhotoCollageWorkspace() {
     imagesRef.current = images;
   }, [images]);
 
-  const current = LAYOUTS.find((l) => l.value === layout) ?? LAYOUTS[2];
+  const current = LAYOUTS.find((l) => l.value === layout) ?? LAYOUTS[5];
 
   const addFiles = useCallback(async (files: FileList | File[]) => {
     const incoming = Array.from(files).filter((file) => file.type.startsWith('image/'));
@@ -84,8 +97,20 @@ export function PhotoCollageWorkspace() {
         toast.error(`Could not read ${file.name}`);
       }
     }
-    if (loaded.length) setImages((prev) => [...prev, ...loaded]);
+    if (!loaded.length) return;
+    setImages((prev) => [...prev, ...loaded]);
   }, [images.length]);
+
+  // Keep the grid filled unless the user picked a larger layout on purpose.
+  useEffect(() => {
+    if (images.length === 0) return;
+    const cells = current.rows * current.cols;
+    if (!layoutLocked || images.length > cells) {
+      const next = layoutForCount(images.length);
+      if (next !== layout) setLayout(next);
+      if (images.length > cells) setLayoutLocked(false);
+    }
+  }, [images.length, layoutLocked, current.rows, current.cols, layout]);
 
   // Revoke any remaining object URLs when the workspace unmounts.
   useEffect(() => {
@@ -119,11 +144,10 @@ export function PhotoCollageWorkspace() {
       const x = col * (CELL + gap);
       const y = row * (CELL + gap);
 
-      // Cover-fit: scale to fill the cell, centered, cropping overflow.
-      const scale = Math.max(CELL / item.img.width, CELL / item.img.height);
-      const drawW = item.img.width * scale;
-      const drawH = item.img.height * scale;
-      ctx.drawImage(item.img, x + (CELL - drawW) / 2, y + (CELL - drawH) / 2, drawW, drawH);
+      // Cover-fit: take the centered square of the source so nothing spills into gaps or neighbours.
+      const side = Math.min(item.img.width, item.img.height);
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(item.img, (item.img.width - side) / 2, (item.img.height - side) / 2, side, side, x, y, CELL, CELL);
     });
   }, [images, current, gap, background, format]);
 
@@ -159,6 +183,8 @@ export function PhotoCollageWorkspace() {
   const handleReset = useCallback(() => {
     images.forEach((item) => URL.revokeObjectURL(item.url));
     setImages([]);
+    setLayout('2x2');
+    setLayoutLocked(false);
     setResultUrl(null);
     reset();
   }, [images, reset]);
@@ -248,8 +274,9 @@ export function PhotoCollageWorkspace() {
                         onClick={() => {
                           URL.revokeObjectURL(item.url);
                           setImages((prev) => prev.filter((entry) => entry.id !== item.id));
+                          setResultUrl(null);
                         }}
-                        className="absolute top-1 right-1 rounded-full bg-background/85 p-1 text-destructive opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+                        className="absolute top-1 right-1 rounded-full bg-background/85 p-1 text-destructive [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -290,7 +317,10 @@ export function PhotoCollageWorkspace() {
                       size="sm"
                       variant={layout === option.value ? 'default' : 'outline'}
                       className="h-9 rounded-lg text-xs"
-                      onClick={() => setLayout(option.value)}
+                      onClick={() => {
+                        setLayout(option.value);
+                        setLayoutLocked(true);
+                      }}
                       aria-pressed={layout === option.value}
                     >
                       {option.label}

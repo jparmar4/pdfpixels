@@ -33,7 +33,7 @@ export async function scanPdfPiiClient(
   totalPages: number;
 }> {
   const pdfjs = await import('pdfjs-dist');
-  pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+  pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
 
   const buffer = await file.arrayBuffer();
   const doc = await pdfjs.getDocument({
@@ -141,7 +141,7 @@ export async function redactPdfCanvasClient(
   redactions: ClientRedactionItem[],
 ): Promise<{ bytes: Uint8Array; pageCount: number }> {
   const pdfjs = await import('pdfjs-dist');
-  pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+  pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
 
   const buffer = await file.arrayBuffer();
   const srcDoc = await pdfjs.getDocument({

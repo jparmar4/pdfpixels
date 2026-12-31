@@ -1034,7 +1034,7 @@ For personal recipes or study notes, privacy is an afterthought. For accounting 
 
 Here is why architecture matters when choosing an **image to text converter online**:
 
-- **Zero-retention recognition:** In [Image to Text (OCR)](/tools/image-to-text), Tesseract.js executes inside your own browser tab using local RAM and CPU. Standard JPG, PNG, and WebP files stay strictly on your device when **High Accuracy Mode** is toggled off. When **High Accuracy Mode** (enabled by default) or Apple **HEIC** conversion runs, that single preprocessing step uploads the image over HTTPS and deletes temporary buffers immediately after the response, and always within 60 minutes.
+- **Zero-retention recognition:** In [Image to Text (OCR)](/tools/image-to-text), Tesseract.js executes inside your own browser tab using local RAM and CPU. Standard JPG, PNG, and WebP files stay on your device, including **High Accuracy Mode**. Apple **HEIC** conversion uploads the photo over HTTPS for that step and deletes temporary buffers immediately after the response, and always within 60 minutes.
 - **Redact before sharing downstream:** Once you extract text from a sensitive PDF or scan, remember that drawing black shapes in a basic screenshot editor is reversible if the underlying text layer remains. For PDFs, always scrub sensitive identifiers permanently with [Redact PDF](/tools/redact-pdf) (covered in our [PDF redaction leak guide](/blog/how-to-properly-redact-a-pdf-without-leaking-hidden-text) and our [GDPR & HIPAA sanitization workflow](/workflows/gdpr-hipaa-document-sanitization)).
 - **Document & receipt digitization for small teams:** Bookkeepers often pair phone captures with [Image to PDF](/tools/image-to-pdf) for archive packets or switch straight to [Bank Statement to Excel](/tools/bank-statement-to-excel) and [PDF to CSV](/tools/pdf-to-csv) when tabular numeric alignment matters more than raw paragraph text.
 
@@ -1054,7 +1054,7 @@ Even on a good day, real-world images throw curveballs. Here are the five glitch
 
 ## Bottom Line
 
-You do not need paid desktop OCR suites or login-walled web apps just to pull editable text out of a picture. Match your prep to the photo—rotate upright, crop away desk clutter, pick the right language among the 12 supported packs, and use **High Accuracy Mode** when a photo needs server-side contrast and sharpening (or turn it off to keep JPG, PNG, and WebP recognition strictly inside your browser tab). [Image to Text (OCR)](/tools/image-to-text) handles clean screenshots, book pages, invoices, and daylight phone scans in seconds.
+You do not need paid desktop OCR suites or login-walled web apps just to pull editable text out of a picture. Match your prep to the photo—rotate upright, crop away desk clutter, pick the right language among the 12 supported packs, and keep **High Accuracy Mode** on when a photo needs extra contrast and sharpening. That cleanup runs in the browser. [Image to Text (OCR)](/tools/image-to-text) handles clean screenshots, book pages, invoices, and daylight phone scans in seconds.
 `,
         faq: [
             {

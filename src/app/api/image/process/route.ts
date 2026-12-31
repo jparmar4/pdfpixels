@@ -1,5 +1,6 @@
 import { apiError, apiInternalError, friendlyImageError } from '@/lib/api-response';
 import { decodeHeicIfNeeded, isImageUpload } from '@/lib/heic';
+import { encodeToTarget, type RawImage } from '@/lib/image-target-size';
 import { NextRequest, NextResponse } from 'next/server';
 
 // Cache control for API responses
@@ -79,10 +80,11 @@ export async function POST(request: NextRequest) {
         const faces = (await detectFaceRegionsONNX(sharp, { data, width: info.width, height: info.height }, 'high', null, true))?.regions ?? [];
         const face = faces.sort((a, b) => b.width * b.height - a.width * a.height)[0];
         if (face) {
-          // Head (chin to crown) fills about 70% of an ID photo.
+          // US passport photos keep the head between 50% and 69% of the frame.
           const k = metadata.width / info.width;
           const aspect = params.width / params.height;
-          let h = Math.min(metadata.height, face.height * k * 2.2);
+          const head = face.height * k * 1.35;
+          let h = Math.min(metadata.height, head / 0.58);
           let w = h * aspect;
           if (w > metadata.width) { w = metadata.width; h = w / aspect; }
           const cx = (face.left + face.width / 2) * k;
@@ -100,7 +102,9 @@ export async function POST(request: NextRequest) {
     // Respect requested output format; only fallback when missing/invalid
     const validFormats = new Set(['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif', 'tiff']);
     if (!params.format || !validFormats.has(params.format)) {
-      params.format = metadata.format || 'jpg';
+      // sharp names AVIF "heif"; formats without an encoder here become JPG or PNG.
+      const source = metadata.format === 'heif' ? 'avif' : metadata.format || 'jpg';
+      params.format = validFormats.has(source) ? source : metadata.hasAlpha ? 'png' : 'jpg';
     }
 
     if (
@@ -144,22 +148,24 @@ export async function POST(request: NextRequest) {
     }
 
     const image = prepareSharpPipeline(sharp, buffer, params, metadata, params.format, 1, svgDensity);
-
-    // Process output
-    const { outputBuffer, mimeType } = await processOutput(image, params, metadata);
+    const sameFormat = ['jpeg', 'png', 'webp'].includes(metadata.format) && mimeFor(params.format) === `image/${metadata.format}`;
+    const plain = sameFormat && isPlainCompression(formData);
 
     // Target size: compress down OR pad/increase depending on sizeMode
-    let finalBuffer = outputBuffer;
-    if (params.targetSize) {
-      const targetBytes = params.targetSize * 1024;
-      if (params.sizeMode === 'increase') {
-        finalBuffer = await increaseToTargetSize(outputBuffer, mimeType, targetBytes);
-      } else {
-        finalBuffer = await optimizeForTargetSize(sharp, buffer, params, metadata, targetBytes, params.format);
-        // Plain compression must never grow the file.
-        const sameFormat = mimeType === `image/${metadata.format}` && ['jpeg', 'png', 'webp'].includes(metadata.format);
-        if (finalBuffer.length > buffer.length && sameFormat && isPlainCompression(formData)) finalBuffer = buffer;
-      }
+    let finalBuffer: Buffer;
+    let mimeType: string;
+    if (params.targetSize && params.sizeMode === 'compress') {
+      mimeType = mimeFor(params.format);
+      finalBuffer = await optimizeForTargetSize(sharp, buffer, params, metadata, params.targetSize * 1024, params.format, svgDensity);
+      // Plain compression must never grow the file.
+      if (finalBuffer.length > buffer.length && plain) finalBuffer = buffer;
+    } else if (params.targetSize && plain) {
+      // Pad the untouched original so the result lands on the target.
+      mimeType = mimeFor(params.format);
+      finalBuffer = await increaseToTargetSize(buffer, mimeType, params.targetSize * 1024);
+    } else {
+      ({ outputBuffer: finalBuffer, mimeType } = await processOutput(image, params, metadata));
+      if (params.targetSize) finalBuffer = await increaseToTargetSize(finalBuffer, mimeType, params.targetSize * 1024);
     }
 
     const savedBytes = Math.max(0, buffer.length - finalBuffer.length);
@@ -226,7 +232,7 @@ export async function POST(request: NextRequest) {
 }
 
 function isPlainCompression(formData: FormData): boolean {
-  const allowed = new Set(['image', 'file', 'targetSize', 'sizeMode', 'responseType']);
+  const allowed = new Set(['image', 'file', 'targetSize', 'sizeMode', 'responseType', 'keepDimensions']);
   return Array.from(formData.keys()).every((key) => allowed.has(key));
 }
 
@@ -256,6 +262,7 @@ function parseParams(formData: FormData) {
     cropTop: parseNonNegativeInt(formData.get('cropTop')),
     cropWidth: parsePositiveInt(formData.get('cropWidth')),
     cropHeight: parsePositiveInt(formData.get('cropHeight')),
+    keepDimensions: formData.get('keepDimensions') === 'true',
     brightness: parseOptionalFloat(formData.get('brightness')),
     contrast: parseOptionalFloat(formData.get('contrast')),
     saturation: parseOptionalFloat(formData.get('saturation')),
@@ -390,6 +397,8 @@ function applyTransformations(
       fit: params.fit as 'cover' | 'contain' | 'fill' | 'inside' | 'outside',
       withoutEnlargement: params.withoutEnlargement,
       kernel: 'lanczos3',
+      // sharp pads with black by default.
+      background: metadata.hasAlpha && !LOSSY_FORMATS.has(params.format ?? '') ? { r: 0, g: 0, b: 0, alpha: 0 } : params.background,
       fastShrinkOnLoad: false,
     });
   } else if (downscaleFactor < 1 && metadata.width) {
@@ -577,36 +586,29 @@ async function increaseToTargetSize(
     }
   }
 
-  // PNG / WebP / others: append trailing bytes (ignored by most decoders after EOF)
+  if (mimeType === 'image/png') {
+    // A private ancillary chunk keeps the padding inside a valid PNG.
+    const iend = buffer.lastIndexOf('IEND');
+    if (iend > 4) {
+      const { crc32 } = await import('node:zlib');
+      const len = Math.max(0, needed - 12);
+      const chunk = Buffer.alloc(12 + len);
+      chunk.writeUInt32BE(len, 0);
+      chunk.write('paDd', 4, 'latin1');
+      chunk.writeUInt32BE(crc32(chunk.subarray(4, 8 + len)) >>> 0, 8 + len);
+      return Buffer.concat([buffer.subarray(0, iend - 4), chunk, buffer.subarray(iend - 4)]);
+    }
+  }
+
+  // WebP / others: append trailing bytes (ignored by most decoders after EOF)
   const pad = Buffer.alloc(needed, 0);
   return Buffer.concat([buffer, pad]);
 }
 
-// ─── Target size binary-search optimisation ───────────────────────────────────
+// ─── Target size optimisation ─────────────────────────────────────────────────
 
-async function encodeWithQuality(img: SharpInstance, format: string, q: number): Promise<Buffer> {
-  switch (format) {
-    case 'png':
-      return img
-        .png({
-          compressionLevel: 9,
-          adaptiveFiltering: true,
-          palette: q < 95,
-          quality: q < 95 ? q : undefined,
-          colors: q < 95 ? Math.max(8, Math.round(256 * (q / 100))) : 256,
-        })
-        .toBuffer();
-    case 'webp':
-      return img.webp({ quality: q, smartSubsample: true }).toBuffer();
-    case 'avif':
-      return img.avif({ quality: q }).toBuffer();
-    case 'gif':
-      return img.gif({ effort: 7, dither: 1.0 }).toBuffer();
-    case 'tiff':
-      return img.tiff({ quality: q, compression: 'lzw' }).toBuffer();
-    default:
-      return img.jpeg({ quality: q, chromaSubsampling: '4:4:4', mozjpeg: false, optimizeCoding: true, force: true }).toBuffer();
-  }
+function mimeFor(format: string): string {
+  return ['png', 'webp', 'avif', 'gif', 'tiff'].includes(format) ? `image/${format}` : 'image/jpeg';
 }
 
 async function optimizeForTargetSize(
@@ -615,47 +617,13 @@ async function optimizeForTargetSize(
   params: Params,
   metadata: Metadata,
   targetBytes: number,
-  format: string
+  format: string,
+  svgDensity?: number,
 ): Promise<Buffer> {
-  let minQ = 5;
-  let maxQ = 99;
-  let bestBuffer: Buffer | null = null;
-  let smallestBuffer: Buffer | null = null;
-
-  for (let i = 0; i < 8; i++) {
-    const q = Math.round((minQ + maxQ) / 2);
-    const img = prepareSharpPipeline(sharp, originalBuffer, params, metadata, format, 1);
-    const buf = await encodeWithQuality(img, format, q);
-
-    if (!smallestBuffer || buf.length < smallestBuffer.length) {
-      smallestBuffer = buf;
-    }
-    if (buf.length <= targetBytes) {
-      bestBuffer = buf;
-      minQ = q + 1;
-      if (Math.abs(buf.length - targetBytes) < targetBytes * 0.03) break;
-    } else {
-      maxQ = q - 1;
-    }
-  }
-
-  if (!bestBuffer) {
-    // Downscale progressively for huge high-res photos when lowest quality alone still exceeds targetBytes
-    for (const scale of [0.85, 0.7, 0.55, 0.4, 0.25]) {
-      for (const q of [35, 10]) {
-        const img = prepareSharpPipeline(sharp, originalBuffer, params, metadata, format, scale);
-        const buf = await encodeWithQuality(img, format, q);
-        if (!smallestBuffer || buf.length < smallestBuffer.length) {
-          smallestBuffer = buf;
-        }
-        if (buf.length <= targetBytes) {
-          bestBuffer = buf;
-          break;
-        }
-      }
-      if (bestBuffer) break;
-    }
-  }
-
-  return bestBuffer ?? smallestBuffer!;
+  // Decode once; every attempt encodes from these pixels.
+  const { data, info } = await prepareSharpPipeline(sharp, originalBuffer, params, metadata, format, 1, svgDensity)
+    .raw({ depth: 'uchar' })
+    .toBuffer({ resolveWithObject: true });
+  const raw: RawImage = { data, width: info.width, height: info.height, channels: info.channels, density: params.density };
+  return encodeToTarget(sharp, raw, format, targetBytes, { keepDimensions: Boolean(params.width || params.height || params.keepDimensions) });
 }

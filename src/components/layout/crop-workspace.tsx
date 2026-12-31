@@ -22,6 +22,7 @@ import { FileUpload } from './file-upload';
 import { ToolPageHeader } from './tool-page-header';
 import { PostDownloadPanel } from '@/components/layout/post-download-panel';
 import { recordDownloadSuccess } from '@/lib/ads-config';
+import { clampBox, fitRatio, reshapeBox, spanBox, toSourcePixels, type CropBox, type CropCorner } from '@/lib/crop-geometry';
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
@@ -209,6 +210,9 @@ export function CropWorkspace() {
   const [imageLoaded, setImageLoaded] = useState(false);
   const [canvasSize, setCanvasSize] = useState({ w: 0, h: 0 });
   const [cursor, setCursor] = useState('crosshair');
+  const [draft, setDraft] = useState<{ key: keyof CropBox; text: string } | null>(null);
+  const aspectRef = useRef(aspectRatio);
+  aspectRef.current = aspectRatio;
 
   const lockedAspect = useMemo(() => {
     if (cropMode === 'square' || cropMode === 'circle') return 1;
@@ -247,12 +251,15 @@ export function CropWorkspace() {
       const side = Math.round(Math.min(cw, ch) * 0.62);
       const w = cropMode === 'circle' || cropMode === 'square' ? side : Math.round(cw * 0.7);
       const h = cropMode === 'circle' || cropMode === 'square' ? side : Math.round(ch * 0.55);
-      setCrop({
+      const initial = {
         x: Math.round((cw - w) / 2),
-        y: Math.round((ch - h) / 2),
+        // Faces usually sit in the upper part of portrait photos.
+        y: Math.round((ch - h) * (cropMode === 'circle' || cropMode === 'square' ? 0.25 : 0.5)),
         w,
         h,
-      });
+      };
+      const kept = cropMode === 'rect' ? parseAspect(aspectRef.current) : null;
+      setCrop(kept ? reshapeBox(initial, kept, cw, ch) : initial);
       setFreehandPath([]);
       freehandLiveRef.current = [];
       setIsDrawingFreehand(false);
@@ -487,23 +494,6 @@ export function CropWorkspace() {
     return 'create';
   }, [crop, cropMode]);
 
-  const applyAspect = useCallback((box: { x: number; y: number; w: number; h: number }, fromCorner: DragMode) => {
-    const ratio = lockedAspect;
-    if (!ratio) return box;
-    const x = box.x;
-    let y = box.y;
-    let w = box.w;
-    let h = Math.round(w / ratio);
-    if (fromCorner === 'resize-nw' || fromCorner === 'resize-ne') {
-      y = box.y + box.h - h;
-    }
-    if (h < MIN_CROP) {
-      h = MIN_CROP;
-      w = Math.round(h * ratio);
-    }
-    return { x, y, w, h };
-  }, [lockedAspect]);
-
   const onPointerDown = useCallback((e: React.PointerEvent) => {
     if (!imageLoaded) return;
     e.preventDefault();
@@ -600,64 +590,16 @@ export function CropWorkspace() {
     }
 
     if (d.mode === 'create') {
-      const x1 = Math.min(d.startX, x);
-      const y1 = Math.min(d.startY, y);
-      const w = Math.abs(x - d.startX);
-      const h = Math.abs(y - d.startY);
-      let box = { x: x1, y: y1, w: Math.max(MIN_CROP, w), h: Math.max(MIN_CROP, h) };
-      box = applyAspect(box, 'resize-se');
-      box.w = clamp(box.w, MIN_CROP, canvas.width - box.x);
-      box.h = clamp(box.h, MIN_CROP, canvas.height - box.y);
-      if (lockedAspect === 1 || cropMode === 'square' || cropMode === 'circle') {
-        const s = Math.min(box.w, box.h);
-        box.w = s;
-        box.h = s;
-      }
-      setCrop(box);
+      setCrop(spanBox(d.startX, d.startY, x, y, canvas.width, canvas.height, lockedAspect, MIN_CROP));
       return;
     }
 
-    // Resize from corners
-    let x0 = d.originX;
-    let y0 = d.originY;
-    let x1 = d.originX + d.originW;
-    let y1 = d.originY + d.originH;
-
-    if (d.mode === 'resize-nw') { x0 = x; y0 = y; }
-    if (d.mode === 'resize-ne') { x1 = x; y0 = y; }
-    if (d.mode === 'resize-sw') { x0 = x; y1 = y; }
-    if (d.mode === 'resize-se') { x1 = x; y1 = y; }
-
-    const nx = Math.min(x0, x1);
-    const ny = Math.min(y0, y1);
-    const nw = Math.abs(x1 - x0);
-    const nh = Math.abs(y1 - y0);
-
-    const box = applyAspect(
-      { x: nx, y: ny, w: Math.max(MIN_CROP, nw), h: Math.max(MIN_CROP, nh) },
-      d.mode,
-    );
-
-    if (cropMode === 'square' || cropMode === 'circle' || lockedAspect === 1) {
-      const s = Math.min(box.w, box.h);
-      box.w = s;
-      box.h = s;
-      if (d.mode === 'resize-nw') {
-        box.x = d.originX + d.originW - s;
-        box.y = d.originY + d.originH - s;
-      } else if (d.mode === 'resize-ne') {
-        box.y = d.originY + d.originH - s;
-      } else if (d.mode === 'resize-sw') {
-        box.x = d.originX + d.originW - s;
-      }
-    }
-
-    box.x = clamp(box.x, 0, canvas.width - MIN_CROP);
-    box.y = clamp(box.y, 0, canvas.height - MIN_CROP);
-    box.w = clamp(box.w, MIN_CROP, canvas.width - box.x);
-    box.h = clamp(box.h, MIN_CROP, canvas.height - box.y);
-    setCrop(box);
-  }, [applyAspect, cropMode, getCanvasPoint, hitHandle, imageLoaded, lockedAspect]);
+    // Resize from a corner; the opposite corner stays put.
+    const corner = d.mode.replace('resize-', '') as CropCorner;
+    const ax = corner.endsWith('w') ? d.originX + d.originW : d.originX;
+    const ay = corner.startsWith('n') ? d.originY + d.originH : d.originY;
+    setCrop(spanBox(ax, ay, x, y, canvas.width, canvas.height, lockedAspect, MIN_CROP, corner));
+  }, [cropMode, getCanvasPoint, hitHandle, imageLoaded, lockedAspect]);
 
   const finishFreehandStroke = useCallback(() => {
     const path = freehandLiveRef.current;
@@ -725,7 +667,6 @@ export function CropWorkspace() {
     try {
       const img = imageRef.current;
       const canvas = canvasRef.current;
-      const scale = img.naturalWidth / canvas.width;
 
       if (cropMode === 'freehand') {
         if (!isValidFreehandPath(freehandPath)) {
@@ -737,10 +678,7 @@ export function CropWorkspace() {
         const dataUrl = renderFreehandCrop(img, freehandPath, canvas.width, canvas.height);
         setProcessedImage(dataUrl);
       } else {
-        const sx = Math.round(crop.x * scale);
-        const sy = Math.round(crop.y * scale);
-        const sw = Math.round(crop.w * scale);
-        const sh = Math.round(crop.h * scale);
+        const { x: sx, y: sy, w: sw, h: sh } = toSourcePixels(crop, canvas.width, canvas.height, img.naturalWidth, img.naturalHeight, lockedAspect);
 
         const out = document.createElement('canvas');
         if (cropMode === 'circle') {
@@ -761,7 +699,9 @@ export function CropWorkspace() {
           if (!ctx) throw new Error('Canvas unavailable');
           ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
         }
-        setProcessedImage(out.toDataURL('image/png'));
+        // Photos stay JPEG; PNG would multiply their size.
+        const jpeg = cropMode !== 'circle' && /jpe?g/.test(uploadedFile?.type ?? '');
+        setProcessedImage(jpeg ? out.toDataURL('image/jpeg', 0.95) : out.toDataURL('image/png'));
       }
 
       setProgress(100);
@@ -775,7 +715,9 @@ export function CropWorkspace() {
     } finally {
       setIsProcessing(false);
     }
-  }, [crop, cropMode, freehandPath, setIsProcessing, setProcessedImage, setProgress]);
+  }, [crop, cropMode, freehandPath, lockedAspect, uploadedFile, setIsProcessing, setProcessedImage, setProgress]);
+
+  const outputExt = processedImage?.startsWith('data:image/jpeg') ? 'jpg' : 'png';
 
   const handleDownload = useCallback(() => {
     if (!processedImage) return;
@@ -790,13 +732,13 @@ export function CropWorkspace() {
           : cropMode === 'freehand'
             ? 'freehand-crop'
             : 'crop';
-    link.download = `${base}-${mode}.png`;
+    link.download = `${base}-${mode}.${outputExt}`;
     document.body.appendChild(link);
     link.click();
     link.remove();
     toast.success('Download started');
     recordDownloadSuccess();
-  }, [cropMode, processedImage, uploadedFile]);
+  }, [cropMode, outputExt, processedImage, uploadedFile]);
 
   const handleReset = useCallback(() => {
     setImageLoaded(false);
@@ -814,24 +756,32 @@ export function CropWorkspace() {
       toast.message('Draw a new freehand shape on the image.');
       return;
     }
-    const side = Math.round(Math.min(canvasSize.w, canvasSize.h) * 0.7);
-    const w = cropMode === 'circle' || cropMode === 'square' || lockedAspect === 1
-      ? side
-      : Math.round(canvasSize.w * 0.75);
-    let h = cropMode === 'circle' || cropMode === 'square' || lockedAspect === 1
-      ? side
-      : Math.round(canvasSize.h * 0.6);
-    if (lockedAspect && lockedAspect !== 1) {
-      h = Math.round(w / lockedAspect);
-    }
-    setCrop({
-      x: Math.round((canvasSize.w - w) / 2),
-      y: Math.round((canvasSize.h - h) / 2),
-      w,
-      h: Math.min(h, canvasSize.h),
-    });
+    const { w, h } = lockedAspect
+      ? fitRatio(lockedAspect, canvasSize.w * (lockedAspect === 1 ? 0.7 : 0.8), canvasSize.h * (lockedAspect === 1 ? 0.7 : 0.8))
+      : { w: Math.round(canvasSize.w * 0.75), h: Math.round(canvasSize.h * 0.6) };
+    setCrop({ x: (canvasSize.w - w) / 2, y: (canvasSize.h - h) / 2, w, h });
     setFreehandPath([]);
   }, [canvasSize, clearFreehand, cropMode, lockedAspect]);
+
+  // Fields show real image pixels; the box itself lives in preview pixels.
+  const srcW = imageRef.current?.naturalWidth || canvasSize.w || 1;
+  const srcH = imageRef.current?.naturalHeight || canvasSize.h || 1;
+  const sourceBox = toSourcePixels(crop, canvasSize.w || 1, canvasSize.h || 1, srcW, srcH, lockedAspect);
+  const editField = (key: keyof CropBox, text: string) => {
+    setDraft({ key, text });
+    const value = Number(text);
+    if (text === '' || !Number.isFinite(value) || value < 0) return;
+    const kx = canvasSize.w / srcW, ky = canvasSize.h / srcH;
+    const next = { ...crop, [key]: value * (key === 'x' || key === 'w' ? kx : ky) };
+    if (lockedAspect && key === 'h') next.w = next.h * lockedAspect;
+    if ((key === 'w' || key === 'h') && next[key] < 4) return;
+    if (key === 'w' || key === 'h') {
+      const roomW = canvasSize.w - crop.x, roomH = canvasSize.h - crop.y;
+      if (lockedAspect) Object.assign(next, fitRatio(lockedAspect, Math.min(next.w, roomW), roomH));
+      else { next.w = Math.min(next.w, roomW); next.h = Math.min(next.h, roomH); }
+    }
+    setCrop(clampBox(next, canvasSize.w, canvasSize.h, lockedAspect, 4));
+  };
 
   if (!activeTool) return null;
 
@@ -942,7 +892,7 @@ export function CropWorkspace() {
                   <Badge className="bg-green-500/10 text-green-600 dark:text-green-400">Done</Badge>
                   <Button size="sm" className="btn-premium rounded-xl gap-1.5" onClick={handleDownload}>
                     <Download className="h-3.5 w-3.5" />
-                    Download PNG
+                    Download {outputExt.toUpperCase()}
                   </Button>
                 </div>
               </div>
@@ -983,11 +933,7 @@ export function CropWorkspace() {
                       setAspectRatio(v);
                       const ratio = parseAspect(v);
                       if (ratio && canvasRef.current) {
-                        const h = Math.round(crop.w / ratio);
-                        setCrop((c) => ({
-                          ...c,
-                          h: clamp(h, MIN_CROP, canvasSize.h - c.y),
-                        }));
+                        setCrop((c) => reshapeBox(c, ratio, canvasSize.w, canvasSize.h));
                       }
                     }}
                   >
@@ -1008,46 +954,43 @@ export function CropWorkspace() {
               {cropMode !== 'freehand' ? (
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <Label htmlFor="x" className="text-xs">X</Label>
+                    <Label htmlFor="x" className="text-xs">X (px)</Label>
                     <Input id="x"
                       type="number"
-                      value={Math.round(crop.x)}
-                      onChange={(e) => setCrop((c) => ({ ...c, x: Number(e.target.value) || 0 }))}
+                      value={draft?.key === 'x' ? draft.text : sourceBox.x}
+                      onChange={(e) => editField('x', e.target.value)}
+                      onBlur={() => setDraft(null)}
                       min={0}
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor="y" className="text-xs">Y</Label>
+                    <Label htmlFor="y" className="text-xs">Y (px)</Label>
                     <Input id="y"
                       type="number"
-                      value={Math.round(crop.y)}
-                      onChange={(e) => setCrop((c) => ({ ...c, y: Number(e.target.value) || 0 }))}
+                      value={draft?.key === 'y' ? draft.text : sourceBox.y}
+                      onChange={(e) => editField('y', e.target.value)}
+                      onBlur={() => setDraft(null)}
                       min={0}
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor="width" className="text-xs">Width</Label>
+                    <Label htmlFor="width" className="text-xs">Width (px)</Label>
                     <Input id="width"
                       type="number"
-                      value={Math.round(crop.w)}
-                      onChange={(e) => {
-                        const w = Math.max(MIN_CROP, Number(e.target.value) || MIN_CROP);
-                        setCrop((c) => ({
-                          ...c,
-                          w,
-                          h: cropMode === 'square' || cropMode === 'circle' ? w : c.h,
-                        }));
-                      }}
-                      min={MIN_CROP}
+                      value={draft?.key === 'w' ? draft.text : sourceBox.w}
+                      onChange={(e) => editField('w', e.target.value)}
+                      onBlur={() => setDraft(null)}
+                      min={0}
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor="height" className="text-xs">Height</Label>
+                    <Label htmlFor="height" className="text-xs">Height (px)</Label>
                     <Input id="height"
                       type="number"
-                      value={Math.round(crop.h)}
-                      onChange={(e) => setCrop((c) => ({ ...c, h: Math.max(MIN_CROP, Number(e.target.value) || MIN_CROP) }))}
-                      min={MIN_CROP}
+                      value={draft?.key === 'h' ? draft.text : sourceBox.h}
+                      onChange={(e) => editField('h', e.target.value)}
+                      onBlur={() => setDraft(null)}
+                      min={0}
                       disabled={cropMode === 'square' || cropMode === 'circle'}
                     />
                   </div>
@@ -1131,8 +1074,8 @@ export function CropWorkspace() {
               ) : (
                 <>
                   <li>Use corner handles for precise framing.</li>
-                  <li>Lock aspect ratio for social/passport formats.</li>
-                  <li>Output is PNG so transparency (circle/freehand) is preserved.</li>
+                  {cropMode === 'rect' ? <li>Lock aspect ratio for social/passport formats.</li> : null}
+                  <li>{cropMode === 'circle' ? 'Output is PNG so the area outside the circle stays transparent.' : 'JPG photos are saved as JPG; other images are saved as PNG.'}</li>
                 </>
               )}
             </ul>

@@ -41,7 +41,7 @@ const nextConfig: NextConfig = {
     } : false,
   },
 
-  serverExternalPackages: ['pdfjs-dist', '@napi-rs/canvas', 'onnxruntime-node', 'heic-convert', 'heic-decode', 'libheif-js', 'jpeg-js', 'pngjs', 'tesseract.js', '@pdf-lib/fontkit'],
+  serverExternalPackages: ['pdfjs-dist', '@napi-rs/canvas', 'onnxruntime-node', 'heic-convert', 'heic-decode', 'libheif-js', 'jpeg-js', 'pngjs', 'tesseract.js', 'tesseract.js-core', 'wasm-feature-detect', '@pdf-lib/fontkit'],
 
   outputFileTracingIncludes: {
     '/api/pdf/*': [
@@ -83,6 +83,7 @@ const nextConfig: NextConfig = {
       './node_modules/onnxruntime-node/**',
       './models/face/**',
       './models/segmentation/u2netp.onnx',
+      './models/segmentation/birefnet-lite-512.onnx',
     ],
   },
 
@@ -429,6 +430,14 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+    ];
+  },
+
+  // Keep the previous pdf.js worker URL working after the .js rename.
+  // Hostinger can serve .mjs as text/plain, so the canonical file stays .js.
+  async rewrites() {
+    return [
+      { source: '/pdf.worker.min.mjs', destination: '/pdf.worker.min.js' },
     ];
   },
 

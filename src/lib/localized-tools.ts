@@ -40,6 +40,7 @@ export type LocalePack = {
   specsTitle: string;
   specsRows: Array<{ label: string; value: string }>;
   faqTitle: string;
+  aboutTitle: (name: string) => string;
   languagesHeading: string;
   relatedHeading: string;
   buildFaqs: (copy: LocalizedToolCopy) => LocalizedFaq[];
@@ -4006,6 +4007,7 @@ const packs: Record<LocaleCode, LocalePack> = {
       { label: 'Standard', value: 'ISO 32000 PDF-kompatible Ausgabe' },
     ],
     faqTitle: 'Häufig gestellte Fragen (FAQ)',
+    aboutTitle: (name) => `Was ist ${name}?`,
     languagesHeading: 'Dieses Tool in anderen Sprachen:',
     relatedHeading: 'Weitere beliebte PDF- & Bild-Tools:',
     buildFaqs: (copy) => [
@@ -4048,6 +4050,7 @@ const packs: Record<LocaleCode, LocalePack> = {
       { label: 'Norme', value: 'Sortie conforme ISO 32000' },
     ],
     faqTitle: 'Questions fréquentes (FAQ)',
+    aboutTitle: (name) => `À propos de ${name}`,
     languagesHeading: 'Cet outil dans d’autres langues :',
     relatedHeading: 'Autres outils PDF et image recommandés :',
     buildFaqs: (copy) => [
@@ -4090,6 +4093,7 @@ const packs: Record<LocaleCode, LocalePack> = {
       { label: '出力仕様', value: 'ISO 32000準拠PDF出力' },
     ],
     faqTitle: 'よくある質問（FAQ）',
+    aboutTitle: (name) => `${name}とは`,
     languagesHeading: '他の言語で開く:',
     relatedHeading: '関連するPDF・画像ツール:',
     buildFaqs: (copy) => [
@@ -4132,6 +4136,7 @@ const packs: Record<LocaleCode, LocalePack> = {
       { label: 'Estándar documental', value: 'PDF compatible con ISO 32000-2' },
     ],
     faqTitle: 'Preguntas frecuentes (FAQ)',
+    aboutTitle: (name) => `¿Qué es ${name}?`,
     languagesHeading: 'Esta herramienta en otros idiomas:',
     relatedHeading: 'Otras herramientas PDF e imagen en español:',
     buildFaqs: (copy) => [
@@ -4174,6 +4179,7 @@ const packs: Record<LocaleCode, LocalePack> = {
       { label: 'Padrão', value: 'PDF compatível com ISO 32000' },
     ],
     faqTitle: 'Perguntas frequentes (FAQ)',
+    aboutTitle: (name) => `O que é ${name}?`,
     languagesHeading: 'Esta ferramenta em outros idiomas:',
     relatedHeading: 'Outras ferramentas de PDF e imagem em português:',
     buildFaqs: (copy) => [
@@ -4216,6 +4222,7 @@ const packs: Record<LocaleCode, LocalePack> = {
       { label: 'Standard', value: 'PDF compatibile ISO 32000 & PDF/A' },
     ],
     faqTitle: 'Domande frequenti (FAQ)',
+    aboutTitle: (name) => `Cos’è ${name}?`,
     languagesHeading: 'Questo strumento in altre lingue:',
     relatedHeading: 'Altri strumenti PDF e immagini in italiano:',
     buildFaqs: (copy) => [
@@ -4258,6 +4265,7 @@ const packs: Record<LocaleCode, LocalePack> = {
       { label: 'Standaard', value: 'ISO 32000 PDF & PDF/A-compatibel' },
     ],
     faqTitle: 'Veelgestelde vragen (FAQ)',
+    aboutTitle: (name) => `Wat is ${name}?`,
     languagesHeading: 'Deze tool in andere talen:',
     relatedHeading: 'Meer PDF- en afbeeldingstools in het Nederlands:',
     buildFaqs: (copy) => [

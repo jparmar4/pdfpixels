@@ -1,5 +1,173 @@
 export type ScanEnhancement = 'original' | 'gray' | 'boosted' | 'bw';
 
+type Point = { x: number; y: number };
+
+function dist(a: Point, b: Point) {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+/** Homography mapping a flat rectangle back onto the photographed page corners. */
+function pageHomography(src: Point[], width: number, height: number) {
+  const dst = [
+    { x: 0, y: 0 },
+    { x: width, y: 0 },
+    { x: width, y: height },
+    { x: 0, y: height },
+  ];
+  const a: number[][] = [];
+  const b: number[] = [];
+  for (let i = 0; i < 4; i++) {
+    const { x, y } = src[i];
+    const u = dst[i].x;
+    const v = dst[i].y;
+    a.push([u, v, 1, 0, 0, 0, -x * u, -x * v]);
+    b.push(x);
+    a.push([0, 0, 0, u, v, 1, -y * u, -y * v]);
+    b.push(y);
+  }
+  for (let col = 0; col < 8; col++) {
+    let pivot = col;
+    for (let row = col + 1; row < 8; row++) {
+      if (Math.abs(a[row][col]) > Math.abs(a[pivot][col])) pivot = row;
+    }
+    if (Math.abs(a[pivot][col]) < 1e-8) return null;
+    [a[col], a[pivot]] = [a[pivot], a[col]];
+    [b[col], b[pivot]] = [b[pivot], b[col]];
+    const div = a[col][col];
+    for (let j = col; j < 8; j++) a[col][j] /= div;
+    b[col] /= div;
+    for (let row = 0; row < 8; row++) {
+      if (row === col) continue;
+      const factor = a[row][col];
+      for (let j = col; j < 8; j++) a[row][j] -= factor * a[col][j];
+      b[row] -= factor * b[col];
+    }
+  }
+  return b;
+}
+
+function warpPage(source: HTMLCanvasElement, corners: Point[], outW: number, outH: number) {
+  const h = pageHomography(corners, outW, outH);
+  if (!h) return null;
+  const srcCtx = source.getContext('2d', { willReadFrequently: true });
+  if (!srcCtx) return null;
+  const src = srcCtx.getImageData(0, 0, source.width, source.height);
+  const out = document.createElement('canvas');
+  out.width = outW;
+  out.height = outH;
+  const outCtx = out.getContext('2d');
+  if (!outCtx) return null;
+  const dest = outCtx.createImageData(outW, outH);
+  const sw = source.width;
+  const sh = source.height;
+  for (let y = 0; y < outH; y++) {
+    for (let x = 0; x < outW; x++) {
+      const denom = h[6] * x + h[7] * y + 1;
+      const sx = (h[0] * x + h[1] * y + h[2]) / denom;
+      const sy = (h[3] * x + h[4] * y + h[5]) / denom;
+      const x0 = Math.floor(sx);
+      const y0 = Math.floor(sy);
+      const di = (y * outW + x) * 4;
+      if (x0 < 0 || y0 < 0 || x0 >= sw - 1 || y0 >= sh - 1) {
+        dest.data[di] = dest.data[di + 1] = dest.data[di + 2] = 255;
+        dest.data[di + 3] = 255;
+        continue;
+      }
+      const tx = sx - x0;
+      const ty = sy - y0;
+      for (let c = 0; c < 3; c++) {
+        const i00 = (y0 * sw + x0) * 4 + c;
+        const i10 = i00 + 4;
+        const i01 = i00 + sw * 4;
+        const i11 = i01 + 4;
+        dest.data[di + c] =
+          src.data[i00] * (1 - tx) * (1 - ty) +
+          src.data[i10] * tx * (1 - ty) +
+          src.data[i01] * (1 - tx) * ty +
+          src.data[i11] * tx * ty;
+      }
+      dest.data[di + 3] = 255;
+    }
+  }
+  outCtx.putImageData(dest, 0, 0);
+  return out;
+}
+
+function detectPageCorners(source: HTMLCanvasElement): Point[] | null {
+  const ctx = source.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return null;
+  const { width, height } = source;
+  const pixels = ctx.getImageData(0, 0, width, height).data;
+  const lumAt = (x: number, y: number) => {
+    const i = (y * width + x) * 4;
+    return pixels[i] * 0.299 + pixels[i + 1] * 0.587 + pixels[i + 2] * 0.114;
+  };
+  let border = 0;
+  let samples = 0;
+  for (let x = 0; x < width; x += 4) {
+    border += lumAt(x, 1) + lumAt(x, height - 2);
+    samples += 2;
+  }
+  for (let y = 0; y < height; y += 4) {
+    border += lumAt(1, y) + lumAt(width - 2, y);
+    samples += 2;
+  }
+  const edge = border / Math.max(1, samples);
+  const paperOnDark = edge < 150;
+  const step = Math.max(2, Math.round(Math.min(width, height) / 420));
+  let paperCount = 0;
+  let tl = { x: 0, y: 0, score: Infinity };
+  let tr = { x: 0, y: 0, score: -Infinity };
+  let br = { x: 0, y: 0, score: -Infinity };
+  let bl = { x: 0, y: 0, score: Infinity };
+  for (let y = 2; y < height - 2; y += step) {
+    for (let x = 2; x < width - 2; x += step) {
+      const lum = lumAt(x, y);
+      const paper = paperOnDark ? lum > edge + 32 : lum < edge - 32;
+      if (!paper) continue;
+      paperCount++;
+      const sum = x + y;
+      const diff = x - y;
+      if (sum < tl.score) tl = { x, y, score: sum };
+      if (diff > tr.score) tr = { x, y, score: diff };
+      if (sum > br.score) br = { x, y, score: sum };
+      if (diff < bl.score) bl = { x, y, score: diff };
+    }
+  }
+  const sampled = Math.ceil((width - 4) / step) * Math.ceil((height - 4) / step);
+  if (paperCount < sampled * 0.28 || paperCount > sampled * 0.96) return null;
+  const corners = [tl, tr, br, bl].map((p) => ({ x: p.x, y: p.y }));
+  const top = dist(corners[0], corners[1]);
+  const bottom = dist(corners[3], corners[2]);
+  const left = dist(corners[0], corners[3]);
+  const right = dist(corners[1], corners[2]);
+  if (Math.min(top, bottom) < width * 0.35 || Math.min(left, right) < height * 0.35) return null;
+  const area = Math.abs(
+    corners[0].x * corners[1].y + corners[1].x * corners[2].y + corners[2].x * corners[3].y + corners[3].x * corners[0].y
+    - (corners[1].x * corners[0].y + corners[2].x * corners[1].y + corners[3].x * corners[2].y + corners[0].x * corners[3].y),
+  ) / 2;
+  if (area < width * height * 0.28) return null;
+  // Pull the quad inward a hair so the table edge stays out of the scan.
+  const cx = corners.reduce((sum, p) => sum + p.x, 0) / 4;
+  const cy = corners.reduce((sum, p) => sum + p.y, 0) / 4;
+  return corners.map((p) => ({
+    x: p.x + (cx - p.x) * 0.012,
+    y: p.y + (cy - p.y) * 0.012,
+  }));
+}
+
+/**
+ * Finds a photographed page, flattens a small tilt or perspective, and crops
+ * to the paper. Leaves the photo unchanged when the page edge is not clear.
+ */
+export function straightenScan(source: HTMLCanvasElement): HTMLCanvasElement {
+  const corners = detectPageCorners(source);
+  if (!corners) return source;
+  const outW = Math.max(32, Math.round((dist(corners[0], corners[1]) + dist(corners[3], corners[2])) / 2));
+  const outH = Math.max(32, Math.round((dist(corners[0], corners[3]) + dist(corners[1], corners[2])) / 2));
+  return warpPage(source, corners, outW, outH) ?? source;
+}
+
 /** Estimates the paper brightness across the page to cancel shadows. */
 function estimateBackground(lum: Uint8Array, w: number, h: number) {
   const cell = Math.max(8, Math.round(Math.max(w, h) / 32));

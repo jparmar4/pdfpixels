@@ -2,7 +2,8 @@ import { apiError , friendlyImageError } from '@/lib/api-response';
 import { decodeHeicIfNeeded, isImageUpload } from '@/lib/heic';
 import { sanitizeDownloadFileName } from '@/lib/pdf-api';
 import { NextRequest, NextResponse } from 'next/server';
-import { PDFDocument, clip, endPath, popGraphicsState, pushGraphicsState, rectangle } from 'pdf-lib';
+import { PDFDocument, clip, concatTransformationMatrix, drawObject, endPath, popGraphicsState, pushGraphicsState, rectangle, type PDFPage } from 'pdf-lib';
+import { embedTiffPage, isTiff, MAX_TIFF_PAGES, readTiffPages, type TiffPage } from '@/lib/tiff-pdf';
 import sharp from 'sharp';
 
 const MAX_FILES = 30;
@@ -11,6 +12,36 @@ const MAX_TOTAL_SIZE = 120 * 1024 * 1024;
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
+
+type Drawable = { width: number; height: number; draw: (page: PDFPage, x: number, y: number, w: number, h: number) => void };
+
+/** Splits a multi-page TIFF so every page reaches the PDF. */
+async function tiffFrames(buffer: Buffer): Promise<Array<{ buffer: Buffer; tiff?: TiffPage; source?: Buffer }>> {
+  let pages: TiffPage[] = [];
+  try { pages = readTiffPages(buffer); } catch { /* let sharp report it */ }
+  if (!pages.length) return [{ buffer }];
+  const frames: Array<{ buffer: Buffer; tiff?: TiffPage; source?: Buffer }> = [];
+  let decodable = true;
+  for (let i = 0; i < Math.min(pages.length, MAX_TIFF_PAGES); i++) {
+    if (decodable) {
+      try {
+        const img = sharp(buffer, { page: i, failOn: 'none' }).rotate();
+        const meta = await sharp(buffer, { page: i, failOn: 'none' }).metadata();
+        const mono = meta.space === 'b-w' || meta.space === 'grey16';
+        const density = Math.round(pages[i].density) || 72;
+        const out = mono
+          ? await img.toColourspace('b-w').withMetadata({ density }).png().toBuffer()
+          : await img.flatten({ background: '#ffffff' }).withMetadata({ density }).jpeg({ quality: 90 }).toBuffer();
+        frames.push({ buffer: out });
+        continue;
+      } catch {
+        decodable = false;
+      }
+    }
+    frames.push({ buffer, tiff: pages[i], source: buffer });
+  }
+  return frames;
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -86,9 +117,31 @@ export async function POST(request: NextRequest) {
       } catch {
         return apiError(`Could not read "${file.name}". If it is HEIC, try converting it first.`, 400);
       }
-      let workingBuffer = decoded.buffer;
+      const frames: Array<{ buffer: Buffer; tiff?: TiffPage; source?: Buffer }> = isTiff(decoded.buffer)
+        ? await tiffFrames(decoded.buffer)
+        : [{ buffer: decoded.buffer }];
+      for (const frame of frames) {
+      let workingBuffer = frame.buffer;
       // Get image metadata and bake EXIF orientation so rotated phone photos embed upright
       let metadata;
+      let imageEmbed: Drawable;
+      const strips = frame.tiff ? embedTiffPage(pdfDoc, frame.source!, frame.tiff) : null;
+      if (frame.tiff) {
+        if (!strips) return apiError(`Could not read "${file.name}". This TIFF encoding is not supported; try saving it as LZW or uncompressed TIFF.`, 400);
+        const { width, height, density } = frame.tiff;
+        metadata = { width, height, density };
+        imageEmbed = {
+          width, height,
+          draw: (page, x, y, w, h) => {
+            for (const strip of strips) {
+              const key = page.node.newXObject('Tiff', strip.ref);
+              const sh = (strip.rows / height) * h;
+              const sy = y + h - (strip.top / height) * h - sh;
+              page.pushOperators(pushGraphicsState(), concatTransformationMatrix(w, 0, 0, sh, x, sy), drawObject(key), popGraphicsState());
+            }
+          },
+        };
+      } else {
       try {
         const rawMeta = await sharp(workingBuffer, { failOn: 'none' }).metadata();
         if (rawMeta.orientation && rawMeta.orientation > 1) {
@@ -111,36 +164,39 @@ export async function POST(request: NextRequest) {
       // Normalize all non-JPEG/PNG inputs through Sharp so GIF/HEIC/AVIF/BMP work
       const isPng = metadata.format === 'png';
       const isJpeg = metadata.format === 'jpeg' && metadata.space !== 'cmyk';
-      let imageEmbed;
+      let embedded;
       try {
         if (isPng) {
           const pngBuffer = isPng && metadata.format === 'png'
             ? Buffer.from(imageBytes)
             : await sharp(Buffer.from(imageBytes)).png().toBuffer();
-          imageEmbed = await pdfDoc.embedPng(pngBuffer);
+          embedded = await pdfDoc.embedPng(pngBuffer);
         } else if (isJpeg) {
           try {
-            imageEmbed = await pdfDoc.embedJpg(imageBytes);
+            embedded = await pdfDoc.embedJpg(imageBytes);
           } catch {
             const jpegBuffer = await sharp(Buffer.from(imageBytes))
               .jpeg({ quality: 95, mozjpeg: false, chromaSubsampling: '4:4:4' })
               .toBuffer();
-            imageEmbed = await pdfDoc.embedJpg(jpegBuffer);
+            embedded = await pdfDoc.embedJpg(jpegBuffer);
           }
         } else {
           const hasAlpha = Boolean(metadata.hasAlpha);
           if (hasAlpha) {
             const pngBuffer = await sharp(Buffer.from(imageBytes)).png().toBuffer();
-            imageEmbed = await pdfDoc.embedPng(pngBuffer);
+            embedded = await pdfDoc.embedPng(pngBuffer);
           } else {
             const jpegBuffer = await sharp(Buffer.from(imageBytes))
               .jpeg({ quality: 95, mozjpeg: false, chromaSubsampling: '4:4:4' })
               .toBuffer();
-            imageEmbed = await pdfDoc.embedJpg(jpegBuffer);
+            embedded = await pdfDoc.embedJpg(jpegBuffer);
           }
         }
       } catch {
         return apiError(`Could not read "${file.name}". The image may be corrupt.`, 400);
+      }
+      const image = embedded;
+      imageEmbed = { width: image.width, height: image.height, draw: (page, x, y, width, height) => page.drawImage(image, { x, y, width, height }) };
       }
       
       // Determine page size
@@ -214,13 +270,9 @@ export async function POST(request: NextRequest) {
       if (fitMode === 'fill') {
         page.pushOperators(pushGraphicsState(), rectangle(safeMargin, safeMargin, availableWidth, availableHeight), clip(), endPath());
       }
-      page.drawImage(imageEmbed, {
-        x,
-        y,
-        width: drawWidth,
-        height: drawHeight,
-      });
+      imageEmbed.draw(page, x, y, drawWidth, drawHeight);
       if (fitMode === 'fill') page.pushOperators(popGraphicsState());
+      }
     }
     
     const pageCount = pdfDoc.getPageCount();

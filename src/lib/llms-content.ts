@@ -95,7 +95,7 @@ export function buildLlmsTxt(): string {
 ## Privacy Architecture
 
 - **Client-Side Browser Tools (${pureClientCount} tools):** Run locally in your browser with JavaScript (\`pdf-lib\`, \`pdfjs-dist\`) and HTML5 Canvas with zero server upload for standard PDF, JPG, PNG, and WebP files (covers Merge PDF, Split PDF, Split PDF by Size, Rotate PDF, Sign PDF, Fill & Sign IRS W-9, PDF Editor, PDF Redact, Scan to PDF, Resume Builder, CSV to PDF, and more). Apple HEIC photos dropped into canvas image tools are decoded on our ephemeral server first.
-- **Browser-First Tools with Optional Server Steps (${hybridToolsCount} tools):** Image to Text (OCR) runs recognition in the browser, with ephemeral server upload for High Accuracy preprocessing and HEIC decoding; HTML to PDF renders local HTML in the browser and fetches public webpage URLs on the server.
+- **Browser-First Tools with Optional Server Steps (${hybridToolsCount} tools):** Image to Text (OCR) runs recognition in the browser, with ephemeral server upload only for HEIC decoding; HTML to PDF renders local HTML in the browser and fetches public webpage URLs on the server.
 - **Ephemeral Server-Side Tools (${serverToolsCount} tools):** Heavy conversions (Office to PDF, PDF to Word/Excel, target-KB compression, server OCR) transfer over HTTPS TLS 1.3 and follow zero-retention handling: ${platformLimits.retention.serverTempFilesNote}
 - **Managed AI Pipelines (${aiToolsCount} tools):** Background removal, background blur, and similar tools run on our servers with zero model training and immediate cleanup.
 - **Pricing & Access Model:** $0 for all ${TOOL_COUNTS.total} tools — no account required, no credit card wall, and no watermarks.

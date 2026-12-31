@@ -15,14 +15,14 @@ import { ToolLimitNotice } from './tool-limit-notice';
 import { PostDownloadPanel } from '@/components/layout/post-download-panel';
 import { recordDownloadSuccess } from '@/lib/ads-config';
 import { toast } from 'sonner';
+import { guessTextStyle, sampleTextColors, splitRowAtGaps, type EditorFontFamily, type TextStyleGuess } from '@/lib/pdf-editor-text-style';
 
 // ── Element model (page point coordinates, origin top-left, matching the
 //    sign-workspace convention so export flips y once) ────────────────────────
 
 type EditorTool = 'select' | 'text' | 'replace' | 'highlight' | 'whiteout' | 'pen' | 'stamp' | 'image' | 'rect' | 'ellipse' | 'line' | 'arrow';
-type EditorFontFamily = 'sans' | 'serif' | 'mono';
 
-interface PageTextLine {
+interface PageTextLine extends TextStyleGuess {
   text: string;
   x: number;
   y: number;
@@ -44,6 +44,8 @@ interface TextElement extends BaseElement {
   size: number; // pt
   color: string; // hex
   fontFamily?: EditorFontFamily;
+  bold?: boolean;
+  italic?: boolean;
 }
 
 interface StampElement extends BaseElement {
@@ -112,8 +114,12 @@ function isShapeTool(tool: EditorTool): tool is ShapeElement['tool'] {
 
 const STAMP_COLORS = ['#16a34a', '#dc2626', '#2563eb', '#d97706', '#111111'];
 
+function cssFont(px: number, family?: EditorFontFamily, bold?: boolean, italic?: boolean): string {
+  return `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${px}px ${cssFontForFamily(family)}`;
+}
+
 function cssFontForFamily(family?: EditorFontFamily): string {
-  if (family === 'serif') return 'Georgia, "Times New Roman", serif';
+  if (family === 'serif') return '"Times New Roman", Times, serif';
   if (family === 'mono') return '"Courier New", Courier, monospace';
   return 'Helvetica, Arial, sans-serif';
 }
@@ -213,7 +219,7 @@ export function PdfEditorWorkspace() {
     (async () => {
       try {
         const pdfjs = await import('pdfjs-dist');
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
         const data = await uploadedFile.arrayBuffer();
         if (cancelled) return;
         const loaded = await pdfjs.getDocument({
@@ -221,6 +227,7 @@ export function PdfEditorWorkspace() {
           cMapUrl: '/pdfjs/cmaps/',
           cMapPacked: true,
           standardFontDataUrl: '/pdfjs/standard_fonts/',
+          fontExtraProperties: true,
         }).promise;
         if (cancelled) {
           void loaded.destroy();
@@ -279,7 +286,7 @@ export function PdfEditorWorkspace() {
         const lines: PageTextLine[] = [];
         try {
         const content = await page.getTextContent();
-        const rawItems = (content.items as Array<{ str?: string; width?: number; height?: number; transform?: number[] }>)
+        const rawItems = (content.items as Array<{ str?: string; width?: number; height?: number; transform?: number[]; fontName?: string }>)
           .filter((item) => item?.str && item.str.trim() && item.transform)
           .map((item) => {
             const [a, b, c, d, e, f] = vp1.transform as number[];
@@ -288,7 +295,7 @@ export function PdfEditorWorkspace() {
             const x = a * te + c * tf + e;
             const baseline = vp1.height - (b * te + d * tf + f);
             const width = item.width && item.width > 0 ? item.width : height * 0.5 * (item.str || '').length;
-            return { str: item.str || '', x, y: baseline, width, height };
+            return { str: item.str || '', x, y: baseline, width, height, fontName: item.fontName || '' };
           })
           .sort((a, b) => b.y - a.y || a.x - b.x);
         const rows: typeof rawItems[] = [];
@@ -298,8 +305,19 @@ export function PdfEditorWorkspace() {
           if (anchor && Math.abs(anchor.y - item.y) <= Math.max(2.5, Math.min(anchor.height, item.height) * 0.5)) row.push(item);
           else rows.push([item]);
         }
-        for (const row of rows) {
-          const sorted = [...row].sort((a, b) => a.x - b.x);
+        const styles = new Map<string, TextStyleGuess>();
+        const styleOf = (fontName: string) => {
+          let style = styles.get(fontName);
+          if (!style) {
+            let font = null;
+            try { if (page.commonObjs.has(fontName)) font = page.commonObjs.get(fontName); } catch { /* generic family only */ }
+            style = guessTextStyle(content.styles?.[fontName]?.fontFamily, font);
+            styles.set(fontName, style);
+          }
+          return style;
+        };
+        const segments = rows.flatMap((row) => splitRowAtGaps([...row].sort((a, b) => a.x - b.x)));
+        for (const sorted of segments) {
           let text = '';
           let lastEnd = 0;
           let height = 0;
@@ -317,7 +335,8 @@ export function PdfEditorWorkspace() {
           const cleaned = text.replace(/\s+/g, ' ').trim();
           if (!cleaned) continue;
           const yTop = vp1.height - sorted[0].y - height * 0.8;
-          lines.push({ text: cleaned, x: minX, y: yTop, w: Math.max(12, lastEnd - minX), h: Math.max(8, height) });
+          const main = sorted.reduce((a, b) => (b.str.length > a.str.length ? b : a));
+          lines.push({ text: cleaned, x: minX, y: yTop, w: Math.max(12, lastEnd - minX), h: Math.max(4, height), ...styleOf(main.fontName) });
         }
         } catch {
           lines.length = 0;
@@ -339,13 +358,13 @@ export function PdfEditorWorkspace() {
   }, [currentPage, pageCount, uploadedFile]);
 
   // ── Measure text width in page points (uses overlay canvas metrics) ──
-  const measureText = useCallback((lines: string[], size: number, family?: EditorFontFamily): { w: number; h: number } => {
+  const measureText = useCallback((lines: string[], size: number, family?: EditorFontFamily, bold?: boolean, italic?: boolean): { w: number; h: number } => {
     const canvas = overlayCanvasRef.current;
     const ctx = canvas?.getContext('2d');
     const scale = canvas && pageWidth ? canvas.width / pageWidth : 1;
     let displayW = 0;
     if (ctx) {
-      ctx.font = `${size * scale}px ${cssFontForFamily(family)}`;
+      ctx.font = cssFont(size * scale, family, bold, italic);
       for (const line of lines) {
         displayW = Math.max(displayW, ctx.measureText(line).width);
       }
@@ -380,7 +399,7 @@ export function PdfEditorWorkspace() {
 
     const drawText = (el: TextElement) => {
       ctx.fillStyle = el.color;
-      ctx.font = `${el.size * scale}px ${cssFontForFamily(el.fontFamily)}`;
+      ctx.font = cssFont(el.size * scale, el.fontFamily, el.bold, el.italic);
       ctx.textBaseline = 'alphabetic';
       el.lines.forEach((line, i) => {
         ctx.fillText(line, el.x * scale, (el.y + el.size * ASCENT + i * el.size * LINE_SPACING) * scale);
@@ -469,7 +488,7 @@ export function PdfEditorWorkspace() {
       }
       if (el.id === selectedId) {
         const b = el.tool === 'text'
-          ? { x: el.x, y: el.y, ...measureText(el.lines, el.size, el.fontFamily) }
+          ? { x: el.x, y: el.y, ...measureText(el.lines, el.size, el.fontFamily, el.bold, el.italic) }
           : el.tool === 'pen'
             ? boundsOfPen(el)
             : el.tool === 'rect' || el.tool === 'ellipse' || el.tool === 'line' || el.tool === 'arrow'
@@ -533,7 +552,7 @@ export function PdfEditorWorkspace() {
     for (let i = pageEls.length - 1; i >= 0; i--) {
       const el = pageEls[i];
       const b = el.tool === 'text'
-        ? { x: el.x, y: el.y, ...measureText(el.lines, el.size, el.fontFamily) }
+        ? { x: el.x, y: el.y, ...measureText(el.lines, el.size, el.fontFamily, el.bold, el.italic) }
         : el.tool === 'pen'
           ? boundsOfPen(el)
           : el.tool === 'rect' || el.tool === 'ellipse' || el.tool === 'line' || el.tool === 'arrow'
@@ -623,17 +642,27 @@ export function PdfEditorWorkspace() {
           toast.error(pageTextLines.length ? t.pickLine : t.noText);
           return;
         }
-        const pad = 1.6;
+        const pad = 1.2;
+        // Cover ascenders above and descenders below the glyph box.
+        const cover = {
+          x: Math.max(0, hit.x - pad), y: Math.max(0, hit.y - hit.h * 0.15 - pad * 0.5),
+          w: hit.w + pad * 2, h: hit.h * 1.2 + pad,
+        };
+        let colors: ReturnType<typeof sampleTextColors> = null;
+        const base = baseCanvasRef.current;
+        const baseCtx = base?.getContext('2d');
+        if (base && baseCtx) {
+          const k = base.width / pageWidth;
+          try {
+            colors = sampleTextColors(baseCtx.getImageData(Math.floor(cover.x * k), Math.floor(cover.y * k), Math.max(1, Math.ceil(cover.w * k)), Math.max(1, Math.ceil(cover.h * k))).data);
+          } catch { /* fall back to black on white */ }
+        }
         addElements([
-          {
-            tool: 'whiteout', page: currentPage,
-            x: Math.max(0, hit.x - pad), y: Math.max(0, hit.y - pad),
-            w: hit.w + pad * 2, h: hit.h + pad * 2, color: '#ffffff',
-          },
+          { tool: 'whiteout', page: currentPage, ...cover, color: colors?.background ?? '#ffffff' },
           {
             tool: 'text', page: currentPage, x: hit.x, y: hit.y,
-            lines: [hit.text], size: Math.max(8, Math.round(hit.h)),
-            color: textColor, fontFamily,
+            lines: [hit.text], size: Math.round(hit.h * 10) / 10,
+            color: colors?.ink ?? textColor, fontFamily: hit.family, bold: hit.bold, italic: hit.italic,
           },
         ]);
         setTool('select');
@@ -884,6 +913,20 @@ export function PdfEditorWorkspace() {
       const boldFont = await pdf.embedFont(StandardFonts.HelveticaBold);
       const serifFont = await pdf.embedFont(StandardFonts.TimesRoman);
       const monoFont = await pdf.embedFont(StandardFonts.Courier);
+      const styled = new Map<string, Promise<typeof sansFont>>();
+      const fontFor = (el: TextElement) => {
+        const fam = el.fontFamily ?? 'sans';
+        if (!el.bold && !el.italic) return Promise.resolve(fam === 'serif' ? serifFont : fam === 'mono' ? monoFont : sansFont);
+        if (fam === 'sans' && el.bold && !el.italic) return Promise.resolve(boldFont);
+        const table = {
+          sans: [StandardFonts.HelveticaOblique, StandardFonts.HelveticaBold, StandardFonts.HelveticaBoldOblique],
+          serif: [StandardFonts.TimesRomanItalic, StandardFonts.TimesRomanBold, StandardFonts.TimesRomanBoldItalic],
+          mono: [StandardFonts.CourierOblique, StandardFonts.CourierBold, StandardFonts.CourierBoldOblique],
+        };
+        const name = table[fam][el.bold ? (el.italic ? 2 : 1) : 0];
+        if (!styled.has(name)) styled.set(name, pdf.embedFont(name));
+        return styled.get(name)!;
+      };
 
       let applied = 0;
       for (const el of elements) {
@@ -898,11 +941,11 @@ export function PdfEditorWorkspace() {
         const box = (vx: number, vy: number, w: number, h: number) => ({ ...at(vx, vy + h), width: w, height: h, rotate });
         if (el.tool === 'text') {
           if (!el.lines.some((l) => l.trim())) continue;
-          const chosenFont = el.fontFamily === 'serif' ? serifFont : el.fontFamily === 'mono' ? monoFont : sansFont;
+          const chosenFont = await fontFor(el);
           const c = hexToRgb01(el.color);
           for (let i = 0; i < el.lines.length; i++) {
             if (!el.lines[i].trim()) continue;
-            const prepared = await writer.prepare(el.lines[i], chosenFont);
+            const prepared = await writer.prepare(el.lines[i], chosenFont, Boolean(el.bold));
             prepared.draw(page, {
               ...at(el.x, el.y + i * el.size * LINE_SPACING + el.size * ASCENT),
               rotate,
@@ -948,9 +991,10 @@ export function PdfEditorWorkspace() {
           });
           applied++;
         } else if (el.tool === 'whiteout') {
+          const c = hexToRgb01(el.color || '#ffffff');
           page.drawRectangle({
             ...box(el.x, el.y, el.w, el.h),
-            color: rgb(1, 1, 1),
+            color: rgb(c.r, c.g, c.b),
           });
           applied++;
         } else if (el.tool === 'rect' || el.tool === 'ellipse' || el.tool === 'line' || el.tool === 'arrow') {
@@ -1064,6 +1108,8 @@ export function PdfEditorWorkspace() {
 
   const selected = elements.find((e) => e.id === selectedId && e.page === currentPage) ?? null;
   const pageEdits = elements.filter((e) => e.page === currentPage).length;
+  const updateSelectedText = (patch: Partial<TextElement>) =>
+    setElements((prev) => prev.map((el) => (el.id === selectedId && el.tool === 'text' ? { ...el, ...patch } : el)));
 
   const TOOL_BUTTONS: Array<{ id: EditorTool; label: string; icon: React.ReactNode }> = [
     { id: 'select', label: t.select, icon: <MousePointer2 className="w-4 h-4" /> },
@@ -1175,6 +1221,7 @@ export function PdfEditorWorkspace() {
                     ) : (
                       <p className="text-[11px] text-muted-foreground">{t.replaceHelp}</p>
                     )}
+                    {tool === 'text' && (<>
                     <div className="flex items-center gap-2 flex-wrap">
                       {TEXT_COLORS.map((c) => (
                         <button key={c} type="button" aria-label={common.fmt('color', { c })} onClick={() => setTextColor(c)}
@@ -1206,6 +1253,7 @@ export function PdfEditorWorkspace() {
                         </button>
                       ))}
                     </div>
+                    </>)}
                   </div>
                 )}
 
@@ -1300,6 +1348,28 @@ export function PdfEditorWorkspace() {
                       rows={3}
                       className="search-field w-full rounded-lg px-2.5 py-2 text-sm resize-y"
                     />
+                    <div className="flex items-center gap-2">
+                      <input type="color" aria-label={common.fmt('color', { c: selected.color })} value={selected.color}
+                        onChange={(e) => updateSelectedText({ color: e.target.value })}
+                        className="h-8 w-9 cursor-pointer rounded border border-border bg-background p-0.5" />
+                      <button type="button" aria-pressed={Boolean(selected.bold)} onClick={() => updateSelectedText({ bold: !selected.bold })}
+                        className={`h-8 w-8 rounded-lg border text-xs font-bold ${selected.bold ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-background text-muted-foreground'}`}>B</button>
+                      <span className="ml-auto flex items-center gap-1.5">
+                        <Label htmlFor="pde-sel-fs" className="text-xs">{t.size}</Label>
+                        <Input id="pde-sel-fs" key={`${selected.id}-${selected.size}`} type="number" min={4} max={144} step="any" defaultValue={selected.size}
+                          onBlur={(e) => { const v = Number(e.target.value); if (v >= 4 && v <= 144 && v !== selected.size) updateSelectedText({ size: v }); }}
+                          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                          className="w-16 h-8 text-xs" />
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {([['sans', 'Sans'], ['serif', 'Serif'], ['mono', 'Mono']] as const).map(([id, label]) => (
+                        <button key={id} type="button" aria-pressed={(selected.fontFamily ?? 'sans') === id} onClick={() => updateSelectedText({ fontFamily: id })}
+                          className={`rounded-lg border px-2 py-1 text-xs font-semibold ${(selected.fontFamily ?? 'sans') === id ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-background text-muted-foreground'}`}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
 

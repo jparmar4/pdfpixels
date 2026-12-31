@@ -23,6 +23,8 @@ type CompressionProfile = {
   grayDownsampleThreshold: number
   minimumReduction: number
   passThroughJpeg: boolean
+  /** Distiller QFactor. pdfwrite ignores -dJPEGQ, so this is what sets JPEG quality. */
+  qFactor?: number
 }
 
 // Tuned for readable text + photo quality. Mono stays high to keep scanned text sharp.
@@ -71,6 +73,82 @@ function getCompressionProfile(level: string): CompressionProfile {
   return compressionProfiles.recommended
 }
 
+// Highest quality first. Each step is roughly 70% of the size of the one before.
+// kbPerPage is a rough guess used only to pick the first attempt.
+const TARGET_LADDER = [
+  { dpi: 300, qFactor: 0.3, kbPerPage: 550, level: 'less' },
+  { dpi: 220, qFactor: 0.4, kbPerPage: 300, level: 'less' },
+  { dpi: 170, qFactor: 0.6, kbPerPage: 160, level: 'recommended' },
+  { dpi: 140, qFactor: 0.8, kbPerPage: 100, level: 'recommended' },
+  { dpi: 120, qFactor: 1.0, kbPerPage: 70, level: 'extreme' },
+  { dpi: 105, qFactor: 1.3, kbPerPage: 48, level: 'extreme' },
+  { dpi: 92, qFactor: 1.6, kbPerPage: 34, level: 'extreme' },
+  { dpi: 80, qFactor: 2.0, kbPerPage: 24, level: 'extreme' },
+  { dpi: 72, qFactor: 2.6, kbPerPage: 17, level: 'extreme' },
+] as const
+
+function ladderProfile(step: number): CompressionProfile {
+  const { dpi, qFactor } = TARGET_LADDER[step]
+  return {
+    pdfSettings: '/ebook',
+    colorImageResolution: dpi,
+    grayImageResolution: dpi,
+    monoImageResolution: dpi >= 140 ? 300 : dpi >= 92 ? 200 : 150,
+    jpegQuality: 60,
+    colorDownsampleThreshold: 1.0,
+    grayDownsampleThreshold: 1.0,
+    minimumReduction: 0,
+    passThroughJpeg: false,
+    qFactor,
+  }
+}
+
+/** Find the best-looking ladder step that fits the target in a few passes. */
+async function compressToTarget(inputPath: string, outputPath: string, targetBytes: number, pages: number, timeoutMs: number, deadline: number) {
+  const last = TARGET_LADDER.length - 1
+  const kbPerPage = targetBytes / 1024 / Math.max(1, pages)
+  let step = TARGET_LADDER.findIndex((rung) => rung.kbPerPage <= kbPerPage)
+  if (step === -1) step = last
+
+  let best: { bytes: Buffer; step: number } | null = null
+  let tooBig = -1 // gentlest-side bound: this step and above are known to overshoot
+  let fits = last + 1
+  for (let pass = 0; pass < 4; pass++) {
+    const started = Date.now()
+    let bytes: Buffer
+    try {
+      bytes = await compressWithGhostscript(inputPath, outputPath, ladderProfile(step), timeoutMs)
+    } catch (error) {
+      if (!best) throw error
+      console.error('Target-size recompress failed:', error)
+      break
+    }
+    const ratio = bytes.length / targetBytes
+    if (ratio <= 1) {
+      fits = step
+      best = { bytes, step }
+    } else {
+      tooBig = step
+      const stalled = best && step >= 4 && best.step < step && bytes.length > best.bytes.length * 0.95
+      if (!best || bytes.length < best.bytes.length) best = { bytes, step }
+      // Vector-only content does not shrink further down the ladder.
+      if (stalled) break
+    }
+    if (Date.now() + (Date.now() - started) * 1.3 > deadline) break
+
+    const shift = Math.log(ratio / 0.9) / Math.log(1 / 0.7)
+    if (ratio > 1) {
+      if (step >= last || fits - tooBig <= 1) break
+      step = Math.min(fits - 1, step + Math.max(1, Math.ceil(shift)))
+    } else {
+      // Spend spare budget on quality, but only once and only when it is substantial.
+      if (ratio > 0.68 || step === 0 || fits - tooBig <= 1 || pass >= 2) break
+      step = Math.max(tooBig + 1, step + Math.min(-1, Math.ceil(shift)))
+    }
+  }
+  return { bytes: best!.bytes, level: TARGET_LADDER[best!.step].level as string }
+}
+
 async function compressWithGhostscript(inputPath: string, outputPath: string, profile: CompressionProfile, timeoutMs = 45_000) {
   const args = [
     '-sDEVICE=pdfwrite',
@@ -111,6 +189,9 @@ async function compressWithGhostscript(inputPath: string, outputPath: string, pr
     '-dFastWebView=true',
     '-dOptimize=true',
     `-sOutputFile=${outputPath}`,
+    ...(profile.qFactor
+      ? ['-c', `<< /ColorImageDict << /QFactor ${profile.qFactor} /Blend 1 /HSamples [2 1 1 2] /VSamples [2 1 1 2] >> /GrayImageDict << /QFactor ${profile.qFactor} /Blend 1 /HSamples [2 1 1 2] /VSamples [2 1 1 2] >> >> setdistillerparams`, '-f']
+      : []),
     inputPath,
   ]
 
@@ -232,6 +313,7 @@ async function compressWithPdfLibFallback(originalBuffer: Buffer, srcDoc?: PDFDo
 export async function POST(req: NextRequest) {
   let inputPath = ''
   let outputPath = ''
+  const startedAt = Date.now()
 
   try {
     const form = await req.formData()
@@ -241,12 +323,12 @@ export async function POST(req: NextRequest) {
       ? Math.min(10 * 1024, Math.round(targetKbRaw))
       : 0
     let levelStr = (form.get('level') as string) || 'recommended'
+    const requestedLevel = levelStr
     if (targetKb) {
       levelStr = targetKb <= 300 ? 'extreme' : targetKb <= 1024 ? 'recommended' : 'less'
     }
     // force=1 returns the best attempt even if savings are small (user choice)
     const force = String(form.get('force') || '') === '1' || String(form.get('force') || '') === 'true'
-    const profile = getCompressionProfile(levelStr)
 
     const validation = validatePdfUpload(file)
     if (!validation.ok) {
@@ -262,6 +344,9 @@ export async function POST(req: NextRequest) {
       return read.response
     }
     const originalBuffer = read.buffer
+    // A file that already fits keeps the quality the user picked.
+    if (targetKb && originalBuffer.length <= targetKb * 1024) levelStr = requestedLevel
+    const profile = getCompressionProfile(levelStr)
     const loadTimeoutMs = engineTimeoutMs(originalBuffer.length, 15_000, 40_000)
     const gsTimeoutMs = engineTimeoutMs(originalBuffer.length, 30_000, 55_000)
 
@@ -322,7 +407,7 @@ export async function POST(req: NextRequest) {
           // hard error. Block only when a target size was requested and missed.
           if (targetKb && out.length > targetKb * 1024 && !force) {
             return new Response(JSON.stringify({
-              error: `Output is ${Math.round(out.length / 1024)} KB — above the ${targetKb} KB target. Try Smallest size or force download.`,
+              error: `Output is ${Math.round(out.length / 1024)} KB — above the ${targetKb} KB target. Split the PDF, choose a larger target, or download the smallest version.`,
               before: originalBuffer.length,
               after: out.length,
               savedPercent,
@@ -379,9 +464,19 @@ export async function POST(req: NextRequest) {
 
     let compressed: Buffer | null = null
     let engine = 'ghostscript'
+    const seekTarget = targetKb > 0 && originalBuffer.length > targetKb * 1024
+    let activeLevel = levelStr
 
     try {
-      compressed = await compressWithGhostscript(inputPath, outputPath, profile, gsTimeoutMs)
+      if (seekTarget) {
+        let pages = 1
+        try { pages = srcPdf?.getPageCount() || 1 } catch { /* keep the default */ }
+        const found = await compressToTarget(inputPath, outputPath, targetKb * 1024, pages, gsTimeoutMs, startedAt + 50_000)
+        compressed = found.bytes
+        activeLevel = found.level
+      } else {
+        compressed = await compressWithGhostscript(inputPath, outputPath, profile, gsTimeoutMs)
+      }
     } catch (error) {
       // Any Ghostscript failure (missing binary, bad exit, no output) falls
       // back to pdf-lib so large/scanned PDFs still return a usable file.
@@ -407,9 +502,9 @@ export async function POST(req: NextRequest) {
 
     // First pass under-saved: auto-retry Extreme (110 DPI / JPEG 58) before failing.
     // Scanned PDFs already near 150 DPI barely move under Recommended.
-    let activeLevel = levelStr
     const minSave = profile.minimumReduction * 100
     if (
+      !seekTarget &&
       engine === 'ghostscript' &&
       activeLevel !== 'extreme' &&
       toSavedPercent(originalBuffer.length, finalBytes.length) < minSave
@@ -425,57 +520,13 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    if (
-      targetKb &&
-      engine === 'ghostscript' &&
-      finalBytes.length > targetKb * 1024
-    ) {
-      const targetFallbackProfiles: CompressionProfile[] = [
-        ...(activeLevel !== 'extreme' ? [compressionProfiles.extreme] : []),
-        {
-          pdfSettings: '/screen',
-          colorImageResolution: 85,
-          grayImageResolution: 85,
-          monoImageResolution: 200,
-          jpegQuality: 42,
-          colorDownsampleThreshold: 1.0,
-          grayDownsampleThreshold: 1.0,
-          minimumReduction: 0.06,
-          passThroughJpeg: false,
-        },
-        {
-          pdfSettings: '/screen',
-          colorImageResolution: 72,
-          grayImageResolution: 72,
-          monoImageResolution: 150,
-          jpegQuality: 28,
-          colorDownsampleThreshold: 1.0,
-          grayDownsampleThreshold: 1.0,
-          minimumReduction: 0.06,
-          passThroughJpeg: false,
-        },
-      ];
-      for (const targetProfile of targetFallbackProfiles) {
-        if (finalBytes.length <= targetKb * 1024) break;
-        try {
-          const tighter = await compressWithGhostscript(inputPath, outputPath, targetProfile, gsTimeoutMs)
-          if (tighter.length < finalBytes.length) {
-            finalBytes = tighter.length < originalBuffer.length ? tighter : originalBuffer
-            activeLevel = 'extreme'
-          }
-        } catch (retryError) {
-          console.error('Target-size recompress failed:', retryError)
-        }
-      }
-    }
-
     const savedPercent = toSavedPercent(originalBuffer.length, finalBytes.length)
     // Already-optimized PDF: return the best bytes we have instead of a hard
     // error. Client shows a clear "already optimized" toast for <1% savings.
     // Only block when the user asked for a target size and we missed it.
     if (targetKb && finalBytes.length > targetKb * 1024 && !force) {
       return new Response(JSON.stringify({
-        error: `Output is ${Math.round(finalBytes.length / 1024)} KB — above the ${targetKb} KB target. Try Smallest size or force download.`,
+        error: `Output is ${Math.round(finalBytes.length / 1024)} KB — above the ${targetKb} KB target. Split the PDF, choose a larger target, or download the smallest version.`,
         before: originalBuffer.length,
         after: finalBytes.length,
         savedPercent,

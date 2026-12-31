@@ -1,0 +1,37 @@
+birefnet-lite-512.onnx
+
+Derived from BiRefNet_lite by Peng Zheng et al.
+https://huggingface.co/ZhengPeng7/BiRefNet_lite (revision 2ae66b9b0d60c56f52edeb37328a1fa5e425bfcc)
+https://github.com/ZhengPeng7/BiRefNet
+The authors state that the released weights may be used commercially under the MIT License:
+https://github.com/ZhengPeng7/BiRefNet#commercial-use-of-the-released-weights
+
+Source export (MIT, native DeformConv): https://huggingface.co/senty-au/BiRefNet_lite-ONNX-dynamic
+revision 173d635935b93839608b9b9039da8d1d212471e9
+sha256 1e0da42f0fde010e32e938bad388457ecefe35806fde9d923421997861ae9391
+
+Changes: input fixed to 512x512, constants folded, large weights stored as
+per-channel int8 and expanded to float32 when the model loads.
+Rebuild with scripts/build-birefnet.py.
+
+MIT License
+
+Copyright (c) 2024 ZhengPeng
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

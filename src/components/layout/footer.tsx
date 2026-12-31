@@ -5,6 +5,7 @@ import { ADSENSE_REVIEW_MODE } from '@/lib/seo';
 import { organizationData } from '@/lib/seo-config';
 import {
   getChromeDictionary,
+  localeCategoryHref,
   localeHubHref,
   localeToolHref,
   localeToolName,
@@ -70,8 +71,9 @@ export function Footer({ lang = 'en' }: { lang?: string }) {
   ];
 
   const categoryLinks = toolCategories.map((cat) => ({
+    id: cat.id,
     name: localeCategoryName(lang, cat.id, cat.name),
-    href: `/tools/category/${cat.id}`,
+    href: localeCategoryHref(lang, cat.id),
   }));
 
   const regionLinks = ADSENSE_REVIEW_MODE
@@ -184,7 +186,7 @@ export function Footer({ lang = 'en' }: { lang?: string }) {
           <div className="container mx-auto flex flex-wrap items-center justify-center gap-x-2 gap-y-0 px-4 py-2 text-xs text-muted-foreground lg:px-8">
             <span className="font-semibold uppercase tracking-wider">{chrome.categories}</span>
             {categoryLinks.map((link, i) => (
-              <span key={link.href}>
+              <span key={link.id}>
                 {i > 0 && <span aria-hidden="true" className="mr-2 text-border">·</span>}
                 <Link href={link.href} className="inline-flex min-h-6 items-center hover:text-primary">
                   {link.name}

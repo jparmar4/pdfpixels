@@ -39,7 +39,7 @@ export function PdfPagePreview({
     (async () => {
       try {
         const pdfjs = await import('pdfjs-dist');
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
         const data = await file.arrayBuffer();
         if (cancelled) return;
 

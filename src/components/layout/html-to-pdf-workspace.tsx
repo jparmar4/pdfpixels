@@ -60,6 +60,11 @@ async function rasterizeHtmlPreview(html: string, width: number): Promise<HTMLCa
   iframe.setAttribute('sandbox', 'allow-same-origin');
   iframe.style.cssText = `position:fixed;left:-14000px;top:0;width:${width}px;height:240px;border:0;background:#fff;`;
   document.body.appendChild(iframe);
+  // html2canvas measures font baselines in the host page, where the global
+  // `img { display: block }` reset pushes every line of text downward.
+  const baselineFix = document.createElement('style');
+  baselineFix.textContent = 'body > div > img[src^="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP"] { display: inline-block !important; }';
+  document.head.appendChild(baselineFix);
 
   try {
     iframe.srcdoc = wrapHtmlDocument(html);
@@ -87,9 +92,11 @@ async function rasterizeHtmlPreview(html: string, width: number): Promise<HTMLCa
     await new Promise((resolve) => window.setTimeout(resolve, 40));
 
     const html2canvas = (await import('html2canvas')).default;
+    // Browsers refuse canvases taller than about 32k pixels.
+    const scale = Math.max(0.5, Math.min(2, 30000 / height));
     const canvas = await html2canvas(doc.body, {
       backgroundColor: '#ffffff',
-      scale: 2,
+      scale,
       useCORS: true,
       logging: false,
       windowWidth: width,
@@ -109,7 +116,24 @@ async function rasterizeHtmlPreview(html: string, width: number): Promise<HTMLCa
     return canvas;
   } finally {
     iframe.remove();
+    baselineFix.remove();
   }
+}
+
+/** Moves a page break up to the nearest blank row so lines of text are not cut in half. */
+function findPageBreak(ctx: CanvasRenderingContext2D, width: number, limit: number, search: number): number {
+  const top = Math.max(0, limit - search);
+  const { data } = ctx.getImageData(0, top, width, limit - top);
+  for (let row = limit - top - 1; row >= 0; row--) {
+    const start = row * width * 4;
+    let changes = 0;
+    for (let x = 4; x < width * 4; x += 8) {
+      const i = start + x;
+      if (Math.abs(data[i] - data[i - 4]) + Math.abs(data[i + 1] - data[i - 3]) + Math.abs(data[i + 2] - data[i - 2]) > 60 && ++changes > 6) break;
+    }
+    if (changes <= 6) return top + row;
+  }
+  return limit;
 }
 
 async function canvasToPagedPdf(canvas: HTMLCanvasElement, pageSize: 'a4' | 'letter'): Promise<Uint8Array> {
@@ -122,8 +146,12 @@ async function canvasToPagedPdf(canvas: HTMLCanvasElement, pageSize: 'a4' | 'let
   const scale = usableW / canvas.width;
   const pageSlicePx = Math.max(1, Math.floor(usableH / scale));
 
-  for (let offset = 0; offset < canvas.height; offset += pageSlicePx) {
-    const sliceH = Math.min(pageSlicePx, canvas.height - offset);
+  const sourceCtx = canvas.getContext('2d');
+  for (let offset = 0, sliceH = 0; offset < canvas.height; offset += sliceH) {
+    sliceH = Math.min(pageSlicePx, canvas.height - offset);
+    if (sourceCtx && offset + sliceH < canvas.height) {
+      sliceH = Math.max(1, findPageBreak(sourceCtx, canvas.width, offset + sliceH, Math.floor(pageSlicePx * 0.12)) - offset);
+    }
     const slice = document.createElement('canvas');
     slice.width = canvas.width;
     slice.height = sliceH;
@@ -207,7 +235,9 @@ export function HtmlToPdfWorkspace() {
     }
     setIsGenerating(true);
     try {
-      try {
+      const textLength = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().length;
+      const hasPicture = /<img[\s>]/i.test(html);
+      if (textLength <= 40 || hasPicture) try {
         const previewWidth = pageSize === 'letter' ? 816 : 794;
         const canvas = await rasterizeHtmlPreview(html, previewWidth);
         const bytes = await canvasToPagedPdf(canvas, pageSize);
@@ -348,17 +378,24 @@ export function HtmlToPdfWorkspace() {
   };
 
   const handleNativeCssPrint = () => {
-    const win = window.open('', '_blank', 'noopener,noreferrer,width=900,height=700');
-    if (!win) {
-      toast.info('Allow popups to use the full CSS browser print engine, or click Download Vector PDF.');
-      return;
-    }
-    const safeHtml = html.replace(/<script[\s\S]*?<\/script>/gi, '');
-    win.document.open();
-    win.document.write(safeHtml);
-    win.document.close();
-    win.focus();
-    setTimeout(() => win.print(), 250);
+    // Print from a sandboxed frame: scripts in the pasted HTML never run.
+    const frame = document.createElement('iframe');
+    frame.setAttribute('sandbox', 'allow-same-origin allow-modals');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+    frame.onload = () => {
+      const win = frame.contentWindow;
+      if (!win) {
+        frame.remove();
+        toast.error('Could not open the print dialog.');
+        return;
+      }
+      win.focus();
+      win.print();
+      window.setTimeout(() => frame.remove(), 60000);
+    };
+    frame.srcdoc = stripUnsafeHtml(html);
+    document.body.appendChild(frame);
   };
 
   const handleDownload = () => {

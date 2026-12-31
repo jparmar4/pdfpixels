@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import type { FaceDetectionResult, RGBAImage, SharpLib } from './types';
+import { ortSessionOptions } from './ort-options';
 
 export type FaceOnnxMode = 'balanced' | 'high' | 'privacy-max';
 type OrthoBox = { x1: number; y1: number; x2: number; y2: number; score: number };
@@ -42,7 +43,7 @@ async function getFaceSession(ort: any, modelPath: string, modelType: string): P
   const created = (async () => {
     try {
       const session = await withTimeout<any>(
-        ort.InferenceSession.create(modelPath, { graphOptimizationLevel: 'all' }) as Promise<any>,
+        ort.InferenceSession.create(modelPath, ortSessionOptions(1)) as Promise<any>,
         ONNX_SESSION_TIMEOUT_MS,
         'Face-detection model loading timed out.',
       );
@@ -87,6 +88,8 @@ export async function detectFaceRegionsONNX(
   mode: FaceOnnxMode = 'balanced',
   expectedFaces?: number | null,
   tight = false,
+  /** Full-frame passes only; skips the tiles that find small faces. */
+  quick = false,
 ): Promise<FaceDetectionResult | null> {
   const configuredPath = process.env.FACE_ONNX_MODEL_PATH;
   const useConfigured = Boolean(configuredPath && fs.existsSync(configuredPath));
@@ -156,7 +159,7 @@ export async function detectFaceRegionsONNX(
     const found = [...await detect(full, floor), ...await detect({ ...full, zoom: 0.6 }, floor)];
 
     // Overlapping tiles recover small faces in group photos.
-    if (Math.max(image.width, image.height) > 480) {
+    if (!quick && Math.max(image.width, image.height) > 480) {
       const tileH = Math.round(Math.min(image.height, image.width * 0.75) * 0.6);
       const tileW = Math.min(image.width, Math.round((tileH * 4) / 3));
       const cols = Math.min(4, Math.ceil((image.width - tileW) / (tileW * 0.7)) + 1);

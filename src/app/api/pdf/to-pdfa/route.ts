@@ -1,10 +1,12 @@
 import { apiError, apiInternalError } from '@/lib/api-response';
 import {
+  isGhostscriptMissingError,
   runGhostscriptWithFallbackResult,
   sanitizeGhostscriptDiagnostics,
 } from '@/lib/ghostscript';
 import { openEditablePdf, pdfBinaryResponse, sanitizeDownloadFileName } from '@/lib/pdf-api';
 import { NextRequest } from 'next/server';
+import { PDFDict, PDFHexString, PDFName, PDFString, type PDFDocument } from 'pdf-lib';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
@@ -85,6 +87,36 @@ function resolveProfileHex(profileBytes: Buffer): string {
   return cachedProfileHex;
 }
 
+const DOCINFO_TEXT_KEYS = new Set(['Title', 'Author', 'Subject', 'Keywords', 'Creator', 'Producer']);
+const DOCINFO_DATE_KEYS = new Set(['CreationDate', 'ModDate']);
+
+/**
+ * Ghostscript 9.5x aborts PDF/A output when document info holds characters
+ * such as the "®" in "Microsoft® Word", even when stored as UTF-16. Fold
+ * them to plain ASCII.
+ */
+async function rewriteDocInfo(pdf: PDFDocument): Promise<Uint8Array> {
+  const info = pdf.context.lookup(pdf.context.trailerInfo.Info);
+  if (info instanceof PDFDict) {
+    for (const [key, raw] of info.entries()) {
+      const name = key.decodeText();
+      const value = pdf.context.lookup(raw);
+      if (DOCINFO_DATE_KEYS.has(name)) continue;
+      if (!DOCINFO_TEXT_KEYS.has(name) || !(value instanceof PDFString || value instanceof PDFHexString)) {
+        info.delete(key);
+        continue;
+      }
+      const text = value.decodeText();
+      const ascii = text.replace(/®/g, '(R)').replace(/©/g, '(C)').replace(/™/g, '(TM)')
+        .normalize('NFKD').replace(/[^\x20-\x7e]/g, '').trim();
+      if (ascii) info.set(key, PDFString.of(ascii));
+      else info.delete(key);
+    }
+  }
+  pdf.catalog.delete(PDFName.of('Metadata'));
+  return pdf.save({ useObjectStreams: false });
+}
+
 export async function POST(request: NextRequest) {
   let tempInputPath = '';
   let tempOutputPath = '';
@@ -97,7 +129,7 @@ export async function POST(request: NextRequest) {
 
     const opened = await openEditablePdf(file);
     if (!opened.ok) return opened.response;
-    const { buffer } = opened;
+    const { buffer, pdf } = opened;
     if (!['1b', '2b'].includes(conformance)) return apiError('Choose PDF/A-1b or PDF/A-2b.', 400);
 
     const randId = crypto.randomBytes(8).toString('hex');
@@ -142,29 +174,41 @@ export async function POST(request: NextRequest) {
     let processedBytes: Buffer | Uint8Array | null = null;
     let gsOutput = '';
 
-    try {
-      const gsResult = await runGhostscriptWithFallbackResult(gsArgs, {
-        timeoutMs: 45_000,
-        timeoutMessage: 'PDF/A conversion timed out.',
-      });
-      gsOutput = [gsResult.stderr, gsResult.stdout].filter(Boolean).join('\n');
+    let engineMissing = false;
+    for (const attempt of ['original', 'ascii'] as const) {
+      try {
+        if (attempt !== 'original') {
+          await fs.promises.writeFile(tempInputPath, await rewriteDocInfo(pdf));
+          await fs.promises.rm(tempOutputPath, { force: true });
+        }
+        const gsResult = await runGhostscriptWithFallbackResult(gsArgs, {
+          timeoutMs: 45_000,
+          timeoutMessage: 'PDF/A conversion timed out.',
+        });
+        gsOutput = [gsResult.stderr, gsResult.stdout].filter(Boolean).join('\n');
 
-      if (fs.existsSync(tempOutputPath)) {
-        processedBytes = await fs.promises.readFile(tempOutputPath);
+        if (fs.existsSync(tempOutputPath)) {
+          processedBytes = await fs.promises.readFile(tempOutputPath);
+        }
+        if (processedBytes?.length) break;
+      } catch (gsError) {
+        gsOutput = gsError instanceof Error ? gsError.message : String(gsError);
+        console.warn('Ghostscript PDF/A conversion failed:', gsError);
+        engineMissing = isGhostscriptMissingError(gsError);
+        if (engineMissing || /timed out/i.test(gsOutput)) break;
       }
-    } catch (gsError) {
-      gsOutput = gsError instanceof Error ? gsError.message : String(gsError);
-      console.warn('Ghostscript PDF/A conversion failed:', gsError);
     }
 
     if (!processedBytes || processedBytes.length === 0) {
       // Full diagnostics server-side, sanitized short slice to the client.
       console.error('Ghostscript PDF/A conversion produced no output.', gsOutput.slice(0, 4000));
       const detail = sanitizeGhostscriptDiagnostics(gsOutput);
-      return apiError(
-        `PDF/A conversion requires Ghostscript which is not available on this server. Please try again later.${detail ? ` (${detail})` : ''}`,
-        503
-      );
+      if (engineMissing) {
+        return apiError('PDF/A conversion requires Ghostscript which is not available on this server. Please try again later.', 503);
+      }
+      if (/timed out/i.test(gsOutput)) return apiError('PDF/A conversion timed out. Please try a smaller PDF.', 408);
+      const hint = conformance === '1b' ? ' Try PDF/A-2b, which supports more content.' : '';
+      return apiError(`This PDF could not be converted to PDF/A-${pdfaLevel}b.${hint}${detail ? ` (${detail})` : ''}`, 422);
     }
 
     const baseName = file?.name ? file.name.replace(/\.pdf$/i, '') : 'document';

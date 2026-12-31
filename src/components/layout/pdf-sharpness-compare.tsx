@@ -44,7 +44,7 @@ export function PdfSharpnessCompare({
     ): Promise<number> => {
       if (!canvas) return 1;
       const pdfjs = await import('pdfjs-dist');
-      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
       const resp = await fetch(url);
       const buf = await resp.arrayBuffer();
       if (cancelled) return 1;

@@ -3,13 +3,21 @@ import path from 'path';
 import type { FaceMode } from './face-detection';
 import { detectFaceRegions } from './face-detection';
 import { detectFaceRegionsONNX } from './face-detection-onnx';
-import type { SegmentationResult, SharpLib } from './types';
+import { runBiRefNet } from './birefnet-runner';
+import { ortSessionOptions } from './ort-options';
+import type { RGBAImage, SegmentationResult, SharpLib } from './types';
 import { closing, opening, pIndex, rgbaIndex, toSoftMaskFromBinary } from '../utils/image';
+import { cleanMatte, flatGraphicMatte, refineMatte } from '../utils/matte';
 
 const ONNX_SESSION_TIMEOUT_MS = 25_000;
 const ONNX_RUN_TIMEOUT_MS = 20_000;
+/** Longest edge kept for the output. */
+const MAX_EDGE = 4096;
+/** Longest edge used for matte cleanup and guided filtering. */
+const WORK_EDGE = 768;
+const U2NETP_SIZE = 320;
 
-type CachedSession = { session: any; inputName: string; outputName: string; type: 'rmbg' | 'u2netp' };
+type CachedSession = { session: any; inputName: string; outputName: string };
 const segSessionCache = new Map<string, CachedSession>();
 const segSessionInflight = new Map<string, Promise<CachedSession>>();
 let cachedOrtModule: any = null;
@@ -30,7 +38,7 @@ function withTimeout<T>(work: Promise<T>, timeoutMs: number, message: string): P
   }) as Promise<T>;
 }
 
-async function getSegmentationSession(modelPath: string, type: 'rmbg' | 'u2netp'): Promise<CachedSession | null> {
+async function getSegmentationSession(modelPath: string): Promise<CachedSession | null> {
   if (!modelPath || !fs.existsSync(modelPath)) return null;
   const cached = segSessionCache.get(modelPath);
   if (cached) return cached;
@@ -41,16 +49,11 @@ async function getSegmentationSession(modelPath: string, type: 'rmbg' | 'u2netp'
   const created = (async () => {
     try {
       const session = await withTimeout<any>(
-        ort.InferenceSession.create(modelPath, { graphOptimizationLevel: 'all' }) as Promise<any>,
+        ort.InferenceSession.create(modelPath, ortSessionOptions(2)) as Promise<any>,
         ONNX_SESSION_TIMEOUT_MS,
         'Segmentation model loading timed out.',
       );
-      const entry: CachedSession = {
-        session,
-        inputName: session.inputNames[0],
-        outputName: session.outputNames[0],
-        type,
-      };
+      const entry: CachedSession = { session, inputName: session.inputNames[0], outputName: session.outputNames[0] };
       segSessionCache.set(modelPath, entry);
       return entry;
     } catch (err) {
@@ -63,6 +66,92 @@ async function getSegmentationSession(modelPath: string, type: 'rmbg' | 'u2netp'
 
   segSessionInflight.set(modelPath, created);
   return created;
+}
+
+/** Decodes once, upright (EXIF applied), in sRGB and within MAX_EDGE. */
+async function decodeUpright(sharp: SharpLib, input: Buffer, maxEdge = MAX_EDGE): Promise<RGBAImage> {
+  const { data, info } = await sharp(input, { failOn: 'none' })
+    .rotate()
+    .resize(maxEdge, maxEdge, { fit: 'inside', withoutEnlargement: true, kernel: 'lanczos3' })
+    .toColourspace('srgb')
+    .ensureAlpha()
+    .raw({ depth: 'uchar' })
+    .toBuffer({ resolveWithObject: true });
+  return { data: new Uint8Array(data.buffer, data.byteOffset, data.length), width: info.width, height: info.height };
+}
+
+const rawOf = (img: RGBAImage) => ({ raw: { width: img.width, height: img.height, channels: 4 as const } });
+
+/** RGB bytes for the model; transparent input is shown on neutral gray. */
+async function toRgb(sharp: SharpLib, img: RGBAImage, w: number, h: number, hasAlpha: boolean): Promise<Uint8Array> {
+  let p = sharp(img.data, rawOf(img)).resize(w, h, { fit: 'fill' });
+  p = hasAlpha ? p.flatten({ background: '#808080' }) : p.removeAlpha();
+  return p.raw().toBuffer();
+}
+
+function hasTransparency(img: RGBAImage): boolean {
+  for (let i = 3; i < img.data.length; i += 4) if (img.data[i] < 250) return true;
+  return false;
+}
+
+async function runU2NetP(rgb: Uint8Array): Promise<Float32Array | null> {
+  const configured = process.env.SEGMENTATION_ONNX_MODEL_PATH;
+  const modelPath = configured && fs.existsSync(configured)
+    ? configured
+    : path.resolve(process.cwd(), 'models', 'segmentation', 'u2netp.onnx');
+  const candidate = await getSegmentationSession(modelPath);
+  if (!candidate) return null;
+  const ort = await loadOrtModule();
+  const { session, inputName, outputName } = candidate;
+
+  const n = U2NETP_SIZE * U2NETP_SIZE;
+  const x = new Float32Array(3 * n);
+  for (let i = 0; i < n; i++) {
+    x[i] = (rgb[i * 3] / 255 - 0.485) / 0.229;
+    x[n + i] = (rgb[i * 3 + 1] / 255 - 0.456) / 0.224;
+    x[2 * n + i] = (rgb[i * 3 + 2] / 255 - 0.406) / 0.225;
+  }
+  const results = await withTimeout<Record<string, any>>(
+    session.run({ [inputName]: new ort.Tensor('float32', x, [1, 3, U2NETP_SIZE, U2NETP_SIZE]) }, [outputName]),
+    ONNX_RUN_TIMEOUT_MS,
+    'Segmentation model inference timed out.',
+  );
+  const out = results[outputName].data as Float32Array;
+  if (!out || out.length !== n) throw new Error(`Unexpected output size from segmentation model: ${out?.length}`);
+
+  let min = Infinity, max = -Infinity;
+  for (let i = 0; i < n; i++) {
+    if (out[i] < min) min = out[i];
+    if (out[i] > max) max = out[i];
+  }
+  // Don't stretch pure noise into a full-strength mask.
+  const range = Math.max(max - min, 0.25);
+  const prob = new Float32Array(n);
+  for (let i = 0; i < n; i++) prob[i] = (out[i] - min) / range;
+  return prob;
+}
+
+/** Bilinear resize of a square probability map. */
+function resizeProb(src: ArrayLike<number>, size: number, scale: number, w: number, h: number): Float32Array {
+  const out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const sy = Math.min(size - 1, Math.max(0, ((y + 0.5) * size) / h - 0.5));
+    const y0 = Math.floor(sy), y1 = Math.min(size - 1, y0 + 1), fy = sy - y0;
+    for (let x = 0; x < w; x++) {
+      const sx = Math.min(size - 1, Math.max(0, ((x + 0.5) * size) / w - 0.5));
+      const x0 = Math.floor(sx), x1 = Math.min(size - 1, x0 + 1), fx = sx - x0;
+      const top = src[y0 * size + x0] * (1 - fx) + src[y0 * size + x1] * fx;
+      const bot = src[y1 * size + x0] * (1 - fx) + src[y1 * size + x1] * fx;
+      out[y * w + x] = (top * (1 - fy) + bot * fy) * scale;
+    }
+  }
+  return out;
+}
+
+function coverage(prob: Float32Array): number {
+  let c = 0;
+  for (let i = 0; i < prob.length; i++) if (prob[i] > 0.5) c++;
+  return c / prob.length;
 }
 
 function colorDistance(r1: number, g1: number, b1: number, r2: number, g2: number, b2: number): number {
@@ -262,147 +351,87 @@ function protectFaceRegions(
 }
 
 /**
- * Neural segmentation using RMBG-1.4 or U2NetP via ONNX Runtime.
+ * Neural segmentation: BiRefNet_lite when available, U2NetP otherwise.
  */
 async function segmentForegroundONNX(
   sharp: SharpLib,
   input: Buffer,
   mode: FaceMode = 'balanced',
 ): Promise<SegmentationResult | null> {
-  const modelPath = (configured: string | undefined, file: string) =>
-    configured && fs.existsSync(configured) ? configured : path.resolve(process.cwd(), 'models', 'segmentation', file);
-  // RMBG-1.4 is licensed for non-commercial use, so it only loads when set explicitly.
-  const rmbgPath = process.env.RMBG_ONNX_MODEL_PATH || '';
-  const u2netpPath = modelPath(process.env.SEGMENTATION_ONNX_MODEL_PATH, 'u2netp.onnx');
+  const image = await decodeUpright(sharp, input);
+  const { width: W, height: H } = image;
+  const alphaIn = hasTransparency(image);
 
-  // Select candidate session based on quality mode and file availability
-  let candidate: CachedSession | null = null;
-  if (mode === 'high' || mode === 'privacy-max') {
-    candidate =
-      (await getSegmentationSession(rmbgPath, 'rmbg')) ||
-      (await getSegmentationSession(u2netpPath, 'u2netp'));
-  } else {
-    candidate =
-      (await getSegmentationSession(u2netpPath, 'u2netp')) ||
-      (await getSegmentationSession(rmbgPath, 'rmbg'));
-  }
+  const k = Math.min(1, WORK_EDGE / Math.max(W, H));
+  const w = Math.max(2, Math.round(W * k));
+  const h = Math.max(2, Math.round(H * k));
+  const work = await toRgb(sharp, image, w, h, alphaIn);
 
-  if (!candidate) return null;
+  let prob: Float32Array | null = null;
+  let engine = '';
+  let strong = false;
 
-  const ort = await loadOrtModule();
-  const { session, inputName, outputName, type } = candidate;
+  const graphic = alphaIn ? null : flatGraphicMatte(work, w, h);
 
-  // Retrieve source image dimensions and full RGBA buffer
-  const { data: origRgba, info: origInfo } = await sharp(input, { failOn: 'none' })
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-
-  const origW = origInfo.width;
-  const origH = origInfo.height;
-  const pxCount = origW * origH;
-
-  const inputSize = type === 'rmbg' ? 1024 : 320;
-
-  const { data: rawInput } = await sharp(input, { failOn: 'none' })
-    .resize(inputSize, inputSize, { fit: 'fill' })
-    .removeAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-
-  const chSize = inputSize * inputSize;
-  const floatData = new Float32Array(3 * chSize);
-
-  if (type === 'rmbg') {
-    // BRIA RMBG-1.4 normalization: (pixel / 255.0 - 0.5) / 1.0 -> pixel / 255.0 - 0.5
-    for (let i = 0; i < chSize; i++) {
-      floatData[i] = rawInput[i * 3] / 255 - 0.5;
-      floatData[chSize + i] = rawInput[i * 3 + 1] / 255 - 0.5;
-      floatData[chSize * 2 + i] = rawInput[i * 3 + 2] / 255 - 0.5;
+  const best = await runBiRefNet((side) => toRgb(sharp, image, side, side, alphaIn));
+  if (best) {
+    const candidate = resizeProb(best.mask, best.side, 1 / 255, w, h);
+    // An empty matte usually means the model found no salient object.
+    if (coverage(candidate) > 0.002 || graphic) {
+      prob = candidate;
+      engine = `onnx-birefnet-lite-${best.side}`;
+      strong = true;
     }
-  } else {
-    // U2NetP ImageNet normalization: mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]
-    for (let i = 0; i < chSize; i++) {
-      floatData[i] = (rawInput[i * 3] / 255 - 0.485) / 0.229;
-      floatData[chSize + i] = (rawInput[i * 3 + 1] / 255 - 0.456) / 0.224;
-      floatData[chSize * 2 + i] = (rawInput[i * 3 + 2] / 255 - 0.406) / 0.225;
+  }
+  if (!prob) {
+    const light = await runU2NetP(await toRgb(sharp, image, U2NETP_SIZE, U2NETP_SIZE, alphaIn));
+    if (light) {
+      prob = resizeProb(light, U2NETP_SIZE, 1, w, h);
+      engine = `onnx-u2netp-${U2NETP_SIZE}`;
+    } else if (graphic) {
+      prob = new Float32Array(w * h);
+      engine = 'flat-key';
+    } else {
+      return null;
     }
   }
 
-  const tensor = new ort.Tensor('float32', floatData, [1, 3, inputSize, inputSize]);
-  const results = await withTimeout<Record<string, any>>(
-    session.run({ [inputName]: tensor }),
-    ONNX_RUN_TIMEOUT_MS,
-    'Segmentation model inference timed out.',
-  );
+  if (strong) cleanMatte(prob, w, h, { floor: 0.08, ceil: 0.92, minIsland: 0.01, keepConfident: 0.85 });
+  else cleanMatte(prob, w, h, { floor: 0.25, ceil: 0.75, minIsland: 0.04, keepConfident: 0.9 });
 
-  const outData = results[outputName].data as Float32Array;
-  if (!outData || outData.length !== chSize) {
-    throw new Error(`Unexpected output size from segmentation model: ${outData?.length}`);
+  let tag = '';
+  if (graphic) {
+    for (let i = 0; i < prob.length; i++) prob[i] = Math.max(prob[i], graphic[i]);
+    tag = ':flat-key';
   }
 
-  let min = Infinity;
-  let max = -Infinity;
-  for (let i = 0; i < chSize; i++) {
-    if (outData[i] < min) min = outData[i];
-    if (outData[i] > max) max = outData[i];
-  }
-  const range = max - min || 1;
+  // Model pixels per working pixel; coarser mattes get a wider, stronger filter.
+  const upscale = Math.max(w, h) / (strong ? 512 : U2NETP_SIZE);
+  const softFgMask = refineMatte(prob, work, w, h, image.data, W, H, {
+    radius: Math.max(2, Math.round((strong ? 3 : 5) * Math.max(0.6, upscale))),
+    eps: strong ? 4e-4 : 1e-3,
+    strength: graphic ? 0.5 : strong ? 0.8 : 1,
+  });
 
-  const mask8 = new Uint8Array(chSize);
-  if (type === 'rmbg') {
-    for (let i = 0; i < chSize; i++) {
-      mask8[i] = Math.round(((outData[i] - min) / range) * 255);
+  if (!strong && !graphic) {
+    // The light model sometimes drops faces; rescue them. Full-frame passes only.
+    try {
+      const faces = (await detectFaceRegionsONNX(sharp, image, 'balanced', null, false, true))?.regions ?? [];
+      if (faces.length > 0) protectFaceRegions(softFgMask, W, H, faces);
+    } catch (faceErr) {
+      console.warn('Face protection check error:', faceErr);
     }
-  } else {
-    // Refine U2NetP predictions: clean background floor and smooth subject transition
-    for (let i = 0; i < chSize; i++) {
-      const norm = (outData[i] - min) / range;
-      let alpha: number;
-      if (norm <= 0.12) alpha = 0;
-      else if (norm >= 0.70) alpha = 1;
-      else {
-        const t = (norm - 0.12) / (0.70 - 0.12);
-        alpha = t * t * (3 - 2 * t);
-      }
-      mask8[i] = Math.round(alpha * 255);
-    }
+    if (refineStudioCutout(softFgMask, image.data, W, H)) tag = ':studio-clean';
   }
 
-  // Resize mask to original image dimensions preserving 1-channel format
-  const { data: maskResized } = await sharp(mask8, {
-    raw: { width: inputSize, height: inputSize, channels: 1 },
-  })
-    .resize(origW, origH, { fit: 'fill', kernel: 'lanczos3' })
-    .toColourspace('b-w')
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-
-  const softFgMask = new Uint8Array(maskResized);
-
-  // Face protection check: ensure detected faces are completely retained
-  try {
-    const rawImage = { data: new Uint8Array(origRgba), width: origW, height: origH };
-    const faces = (await detectFaceRegionsONNX(sharp, rawImage, 'balanced'))?.regions ?? [];
-
-    if (faces.length > 0) {
-      protectFaceRegions(softFgMask, origW, origH, faces);
-    }
-  } catch (faceErr) {
-    // Face protection is a safety pass; do not abort if face detection fails
-    console.warn('Face protection check error:', faceErr);
-  }
-
-  const refined = refineStudioCutout(softFgMask, origRgba, origW, origH);
   const { fgMask, bgMask, bgPixels } = rebuildBinaryMasks(softFgMask);
-
   return {
-    image: { data: new Uint8Array(origRgba), width: origW, height: origH },
+    image,
     bgMask,
     fgMask,
     softFgMask,
-    bgRatio: bgPixels / pxCount,
-    engine: `onnx-${type}-${inputSize}:${mode}${refined ? ':studio-clean' : ''}`,
+    bgRatio: bgPixels / (W * H),
+    engine: `${engine}:${mode}${tag}`,
   };
 }
 
@@ -415,12 +444,8 @@ async function segmentForegroundHeuristic(
   input: Buffer,
   mode: FaceMode = 'balanced',
 ): Promise<SegmentationResult> {
-  const { data, info } = await sharp(input, { failOn: 'none' })
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  const width = info.width;
-  const height = info.height;
+  // This path is slow per pixel, so it works at a reduced size.
+  const { data, width, height } = await decodeUpright(sharp, input, 1600);
   const pxCount = width * height;
 
   // Face detection pass for protection
@@ -527,11 +552,8 @@ async function segmentForegroundHeuristic(
   bgMask = new Uint8Array(opening(bgMask, width, height, 1));
 
   const fgRaw = new Uint8Array(pxCount);
-  let bgPixels = 0;
   for (let p = 0; p < pxCount; p++) {
-    if (bgMask[p] && !isProtected[p]) {
-      bgPixels++;
-    } else {
+    if (!(bgMask[p] && !isProtected[p])) {
       fgRaw[p] = 1;
     }
   }

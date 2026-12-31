@@ -90,12 +90,13 @@ export function PostDownloadPanel({
       )}
 
       {showAdColumn && (
-        <AdUnit
-          placement="post-download"
-          refreshKey={refreshKeyStr}
-          wide={!stacked}
-          eager
-        />
+        <div className="pt-4">
+          <AdUnit
+            placement="post-download"
+            refreshKey={refreshKeyStr}
+            wide={!stacked}
+          />
+        </div>
       )}
 
       {!suppressChainBar && !isEmbed && (

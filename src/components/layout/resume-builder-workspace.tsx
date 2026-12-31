@@ -69,6 +69,7 @@ export function ResumeBuilderWorkspace() {
   const [skills, setSkills] = useState('');
   const [pageSize, setPageSize] = useState<'letter' | 'a4'>('letter');
   const [resultUrl, setResultUrl] = useState<string | null>(null);
+  const [resultFresh, setResultFresh] = useState(false);
   const blobUrlRef = useRef<string | null>(null);
   const generateTimer = useRef<number | null>(null);
 
@@ -225,9 +226,16 @@ export function ResumeBuilderWorkspace() {
     return new Blob([copy.buffer], { type: 'application/pdf' });
   }, [fullName, jobTitle, phone, email, location, links, summary, experiences, education, skills, pageSize]);
 
-  // Debounced live preview
+  // Debounced live preview. Download stays off until the PDF matches the form.
   useEffect(() => {
     if (generateTimer.current) window.clearTimeout(generateTimer.current);
+    if (!hasContent) {
+      revokeBlob();
+      setResultUrl(null);
+      setResultFresh(false);
+      return;
+    }
+    setResultFresh(false);
     generateTimer.current = window.setTimeout(async () => {
       try {
         const blob = await renderResumePdf();
@@ -235,6 +243,7 @@ export function ResumeBuilderWorkspace() {
         const url = URL.createObjectURL(blob);
         blobUrlRef.current = url;
         setResultUrl(url);
+        setResultFresh(true);
       } catch {
         // Preview failures are non-fatal
       }
@@ -242,7 +251,7 @@ export function ResumeBuilderWorkspace() {
     return () => {
       if (generateTimer.current) window.clearTimeout(generateTimer.current);
     };
-  }, [renderResumePdf, revokeBlob]);
+  }, [hasContent, renderResumePdf, revokeBlob]);
 
   const handleGenerate = useCallback(async () => {
     if (!hasContent) {
@@ -257,6 +266,7 @@ export function ResumeBuilderWorkspace() {
       const url = URL.createObjectURL(blob);
       blobUrlRef.current = url;
       setResultUrl(url);
+      setResultFresh(true);
       setProgress(100);
       toast.success('Resume PDF ready — download it below');
     } catch (error) {
@@ -310,10 +320,11 @@ export function ResumeBuilderWorkspace() {
     setSkills('');
     revokeBlob();
     setResultUrl(null);
+    setResultFresh(false);
   }, [reset, revokeBlob]);
 
   const download = () => {
-    if (!resultUrl) return;
+    if (!resultUrl || !resultFresh) return;
     const safeName = (fullName || 'resume').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
     const link = document.createElement('a');
     link.href = resultUrl;
@@ -515,7 +526,7 @@ export function ResumeBuilderWorkspace() {
             >
               {isProcessing ? 'Generating…' : 'Generate Resume PDF'}
             </Button>
-            {resultUrl && (
+            {resultUrl && resultFresh && (
               <Button onClick={download} variant="outline" className="w-full gap-2 rounded-xl font-semibold">
                 <Download className="w-4 h-4" /> Download resume PDF
               </Button>

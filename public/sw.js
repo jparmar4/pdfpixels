@@ -4,7 +4,7 @@ const PRECACHE_URLS = [
   '/icon-192.png',
   '/icon-512.png',
   '/logo.svg',
-  '/pdf.worker.min.mjs',
+  '/pdf.worker.min.js',
 ];
 
 self.addEventListener('install', (event) => {
@@ -43,7 +43,7 @@ self.addEventListener('fetch', (event) => {
   if (
     url.pathname.startsWith('/_next/static/') ||
     url.pathname.startsWith('/pdfjs/') ||
-    url.pathname === '/pdf.worker.min.mjs'
+    url.pathname === '/pdf.worker.min.js'
   ) {
     event.respondWith(
       caches.open(STATIC_CACHE).then(async (cache) => {

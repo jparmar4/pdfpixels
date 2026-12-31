@@ -5,6 +5,7 @@ import { geoRegions, getRegionByCode } from '@/lib/geo-data';
 import { TOOL_COUNTS, getToolBySlug } from '@/lib/tools-data';
 import {
   getLocalizedTool,
+  isLocalizedToolSlug,
   LOCALIZED_TOOL_SLUGS,
   type LocaleCode,
 } from '@/lib/localized-tools';
@@ -295,6 +296,15 @@ export function resolveRegionUiCopy(locale: string): RegionUiCopy {
   return REGION_UI_DICTIONARY[prefix] ?? REGION_UI_DICTIONARY.en;
 }
 
+function localizeRegionToolHref(href: string, pack: LocaleCode | undefined): string {
+  if (!pack) return href;
+  const match = /^\/tools\/([^/?#]+)$/.exec(href);
+  if (match && isLocalizedToolSlug(match[1])) {
+    return `/${pack}/tools/${match[1]}`;
+  }
+  return href;
+}
+
 const REGION_TO_LOCALIZED_PACK: Partial<Record<string, LocaleCode>> = {
   de: 'de',
   at: 'de',
@@ -493,6 +503,8 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
   ];
 
   const localizedPackLocale = REGION_TO_LOCALIZED_PACK[region.code];
+  const catalogHref = localizedPackLocale ? `/${localizedPackLocale}` : '/pdf-tools';
+  const allToolsHref = localizedPackLocale ? `/${localizedPackLocale}` : '/tools';
   const regionalToolCards = localizedPackLocale
     ? LOCALIZED_TOOL_SLUGS.map((slug) => {
         const copy = getLocalizedTool(localizedPackLocale, slug);
@@ -546,7 +558,7 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
               {region.commonTasks.map((task) => (
                 <Link
                   key={task.href}
-                  href={task.href}
+                  href={localizeRegionToolHref(task.href, localizedPackLocale)}
                   className="rounded-2xl border border-border/60 bg-card/80 p-5 shadow-soft transition-all hover:border-primary/30 hover:shadow-premium"
                 >
                   <h2 className="text-base font-bold text-foreground">{task.title}</h2>
@@ -576,7 +588,7 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
                 </p>
               </div>
               <Link
-                href="/pdf-tools"
+                href={catalogHref}
                 className="inline-flex items-center justify-center whitespace-nowrap rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 transition-colors"
               >
                 {ui.pdfSuiteCta(TOOL_COUNTS.pdf)}
@@ -706,7 +718,7 @@ export function RegionPageView({ regionCode }: { regionCode: string }) {
                 </h2>
               </div>
               <Link
-                href="/tools"
+                href={allToolsHref}
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
               >
                 {ui.pdfSuiteCta(TOOL_COUNTS.pdf)}

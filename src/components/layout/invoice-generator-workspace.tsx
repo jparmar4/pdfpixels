@@ -17,6 +17,7 @@ import { ToolPageHeader } from './tool-page-header';
 import { ToolLimitNotice } from './tool-limit-notice';
 import { PostDownloadPanel } from '@/components/layout/post-download-panel';
 import { recordDownloadSuccess } from '@/lib/ads-config';
+import { invoiceTotals, parseAmount, roundMoney } from '@/lib/invoice-math';
 import { toast } from 'sonner';
 
 // ── Invoice data model ───────────────────────────────────────────────────────
@@ -42,11 +43,6 @@ function todayISO(offsetDays = 0): string {
   const d = new Date();
   d.setDate(d.getDate() + offsetDays);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-function parseAmount(value: string): number {
-  const n = parseFloat(value.replace(/[^0-9.-]/g, ''));
-  return Number.isFinite(n) ? n : 0;
 }
 
 function formatMoney(amount: number, currencyCode: string): string {
@@ -100,21 +96,17 @@ export function InvoiceGeneratorWorkspace() {
     { description: '', quantity: '1', unitPrice: '' },
   ]);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
+  const [resultFresh, setResultFresh] = useState(false);
   const blobUrlRef = useRef<string | null>(null);
   const generateTimer = useRef<number | null>(null);
 
   // ── Derived totals ──
-  const totals = useMemo(() => {
-    const subtotal = items.reduce(
-      (sum, item) => sum + parseAmount(item.quantity) * parseAmount(item.unitPrice),
-      0,
-    );
-    const taxPercent = parseAmount(taxRate);
-    const taxAmount = (subtotal * taxPercent) / 100;
-    const discountAmount = parseAmount(discount);
-    const total = subtotal + taxAmount - discountAmount;
-    return { subtotal, taxPercent, taxAmount, discountAmount, total };
-  }, [items, taxRate, discount]);
+  const totals = useMemo(() => invoiceTotals(
+    items.map((item) => parseAmount(item.quantity) * parseAmount(item.unitPrice)),
+    parseAmount(taxRate),
+    parseAmount(discount),
+    (CURRENCIES[currencyCode] ?? CURRENCIES.USD).decimals,
+  ), [items, taxRate, discount, currencyCode]);
 
   const filledItemCount = items.filter(
     (i) => i.description.trim() || parseAmount(i.unitPrice) !== 0,
@@ -248,13 +240,14 @@ export function InvoiceGeneratorWorkspace() {
         page.drawText(descLines[i], { x: colX.desc + 8, y: ry, size: 9.5, font, color: ink });
         if (i === 0) {
           const qty = parseAmount(item.quantity);
-          page.drawText(String(Number.isInteger(qty) ? qty : qty.toFixed(2)), {
-            x: colX.qty + qtyW / 2 - font.widthOfTextAtSize(String(qty), 9.5) / 2,
+          const qtyText = String(Number(qty.toFixed(3)));
+          page.drawText(qtyText, {
+            x: colX.qty + qtyW / 2 - font.widthOfTextAtSize(qtyText, 9.5) / 2,
             y: ry, size: 9.5, font, color: ink,
           });
           const up = money(parseAmount(item.unitPrice), currencyCode);
           page.drawText(up, { x: colX.price + priceW - font.widthOfTextAtSize(up, 9.5) - 4, y: ry, size: 9.5, font, color: ink });
-          const amt = money(qty * parseAmount(item.unitPrice), currencyCode);
+          const amt = money(roundMoney(qty * parseAmount(item.unitPrice), (CURRENCIES[currencyCode] ?? CURRENCIES.USD).decimals), currencyCode);
           page.drawText(amt, { x: colX.amount + amountW - font.widthOfTextAtSize(amt, 9.5) - 4, y: ry, size: 9.5, font, color: ink });
         }
         ry -= 13;
@@ -288,11 +281,11 @@ export function InvoiceGeneratorWorkspace() {
     };
 
     drawTotalRow('Subtotal', money(totals.subtotal, currencyCode));
-    if (totals.taxPercent > 0) {
-      drawTotalRow(`Tax (${totals.taxPercent}%)`, money(totals.taxAmount, currencyCode));
-    }
     if (totals.discountAmount > 0) {
       drawTotalRow('Discount', `-${money(totals.discountAmount, currencyCode)}`);
+    }
+    if (totals.taxPercent > 0) {
+      drawTotalRow(`Tax (${totals.taxPercent}%)`, money(totals.taxAmount, currencyCode));
     }
     page.drawLine({
       start: { x: totalX, y: y + 6 },
@@ -339,9 +332,20 @@ export function InvoiceGeneratorWorkspace() {
     totals.subtotal, totals.taxPercent, totals.taxAmount, totals.discountAmount, totals.total,
   ]);
 
-  // Debounced live preview
+  const hasContent = Boolean(
+    businessName.trim() || clientName.trim() || filledItemCount > 0,
+  );
+
+  // Debounced live preview. Download stays off until the PDF matches the form.
   useEffect(() => {
     if (generateTimer.current) window.clearTimeout(generateTimer.current);
+    if (!hasContent) {
+      revokeBlob();
+      setResultUrl(null);
+      setResultFresh(false);
+      return;
+    }
+    setResultFresh(false);
     generateTimer.current = window.setTimeout(async () => {
       try {
         const blob = await renderInvoicePdf();
@@ -349,6 +353,7 @@ export function InvoiceGeneratorWorkspace() {
         const url = URL.createObjectURL(blob);
         blobUrlRef.current = url;
         setResultUrl(url);
+        setResultFresh(true);
       } catch {
         // Preview failures are non-fatal; the Generate button reports errors
       }
@@ -356,11 +361,7 @@ export function InvoiceGeneratorWorkspace() {
     return () => {
       if (generateTimer.current) window.clearTimeout(generateTimer.current);
     };
-  }, [renderInvoicePdf, revokeBlob]);
-
-  const hasContent = Boolean(
-    businessName.trim() || clientName.trim() || filledItemCount > 0,
-  );
+  }, [hasContent, renderInvoicePdf, revokeBlob]);
 
   const handleGenerate = useCallback(async () => {
     if (!hasContent) {
@@ -375,6 +376,7 @@ export function InvoiceGeneratorWorkspace() {
       const url = URL.createObjectURL(blob);
       blobUrlRef.current = url;
       setResultUrl(url);
+      setResultFresh(true);
       setProgress(100);
       toast.success('Invoice PDF ready — download it below');
     } catch (error) {
@@ -401,6 +403,7 @@ export function InvoiceGeneratorWorkspace() {
     setItems([{ description: '', quantity: '1', unitPrice: '' }]);
     revokeBlob();
     setResultUrl(null);
+    setResultFresh(false);
   }, [reset, revokeBlob]);
 
   const loadSample = useCallback(() => {
@@ -423,7 +426,7 @@ export function InvoiceGeneratorWorkspace() {
   }, []);
 
   const download = () => {
-    if (!resultUrl) return;
+    if (!resultUrl || !resultFresh) return;
     const safeClient = (clientName || 'client').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
     const link = document.createElement('a');
     link.href = resultUrl;
@@ -621,8 +624,7 @@ export function InvoiceGeneratorWorkspace() {
 
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">
-                Subtotal{totals.taxPercent > 0 ? ` + ${totals.taxPercent}% tax` : ''}
-                {totals.discountAmount > 0 ? ' − discount' : ''}
+                Subtotal{totals.discountAmount > 0 ? ' − discount' : ''}{totals.taxPercent > 0 ? ` + ${totals.taxPercent}% tax` : ''}
               </span>
               <span className="font-bold text-foreground text-lg">
                 {formatMoney(totals.total, currencyCode)}
@@ -637,7 +639,7 @@ export function InvoiceGeneratorWorkspace() {
             >
               {isProcessing ? 'Generating…' : 'Generate Invoice PDF'}
             </Button>
-            {resultUrl && (
+            {resultUrl && resultFresh && (
               <Button onClick={download} variant="outline" className="w-full gap-2 rounded-xl font-semibold">
                 <Download className="w-4 h-4" /> Download invoice PDF
               </Button>

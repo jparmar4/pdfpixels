@@ -161,7 +161,7 @@ export function CreatePdfFormWorkspace() {
 
   const loadPdf = useCallback(async (file: File) => {
     const pdfjs = await import('pdfjs-dist');
-    pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+    pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
     const data = new Uint8Array(await file.arrayBuffer());
     const loaded = await pdfjs.getDocument({
       // pdf.js takes ownership of the buffer it is given.

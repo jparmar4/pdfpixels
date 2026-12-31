@@ -24,6 +24,15 @@ export function localeToolHref(lang: string | null | undefined, slug: string): s
   return `/tools/${slug}`;
 }
 
+/** Category indexes exist only in English. Localized chrome stays on the locale hub. */
+export function localeCategoryHref(lang: string | null | undefined, categoryId: string): string {
+  const locale = chromeLocaleFromHtmlLang(lang);
+  if (locale !== 'en' && isLocaleCode(locale)) {
+    return localeHubHref(locale);
+  }
+  return `/tools/category/${categoryId}`;
+}
+
 export function localeToolName(lang: string | null | undefined, slug: string, fallback: string): string {
   const locale = chromeLocaleFromHtmlLang(lang);
   if (locale !== 'en' && isLocaleCode(locale)) {

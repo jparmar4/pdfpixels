@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input';
 import { PostDownloadPanel } from '@/components/layout/post-download-panel';
 import { recordDownloadSuccess } from '@/lib/ads-config';
 import {
+  decodeOfxBytes,
   formatOfxCsv,
   parseOfxQboQfx,
   SAMPLE_QBO_STATEMENT,
@@ -53,7 +54,7 @@ export function QboOfxWorkspace() {
 
   const handleFile = useCallback(
     async (file: File) => {
-      const text = await file.text();
+      const text = decodeOfxBytes(await file.arrayBuffer());
       await loadOfxContent(file.name, file.size, text);
     },
     [loadOfxContent],
@@ -91,10 +92,14 @@ export function QboOfxWorkspace() {
         ]);
         const { buildClientXlsxBlob } = await import('@/lib/client-pdf-ops');
         blob = await buildClientXlsxBlob(`${parsed.accountType} Export`, headers, rows, new Set([4, 5, 6]));
+        const { withExcelDates } = await import('@/lib/bank-statement-dates');
+        blob = await withExcelDates(blob).catch(() => blob);
         outName = `${base}.xlsx`;
       } else {
         const csv = formatOfxCsv(parsed, selectedPreset);
-        blob = new Blob([csv], { type: 'text/csv; charset=utf-8' });
+        // Excel needs a byte order mark to read accents in a CSV.
+        const bom = selectedPreset === 'csv' && /[^\x00-\x7f]/.test(csv) ? '\uFEFF' : '';
+        blob = new Blob([bom + csv], { type: 'text/csv; charset=utf-8' });
         const suffix = selectedPreset === 'csv' ? '' : `-${selectedPreset}`;
         outName = `${base}${suffix}.csv`;
       }

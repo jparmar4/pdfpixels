@@ -1,9 +1,15 @@
 import type { BlurRegion, RGBAImage, SharpLib, SoftMask } from './types';
+import { decontaminate } from '../utils/matte';
 
 export async function applyTransparentBackground(sharp: SharpLib, image: RGBAImage, softFgMask: SoftMask) {
-  const out = Uint8Array.from(image.data);
-  for (let p = 0; p < softFgMask.length; p++) out[p * 4 + 3] = softFgMask[p];
-  return sharp(out, { raw: { width: image.width, height: image.height, channels: 4 } }).png().toBuffer();
+  const out = decontaminate(image.data, softFgMask, image.width, image.height);
+  // Hidden pixels carry no information; clearing them shrinks the PNG a lot.
+  for (let i = 0; i < out.length; i += 4) {
+    if (out[i + 3] === 0) out[i] = out[i + 1] = out[i + 2] = 0;
+  }
+  return sharp(out, { raw: { width: image.width, height: image.height, channels: 4 } })
+    .png({ compressionLevel: 6, adaptiveFiltering: true })
+    .toBuffer();
 }
 
 const rawOf = (width: number, height: number) => ({ raw: { width, height, channels: 4 as const } });

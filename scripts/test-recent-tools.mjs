@@ -1127,10 +1127,10 @@ if (AD_PROVIDER !== 'none') {
     'tool-rectangle AdUnit reserves exact zero-CLS 300x250 container',
   );
   const { hasInlineFileUploadAd } = await import('../src/lib/tool-upload-layout.ts');
-  assert.equal(hasInlineFileUploadAd('remove-background'), true, 'remove-background uses inline FileUpload 300x250 slot');
-  assert.equal(hasInlineFileUploadAd('pdf-compress'), true, 'pdf-compress uses inline FileUpload 300x250 slot');
-  assert.equal(hasInlineFileUploadAd('pdf-merge'), false, 'pdf-merge uses Studio Dock 300x250 slot');
-  assert.equal(hasInlineFileUploadAd('organize-pdf'), false, 'organize-pdf uses Studio Dock 300x250 slot');
+  assert.equal(hasInlineFileUploadAd('remove-background'), true, 'remove-background uses the shared FileUpload workspace');
+  assert.equal(hasInlineFileUploadAd('pdf-compress'), true, 'pdf-compress uses the shared FileUpload workspace');
+  assert.equal(hasInlineFileUploadAd('pdf-merge'), false, 'pdf-merge uses a custom upload workspace');
+  assert.equal(hasInlineFileUploadAd('organize-pdf'), false, 'organize-pdf uses a custom upload workspace');
   const { isChunkLoadError } = await import('../src/lib/chunk-recovery.ts');
   assert.equal(
     isChunkLoadError(new TypeError("Cannot read properties of undefined (reading 'call')")),
@@ -1139,7 +1139,10 @@ if (AD_PROVIDER !== 'none') {
   );
   assert.equal(isChunkLoadError(new Error('Invalid PDF password')), false, 'isChunkLoadError ignores non-chunk errors');
   const fileUploadSource = readFileSync(new URL('../src/components/layout/file-upload.tsx', import.meta.url), 'utf8');
-  assert.match(fileUploadSource, /<AdUnit placement="tool-rectangle"/, 'FileUpload mounts middle 300x250 AdUnit directly below Upload/Paste/Sample controls');
+  assert.doesNotMatch(fileUploadSource, /<AdUnit placement="tool-rectangle"/, 'FileUpload keeps ads away from Upload/Paste/Sample controls');
+  const toolPageSource = readFileSync(new URL('../src/app/(default)/tools/[slug]/page.tsx', import.meta.url), 'utf8');
+  assert.match(toolPageSource, /<AdUnit placement="tool-rectangle"/, 'tool pages mount the 300x250 rectangle below the finished workspace');
+  assert.match(toolPageSource, /id="direct-answer"/, 'tool pages expose a server-rendered direct answer for AEO');
   const widePostMarkup = renderToStaticMarkup(createElement(AdUnit, { placement: 'post-download', wide: true }));
   assert.ok(
     widePostMarkup.includes('min-h-[286px]') &&

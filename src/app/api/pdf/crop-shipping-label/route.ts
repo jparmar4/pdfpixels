@@ -1,8 +1,11 @@
 import { apiError, apiInternalError } from '@/lib/api-response';
 import { openEditablePdf, pdfBinaryResponse, sanitizeDownloadFileName } from '@/lib/pdf-api';
 import { NextRequest } from 'next/server';
-import { PDFDocument, degrees } from 'pdf-lib';
+import { PDFDocument, degrees, type PDFPage } from 'pdf-lib';
 import { embedPlaceablePage, flattenFormsForEmbedding } from '@/lib/pdf-place-page';
+import { getVisualPageSize } from '@/lib/pdf-page-rotation';
+import { extractPdfTextItems, type PdfTextItem } from '@/lib/pdf-text';
+import { fitLabel, placeFittedLabel, renderInkMaps, type LabelTextRun } from '@/lib/shipping-label-fit';
 
 export const maxDuration = 60;
 export const runtime = 'nodejs';
@@ -45,6 +48,22 @@ const CARRIER_PRESETS: Record<string, CropFraction> = {
   indiapost: { xFrac: 0, yFrac: 0.5, wFrac: 1, hFrac: 0.5, invoice: { xFrac: 0, yFrac: 0, wFrac: 1, hFrac: 0.5 } },
 };
 
+/** Maps text runs from PDF user space to visible bottom-left coordinates. */
+function visibleTextRuns(items: PdfTextItem[], page: PDFPage): LabelTextRun[] {
+  const { rotation, box } = getVisualPageSize(page);
+  return items.map((item) => {
+    const x = item.x - box.x;
+    const y = item.y - box.y;
+    const [vx, vy] = {
+      0: [x, y],
+      90: [y, box.width - x],
+      180: [box.width - x, box.height - y],
+      270: [box.height - y, x],
+    }[rotation];
+    return { x: vx, y: vy, angle: (item.angle ?? 0) - rotation, weight: item.str.trim().length };
+  });
+}
+
 export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData();
@@ -69,12 +88,22 @@ export async function POST(request: NextRequest) {
     const outputPdf = await PDFDocument.create();
 
     await flattenFormsForEmbedding(sourcePdf);
+    const inkMaps = preset === 'custom' ? null : await renderInkMaps(buffer, totalPages);
+    const textByPage = new Map<number, PdfTextItem[]>();
+    if (inkMaps) {
+      const items = await extractPdfTextItems(buffer).catch(() => [] as PdfTextItem[]);
+      for (const item of items) {
+        const list = textByPage.get(item.page - 1);
+        if (list) list.push(item); else textByPage.set(item.page - 1, [item]);
+      }
+    }
     for (let i = 0; i < totalPages; i += 1) {
       const source = await embedPlaceablePage(outputPdf, sourcePdf.getPage(i));
       const { width: origW, height: origH } = source;
 
       let labelCrop: { x: number; y: number; width: number; height: number };
       let invoiceCrop: { x: number; y: number; width: number; height: number } | null = null;
+      let innerEdge: 'bottom' | 'right' | null = null;
 
       if (preset === 'custom') {
         const customTop = parseFloat(String(formData.get('topMargin') || '0'));
@@ -93,6 +122,7 @@ export async function POST(request: NextRequest) {
         // Handle landscape 2-up carrier sheets (e.g. 11x8.5 USPS/UPS side-by-side layout)
         if (origW > origH * 1.1) {
           labelCrop = { x: 0, y: 0, width: origW * 0.5, height: origH };
+          innerEdge = 'right';
           invoiceCrop = { x: origW * 0.5, y: 0, width: origW * 0.5, height: origH };
         } else {
           labelCrop = {
@@ -101,6 +131,7 @@ export async function POST(request: NextRequest) {
             width: origW * spec.wFrac,
             height: origH * spec.hFrac,
           };
+          innerEdge = 'bottom';
           if (spec.invoice) {
             invoiceCrop = {
               x: origW * spec.invoice.xFrac,
@@ -113,7 +144,13 @@ export async function POST(request: NextRequest) {
       }
 
       const labelPage = outputPdf.addPage([thermalSpec.width, thermalSpec.height]);
-      source.place(labelPage, { x: 0, y: 0, ...thermalSpec }, labelCrop);
+      // Trim the sheet margins around the label and stand sideways labels upright.
+      const search = innerEdge === 'bottom' ? { x: 0, y: labelCrop.y, width: origW, height: origH - labelCrop.y } : labelCrop;
+      const fit = inkMaps && innerEdge
+        ? fitLabel(inkMaps[i], source, search, innerEdge, visibleTextRuns(textByPage.get(i) ?? [], sourcePdf.getPage(i)))
+        : null;
+      if (fit) placeFittedLabel(source, labelPage, thermalSpec, fit);
+      else source.place(labelPage, { x: 0, y: 0, ...thermalSpec }, labelCrop);
       if (rotationDeg !== 0) labelPage.setRotation(degrees(rotationDeg));
 
       if (keepInvoice && invoiceCrop && invoiceCrop.height > 20 && invoiceCrop.width > 20) {

@@ -33,10 +33,36 @@ async function computeSha256(buf: ArrayBuffer): Promise<string> {
     .join('');
 }
 
-function snippetAround(text: string, index: number, span = 140): string {
-  const start = Math.max(0, index - 55);
-  const end = Math.min(text.length, index + span);
-  return text.slice(start, end).replace(/\s+/g, ' ').trim();
+function snippetAround(text: string, index: number, span = 160): string {
+  // Prefer whole sentences; otherwise cut on word boundaries.
+  const before = text.slice(Math.max(0, index - 110), index);
+  const sentenceStart = [...before.matchAll(/(?<!(?:^|\s)\d{1,2})[.;!?]\s+(?=[A-Z0-9("“])/g)].pop();
+  let start = Math.max(0, index - 55);
+  let cutStart = start > 0;
+  if (sentenceStart) {
+    start = index - before.length + sentenceStart.index + sentenceStart[0].length;
+    cutStart = false;
+  } else if (index <= 110) {
+    start = 0;
+    cutStart = false;
+  } else {
+    const space = text.slice(start, index).search(/\s/);
+    if (space >= 0) start += space + 1;
+  }
+
+  let end = Math.min(text.length, index + span);
+  let cutEnd = end < text.length;
+  const after = text.slice(index, Math.min(text.length, index + span + 80));
+  const sentenceEnd = [...after.matchAll(/[.;!?](?=\s|$)/g)].find((m) => m.index >= 25 && !/(?:^|\s)\d{1,2}$/.test(after.slice(0, m.index)));
+  if (sentenceEnd) {
+    end = index + sentenceEnd.index + 1;
+    cutEnd = false;
+  } else if (cutEnd) {
+    const space = text.lastIndexOf(' ', end);
+    if (space > index) end = space;
+  }
+  const body = text.slice(start, end).replace(/\s+/g, ' ').trim();
+  return `${cutStart ? '…' : ''}${body}${cutEnd ? '…' : ''}`;
 }
 
 const NUM = String.raw`(?:(?:twenty|thirty|forty|fifty|sixty|ninety)[- ])?(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve|fourteen|fifteen|eighteen|twenty|thirty|forty|forty-five|fifty|sixty|ninety|\d+)(?:\s*\(\d+\))?`;
@@ -49,7 +75,7 @@ export async function auditPdfContractClient(file: File): Promise<ContractAuditR
   const sha256 = await computeSha256(buffer.slice(0));
 
   const pdfjs = await import('pdfjs-dist');
-  pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+  pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
 
   const doc = await pdfjs.getDocument({
     data: new Uint8Array(buffer),
@@ -63,7 +89,7 @@ export async function auditPdfContractClient(file: File): Promise<ContractAuditR
   });
   const seen = new Set<string>();
   const isNew = (title: string, value: string) => {
-    const key = `${title}|${value.toLowerCase()}`;
+    const key = `${title}|${value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()}`;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;

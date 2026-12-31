@@ -1,5 +1,6 @@
 import { apiError, apiInternalError } from '@/lib/api-response';
 import { NextRequest, NextResponse } from 'next/server';
+import { METADATA_FIELDS, readPdfMetadata, writePdfMetadata, type PdfMetadata } from '@/lib/pdf-metadata-edit';
 import {
   openEditablePdf,
   sanitizeDownloadFileName,
@@ -29,17 +30,24 @@ export async function POST(request: NextRequest) {
     if (!opened.ok) return opened.response;
     const { pdf } = opened;
 
-    if (!title && !author && !subject && !keywords) {
+    // Fields the editor emptied on purpose. Other omitted fields stay untouched.
+    const clearList = String(formData.get('clear') || '').split(',').map((k) => k.trim());
+    const cleared = METADATA_FIELDS.filter((k) => clearList.includes(k));
+
+    if (!title && !author && !subject && !keywords && !cleared.length) {
       return apiError('Provide at least one property to edit (title, author, subject, or keywords).', 400);
     }
 
-    if (title !== undefined) pdf.setTitle(title);
-    if (author !== undefined) pdf.setAuthor(author);
-    if (subject !== undefined) pdf.setSubject(subject);
-    if (keywords !== undefined) {
-      pdf.setKeywords(keywords.split(',').map((k) => k.trim()).filter(Boolean));
+    const current = readPdfMetadata(pdf);
+    const changes: Partial<PdfMetadata> = {};
+    for (const k of cleared) changes[k] = '';
+    const given = { title, author, subject, keywords };
+    for (const k of METADATA_FIELDS) {
+      const value = given[k];
+      if (value === undefined || value === current[k].slice(0, MAX_LENGTH).trim()) continue;
+      changes[k] = k === 'keywords' ? value.split(',').map((w) => w.trim()).filter(Boolean).join(' ') : value;
     }
-    pdf.setModificationDate(new Date());
+    writePdfMetadata(pdf, changes);
 
     const bytes = await pdf.save();
     const baseName = (file?.name ?? 'document.pdf').replace(/\.pdf$/i, '');

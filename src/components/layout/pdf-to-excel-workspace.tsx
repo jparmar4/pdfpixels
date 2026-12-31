@@ -22,59 +22,14 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from '@/components/ui/select';
 
-function parseCsvLine(line: string): string[] {
-  const cells: string[] = [];
-  let cur = '';
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i += 1) {
-    const ch = line[i];
-    if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') {
-        cur += '"';
-        i += 1;
-      } else {
-        inQuotes = !inQuotes;
-      }
-    } else if (ch === ',' && !inQuotes) {
-      cells.push(cur.trim());
-      cur = '';
-    } else {
-      cur += ch;
-    }
-  }
-  cells.push(cur.trim());
-  return cells;
-}
-
-function csvTextToReconciliationRows(csvText: string): ReconciliationRow[] {
-  const lines = csvText
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
-  if (lines.length === 0) return [];
-  const firstCols = parseCsvLine(lines[0]).map((c) => c.toLowerCase());
-  const hasHeader =
-    firstCols.some((c) => /date|desc|debit|credit|balance|amount|item|particular/.test(c));
-  const dataLines = hasHeader ? lines.slice(1) : lines;
-  return dataLines.slice(0, 500).map((line) => {
-    const cols = parseCsvLine(line);
-    if (cols.length >= 5) {
-      return { date: cols[0], description: cols[1], debit: cols[2], credit: cols[3], balance: cols[4] };
-    }
-    if (cols.length === 4) {
-      return { date: cols[0], description: cols[1], debit: cols[2], credit: '', balance: cols[3] };
-    }
-    if (cols.length === 3) {
-      const n = Number.parseFloat(cols[2].replace(/[^0-9.-]/g, ''));
-      return {
-        date: cols[0],
-        description: cols[1],
-        debit: Number.isFinite(n) && n < 0 ? Math.abs(n).toFixed(2) : '',
-        credit: Number.isFinite(n) && n >= 0 ? n.toFixed(2) : '',
-        balance: '',
-      };
-    }
-    return { date: cols[0] || '', description: cols[1] || '', debit: '', credit: '', balance: '' };
+/** The reconciliation grid only fits bank statements; every other table keeps its own columns. */
+function looksLikeBankStatement(rows: string[][]): boolean {
+  return rows.some((row) => {
+    const cells = row.map((cell) => cell.toLowerCase()).filter((cell) => cell && cell.length <= 30);
+    if (cells.length < 3) return false;
+    const has = (pattern: RegExp) => cells.some((cell) => pattern.test(cell));
+    return has(/balance|saldo|solde|kontostand/) &&
+      has(/debit|credit|withdraw|deposit|paid (in|out)|money (in|out)|soll|haben|débit|crédit|cargo|abono|dare|avere/);
   });
 }
 
@@ -84,7 +39,7 @@ function rowsToCsvBlob(rows: ReconciliationRow[]): Blob {
   for (const r of rows) {
     lines.push([esc(r.date), esc(r.description), esc(r.debit), esc(r.credit), esc(r.balance)].join(','));
   }
-  return new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+  return new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
 }
 
 export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?: 'xlsx' | 'csv' } = {}) {
@@ -100,7 +55,12 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [resultFileName, setResultFileName] = useState<string>('');
   const [reconRows, setReconRows] = useState<ReconciliationRow[]>([]);
+  const [reconEdited, setReconEdited] = useState(false);
   const [pageLimit, setPageLimit] = useState<number>(25);
+  const editReconRows = (update: ReconciliationRow[] | ((prev: ReconciliationRow[]) => ReconciliationRow[])) => {
+    setReconRows(update);
+    setReconEdited(true);
+  };
 
   useEffect(() => {
     if (!uploadedFile) {
@@ -113,6 +73,8 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
     }
 
     let active = true;
+    setReconRows([]);
+    setReconEdited(false);
     setLoadError(null);
     (async () => {
       try {
@@ -140,6 +102,7 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
         return;
       }
 
+      let preview: string[][] = [];
       try {
         const previewFd = new FormData();
         previewFd.append('file', uploadedFile);
@@ -148,13 +111,14 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
         const pRes = await fetchWithUploadProgress('/api/pdf/to-excel', previewFd, setProgress);
         const pJson = await pRes.json().catch(() => null);
         if (active && pRes.ok && Array.isArray(pJson?.previewRows)) {
+          preview = pJson.previewRows;
           setPreviewRows(pJson.previewRows);
         }
       } catch {
         // Optional preview only
       }
 
-      if (format === 'csv') {
+      if (format === 'csv' && looksLikeBankStatement(preview)) {
         try {
           const fd = new FormData();
           fd.append('file', uploadedFile);
@@ -216,10 +180,6 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
       }
 
       const blob = await res.blob();
-      if (format === 'csv' && reconRows.length === 0) {
-        const parsed = csvTextToReconciliationRows(await blob.text());
-        if (parsed.length > 0) setReconRows(parsed);
-      }
 
       const url = URL.createObjectURL(blob);
       setResultUrl((prev) => {
@@ -238,8 +198,10 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
     }
   };
 
-  const handleDownload = () => {
-    if (format === 'csv' && reconRows.length > 0) {
+  const handleDownload = () => downloadResult(reconEdited);
+
+  const downloadResult = (reconciled: boolean) => {
+    if (format === 'csv' && reconciled && reconRows.length > 0) {
       const editedBlob = rowsToCsvBlob(reconRows);
       const editedUrl = URL.createObjectURL(editedBlob);
       const a = document.createElement('a');
@@ -261,6 +223,8 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
     a.remove();
     toast.success(copy.downloadStarted);
   };
+
+  const previewHeader = previewRows.findIndex((row) => row.filter(Boolean).length >= 2);
 
   return (
     <div className="container mx-auto px-4 lg:px-8 py-8 max-w-5xl">
@@ -306,7 +270,7 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
               <div className="space-y-4">
                 <div className="space-y-2">
                   <Label id="format" className="text-xs">{copy.selectFormat}</Label>
-                  <Select aria-labelledby="format" value={format} onValueChange={(v: any) => setFormat(v)}>
+                  <Select aria-labelledby="format" value={format} onValueChange={(v: any) => { setFormat(v); setResultUrl(null); }}>
                     <SelectTrigger className="text-xs">
                       <SelectValue placeholder="Format" />
                     </SelectTrigger>
@@ -410,13 +374,13 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
             </div>
           </div>
 
-          {format === 'xlsx' && previewRows.length > 0 && (
+          {reconRows.length === 0 && previewRows.length > 0 && (
             <div className="rounded-2xl border border-border/60 bg-card/80 p-4 shadow-sm space-y-3">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-bold text-foreground">
                   {copy.previewTitle(Math.min(15, previewRows.length))}
                 </p>
-                <Badge variant="outline" className="text-[11px]">{copy.autofit}</Badge>
+                {format === 'xlsx' && <Badge variant="outline" className="text-[11px]">{copy.autofit}</Badge>}
               </div>
               <div className="overflow-x-auto rounded-xl border border-border/60">
                 <table className="w-full text-left text-xs">
@@ -424,7 +388,7 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
                     {previewRows.slice(0, 15).map((row, rIdx) => (
                       <tr
                         key={rIdx}
-                        className={rIdx === 0 ? 'bg-primary/10 font-bold text-foreground' : 'border-t border-border/40'}
+                        className={rIdx === previewHeader ? 'bg-primary/10 font-bold text-foreground' : 'border-t border-border/40'}
                       >
                         {row.slice(0, 10).map((cell, cIdx) => (
                           <td key={cIdx} className="px-3 py-1.5 whitespace-nowrap max-w-[240px] truncate">
@@ -445,23 +409,23 @@ export function PDFToExcelWorkspace({ initialFormat = 'xlsx' }: { initialFormat?
                 <p className="text-xs text-muted-foreground">
                   {copy.reconHint}
                 </p>
-                <Button size="sm" onClick={handleDownload} className="btn-premium gap-1.5 rounded-lg">
+                <Button size="sm" onClick={() => downloadResult(true)} className="btn-premium gap-1.5 rounded-lg">
                   <Download className="w-4 h-4" />
                   {copy.exportCsv}
                 </Button>
               </div>
               <ReconciliationGrid
                 transactions={reconRows}
-                onChangeTransactions={setReconRows}
+                onChangeTransactions={editReconRows}
                 presetLabel={copy.gridLabel}
                 visibleCols={{ date: true, description: true, debit: true, credit: true, balance: true }}
                 searchTerm=""
                 pageLimit={pageLimit}
                 onToggleLimit={() => setPageLimit((p) => (p === 25 ? reconRows.length : 25))}
                 onSwapRow={(idx) =>
-                  setReconRows((prev) => prev.map((r, i) => (i === idx ? { ...r, debit: r.credit, credit: r.debit } : r)))
+                  editReconRows((prev) => prev.map((r, i) => (i === idx ? { ...r, debit: r.credit, credit: r.debit } : r)))
                 }
-                onDeleteRow={(idx) => setReconRows((prev) => prev.filter((_, i) => i !== idx))}
+                onDeleteRow={(idx) => editReconRows((prev) => prev.filter((_, i) => i !== idx))}
               />
             </div>
           )}

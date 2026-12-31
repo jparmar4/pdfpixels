@@ -465,7 +465,7 @@ export function LocalFolderBatchWorkspace() {
       />
 
       {/* ── Folder Picker & Batch Operation Studio Controls ── */}
-      <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
         <div className="bg-card border rounded-[1.75rem] p-6 shadow-sm space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -549,7 +549,7 @@ export function LocalFolderBatchWorkspace() {
                   value={quality}
                   onChange={(e) => setQuality(Number(e.target.value))}
                 />
-                <p className="text-xs text-muted-foreground">PNG and other non-JPEG images are saved as WebP. PDFs get light lossless optimization only.</p>
+                <p className="text-xs text-muted-foreground">PNG and other non-JPEG images are saved as WebP. Photos inside PDFs are recompressed and text stays sharp.</p>
               </div>
             )}
 
@@ -610,7 +610,7 @@ export function LocalFolderBatchWorkspace() {
                 size="lg"
                 disabled={items.length === 0}
                 onClick={handleRunBatch}
-                className="w-full btn-premium rounded-2xl gap-2"
+                className="w-full h-auto min-h-10 whitespace-normal py-2 btn-premium rounded-2xl gap-2"
               >
                 <Play className="w-4 h-4" />
                 Process {items.length} Local File(s) → optimized_pdfpixels/

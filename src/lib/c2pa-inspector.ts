@@ -55,6 +55,44 @@ function jpegMetadata(bytes: Uint8Array): string {
   return parts.join(' ');
 }
 
+async function inflate(bytes: Uint8Array): Promise<string> {
+  try {
+    const reader = new Blob([bytes as BlobPart]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
+    let out = '';
+    while (out.length < 1_000_000) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      out += toAscii(value);
+    }
+    void reader.cancel().catch(() => undefined);
+    return out;
+  } catch {
+    return '';
+  }
+}
+
+/** PNG metadata chunks, including compressed text, skipping pixel data. */
+async function pngMetadata(bytes: Uint8Array): Promise<string> {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const parts: string[] = [];
+  for (let o = 8; o + 12 <= bytes.length;) {
+    const len = view.getUint32(o);
+    const type = String.fromCharCode(...bytes.subarray(o + 4, o + 8));
+    const body = bytes.subarray(o + 8, Math.min(bytes.length, o + 8 + len));
+    o += 12 + len;
+    if (type === 'IDAT' || type === 'fdAT') continue;
+    const z = body.indexOf(0);
+    if (type === 'zTXt' && z > 0) parts.push(toAscii(body.subarray(0, z)), await inflate(body.subarray(z + 2)));
+    else if (type === 'iTXt' && z > 0 && body[z + 1] === 1) {
+      const lang = body.indexOf(0, z + 3);
+      const key = lang < 0 ? -1 : body.indexOf(0, lang + 1);
+      if (key > 0) parts.push(toAscii(body.subarray(0, z)), await inflate(body.subarray(key + 1)));
+    } else parts.push(type, toAscii(body));
+    if (type === 'IEND') break;
+  }
+  return parts.join(' ');
+}
+
 function bytesToSearchableAscii(bytes: Uint8Array, container: string): string {
   if (container.startsWith('JPEG')) return jpegMetadata(bytes);
   // PDFs and some media keep metadata near the end.
@@ -78,7 +116,7 @@ export async function inspectC2paProvenanceClient(file: File): Promise<C2paRepor
   const bytes = new Uint8Array(buf);
   const container = detectContainer(bytes);
   if (container === 'Binary Media') throw new Error('This file is not a supported image or PDF.');
-  const ascii = bytesToSearchableAscii(bytes, container);
+  const ascii = container.startsWith('PNG') ? await pngMetadata(bytes) : bytesToSearchableAscii(bytes, container);
   const sha256 = await computeSha256(bytes);
 
   const findings: C2paFinding[] = [];
@@ -125,7 +163,7 @@ export async function inspectC2paProvenanceClient(file: File): Promise<C2paRepor
   const generatorSignatures: Array<{ re: RegExp; name: string }> = [
     { re: /Adobe Firefly|Firefly Image/i, name: 'Adobe Firefly' },
     { re: /Made with Google AI|Google Imagen|Imagen [34]/i, name: 'Google AI' },
-    { re: /DALL.{0,3}E|OpenAI|ChatGPT|GPT-Image|gpt-4o/i, name: 'OpenAI (DALL-E / ChatGPT)' },
+    { re: /\bDALL.{0,3}E\b|OpenAI|ChatGPT|GPT-Image|gpt-4o/i, name: 'OpenAI (DALL-E / ChatGPT)' },
     { re: /Midjourney/i, name: 'Midjourney' },
     { re: /Stable Diffusion|ComfyUI|AUTOMATIC1111|CFG scale:\s*\d|Negative prompt:/i, name: 'Stable Diffusion / ComfyUI' },
   ];

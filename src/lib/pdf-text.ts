@@ -13,6 +13,8 @@ export interface PdfTextItem {
   width: number;
   height: number;
   page: number;
+  /** Counter-clockwise baseline angle in PDF user space, in degrees. */
+  angle?: number;
 }
 
 type PdfJsTask = {
@@ -379,7 +381,8 @@ export async function extractPdfTextItems(buffer: Buffer): Promise<PdfTextItem[]
         const width = item.width && item.width > 0 ? item.width : height * 0.5 * str.length;
         characters += str.length;
         if (characters > 2_000_000) throw new Error('Too much text to process at once. Please split this PDF.');
-        items.push({ str, x, y, width, height, page: p });
+        const angle = (Math.atan2(item.transform[1], item.transform[0]) * 180) / Math.PI;
+        items.push({ str, x, y, width, height, page: p, angle });
       }
       page.cleanup();
     }

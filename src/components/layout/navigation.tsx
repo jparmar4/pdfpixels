@@ -27,6 +27,7 @@ import { RecentFilesVaultTrigger } from '@/components/layout/recent-files-drawer
 import { BrandMark } from '@/components/layout/brand-mark';
 import {
   getChromeDictionary,
+  localeCategoryHref,
   localeHubHref,
   localeToolHref,
   localeToolName,
@@ -477,11 +478,11 @@ export function Navigation({ lang = 'en' }: { lang?: string }) {
                           <p className="text-xs text-muted-foreground">{category.tools.length} {chrome.tools}</p>
                         </div>
                         <Link
-                          href={`/tools/category/${category.id}`}
+                          href={localeCategoryHref(lang, category.id)}
                           onClick={() => setMobileMenuOpen(false)}
                           className="text-xs font-semibold uppercase tracking-[0.16em] text-primary"
                         >
-                          View all
+                          {chrome.browseCategories}
                         </Link>
                       </div>
                       <div className="grid gap-2 sm:grid-cols-2">

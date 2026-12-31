@@ -113,7 +113,7 @@ export class EnhanceSession {
 
   static async open(bytes: ArrayBuffer) {
     const pdfjs = await import('pdfjs-dist');
-    pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+    pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
     const doc = await pdfjs.getDocument({
       data: new Uint8Array(bytes.slice(0)),
       cMapUrl: '/pdfjs/cmaps/',

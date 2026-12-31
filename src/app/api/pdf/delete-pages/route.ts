@@ -7,6 +7,7 @@ import {
 } from '@/lib/pdf-api';
 import { NextRequest } from 'next/server';
 import { PDFDocument } from 'pdf-lib';
+import { copyPdfMetadata } from '@/lib/pdf-metadata-edit';
 
 export const maxDuration = 60;
 export const runtime = 'nodejs';
@@ -46,6 +47,7 @@ export async function POST(request: NextRequest) {
     for (const page of copiedPages) {
       newPdf.addPage(page);
     }
+    copyPdfMetadata(sourcePdf, newPdf);
 
     const savedPdfBytes = await newPdf.save();
     const baseName = file?.name ? file.name.replace(/\.pdf$/i, '') : 'document';

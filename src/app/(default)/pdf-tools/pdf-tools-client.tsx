@@ -128,8 +128,8 @@ export function PdfToolsClient() {
               Free Online <span className="gradient-text">PDF Tools Suite</span>
             </h1>
 
-            <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">
-              Compress, merge, split, convert, sign, and edit your PDF files with military-grade speed and privacy.
+            <p id="direct-answer" className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">
+              PdfPixels provides {TOOL_COUNTS.pdf} free online PDF tools to compress, merge, split, convert, sign, and edit files.
               No watermarks, PDF files up to 50 MB, and no software installation required.
             </p>
 

@@ -113,6 +113,16 @@ function canvasToDataUrl(canvas: HTMLCanvasElement, format: OutputFormat, qualit
   const mime =
     format === 'png' ? 'image/png' : format === 'webp' ? 'image/webp' : 'image/jpeg';
   if (format === 'png') return canvas.toDataURL(mime);
+  if (format === 'jpg') {
+    // JPEG has no alpha; transparent areas would turn black.
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.globalCompositeOperation = 'destination-over';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+  }
   return canvas.toDataURL(mime, Math.max(0.1, Math.min(1, quality / 100)));
 }
 

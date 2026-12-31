@@ -1351,8 +1351,8 @@ export const toolContentMap: Record<string, ToolContent> = {
         relatedTools: ['webp-to-jpg', 'png-to-jpeg', 'compress-image'],
     },
     'image-to-text': {
-        about: 'The Image to Text (OCR) tool extracts editable, searchable alphanumeric text from photographs, scanned paperwork, financial receipts, whiteboard diagrams, and book pages. Recognition runs in the browser with Tesseract.js. High Accuracy Mode is on by default and first uploads the image for contrast and sharpening on our servers; HEIC photos are also converted on the server before recognition. JPG, PNG, and WebP stay on the device when High Accuracy Mode is turned off. The recognition system supports English, French, German, Spanish, Italian, Portuguese, Simplified Chinese, Japanese, Korean, Arabic, Hindi, and Russian. Server-side files are deleted immediately after the response, and always within 60 minutes.',
-        directAnswer: 'The Image to Text tool uses Optical Character Recognition (OCR) to convert scanned images, receipts, and photos of documents into editable text. Recognition runs in the browser. High Accuracy Mode and HEIC conversion upload the image for that step.',
+        about: 'The Image to Text (OCR) tool extracts editable, searchable alphanumeric text from photographs, scanned paperwork, financial receipts, whiteboard diagrams, and book pages. Recognition runs in the browser with Tesseract.js. High Accuracy Mode is on by default and cleans contrast and sharpness in the browser. HEIC photos are converted on the server before recognition. The recognition system supports English, French, German, Spanish, Italian, Portuguese, Simplified Chinese, Japanese, Korean, Arabic, Hindi, and Russian. Server-side files are deleted immediately after the response, and always within 60 minutes.',
+        directAnswer: 'The Image to Text tool uses Optical Character Recognition (OCR) to convert scanned images, receipts, and photos of documents into editable text. Recognition runs in the browser. HEIC conversion uploads the photo for that step.',
         steps: [
             { title: 'Upload image or scan', description: 'Select a clear photo or document scan containing printed or typeset text.' },
             { title: 'Select document language', description: 'Choose the matching language script (e.g. English, Spanish, German, Hindi, Japanese) to load the appropriate dictionary model.' },
@@ -1363,7 +1363,7 @@ export const toolContentMap: Record<string, ToolContent> = {
             { problem: 'The tool struggles to transcribe my cursive handwriting.', solution: 'Standard OCR models are trained primarily on printed typefaces, serif/sans-serif fonts, and book typesetting. While neat block printing can be transcribed, irregular cursive handwriting exhibits lower accuracy. For handwritten forms, high-contrast black ink on white paper yields the highest recognition rates.' }
         ],
         features: [
-            'Browser OCR with Tesseract.js; High Accuracy Mode and HEIC conversion upload the image for that step',
+            'Browser OCR with Tesseract.js; High Accuracy cleanup stays in the browser',
             'Comprehensive multilingual support including Latin, Cyrillic, CJK, Devanagari, and Arabic scripts',
             'Integrated image binarization and thresholding optimizing contrast for low-light smartphone captures',
             'One-click clipboard copying and plain text (.txt) file export for seamless note-taking workflows',
@@ -1378,7 +1378,7 @@ export const toolContentMap: Record<string, ToolContent> = {
         faqs: [
             { question: 'Which languages and alphabetic scripts are supported by the OCR engine?', answer: 'Choose English, French, German, Spanish, Italian, Portuguese, Simplified Chinese, Japanese, Korean, Arabic, Hindi, or Russian. Selecting the exact language of your document before extraction significantly increases spelling and vocabulary accuracy.' },
             { question: 'Can the OCR tool transcribe handwritten notes or cursive writing?', answer: 'The engine is optimized primarily for machine-printed text, laser printouts, signs, books, and receipts. It can recognize neat, separated block handwriting, but freehand cursive handwriting and irregular penmanship may yield lower accuracy and require manual proofreading.' },
-            { question: 'Is my document text and image data kept secure and private?', answer: 'Recognition runs in the browser with Tesseract.js. JPG, PNG, and WebP stay on your device when High Accuracy Mode is off. High Accuracy Mode and HEIC conversion upload the image over HTTPS for that step only; those temporary files are deleted immediately after the response, and always within 60 minutes.' },
+            { question: 'Is my document text and image data kept secure and private?', answer: 'Recognition runs in the browser with Tesseract.js. JPG, PNG, and WebP stay on your device, including High Accuracy cleanup. HEIC conversion uploads the photo over HTTPS for that step only; those temporary files are deleted immediately after the response, and always within 60 minutes.' },
             { question: 'How can I achieve the highest possible OCR transcription accuracy?', answer: 'Ensure your source image has sharp focus, even ambient lighting, and high contrast between text and background. Avoid glare or heavy folds. Cropping the image to include only the text area before running OCR removes background clutter and boosts accuracy.' }
         ],
         supportedFormats: 'JPG, JPEG, PNG, WebP, BMP, TIFF, HEIC',
@@ -3641,12 +3641,12 @@ export const toolContentMap: Record<string, ToolContent> = {
     },
 
     'excel-to-pdf': {
-        about: 'Excel to PDF converts spreadsheets (.xlsx, .xls, and .csv) into print-ready PDF documents with the sheet layout preserved — column widths, number formats, and print areas intact. It is the reliable way to share financial models, budget trackers, and inventory lists with people who only need to read them, and to lock a spreadsheet against accidental edits before distribution. Conversions run on our servers using a full office engine; there is no signup and files are deleted after processing.',
-        directAnswer: 'The Excel to PDF tool by PdfPixels converts .xlsx, .xls, and .csv spreadsheets into print-ready PDFs. Upload your spreadsheet and download a layout-preserved PDF for free — no signup.',
+        about: 'Excel to PDF converts spreadsheets (.xlsx, .xls, and .csv) into print-ready PDF documents. Column order, number formats, and every sheet are kept. Charts, colors, and exact print layout depend on the server office engine; when that engine is unavailable, the PDF is a readable table of the sheet values. Conversions run on our servers; there is no signup and files are deleted after processing.',
+        directAnswer: 'The Excel to PDF tool by PdfPixels converts .xlsx, .xls, and .csv spreadsheets into print-ready PDFs. Upload your spreadsheet and download the PDF for free — no signup.',
         features: [
             'Converts .xlsx, .xls, and .csv files',
-            'Preserves column layout, number formats, and print areas',
-            'Full conversion engine on the server — not a screenshot hack',
+            'Keeps every sheet, with number and date formats',
+            'Uses the office engine when the server has it',
             'Produces a flat, read-only PDF ideal for distribution',
             'Free with no signup; files deleted after processing',
         ],
@@ -3676,13 +3676,13 @@ export const toolContentMap: Record<string, ToolContent> = {
     },
 
     'powerpoint-to-pdf': {
-        about: 'PowerPoint to PDF converts .pptx and .ppt presentations into shareable PDF documents, one slide per page, with layout and formatting preserved. PDF exports prevent font substitution and slide shifting on other people’s machines — the deck looks identical everywhere. Conversions run on our servers with a full office engine; there is no signup, and files are deleted after processing.',
-        directAnswer: 'The PowerPoint to PDF tool by PdfPixels converts .pptx and .ppt presentations into PDF slides with formatting preserved. Upload your deck and download the PDF for free — no signup.',
+        about: 'PowerPoint to PDF converts .pptx and .ppt presentations into shareable PDF documents, one slide per page. Slide order, text, tables, and images are kept. Exact fonts, charts, and spacing depend on the server office engine; when that engine is unavailable, the PDF is a readable rendering of each slide. Conversions run on our servers; there is no signup, and files are deleted after processing.',
+        directAnswer: 'The PowerPoint to PDF tool by PdfPixels converts .pptx and .ppt presentations into PDF slides. Upload your deck and download the PDF for free — no signup.',
         features: [
             'Converts .pptx and legacy .ppt files',
-            'One slide per page with layout preserved',
-            'Prevents font substitution on machines without your fonts',
-            'Server-side engine — no screenshot quality loss',
+            'One slide per page, in the original order',
+            'Keeps slide text, tables, and images',
+            'Uses the office engine when the server has it',
             'Free with no signup; files deleted after processing',
         ],
         useCases: [
@@ -4177,7 +4177,7 @@ export const toolContentMap: Record<string, ToolContent> = {
         about: 'Photo Collage Maker combines multiple photos into one composed image — a grid of your choosing with adjustable spacing and background, exported as a single JPG or PNG. Unlike a folder of loose pictures, a collage tells the whole story in one glance: the trip, the before-and-after, the full product lineup. Everything renders locally in your browser with the canvas API, so the photos are never uploaded anywhere, and each cell exports at 640 pixels for a sharp result at typical share sizes.',
         directAnswer: 'The Photo Collage Maker by PdfPixels combines up to 9 photos into one grid collage with your choice of layout, spacing, and background. Add photos, pick a layout, and download the finished image — free, no signup.',
         features: [
-            'Six grid layouts from 1×2 up to 3×3',
+            'Nine grid layouts from 1×1 up to 3×3',
             'Adjustable spacing and background color (or transparency)',
             'JPG and PNG export at 640px per cell',
             'Photos fill in order — remove and re-add to rearrange',
@@ -4191,7 +4191,7 @@ export const toolContentMap: Record<string, ToolContent> = {
         ],
         faqs: [
             { question: 'How do I make a photo collage online for free?', answer: 'Add your photos to PdfPixels Photo Collage Maker, choose a grid layout, adjust spacing and background, and download the finished image. It is free, needs no account, and runs in your browser.' },
-            { question: 'How many photos can a collage hold?', answer: 'Up to 9, matching the 3×3 layout. Smaller layouts such as 2×2 use the first photos in the list.' },
+            { question: 'How many photos can a collage hold?', answer: 'Up to 9, matching the 3×3 layout. The grid fills itself for the photos you add, and you can still pick a larger layout if you want empty cells.' },
             { question: 'How do I change the order of photos in the collage?', answer: 'Photos fill the grid left to right, top to bottom, in the order shown in the thumbnail strip. Remove a photo and re-add it in the right position to rearrange.' },
             { question: 'Are my photos uploaded to a server?', answer: 'No. Collages are composed with the browser’s canvas API on your device — nothing is uploaded, and the tool works offline once the page has loaded.' },
         ],

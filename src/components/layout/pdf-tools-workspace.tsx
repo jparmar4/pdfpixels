@@ -662,6 +662,7 @@ export function PDFToolsWorkspace() {
     const [metaAuthor, setMetaAuthor] = useState('');
     const [metaSubject, setMetaSubject] = useState('');
     const [metaKeywords, setMetaKeywords] = useState('');
+    const [metaOriginal, setMetaOriginal] = useState<Record<'title' | 'author' | 'subject' | 'keywords', string> | null>(null);
 
     useEffect(() => {
         setWmText((current) => {
@@ -688,6 +689,10 @@ export function PDFToolsWorkspace() {
         setPageOrder([]);
         setDeletePages('');
         setInspectState('idle');
+        if (activeTool?.id === 'pdf-metadata') {
+            setMetaOriginal(null);
+            setMetaTitle(''); setMetaAuthor(''); setMetaSubject(''); setMetaKeywords('');
+        }
         if (!uploadedFile || !uploadedFile.name.toLowerCase().endsWith('.pdf')) {
             setTotalPages(0);
             return;
@@ -710,6 +715,14 @@ export function PDFToolsWorkspace() {
                 }
                 setTotalPages(pdf.getPageCount());
                 setInspectState('ready');
+                if (activeTool?.id === 'pdf-metadata' && !pdf.isEncrypted) {
+                    const { readPdfMetadata } = await import('@/lib/pdf-metadata-edit');
+                    if (cancelled) return;
+                    const meta = readPdfMetadata(pdf);
+                    for (const k of Object.keys(meta) as (keyof typeof meta)[]) meta[k] = meta[k].slice(0, 512).trim();
+                    setMetaOriginal(meta);
+                    setMetaTitle(meta.title); setMetaAuthor(meta.author); setMetaSubject(meta.subject); setMetaKeywords(meta.keywords);
+                }
             } catch {
                 if (!cancelled) {
                     if (activeTool?.id === 'repair-pdf') {
@@ -789,7 +802,12 @@ export function PDFToolsWorkspace() {
                 fd.append('layout', nupLayout);
                 fd.append('sheet', nupSheet);
             } else if (tid === 'pdf-metadata') {
-                if (!metaTitle.trim() && !metaAuthor.trim() && !metaSubject.trim() && !metaKeywords.trim()) {
+                const metaNow = { title: metaTitle, author: metaAuthor, subject: metaSubject, keywords: metaKeywords };
+                const metaCleared = metaOriginal
+                    ? (Object.keys(metaNow) as (keyof typeof metaNow)[]).filter(k => metaOriginal[k] && !metaNow[k].trim())
+                    : [];
+                if (metaCleared.length) fd.append('clear', metaCleared.join(','));
+                if (!metaCleared.length && !metaTitle.trim() && !metaAuthor.trim() && !metaSubject.trim() && !metaKeywords.trim()) {
                     toast.error('Fill in at least one property to edit');
                     return null;
                 }
@@ -947,7 +965,7 @@ export function PDFToolsWorkspace() {
             setIsProcessing(false);
         }
 
-    }, [uploadedFile, activeTool, angle, rotatePages, wmText, wmOpacity, wmColor, wmFontSize, wmPosition, wmRotation, password, confirmPassword, deletePages, pageOrder, pnPosition, pnFormat, pnMargin, pnFontSize, resizeSheet, resizeOrientation, nupLayout, nupSheet, metaTitle, metaAuthor, metaSubject, metaKeywords, setIsProcessing, setProgress, copy, extra, t, common, locale]);
+    }, [uploadedFile, activeTool, angle, rotatePages, wmText, wmOpacity, wmColor, wmFontSize, wmPosition, wmRotation, password, confirmPassword, deletePages, pageOrder, pnPosition, pnFormat, pnMargin, pnFontSize, resizeSheet, resizeOrientation, nupLayout, nupSheet, metaTitle, metaAuthor, metaSubject, metaKeywords, metaOriginal, setIsProcessing, setProgress, copy, extra, t, common, locale]);
 
     const handleDownload = useCallback(() => {
         if (!result) return;

@@ -14,7 +14,14 @@ import {
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useActiveTool } from '@/hooks/use-active-tool';
-import { effectScale, gaussianBlur, motionBlur, pixelate } from '@/lib/canvas-effects';
+import { effectScale, gaussianBlur, motionBlur, pixelate, posterize } from '@/lib/canvas-effects';
+
+/** Photos stay JPEG (PNG would multiply their size); mosaics keep crisp edges as PNG. */
+function exportEffect(canvas: HTMLCanvasElement, file: File | null, toolId: string) {
+  const jpeg = /jpe?g/.test(file?.type ?? '') && toolId !== 'pixel-art' && toolId !== 'pixelate';
+  return jpeg ? canvas.toDataURL('image/jpeg', 0.93) : canvas.toDataURL('image/png');
+}
+const extOf = (url: string) => (url.startsWith('data:image/jpeg') ? 'jpg' : 'png');
 import { CensorWorkspace } from './censor-workspace';
 import { MonoWorkspace } from './mono-workspace';
 import { FileUpload } from './file-upload';
@@ -151,7 +158,7 @@ const EFFECT_CONFIG: Record<string, EffectMeta> = {
     label: 'Pixel block size',
     applyLabel: 'Apply pixel art',
     defaultIntensity: 40,
-    tips: ['Creates a retro game-style look with optional grid.'],
+    tips: ['Creates a retro game-style look with a reduced color palette.'],
     presets: [
       { label: 'Fine', value: 25 },
       { label: 'Classic', value: 45 },
@@ -404,7 +411,7 @@ function EffectTool() {
         gaussianBlur(ctx, img, canvas.width, canvas.height, Math.max(0.5, (int / 8) * effectScale(canvas.width, canvas.height)));
       } else if (id === 'pixelate' || id === 'pixel-art') {
         const pixelSize = Math.max(2, pixelSizeFromIntensity(int, id) * effectScale(canvas.width, canvas.height));
-        const { cols, rows } = pixelate(ctx, img, 0, 0, canvas.width, canvas.height, pixelSize);
+        const { cols, rows } = pixelate(ctx, img, 0, 0, canvas.width, canvas.height, pixelSize, id === 'pixel-art' ? posterize : undefined);
         if (id === 'pixel-art') {
           ctx.strokeStyle = 'rgba(0,0,0,0.08)';
           ctx.lineWidth = Math.max(0.5, pixelSize * 0.06);
@@ -571,7 +578,7 @@ function EffectTool() {
         region,
       });
       setProgress(100);
-      const dataUrl = canvas.toDataURL('image/png');
+      const dataUrl = exportEffect(canvas, uploadedFile, toolId);
       setProcessedImage(dataUrl);
       setShowCompare(true);
       toast.success(
@@ -580,7 +587,7 @@ function EffectTool() {
           : isGrayscale
             ? 'Grayscale conversion complete.'
             : isPixelate
-              ? 'Pixelate effect applied.'
+              ? toolId === 'pixel-art' ? 'Pixel art created.' : 'Pixelate effect applied.'
               : 'Effect applied!',
       );
       requestAnimationFrame(() => {
@@ -621,7 +628,7 @@ function EffectTool() {
             : toolId || 'effect';
     const link = document.createElement('a');
     link.href = processedImage;
-    link.download = `${base}-${suffix}.png`;
+    link.download = `${base}-${suffix}.${extOf(processedImage)}`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -657,7 +664,7 @@ function EffectTool() {
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error('Canvas unavailable');
       applyEffectToCanvas(ctx, canvas, img, toolId, { intensity, angle, contrast, region });
-      const dataUrl = canvas.toDataURL('image/png');
+      const dataUrl = exportEffect(canvas, uploadedFile, toolId);
       setProcessedImage(dataUrl);
       setProgress(100);
       const base = uploadedFile.name?.replace(/\.[^.]+$/, '') || 'image';
@@ -665,7 +672,7 @@ function EffectTool() {
         toolId === 'black-white' ? 'bw' : toolId === 'grayscale' ? 'grayscale' : toolId === 'pixelate' ? 'pixelate' : toolId || 'effect';
       const link = document.createElement('a');
       link.href = dataUrl;
-      link.download = `${base}-${suffix}.png`;
+      link.download = `${base}-${suffix}.${extOf(dataUrl)}`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -762,7 +769,7 @@ function EffectTool() {
         ? ['Browser-side · private', 'Partial or full desaturation', 'Optional contrast']
         : isBW
           ? ['Browser-side · private', 'Threshold black & white', 'PNG export']
-          : ['Browser-side · private', 'PNG export'];
+          : ['Browser-side · private', 'Full-resolution export'];
 
   return (
     <motion.div initial={false} animate={{ opacity: 1 }} className="container mx-auto px-4 py-8 lg:px-8">
@@ -1000,7 +1007,7 @@ function EffectTool() {
                       {angle}°
                     </span>
                   </div>
-                  <Slider id="angle" value={[angle]} onValueChange={([v]) => setAngle(v)} min={0} max={360} step={15} />
+                  <Slider id="angle" value={[angle]} onValueChange={([v]) => { setAngle(v); setProcessedImage(null); }} min={0} max={360} step={15} />
                 </div>
               ) : null}
 

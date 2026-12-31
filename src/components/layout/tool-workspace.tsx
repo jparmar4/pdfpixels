@@ -29,6 +29,43 @@ function hexFromRgb(r: number, g: number, b: number) {
   return `#${[r, g, b].map((value) => value.toString(16).padStart(2, '0')).join('')}`;
 }
 
+function colorFormats(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const max = Math.max(r, g, b) / 255, min = Math.min(r, g, b) / 255;
+  const l = (max + min) / 2, d = max - min;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  let h = 0;
+  if (d) {
+    if (max === r / 255) h = ((g - b) / 255 / d + 6) % 6;
+    else if (max === g / 255) h = (b - r) / 255 / d + 2;
+    else h = (r - g) / 255 / d + 4;
+  }
+  return `rgb(${r}, ${g}, ${b}) · hsl(${Math.round(h * 60) % 360}, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%)`;
+}
+
+/** Most common colors, ignoring transparent pixels. */
+function dominantColors(px: Uint8ClampedArray, limit: number): string[] {
+  const bins = new Map<number, number[]>();
+  let total = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    if (px[i + 3] < 128) continue;
+    const key = ((px[i] >> 4) << 8) | ((px[i + 1] >> 4) << 4) | (px[i + 2] >> 4);
+    const bin = bins.get(key) ?? [0, 0, 0, 0];
+    bin[0] += px[i]; bin[1] += px[i + 1]; bin[2] += px[i + 2]; bin[3]++;
+    bins.set(key, bin);
+    total++;
+  }
+  const groups: number[][] = [];
+  for (const [r, g, b, n] of [...bins.values()].sort((a, c) => c[3] - a[3])) {
+    const c = [r / n, g / n, b / n];
+    const near = groups.find((q) => Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]) < 60);
+    if (near) near[3] += n; else groups.push([...c, n]);
+  }
+  return groups.sort((a, c) => c[3] - a[3]).filter((q) => q[3] > total * 0.01).slice(0, limit)
+    .map((q) => hexFromRgb(Math.round(q[0]), Math.round(q[1]), Math.round(q[2])));
+}
+
 export function ToolWorkspace() {
   return useActiveTool().activeTool?.id === 'add-text' ? <TextOnImageWorkspace /> : <GenericToolWorkspace />;
 }
@@ -153,7 +190,7 @@ function GenericToolWorkspace() {
     setIsProcessing(true);
     setProgress(15);
     setSplitTiles([]);
-    setPickedColors([]);
+    if (toolId !== 'color-picker') setPickedColors([]);
 
     try {
       const baseImage = await loadImageFromFile(uploadedFile);
@@ -188,10 +225,17 @@ function GenericToolWorkspace() {
           throw new Error('Add at least one more image to join.');
         }
 
-        const gap = 24;
         const horizontal = mergeDirection === 'horizontal';
-        const totalW = horizontal ? images.reduce((sum, image) => sum + image.width, 0) + gap * (images.length - 1) : Math.max(...images.map((image) => image.width));
-        const totalH = horizontal ? Math.max(...images.map((image) => image.height)) : images.reduce((sum, image) => sum + image.height, 0) + gap * (images.length - 1);
+        // Scale every image to a shared edge so the joined strip lines up.
+        const across = Math.min(4000, Math.max(...images.map((image) => (horizontal ? image.height : image.width))));
+        const gap = Math.max(4, Math.round(across * 0.015));
+        const sized = images.map((image) => {
+          const s = across / Math.max(1, horizontal ? image.height : image.width);
+          return { image, width: Math.max(1, Math.round(image.width * s)), height: Math.max(1, Math.round(image.height * s)) };
+        });
+        const along = sized.reduce((sum, s) => sum + (horizontal ? s.width : s.height), 0) + gap * (sized.length - 1);
+        const totalW = horizontal ? along : across;
+        const totalH = horizontal ? across : along;
         // Stay inside browser canvas limits.
         const k = Math.min(1, 16000 / Math.max(totalW, totalH), Math.sqrt(40_000_000 / (totalW * totalH)));
         canvas.width = Math.round(totalW * k);
@@ -201,13 +245,13 @@ function GenericToolWorkspace() {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, totalW, totalH);
         let offset = 0;
-        images.forEach((image) => {
+        sized.forEach(({ image, width, height }) => {
           if (horizontal) {
-            ctx.drawImage(image, offset, Math.round((totalH - image.height) / 2));
-            offset += image.width + gap;
+            ctx.drawImage(image, offset, 0, width, height);
+            offset += width + gap;
           } else {
-            ctx.drawImage(image, Math.round((totalW - image.width) / 2), offset);
-            offset += image.height + gap;
+            ctx.drawImage(image, 0, offset, width, height);
+            offset += height + gap;
           }
         });
       } else {
@@ -217,8 +261,8 @@ function GenericToolWorkspace() {
 
         if (toolId === 'color-picker') {
           const sample = document.createElement('canvas');
-          sample.width = 48;
-          sample.height = 48;
+          sample.width = 96;
+          sample.height = 96;
           const sampleCtx = sample.getContext('2d');
           if (!sampleCtx) throw new Error('Canvas is not available in this browser');
           sampleCtx.drawImage(baseImage, 0, 0, sample.width, sample.height);
@@ -227,27 +271,24 @@ function GenericToolWorkspace() {
           let g = 0;
           let b = 0;
           let count = 0;
-          for (let i = 0; i < pixels.length; i += 16) {
+          for (let i = 0; i < pixels.length; i += 4) {
+            if (pixels[i + 3] < 128) continue;
             r += pixels[i];
             g += pixels[i + 1];
             b += pixels[i + 2];
             count += 1;
           }
+          if (!count) throw new Error('This image is fully transparent.');
           const average = hexFromRgb(Math.round(r / count), Math.round(g / count), Math.round(b / count));
-          const cx = Math.floor((placeX / 100) * canvas.width);
-          const cy = Math.floor((placeY / 100) * canvas.height);
-          const picked = ctx.getImageData(
-            Math.min(canvas.width - 1, Math.max(0, cx)),
-            Math.min(canvas.height - 1, Math.max(0, cy)),
-            1,
-            1,
-          ).data;
-          const center = ctx.getImageData(Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 1, 1).data;
-          setPickedColors([
-            { label: 'Clicked / marker color', value: hexFromRgb(picked[0], picked[1], picked[2]) },
+          const palette = dominantColors(pixels, 6).map((value, i) => ({ label: `Palette ${i + 1}`, value }));
+          setPickedColors((prev) => [
+            ...prev.filter((p) => p.label.startsWith('Picked')),
+            ...palette,
             { label: 'Average color', value: average },
-            { label: 'Center pixel', value: hexFromRgb(center[0], center[1], center[2]) },
           ]);
+          setProgress(100);
+          toast.success('Colors extracted.');
+          return;
         }
 
         if (toolId === 'split-image') {
@@ -332,9 +373,9 @@ function GenericToolWorkspace() {
             throw new Error('Please upload a logo image to overlay.');
           }
           const logoImage = await loadImageFromFile(logoFile);
-          const targetWidth = Math.max(16, Math.round((canvas.width * logoScale) / 100));
           const aspect = logoImage.height / Math.max(1, logoImage.width);
-          const targetHeight = Math.max(16, Math.round(targetWidth * aspect));
+          const targetWidth = Math.max(1, Math.round(Math.min(Math.max(16, (canvas.width * logoScale) / 100), canvas.height / aspect)));
+          const targetHeight = Math.max(1, Math.round(targetWidth * aspect));
           const x = Math.round(Math.max(0, Math.min(canvas.width - targetWidth, (placeX / 100) * canvas.width - targetWidth / 2)));
           const y = Math.round(Math.max(0, Math.min(canvas.height - targetHeight, (placeY / 100) * canvas.height - targetHeight / 2)));
 
@@ -429,6 +470,31 @@ function GenericToolWorkspace() {
     }
   }, [processedImage, outputFormat, toolId, uploadedFile]);
 
+  const handleDownloadTiles = useCallback(async () => {
+    try {
+      const JSZip = (await import('jszip')).default;
+      const zip = new JSZip();
+      splitTiles.forEach((tile, index) => {
+        const mime = /^data:image\/(\w+)/.exec(tile)?.[1] ?? 'png';
+        zip.file(`tile-${String(index + 1).padStart(2, '0')}.${mime === 'jpeg' ? 'jpg' : mime}`, tile.split(',')[1] || '', { base64: true });
+      });
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const url = URL.createObjectURL(blob);
+      const base = uploadedFile?.name?.replace(/\.[^.]+$/, '') || 'split-image';
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${base}-tiles.zip`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast.success('Downloaded all split tiles (.zip)');
+      recordDownloadSuccess();
+    } catch {
+      toast.error('Failed to bundle tiles into ZIP');
+    }
+  }, [splitTiles, uploadedFile]);
+
   const handleReset = useCallback(() => {
     revokeProcessedBlobUrl();
     reset();
@@ -456,6 +522,8 @@ function GenericToolWorkspace() {
     const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
     setPlaceX(Math.round(x));
     setPlaceY(Math.round(y));
+    // The old result no longer matches the chosen spot.
+    if (needsPlacement) setProcessedImage(null);
     if (isColorPicker && uploadedFile) {
       // Sample immediately for better UX
       void (async () => {
@@ -470,19 +538,28 @@ function GenericToolWorkspace() {
           const px = Math.min(img.width - 1, Math.max(0, Math.floor((x / 100) * img.width)));
           const py = Math.min(img.height - 1, Math.max(0, Math.floor((y / 100) * img.height)));
           const d = ctx.getImageData(px, py, 1, 1).data;
+          if (d[3] === 0) {
+            toast.message('That spot is transparent.');
+            return;
+          }
           const hex = hexFromRgb(d[0], d[1], d[2]);
           setPickedColors((prev) => {
-            const next = [{ label: `Picked (${px},${py})`, value: hex }, ...prev.filter((p) => !p.label.startsWith('Picked'))];
-            return next.slice(0, 6);
+            const label = `Picked (${px},${py})`;
+            const history = prev.filter((p) => p.label.startsWith('Picked') && p.label !== label).slice(0, 5);
+            return [{ label, value: hex }, ...history, ...prev.filter((p) => !p.label.startsWith('Picked'))];
           });
-          await navigator.clipboard?.writeText(hex);
-          toast.success(`Picked ${hex.toUpperCase()} (copied)`);
+          try {
+            await navigator.clipboard.writeText(hex);
+            toast.success(`Picked ${hex.toUpperCase()} (copied)`);
+          } catch {
+            toast.success(`Picked ${hex.toUpperCase()}`);
+          }
         } catch {
           // ignore
         }
       })();
     }
-  }, [isColorPicker, loadImageFromFile, needsPlacement, uploadedFile]);
+  }, [isColorPicker, loadImageFromFile, needsPlacement, setProcessedImage, uploadedFile]);
 
   const getToolIcon = () => {
     if (toolId.includes('rotate')) return RotateCw;
@@ -511,7 +588,7 @@ function GenericToolWorkspace() {
         onReset={handleReset}
       >
         {processedImage && (
-          <Button onClick={handleDownload} className="gap-2 btn-premium rounded-xl">
+          <Button onClick={toolId === 'split-image' ? handleDownloadTiles : handleDownload} className="gap-2 btn-premium rounded-xl">
             <Download className="w-4 h-4" />
             Download
           </Button>
@@ -525,7 +602,7 @@ function GenericToolWorkspace() {
           <FileUpload accept={activeTool?.id.includes('pdf-') ? '.pdf' : 'image/*'} />
 
           {/* Interactive stage: click/drag to place text, logo, watermark, or pick color */}
-          {previewUrl && (needsPlacement || isColorPicker) ? (
+          {previewUrl && (needsPlacement || isColorPicker) && !(toolId === 'watermark' && watermarkStyle === 'diagonal') ? (
             <div className="overflow-hidden rounded-2xl border border-border/50 bg-card shadow-lg">
               <div className="border-b border-border/40 bg-gradient-to-r from-primary/5 to-transparent px-4 py-3">
                 <h3 className="text-sm font-semibold">
@@ -615,9 +692,9 @@ function GenericToolWorkspace() {
                   <Badge className="bg-green-500/10 text-green-600 dark:text-green-400 hover:bg-green-500/20">
                     Complete
                   </Badge>
-                  <Button size="sm" className="btn-premium rounded-xl gap-1.5" onClick={handleDownload}>
+                  <Button size="sm" className="btn-premium rounded-xl gap-1.5" onClick={toolId === 'split-image' ? handleDownloadTiles : handleDownload}>
                     <Download className="h-3.5 w-3.5" />
-                    Download
+                    {toolId === 'split-image' ? 'Download tiles (.zip)' : 'Download'}
                   </Button>
                 </div>
               </div>
@@ -642,13 +719,14 @@ function GenericToolWorkspace() {
                   <button
                     key={color.label}
                     type="button"
-                    onClick={() => navigator.clipboard?.writeText(color.value)}
+                    onClick={() => { navigator.clipboard?.writeText(color.value).then(() => toast.success(`Copied ${color.value.toUpperCase()}`), () => undefined); }}
                     className="flex items-center gap-3 rounded-xl border border-border/60 bg-background/75 p-3 text-left transition-colors hover:border-primary/30"
                   >
-                    <span className="h-10 w-10 rounded-lg border border-border" style={{ backgroundColor: color.value }} />
+                    <span className="h-10 w-10 shrink-0 rounded-lg border border-border" style={{ backgroundColor: color.value }} />
                     <span>
                       <span className="block text-sm font-semibold">{color.label}</span>
-                      <span className="font-mono text-sm text-muted-foreground">{color.value.toUpperCase()}</span>
+                      <span className="block font-mono text-sm text-muted-foreground">{color.value.toUpperCase()}</span>
+                      <span className="block font-mono text-xs text-muted-foreground">{colorFormats(color.value)}</span>
                     </span>
                   </button>
                 ))}
@@ -666,30 +744,7 @@ function GenericToolWorkspace() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={async () => {
-                    try {
-                      const JSZip = (await import('jszip')).default;
-                      const zip = new JSZip();
-                      const ext = outputFormat === 'jpg' ? 'jpg' : outputFormat;
-                      splitTiles.forEach((tile, index) => {
-                        const base64 = tile.split(',')[1] || '';
-                        zip.file(`tile-${index + 1}.${ext}`, base64, { base64: true });
-                      });
-                      const blob = await zip.generateAsync({ type: 'blob' });
-                      const url = URL.createObjectURL(blob);
-                      const base = uploadedFile?.name?.replace(/\.[^.]+$/, '') || 'split-image';
-                      const link = document.createElement('a');
-                      link.href = url;
-                      link.download = `${base}-tiles.zip`;
-                      document.body.appendChild(link);
-                      link.click();
-                      link.remove();
-                      setTimeout(() => URL.revokeObjectURL(url), 1000);
-                      toast.success('Downloaded all split tiles (.zip)');
-                    } catch {
-                      toast.error('Failed to bundle tiles into ZIP');
-                    }
-                  }}
+                  onClick={handleDownloadTiles}
                 >
                   Download tiles (.zip)
                 </Button>
@@ -699,11 +754,11 @@ function GenericToolWorkspace() {
                   <a
                     key={index}
                     href={tile}
-                    download={`tile-${index + 1}.${outputFormat === 'jpg' ? 'jpg' : outputFormat}`}
+                    download={`tile-${index + 1}.${(/^data:image\/(\w+)/.exec(tile)?.[1] ?? 'png').replace('jpeg', 'jpg')}`}
                     title={`Download tile ${index + 1}`}
                     className="group relative block overflow-hidden rounded-lg border border-border"
                   >
-                    <img src={tile} alt={`Split tile ${index + 1}`} className="aspect-square w-full object-cover" />
+                    <img src={tile} alt={`Split tile ${index + 1}`} className="block h-auto w-full" />
                   </a>
                 ))}
               </div>
@@ -818,7 +873,7 @@ function GenericToolWorkspace() {
 
                   {toolId === 'color-picker' && (
                     <p className="rounded-xl border border-border/60 bg-background/75 p-3 text-sm text-muted-foreground">
-                      Click anywhere on the image to sample a color (copied to clipboard). Apply Changes also exports average + center colors.
+                      Click anywhere on the image to sample a color (copied to clipboard). Extract colors finds the main palette and the average color.
                     </p>
                   )}
 
@@ -996,10 +1051,12 @@ function GenericToolWorkspace() {
               Tips
             </h4>
             <ul className="text-sm text-muted-foreground space-y-2">
+              {showRotateFlip && (
               <li className="flex items-start gap-2">
                 <ChevronRight className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
                 <span>Combine rotation and flip for different orientations</span>
               </li>
+              )}
               <li className="flex items-start gap-2">
                 <ChevronRight className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
                 <span>Use PNG for images with transparency</span>

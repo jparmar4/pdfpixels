@@ -117,7 +117,7 @@ export function AmazonFbaLabelWorkspace() {
       if ((mode === 'fnsku-30up' || mode === 'custom-grid') && skipEmptySlots) {
         try {
           const pdfjs = await import('pdfjs-dist');
-          pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+          pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
           const jsDoc = await pdfjs.getDocument({
             data: new Uint8Array(buf.slice(0)),
             cMapUrl: '/pdfjs/cmaps/',

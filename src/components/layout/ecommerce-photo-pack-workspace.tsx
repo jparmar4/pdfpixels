@@ -58,7 +58,8 @@ async function isolateProductCutout(file: File): Promise<{ blob: Blob; engine: s
   const normalized = await normalizeHeicFile(file);
   try {
     const controller = new AbortController();
-    const tid = window.setTimeout(() => controller.abort(), 12_000);
+    // The server may spend up to ~25s on the high-quality model before it falls back.
+    const tid = window.setTimeout(() => controller.abort(), 60_000);
     const fd = new FormData();
     fd.append('image', normalized);
     fd.append('tool', 'remove-background');
@@ -83,8 +84,9 @@ async function isolateProductCutout(file: File): Promise<{ blob: Blob; engine: s
       el.onerror = () => reject(new Error('Could not decode product image'));
       el.src = url;
     });
-    const w = Math.min(2000, img.naturalWidth || 800);
-    const h = Math.min(2000, img.naturalHeight || 800);
+    const fit = Math.min(1, 2000 / Math.max(img.naturalWidth || 800, img.naturalHeight || 800));
+    const w = Math.max(1, Math.round((img.naturalWidth || 800) * fit));
+    const h = Math.max(1, Math.round((img.naturalHeight || 800) * fit));
     const canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;
@@ -109,6 +111,35 @@ async function isolateProductCutout(file: File): Promise<{ blob: Blob; engine: s
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+/** Bounds of the visible product, so empty margins don't shrink it in the frame. */
+function subjectBounds(img: HTMLImageElement) {
+  const iw = img.naturalWidth || 1;
+  const ih = img.naturalHeight || 1;
+  const full = { x: 0, y: 0, w: iw, h: ih };
+  const k = Math.min(1, 800 / Math.max(iw, ih));
+  const canvas = document.createElement('canvas');
+  const w = (canvas.width = Math.max(1, Math.round(iw * k)));
+  const h = (canvas.height = Math.max(1, Math.round(ih * k)));
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return full;
+  ctx.drawImage(img, 0, 0, w, h);
+  const { data } = ctx.getImageData(0, 0, w, h);
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (data[(y * w + x) * 4 + 3] <= 40) continue;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  }
+  if (x1 < x0 || (x1 - x0) * (y1 - y0) < w * h * 0.005) return full;
+  const sx = Math.max(0, ((x0 - 1) / w) * iw);
+  const sy = Math.max(0, ((y0 - 1) / h) * ih);
+  return { x: sx, y: sy, w: Math.min(iw, ((x1 + 2) / w) * iw) - sx, h: Math.min(ih, ((y1 + 2) / h) * ih) - sy };
 }
 
 export function EcommercePhotoPackWorkspace() {
@@ -198,6 +229,7 @@ export function EcommercePhotoPackWorkspace() {
       const JSZip = (await import('jszip')).default;
       const zip = new JSZip();
       const created: GeneratedAsset[] = [];
+      const box = subjectBounds(img);
 
       try {
         for (let i = 0; i < MARKETPLACE_SPECS.length; i += 1) {
@@ -211,13 +243,11 @@ export function EcommercePhotoPackWorkspace() {
           ctx.fillStyle = '#FFFFFF';
           ctx.fillRect(0, 0, spec.width, spec.height);
 
-          const scale = Math.min(
-            (spec.width * 0.86) / Math.max(1, img.naturalWidth),
-            (spec.height * 0.86) / Math.max(1, img.naturalHeight),
-          );
-          const dw = img.naturalWidth * scale;
-          const dh = img.naturalHeight * scale;
-          ctx.drawImage(img, (spec.width - dw) / 2, (spec.height - dh) / 2, dw, dh);
+          const scale = Math.min((spec.width * 0.86) / Math.max(1, box.w), (spec.height * 0.86) / Math.max(1, box.h));
+          const dw = box.w * scale;
+          const dh = box.h * scale;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, box.x, box.y, box.w, box.h, (spec.width - dw) / 2, (spec.height - dh) / 2, dw, dh);
 
           const outBlob = await new Promise<Blob>((resolve, reject) =>
             canvas.toBlob(
@@ -226,7 +256,9 @@ export function EcommercePhotoPackWorkspace() {
               0.9,
             ),
           );
-          zip.file(spec.fileName, outBlob);
+          // Browsers without WebP encoding return PNG; keep the extension truthful.
+          const fileName = outBlob.type && outBlob.type !== spec.mime ? spec.fileName.replace(/\.\w+$/, `.${outBlob.type.split('/')[1]}`) : spec.fileName;
+          zip.file(fileName, outBlob);
 
           // Generate a lightweight 420px UI card preview so browsers don't decode six 4K bitmaps simultaneously
           const maxSide = 420;
@@ -245,7 +277,7 @@ export function EcommercePhotoPackWorkspace() {
           canvas.height = 0;
 
           created.push({
-            spec,
+            spec: { ...spec, fileName },
             previewUrl,
             size: outBlob.size,
             blob: outBlob,

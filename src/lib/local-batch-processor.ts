@@ -177,6 +177,55 @@ async function processImageWithOffscreenCanvas(input: BatchProcessInput): Promis
   }
 }
 
+/** Re-encodes embedded JPEG photos, which hold most of the bytes in large PDFs. */
+async function recompressPdfJpegs(pdf: import('pdf-lib').PDFDocument, quality: number): Promise<number> {
+  if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap !== 'function') return 0;
+  const { PDFName, PDFNumber, PDFRawStream, PDFArray, PDFDict } = await import('pdf-lib');
+  const N = (s: string) => PDFName.of(s);
+  const maxEdge = quality >= 0.85 ? 2400 : quality >= 0.7 ? 1800 : 1300;
+  let changed = 0;
+  for (const [ref, obj] of pdf.context.enumerateIndirectObjects()) {
+    if (!(obj instanceof PDFRawStream) || obj.contents.length < 20_000) continue;
+    const dict = obj.dict;
+    if (dict.lookup(N('Subtype')) !== N('Image') || dict.lookup(N('Filter')) !== N('DCTDecode')) continue;
+    if (dict.has(N('Decode')) || dict.has(N('Mask')) || dict.has(N('ImageMask'))) continue;
+    const space = dict.lookup(N('ColorSpace'));
+    let components = space === N('DeviceRGB') ? 3 : space === N('DeviceGray') ? 1 : 0;
+    if (space instanceof PDFArray && space.lookup(0) === N('ICCBased')) {
+      const icc = space.lookup(1);
+      const n = icc instanceof PDFRawStream ? icc.dict.lookup(N('N')) : icc instanceof PDFDict ? icc.lookup(N('N')) : undefined;
+      components = n instanceof PDFNumber ? n.asNumber() : 0;
+    }
+    if (components !== 1 && components !== 3) continue;
+    try {
+      const bitmap = await createImageBitmap(new Blob([obj.contents as BlobPart], { type: 'image/jpeg' }));
+      const width = (dict.lookup(N('Width')) as import('pdf-lib').PDFNumber).asNumber();
+      const height = (dict.lookup(N('Height')) as import('pdf-lib').PDFNumber).asNumber();
+      // PDF ignores EXIF rotation; skip images the browser turned anyway.
+      if (bitmap.width !== width || bitmap.height !== height) { bitmap.close(); continue; }
+      const scale = Math.min(1, maxEdge / Math.max(width, height));
+      const w = Math.max(1, Math.round(width * scale));
+      const h = Math.max(1, Math.round(height * scale));
+      const canvas = new OffscreenCanvas(w, h);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) { bitmap.close(); return changed; }
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bitmap, 0, 0, w, h);
+      bitmap.close();
+      const { buffer, mime } = await encodeCanvas(canvas, 'image/jpeg', Math.min(0.9, Math.max(0.4, quality - 0.1)));
+      if (mime !== 'image/jpeg' || buffer.byteLength > obj.contents.length * 0.9) continue;
+      dict.set(N('Width'), PDFNumber.of(w));
+      dict.set(N('Height'), PDFNumber.of(h));
+      dict.set(N('ColorSpace'), N('DeviceRGB'));
+      dict.set(N('BitsPerComponent'), PDFNumber.of(8));
+      dict.delete(N('DecodeParms'));
+      pdf.context.assign(ref, PDFRawStream.of(dict, new Uint8Array(buffer)));
+      changed++;
+    } catch { /* keep the original image */ }
+  }
+  return changed;
+}
+
 async function processPdfInBrowser(input: BatchProcessInput): Promise<BatchProcessOutput> {
   const { PDFDocument, StandardFonts, degrees, rgb } = await import('pdf-lib');
   if (input.options.operation === 'convert') throw new Error('Conversion applies to images only');
@@ -188,6 +237,8 @@ async function processPdfInBrowser(input: BatchProcessInput): Promise<BatchProce
   }
 
   const totalPages = pdf.getPageCount();
+  let recompressed = 0;
+  if (options.operation === 'compress') recompressed = await recompressPdfJpegs(pdf, options.quality);
   if (options.operation === 'watermark') {
     const font = await pdf.embedFont(StandardFonts.HelveticaBold);
     const { createPdfTextWriter } = await import('@/lib/pdf-unicode-text');
@@ -260,7 +311,7 @@ async function processPdfInBrowser(input: BatchProcessInput): Promise<BatchProce
         ? `Bates stamped (${totalPages} pg)`
         : options.operation === 'watermark'
           ? `Watermarked (${totalPages} pg)`
-          : `PDF stream optimized (${totalPages} pg)`,
+          : recompressed ? `Compressed ${recompressed} image(s) (${totalPages} pg)` : `PDF stream optimized (${totalPages} pg)`,
   };
 }
 

@@ -118,9 +118,15 @@ export function PDFOcrWorkspace() {
         try {
           const { extractPdfTextClient } = await import('@/lib/client-pdf-text');
           extracted = await extractPdfTextClient(pdfBytes);
-        } catch (extractError) {
-          URL.revokeObjectURL(pdfUrl);
-          throw extractError;
+        } catch {
+          // The searchable PDF is already done; never throw it away over the text preview.
+          extracted = { text: '', pageCount: 0 };
+          try {
+            const textForm = new FormData();
+            textForm.append('file', new File([pdfCopy], 'ocr.pdf', { type: 'application/pdf' }));
+            const textRes = await fetchWithUploadProgress('/api/pdf/to-text', textForm, () => {});
+            if (textRes.ok) extracted = await textRes.json();
+          } catch { /* keep the PDF download available */ }
         }
         const text = extracted.text;
         const usedOcr = res.headers.get('x-ocr-used') === 'true';
@@ -315,7 +321,7 @@ export function PDFOcrWorkspace() {
               <Button size="sm" onClick={handleDownloadPdf} disabled={!result} className="gap-1.5 text-xs">
                 <Download className="w-3.5 h-3.5" /> {copy.downloadPdf}
               </Button>
-              <Button size="sm" variant="outline" onClick={handleDownloadTxt} disabled={!result} className="gap-1.5 text-xs">
+              <Button size="sm" variant="outline" onClick={handleDownloadTxt} disabled={!result?.text} className="gap-1.5 text-xs">
                 <Download className="w-3.5 h-3.5" /> TXT
               </Button>
               <Button

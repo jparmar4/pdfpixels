@@ -39,7 +39,30 @@ interface CompareStats {
   similarity: number;
 }
 
+type DiffRow = DiffItem | { type: 'gap'; count: number };
+
+/** Keeps changed lines with a little context and folds long unchanged stretches. */
+function collapseUnchanged(items: DiffItem[], context = 2): DiffRow[] {
+  if (!items.some((d) => d.type !== 'unchanged')) return items;
+  const keep = items.map(() => false);
+  items.forEach((d, i) => {
+    if (d.type === 'unchanged') return;
+    for (let k = Math.max(0, i - context); k <= Math.min(items.length - 1, i + context); k++) keep[k] = true;
+  });
+  const rows: DiffRow[] = [];
+  for (let i = 0; i < items.length; ) {
+    if (keep[i]) { rows.push(items[i++]); continue; }
+    let j = i;
+    while (j < items.length && !keep[j]) j++;
+    if (j - i < 4) rows.push(...items.slice(i, j));
+    else rows.push({ type: 'gap', count: j - i });
+    i = j;
+  }
+  return rows;
+}
+
 export function ComparePdfWorkspace() {
+  const [showAllLines, setShowAllLines] = useState(false);
   const { activeTool } = useActiveTool();
   const [fileA, setFileA] = useState<File | null>(null);
   const [fileB, setFileB] = useState<File | null>(null);
@@ -77,7 +100,7 @@ export function ComparePdfWorkspace() {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, layers.width, layers.height);
 
-    ctx.globalAlpha = Math.max(0, Math.min(1, 1 - onionOpacity / 100));
+    ctx.globalAlpha = 1;
     ctx.drawImage(layers.canvasA, 0, 0);
     ctx.globalAlpha = Math.max(0, Math.min(1, onionOpacity / 100));
     ctx.drawImage(layers.canvasB, 0, 0);
@@ -99,7 +122,7 @@ export function ComparePdfWorkspace() {
     setIsRenderingVisual(true);
     try {
       const pdfjs = await import('pdfjs-dist');
-      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
       const [bufA, bufB] = await Promise.all([fileA.arrayBuffer(), fileB.arrayBuffer()]);
       const [docA, docB] = await Promise.all([
         pdfjs.getDocument({ data: new Uint8Array(bufA), cMapUrl: '/pdfjs/cmaps/', cMapPacked: true, standardFontDataUrl: '/pdfjs/standard_fonts/' }).promise,
@@ -278,8 +301,8 @@ export function ComparePdfWorkspace() {
       <ToolLimitNotice
         limits={[
           'Upload 2 PDF documents · Original (Baseline) vs. Revised',
-          'Word-level and sentence-level redline highlighting (Green/Red)',
-          '100% private in-memory document comparison',
+          'Line-by-line redline highlighting (Green/Red)',
+          'Text diff runs on our server; visual diff stays in your browser',
         ]}
       />
 
@@ -427,9 +450,14 @@ export function ComparePdfWorkspace() {
                   </div>
 
                   <div className="bg-card border rounded-2xl shadow-sm overflow-hidden">
-                    <div className="p-4 border-b bg-muted/30 flex items-center justify-between">
+                    <div className="p-4 border-b bg-muted/30 flex flex-wrap items-center justify-between gap-2">
                       <span className="font-semibold text-xs">Redline Text Comparison View</span>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {stats.additions + stats.deletions > 0 && (
+                          <Button size="sm" variant="outline" aria-pressed={showAllLines} onClick={() => setShowAllLines((v) => !v)} className="h-8 text-xs">
+                            {showAllLines ? 'Show changes only' : 'Show all lines'}
+                          </Button>
+                        )}
                         <Button size="sm" variant="outline" onClick={handleCopyDiff} className="h-8 gap-1.5 text-xs">
                           {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                           {copied ? 'Copied' : 'Copy Redline'}
@@ -441,7 +469,14 @@ export function ComparePdfWorkspace() {
                     </div>
 
                     <div className="p-6 max-h-[500px] overflow-y-auto font-mono text-xs space-y-1.5 bg-background select-text">
-                      {diffItems.map((item, idx) => {
+                      {(showAllLines ? diffItems : collapseUnchanged(diffItems)).map((item, idx) => {
+                        if (item.type === 'gap') {
+                          return (
+                            <button key={idx} type="button" onClick={() => setShowAllLines(true)} className="w-full rounded bg-muted/50 px-2 py-1.5 text-center text-muted-foreground hover:text-foreground">
+                              {`… ${item.count} unchanged lines …`}
+                            </button>
+                          );
+                        }
                         if (item.type === 'added') {
                           return (
                             <div key={idx} className="p-2 rounded bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-l-4 border-emerald-500 flex items-start gap-2">

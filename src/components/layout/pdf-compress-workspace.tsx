@@ -137,6 +137,11 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
   const [customTargetKb, setCustomTargetKb] = useState<string>('');
   const effectiveTargetKb = presetTargetKb ?? (Number(customTargetKb) >= 50 ? Math.round(Number(customTargetKb)) : undefined);
   const targetBytes = effectiveTargetKb ? effectiveTargetKb * 1024 : undefined;
+  // The server picks the quality itself when a file has to shrink to a target.
+  const autoTarget = Boolean(targetBytes && uploadedFile && uploadedFile.size > targetBytes);
+  const targetLabel = effectiveTargetKb
+    ? effectiveTargetKb >= 1024 && effectiveTargetKb % 1024 === 0 ? `${effectiveTargetKb / 1024} MB` : `${effectiveTargetKb} KB`
+    : '';
 
   const [mode, setMode] = useState<'single' | 'batch'>('single');
   const [batchFiles, setBatchFiles] = useState<File[]>([]);
@@ -228,6 +233,9 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
           const errorJson = JSON.parse(errorText);
           message = errorJson?.error || message;
           forceAvailable = Boolean(errorJson?.canForce);
+          if (forceAvailable && targetBytes && Number(errorJson?.after) > 0) {
+            message = copy.targetMiss(formatSize(Number(errorJson.after)));
+          }
         } catch {
           message = errorText || message;
         }
@@ -249,7 +257,7 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
         }
         return {
           pdfUrl,
-          level: compressionLevel,
+          level: (responseHeaders.get('x-compress-level') as CompressionLevel | null) || compressionLevel,
           originalSize,
           processedSize,
           savedPercent,
@@ -307,11 +315,11 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
     setResult(null);
     setErrorMessage(null);
     setCanForce(false);
-    setCompressionLevel('recommended');
+    setCompressionLevel(preset ? preset.defaultLevel : 'recommended');
     setCustomTargetKb('');
     setPdfMeta(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [reset, result]);
+  }, [preset, reset, result]);
 
   const handleAddBatchFiles = useCallback((incoming: FileList | null) => {
     if (!incoming?.length) return;
@@ -718,14 +726,14 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
                   <FileText className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-foreground">{copy.chooseQuality}</h3>
+                  <h3 className="text-lg font-bold text-foreground">{autoTarget ? copy.targetAutoTitle : copy.chooseQuality}</h3>
                   <p className="text-sm leading-6 text-muted-foreground">
-                    {copy.chooseQualityBody}
+                    {autoTarget ? copy.targetAutoBody : copy.chooseQualityBody}
                   </p>
                 </div>
               </div>
 
-              <div className="grid gap-3 md:grid-cols-3">
+              {autoTarget ? null : <div className="grid gap-3 md:grid-cols-3">
                 {compressionLevels.map((level) => (
                   <button
                     key={level.value}
@@ -744,7 +752,7 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
                     </p>
                   </button>
                 ))}
-              </div>
+              </div>}
 
               {!targetPreset && (
                 <div className="mt-5 rounded-2xl border border-border/60 bg-background/70 p-4 space-y-3">
@@ -784,7 +792,7 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
                       id="custom-target-kb"
                       type="number"
                       min={50}
-                      max={51200}
+                      max={10240}
                       placeholder={copy.targetPlaceholder}
                       value={customTargetKb}
                       onChange={(e) => setCustomTargetKb(e.target.value)}
@@ -795,20 +803,24 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
                 </div>
               )}
 
-              <div className="mt-5 flex items-start gap-2 rounded-2xl border border-border/50 bg-muted/30 p-3 text-sm text-muted-foreground">
+              {autoTarget ? null : <div className="mt-5 flex items-start gap-2 rounded-2xl border border-border/50 bg-muted/30 p-3 text-sm text-muted-foreground">
                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                 <p>
                   <span className="font-semibold text-foreground">{activeLevel.dpiHint}.</span>{' '}
                   {copy.alreadyOptimized}
                 </p>
-              </div>
+              </div>}
             </div>
 
             <div className="rounded-[1.75rem] border border-border/60 bg-card/75 p-6 shadow-premium backdrop-blur-sm">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">{copy.currentSelection}</p>
-              <h3 className="mt-2 text-xl font-bold text-foreground">{activeLevel.title}</h3>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">{activeLevel.description}</p>
-              <p className="mt-3 text-xs font-medium text-muted-foreground">{activeLevel.qualityHint}</p>
+              <h3 className="mt-2 text-xl font-bold text-foreground">{autoTarget ? `≤ ${targetLabel}` : activeLevel.title}</h3>
+              {autoTarget ? null : (
+                <>
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">{activeLevel.description}</p>
+                  <p className="mt-3 text-xs font-medium text-muted-foreground">{activeLevel.qualityHint}</p>
+                </>
+              )}
 
               <Button
                 className="btn-premium mt-6 h-12 w-full rounded-2xl text-sm font-bold"
@@ -858,7 +870,7 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
                   {copy.downloadBest}
                 </Button>
               ) : null}
-              {compressionLevel !== 'extreme' ? (
+              {compressionLevel !== 'extreme' && !autoTarget ? (
                 <Button
                   size="sm"
                   variant="outline"
@@ -871,7 +883,7 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
                   {copy.switchSmallest}
                 </Button>
               ) : null}
-              {compressionLevel !== 'less' ? (
+              {compressionLevel !== 'less' && !autoTarget ? (
                 <Button
                   size="sm"
                   variant="outline"
@@ -967,7 +979,7 @@ export function CompressPDFWorkspace({ targetPreset }: CompressPDFWorkspaceProps
       {uploadedFile && !result ? (
         <div data-mobile-cta="" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 backdrop-blur md:hidden">
           <Button className="btn-premium h-11 w-full" onClick={handleProcess} disabled={isProcessing}>
-            {isProcessing ? `${statusText} · ${Math.round(progress)}%` : `${copy.compressPdf} (${activeLevel.title})`}
+            {isProcessing ? `${statusText} · ${Math.round(progress)}%` : `${copy.compressPdf} (${autoTarget ? `≤ ${targetLabel}` : activeLevel.title})`}
           </Button>
         </div>
       ) : null}

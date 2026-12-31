@@ -4,7 +4,6 @@ import { notFound } from 'next/navigation';
 import { ToolPageClient } from '@/components/layout/tool-page-client';
 import { getToolMeta } from '@/lib/tools-data';
 import { AdUnit } from '@/components/ads/ad-unit';
-import { hasInlineFileUploadAd } from '@/lib/tool-upload-layout';
 import { SetHtmlLang } from '@/components/seo/set-html-lang';
 import {
   getLocalePack,
@@ -236,38 +235,36 @@ export async function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; 
       <div className="mx-auto w-full max-w-[1440px] xl:grid xl:grid-cols-[minmax(0,1fr)_188px] xl:gap-5 xl:items-start xl:px-4">
         <div className="min-w-0">
           <ToolPageClient toolId={tool.id} toolMeta={getToolMeta(tool.id)} toolName={copy.name} toolDescription={copy.description} locale={locale} />
-          {/* Engagement + Monetization Studio Dock: avoid duplicating 300x250 when FileUpload mounts it inline */}
-          <div className="container mx-auto px-4 lg:px-8 max-w-5xl my-3">
-            {(() => {
-              const showDockRect = !hasInlineFileUploadAd(tool.id);
-              return (
-                <div
-                  className={`grid gap-5 rounded-3xl border border-border/55 bg-card/80 p-4 sm:p-5 shadow-soft backdrop-blur-sm ${
-                    showDockRect ? 'md:grid-cols-[minmax(0,1fr)_324px] md:items-center' : ''
-                  }`}
-                >
-                  <div className="min-w-0 space-y-3">
-                    <p className="inline-flex items-center rounded-full border border-primary/20 bg-primary/8 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-primary">
-                      {pack.hubLabel}
-                    </p>
-                    <p className="text-lg font-extrabold tracking-tight text-foreground">{pack.relatedHeading}</p>
-                    <nav className={`grid gap-2 sm:grid-cols-2 ${showDockRect ? '' : 'lg:grid-cols-4'}`}>
-                      {siblings.slice(0, 4).map((item) => (
-                        <Link
-                          key={`near-${item}`}
-                          href={`/${locale}/tools/${item}`}
-                          className="group flex items-center justify-between gap-2 rounded-2xl border border-border/55 bg-background/80 px-3.5 py-2.5 text-xs font-bold text-foreground transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:text-primary hover:shadow-sm"
-                        >
-                          <span className="truncate">{getLocalizedTool(locale, item)?.name}</span>
-                          <span className="text-muted-foreground group-hover:text-primary" aria-hidden="true">→</span>
-                        </Link>
-                      ))}
-                    </nav>
-                  </div>
-                  {showDockRect && <AdUnit placement="tool-rectangle" eager />}
-                </div>
-              );
-            })()}
+          <section aria-labelledby="localized-tool-answer" className="container mx-auto max-w-5xl px-4 pt-2 lg:px-8">
+            <h2 id="localized-tool-answer" className="text-base font-bold tracking-tight text-foreground">
+              {pack.aboutTitle(copy.name)}
+            </h2>
+            <p id="direct-answer" className="mt-1.5 max-w-3xl text-sm leading-6 text-muted-foreground">
+              {copy.intro}
+            </p>
+          </section>
+          <div className="container mx-auto px-4 lg:px-8 max-w-5xl my-6">
+            <div className="grid gap-5 rounded-3xl border border-border/55 bg-card/80 p-4 sm:p-5 shadow-soft backdrop-blur-sm md:grid-cols-[minmax(0,1fr)_324px] md:items-center">
+              <div className="min-w-0 space-y-3">
+                <p className="inline-flex items-center rounded-full border border-primary/20 bg-primary/8 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-primary">
+                  {pack.hubLabel}
+                </p>
+                <p className="text-lg font-extrabold tracking-tight text-foreground">{pack.relatedHeading}</p>
+                <nav className="grid gap-2 sm:grid-cols-2">
+                  {siblings.slice(0, 4).map((item) => (
+                    <Link
+                      key={`near-${item}`}
+                      href={`/${locale}/tools/${item}`}
+                      className="group flex items-center justify-between gap-2 rounded-2xl border border-border/55 bg-background/80 px-3.5 py-2.5 text-xs font-bold text-foreground transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:text-primary hover:shadow-sm"
+                    >
+                      <span className="truncate">{getLocalizedTool(locale, item)?.name}</span>
+                      <span className="text-muted-foreground group-hover:text-primary" aria-hidden="true">→</span>
+                    </Link>
+                  ))}
+                </nav>
+              </div>
+              <AdUnit placement="tool-rectangle" />
+            </div>
           </div>
         </div>
         <aside
@@ -283,7 +280,6 @@ export async function LocalizedToolPage({ locale, slug }: { locale: LocaleCode; 
           <div className="min-w-0 space-y-10">
             <section className="rounded-[2rem] border border-border/60 bg-card/75 p-6 md:p-8 shadow-soft space-y-5">
               <h2 className="text-2xl font-bold tracking-tight text-foreground">{copy.howTitle}</h2>
-              <p className="text-sm md:text-base leading-7 text-muted-foreground">{copy.intro}</p>
               <ol className="grid gap-3 md:grid-cols-3 pt-2">
                 {copy.steps.map((step, idx) => (
                   <li key={step} className="rounded-2xl border border-border/50 bg-background/80 p-4 text-sm leading-6 text-foreground">

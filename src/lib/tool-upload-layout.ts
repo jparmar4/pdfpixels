@@ -1,12 +1,10 @@
 /**
- * Pure, server-safe lookup separating tools that mount the shared `<FileUpload />`
- * component (which renders the middle `300x250` `tool-rectangle` ad inline beneath
- * Upload / Paste / Sample) from custom multi-file or form-based workspaces (which
- * display that single `300x250` slot inside the Studio Dock below the workspace).
+ * Pure, server-safe lookup of tools that use a custom upload workspace instead of
+ * the shared `<FileUpload />`. Display ads stay below the finished workspace so
+ * they are separated from Upload, Paste, Sample, and Download controls.
  *
  * Kept intentionally free of client-only Zustand/DOM imports so Server Components
- * (`tools/[slug]/page.tsx`, `localized-tool-page.tsx`) never pull client store
- * modules across the RSC/webpack boundary.
+ * never pull client store modules across the RSC/webpack boundary.
  */
 const CUSTOM_UPLOAD_TOOL_IDS = new Set([
   'pdf-merge',

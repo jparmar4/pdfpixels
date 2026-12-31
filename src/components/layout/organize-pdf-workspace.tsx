@@ -93,7 +93,7 @@ export function OrganizePdfWorkspace() {
         import('pdf-lib'),
         import('pdfjs-dist'),
       ]);
-      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
 
       const newSources = new Map(sources);
       const addedItems: PageItem[] = [];
@@ -307,6 +307,13 @@ export function OrganizePdfWorkspace() {
           copied.setRotation(degrees((((currentRot + item.rotation) % 360) + 360) % 360));
         }
         outDoc.addPage(copied);
+      }
+
+      const first = [...sources.values()][0];
+      if (first) {
+        const { copyPdfMetadata } = await import('@/lib/pdf-metadata-edit');
+        const srcDoc = await PDFDocument.load(first.bytes.slice(0), { ignoreEncryption: true });
+        copyPdfMetadata(srcDoc, outDoc);
       }
 
       const bytes = await outDoc.save();

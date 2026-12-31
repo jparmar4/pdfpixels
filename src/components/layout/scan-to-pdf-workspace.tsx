@@ -17,7 +17,7 @@ import { ToolLimitNotice } from './tool-limit-notice';
 import { PostDownloadPanel } from '@/components/layout/post-download-panel';
 import { recordDownloadSuccess } from '@/lib/ads-config';
 import { toast } from 'sonner';
-import { enhanceScan } from '@/lib/scan-enhance';
+import { enhanceScan, straightenScan } from '@/lib/scan-enhance';
 
 type Enhancement = 'original' | 'gray' | 'boosted' | 'bw';
 type PageMode = 'fit' | 'letter' | 'a4';
@@ -117,9 +117,13 @@ export function ScanToPdfWorkspace() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    applyEnhancement(ctx, enhancement);
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
-    setPages((prev) => [...prev, { id: nextIdRef.current++, dataUrl, width: canvas.width, height: canvas.height }]);
+    const framed = straightenScan(canvas);
+    const framedCtx = framed.getContext('2d', { willReadFrequently: true });
+    if (framed !== canvas && framedCtx) applyEnhancement(framedCtx, enhancement);
+    else applyEnhancement(ctx, enhancement);
+    const shot = framed !== canvas ? framed : canvas;
+    const dataUrl = shot.toDataURL('image/jpeg', 0.9);
+    setPages((prev) => [...prev, { id: nextIdRef.current++, dataUrl, width: shot.width, height: shot.height }]);
     toast.success(`Page ${pages.length + 1} captured`);
   }, [enhancement, pages.length]);
 
@@ -149,9 +153,11 @@ export function ScanToPdfWorkspace() {
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         URL.revokeObjectURL(url);
-        applyEnhancement(ctx, enhancement);
-        const processed = canvas.toDataURL('image/jpeg', 0.9);
-        setPages((prev) => [...prev, { id: nextIdRef.current++, dataUrl: processed, width: canvas.width, height: canvas.height }]);
+        const framed = straightenScan(canvas);
+        const framedCtx = framed.getContext('2d', { willReadFrequently: true }) || ctx;
+        applyEnhancement(framedCtx, enhancement);
+        const processed = framed.toDataURL('image/jpeg', 0.9);
+        setPages((prev) => [...prev, { id: nextIdRef.current++, dataUrl: processed, width: framed.width, height: framed.height }]);
       }
       toast.success('Photos imported');
     } catch {

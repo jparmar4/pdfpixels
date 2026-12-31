@@ -47,13 +47,34 @@ function readTag(block: string, tagName: string): string {
   return '';
 }
 
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+
 function decodeEntities(text: string): string {
-  return text
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'");
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code: string) => {
+    if (code[0] !== '#') return ENTITIES[code.toLowerCase()] ?? whole;
+    const n = /^#x/i.test(code) ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
+    return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : whole;
+  });
+}
+
+/** OFX allows a comma as the decimal mark, and some banks add thousands separators. */
+function parseOfxAmount(raw: string): number {
+  let s = raw.replace(/[\s']/g, '');
+  if (!s) return NaN;
+  const comma = s.lastIndexOf(',');
+  const dot = s.lastIndexOf('.');
+  if (comma > dot && (dot >= 0 || !/^[-+]?\d{1,3}(?:,\d{3})+$/.test(s))) s = s.replace(/\./g, '').replace(',', '.');
+  else s = s.replace(/,/g, '');
+  return /^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN;
+}
+
+/** OFX 1.x files are usually Windows-1252 even when the header says otherwise. */
+export function decodeOfxBytes(bytes: ArrayBuffer | Uint8Array): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder('windows-1252').decode(bytes);
+  }
 }
 
 function maskAccountId(rawId: string): string {
@@ -79,7 +100,8 @@ export function parseOfxQboQfx(content: string): ParsedOfxStatement {
 
   const ledgerBlock = normalized.match(/<LEDGERBAL>([\s\S]*?)(?:<\/LEDGERBAL>|<AVAILBAL>|<\/BANKTRANLIST>|$)/i)?.[1] || normalized;
   const ledgerAmtRaw = readTag(ledgerBlock, 'BALAMT');
-  const ledgerBalance = ledgerAmtRaw !== '' && Number.isFinite(Number(ledgerAmtRaw)) ? Number(ledgerAmtRaw) : null;
+  const ledgerAmt = parseOfxAmount(ledgerAmtRaw);
+  const ledgerBalance = Number.isFinite(ledgerAmt) ? ledgerAmt : null;
   const ledgerDate = formatOfxDate(readTag(ledgerBlock, 'DTASOF'));
 
   const transactions: OfxTransaction[] = [];
@@ -92,7 +114,7 @@ export function parseOfxQboQfx(content: string): ParsedOfxStatement {
     const type = readTag(block, 'TRNTYPE') || 'OTHER';
     const rawDate = readTag(block, 'DTPOSTED');
     const date = formatOfxDate(rawDate);
-    const amtNum = Number.parseFloat(readTag(block, 'TRNAMT').replace(/,/g, ''));
+    const amtNum = parseOfxAmount(readTag(block, 'TRNAMT'));
     const amount = Number.isFinite(amtNum) ? amtNum : 0;
     const fitid = readTag(block, 'FITID') || `row-${idx + 1}`;
     const name = readTag(block, 'NAME') || readTag(block, 'PAYEE') || '';
@@ -108,7 +130,7 @@ export function parseOfxQboQfx(content: string): ParsedOfxStatement {
       date,
       rawDate,
       type,
-      name: name || memo || type,
+      name: name || memo || (checkNum ? `${type} ${checkNum}` : type),
       memo,
       checkNum,
       amount: Number(amount.toFixed(2)),
@@ -147,7 +169,9 @@ export function parseOfxQboQfx(content: string): ParsedOfxStatement {
 export type OfxExportPreset = 'xlsx' | 'quickbooks-3col' | 'xero' | 'wave' | 'csv';
 
 function csvEscape(v: string | number | null | undefined): string {
-  const s = v === null || v === undefined ? '' : String(v);
+  let s = v === null || v === undefined ? '' : String(v);
+  // A leading =, +, - or @ would run as a spreadsheet formula.
+  if (/^[=+\-@\t\r]/.test(s) && !/^[-+]?[\d.,\s]*$/.test(s)) s = `'${s}`;
   return `"${s.replace(/"/g, '""')}"`;
 }
 
@@ -156,7 +180,8 @@ export function formatOfxCsv(parsed: ParsedOfxStatement, preset: Exclude<OfxExpo
     const header = 'Date,Description,Amount\n';
     const body = parsed.transactions
       .map((t) => {
-        const desc = [t.name, t.memo && t.memo !== t.name ? t.memo : ''].filter(Boolean).join(' - ');
+        const check = t.checkNum && !t.name.includes(t.checkNum) ? `#${t.checkNum}` : '';
+        const desc = [t.name, check, t.memo && t.memo !== t.name ? t.memo : ''].filter(Boolean).join(' - ');
         return `${csvEscape(t.date)},${csvEscape(desc)},${t.amount.toFixed(2)}`;
       })
       .join('\n');

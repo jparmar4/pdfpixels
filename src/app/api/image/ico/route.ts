@@ -81,10 +81,11 @@ export async function POST(request: NextRequest) {
     }
 
     // Pad non-square sources onto a transparent square so icons stay undistorted.
-    const side = Math.max(metadata.width, metadata.height);
+    const side = Math.min(1024, Math.max(metadata.width, metadata.height));
     const entries: IcoEntry[] = [];
     try {
       const square = await sharp(input, { failOn: 'none' })
+        .rotate()
         .resize(side, side, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
         .png()
         .toBuffer();

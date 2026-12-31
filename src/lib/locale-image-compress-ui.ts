@@ -16,6 +16,7 @@ export interface ImageCompressLocaleDictionary {
   chooseTarget: string;
   increaseHint: string;
   compressHint: string;
+  keepDimensions: string;
   targetSize: string;
   increaseSummary: string;
   compressSummary: string;
@@ -59,6 +60,7 @@ const dictionaries: Record<UiLocale, ImageCompressLocaleDictionary> = {
     chooseTarget: "Choose your target size",
     increaseHint: "Increase the file to meet a minimum upload requirement (for example form portals that demand 50–200 KB).",
     compressHint: "Aim for an upload requirement or a practical sharing size. Lower targets usually require more aggressive quality reduction.",
+    keepDimensions: "Keep original width and height",
     targetSize: "Target size",
     increaseSummary: "Increase summary",
     compressSummary: "Compression summary",
@@ -100,6 +102,7 @@ const dictionaries: Record<UiLocale, ImageCompressLocaleDictionary> = {
     chooseTarget: "Escolha o tamanho-alvo",
     increaseHint: "Aumente o arquivo para cumprir um mínimo de envio (por exemplo portais que pedem 50–200 KB).",
     compressHint: "Mire um limite de envio ou um tamanho prático para compartilhar. Alvos menores costumam exigir mais redução de qualidade.",
+    keepDimensions: "Manter a largura e a altura originais",
     targetSize: "Tamanho-alvo",
     increaseSummary: "Resumo do aumento",
     compressSummary: "Resumo da compressão",
@@ -141,6 +144,7 @@ const dictionaries: Record<UiLocale, ImageCompressLocaleDictionary> = {
     chooseTarget: "Elige el tamaño objetivo",
     increaseHint: "Aumenta el archivo para cumplir un mínimo de subida (por ejemplo portales que piden 50–200 KB).",
     compressHint: "Apunta a un límite de subida o a un tamaño práctico para compartir. Objetivos más bajos suelen exigir más reducción de calidad.",
+    keepDimensions: "Conservar el ancho y el alto originales",
     targetSize: "Tamaño objetivo",
     increaseSummary: "Resumen del aumento",
     compressSummary: "Resumen de compresión",
@@ -182,6 +186,7 @@ const dictionaries: Record<UiLocale, ImageCompressLocaleDictionary> = {
     chooseTarget: "Zielgröße wählen",
     increaseHint: "Datei vergrößern, um eine Mindestgröße für Uploads zu erfüllen (z. B. Portale mit 50–200 KB).",
     compressHint: "Zielgröße für Upload oder Teilen wählen. Kleinere Ziele brauchen meist stärkere Qualitätsreduktion.",
+    keepDimensions: "Originalbreite und -höhe behalten",
     targetSize: "Zielgröße",
     increaseSummary: "Zusammenfassung der Vergrößerung",
     compressSummary: "Zusammenfassung der Kompression",
@@ -223,6 +228,7 @@ const dictionaries: Record<UiLocale, ImageCompressLocaleDictionary> = {
     chooseTarget: "Choisissez la taille cible",
     increaseHint: "Augmentez le fichier pour respecter un minimum d’envoi (par exemple des portails qui demandent 50–200 Ko).",
     compressHint: "Visez une limite d’envoi ou une taille pratique pour le partage. Les cibles plus basses demandent souvent plus de réduction de qualité.",
+    keepDimensions: "Conserver la largeur et la hauteur d’origine",
     targetSize: "Taille cible",
     increaseSummary: "Résumé de l’augmentation",
     compressSummary: "Résumé de la compression",
@@ -264,6 +270,7 @@ const dictionaries: Record<UiLocale, ImageCompressLocaleDictionary> = {
     chooseTarget: "目標サイズを選択",
     increaseHint: "アップロードの最小要件を満たすようファイルを大きくします（例: 50–200 KBを求めるフォーム）。",
     compressHint: "アップロード上限や共有しやすいサイズを目指します。小さい目標ほど品質低下が大きくなりやすいです。",
+    keepDimensions: "元の幅と高さを維持する",
     targetSize: "目標サイズ",
     increaseSummary: "拡大の概要",
     compressSummary: "圧縮の概要",
@@ -305,6 +312,7 @@ const dictionaries: Record<UiLocale, ImageCompressLocaleDictionary> = {
     chooseTarget: "Scegli la dimensione obiettivo",
     increaseHint: "Aumenta il file per rispettare un minimo di caricamento (ad esempio portali che richiedono 50–200 KB).",
     compressHint: "Punta a un limite di caricamento o a una dimensione pratica da condividere. Obiettivi più bassi richiedono di solito più riduzione di qualità.",
+    keepDimensions: "Mantieni larghezza e altezza originali",
     targetSize: "Dimensione obiettivo",
     increaseSummary: "Riepilogo aumento",
     compressSummary: "Riepilogo compressione",
@@ -346,6 +354,7 @@ const dictionaries: Record<UiLocale, ImageCompressLocaleDictionary> = {
     chooseTarget: "Kies je doelgrootte",
     increaseHint: "Vergroot het bestand om aan een minimale upload-eis te voldoen (bijvoorbeeld portalen die 50–200 KB vragen).",
     compressHint: "Richt op een uploadlimiet of een praktische deelgrootte. Lagere doelen vragen meestal meer kwaliteitsverlies.",
+    keepDimensions: "Originele breedte en hoogte behouden",
     targetSize: "Doelgrootte",
     increaseSummary: "Samenvatting vergroting",
     compressSummary: "Samenvatting compressie",

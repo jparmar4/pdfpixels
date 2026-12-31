@@ -5,6 +5,7 @@ import { segmentForeground } from '@/lib/ai/pipelines/segmentation';
 import { applyBackgroundBlur, applyRegionBlur, applyTransparentBackground } from '@/lib/ai/pipelines/compositor';
 import { detectFaceRegions, type FaceMode } from '@/lib/ai/pipelines/face-detection';
 import { detectFaceRegionsONNX } from '@/lib/ai/pipelines/face-detection-onnx';
+import { polishPhoto } from '@/lib/ai/pipelines/photo-polish';
 
 const CACHE_HEADERS = {
   'Cache-Control': 'no-store, max-age=0',
@@ -30,7 +31,7 @@ const MAX_PAYLOAD_BYTES = 12 * 1024 * 1024;
 
 async function toOutputDataUrl(
   buffer: Buffer,
-  options: { keepAlpha?: boolean; maxEdge?: number } = {},
+  options: { keepAlpha?: boolean; maxEdge?: number; photo?: boolean; encoded?: boolean } = {},
 ) {
   const sharpModule = await import('sharp');
   const sharp = sharpModule.default;
@@ -49,7 +50,17 @@ async function toOutputDataUrl(
     });
   }
 
-  const png = await pipeline.png({ compressionLevel: 6, adaptiveFiltering: true }).toBuffer();
+  // Large camera photos stay JPEG; PNG would be several times bigger.
+  if (options.photo && dims.width * dims.height > 1_000_000) {
+    const jpeg = await pipeline.clone().jpeg({ quality: 93, chromaSubsampling: '4:4:4' }).toBuffer();
+    if (jpeg.length <= MAX_PAYLOAD_BYTES) {
+      return { imageUrl: `data:image/jpeg;base64,${jpeg.toString('base64')}`, bytes: jpeg.length, mimeType: 'image/jpeg' as const, width: dims.width, height: dims.height };
+    }
+  }
+
+  const png = options.encoded && dims.width === w && dims.height === h
+    ? buffer
+    : await pipeline.png({ compressionLevel: 6, adaptiveFiltering: true }).toBuffer();
   if (png.length <= MAX_PAYLOAD_BYTES || options.keepAlpha) {
     if (png.length <= MAX_PAYLOAD_BYTES) {
       return {
@@ -145,8 +156,9 @@ export async function POST(request: NextRequest) {
 
     let base = sharp(input, { failOn: 'none' }).rotate(); // honor EXIF orientation
     const needsResize = work.width !== srcW || work.height !== srcH;
-    // Segmentation reads `input` directly, so bake the orientation in.
-    if (needsResize || (meta.orientation ?? 1) > 1) {
+    // Segmentation orients and downsizes while decoding, so skip the extra encode.
+    const segments = tool === 'remove-background' || tool === 'blur-background';
+    if (!segments && (needsResize || (meta.orientation ?? 1) > 1)) {
       if (needsResize) {
         base = base.resize(MAX_EDGE, MAX_EDGE, {
           fit: 'inside',
@@ -219,65 +231,11 @@ export async function POST(request: NextRequest) {
         break;
       }
 
-      case 'enhance-image': {
-        // Mode-aware enhance: balanced = gentle, high = punchier, privacy-max unused → treat as high
-        const strength = mode === 'balanced' ? 0.85 : 1.15;
-        // Natural = mild polish; Vivid/high = stronger contrast + color
-        out = await base
-          .clone()
-          // Sharp rejects blur sigma below 0.3 — floor the soften pass there.
-          .blur(0.3)
-          .sharpen({
-            sigma: 0.9 * strength,
-            m1: 0.5,
-            m2: 2.8,
-            x1: 2,
-            y2: 10,
-            y3: 20,
-          })
-          .normalize()
-          .modulate({
-            brightness: mode === 'balanced' ? 1.02 : 1.05,
-            saturation: mode === 'balanced' ? 1.12 : 1.22,
-          })
-          .sharpen({ sigma: 0.45 * strength, m1: 0.7, m2: 1.2, x1: 2, y2: 10, y3: 20 })
-          .png({ compressionLevel: 6 })
-          .toBuffer();
-        engine = `sharp-enhanced-v3:${mode}`;
-        break;
-      }
-
-      case 'beautify': {
-        const blurAmt = mode === 'balanced' ? 0.55 : 0.9;
-        out = await base
-          .clone()
-          .blur(blurAmt)
-          .sharpen({ sigma: mode === 'balanced' ? 0.5 : 0.7, m1: 0.25, m2: 1.1, x1: 3, y2: 15, y3: 25 })
-          .modulate({
-            brightness: mode === 'balanced' ? 1.05 : 1.09,
-            saturation: mode === 'balanced' ? 1.06 : 1.12,
-          })
-          .normalize()
-          .png({ compressionLevel: 6 })
-          .toBuffer();
-        engine = `sharp-beautify-v3:${mode}`;
-        break;
-      }
-
+      case 'enhance-image':
+      case 'beautify':
       case 'retouch': {
-        out = await base
-          .clone()
-          .blur(mode === 'balanced' ? 0.35 : 0.55)
-          .sharpen({ sigma: mode === 'balanced' ? 0.55 : 0.75, m1: 0.3, m2: 1.2, x1: 2, y2: 12, y3: 22 })
-          .normalize()
-          .modulate({
-            brightness: 1.04,
-            saturation: mode === 'balanced' ? 1.08 : 1.14,
-          })
-          .sharpen({ sigma: 0.35, m1: 0.45, m2: 0.8 })
-          .png({ compressionLevel: 6 })
-          .toBuffer();
-        engine = `sharp-retouch-v3:${mode}`;
+        out = await polishPhoto(sharp, input, tool, mode !== 'balanced');
+        engine = `sharp-${tool}-v4:${mode}`;
         break;
       }
 
@@ -317,7 +275,8 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const payload = await toOutputDataUrl(out, { keepAlpha: tool === 'remove-background' });
+    const photo = meta.format === 'jpeg' && tool !== 'remove-background' && tool !== 'blur-background';
+    const payload = await toOutputDataUrl(out, { keepAlpha: tool === 'remove-background', photo, encoded: segments });
 
     return NextResponse.json(
       {

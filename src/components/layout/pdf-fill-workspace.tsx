@@ -29,6 +29,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { PdfPagePreview } from './pdf-page-preview';
+import { PdfFormOverlay, type OverlayField } from './pdf-form-overlay';
 
 interface FormEntry {
   id: string;
@@ -39,11 +40,8 @@ interface FormEntry {
   fontSize: number;
 }
 
-interface DetectedAcroField {
-  name: string;
+interface DetectedAcroField extends OverlayField {
   type: string;
-  kind: 'checkbox' | 'select' | 'text';
-  options?: string[];
 }
 
 export function PDFFillWorkspace() {
@@ -60,6 +58,7 @@ export function PDFFillWorkspace() {
   // AcroForm detected fields
   const [detectedFields, setDetectedFields] = useState<DetectedAcroField[]>([]);
   const [fieldValues, setFieldValues] = useState<Record<string, string | boolean>>({});
+  const [initialValues, setInitialValues] = useState<Record<string, string | boolean>>({});
 
   // Freeform text annotations on pages
   const [entries, setEntries] = useState<FormEntry[]>([]);
@@ -75,6 +74,7 @@ export function PDFFillWorkspace() {
       setEntries([]);
       setDetectedFields([]);
       setFieldValues({});
+      setInitialValues({});
       setCurrentPage(1);
       return;
     }
@@ -108,11 +108,16 @@ export function PDFFillWorkspace() {
               const { PDFCheckBox, PDFDropdown, PDFOptionList, PDFRadioGroup, PDFTextField } = await import('pdf-lib');
               const fields = form.getFields().filter((f) => !f.isReadOnly() && (f instanceof PDFTextField || f instanceof PDFCheckBox || f instanceof PDFDropdown || f instanceof PDFOptionList || f instanceof PDFRadioGroup));
               const initial: Record<string, string | boolean> = {};
+              const { createFieldLocator, fieldLabel } = await import('@/lib/pdf-form-fields');
+              const locate = createFieldLocator(pdf);
               const list: DetectedAcroField[] = fields.map((f) => {
                 const name = f.getName();
+                let boxes: DetectedAcroField['boxes'] = [];
+                try { boxes = locate(f); } catch { /* still editable in the side panel */ }
+                const base = { name, label: fieldLabel(f), boxes };
                 if (f instanceof PDFCheckBox) {
                   initial[name] = f.isChecked();
-                  return { name, type: 'CheckBox', kind: 'checkbox' as const };
+                  return { ...base, type: 'CheckBox', kind: 'checkbox' as const };
                 }
                 if (f instanceof PDFDropdown || f instanceof PDFOptionList || f instanceof PDFRadioGroup) {
                   const options = f.getOptions();
@@ -120,7 +125,7 @@ export function PDFFillWorkspace() {
                   const first = Array.isArray(selected) ? selected[0] : selected;
                   if (first) initial[name] = first;
                   return {
-                    name,
+                    ...base,
                     type: f.constructor.name || 'Select',
                     kind: 'select' as const,
                     options,
@@ -128,12 +133,13 @@ export function PDFFillWorkspace() {
                 }
                 const txt = (f as { getText?: () => string | undefined }).getText?.();
                 if (txt) initial[name] = txt;
-                return { name, type: f.constructor.name || 'TextField', kind: 'text' as const };
+                const tf = f as import('pdf-lib').PDFTextField;
+                return { ...base, type: f.constructor.name || 'TextField', kind: 'text' as const, maxLength: tf.getMaxLength(), multiline: tf.isMultiline() };
               });
+              if (!active) return;
               setDetectedFields(list);
-              if (Object.keys(initial).length > 0) {
-                setFieldValues(initial);
-              }
+              setInitialValues(initial);
+              setFieldValues(initial);
               if (list.length > 0) {
                 toast.success(t.fmt('found', { n: list.length }));
               } else {
@@ -382,6 +388,17 @@ export function PDFFillWorkspace() {
                   />
                 </div>
 
+                <PdfFormOverlay
+                  fields={detectedFields}
+                  values={fieldValues}
+                  initial={initialValues}
+                  page={currentPage}
+                  pageWidth={pageWidth}
+                  pageHeight={pageHeight}
+                  scale={previewScale}
+                  onChange={(name, value) => setFieldValues((prev) => ({ ...prev, [name]: value }))}
+                />
+
                 {/* Freeform Placed Entries for Current Page */}
                 {currentPageEntries.map((entry) => (
                   <div
@@ -475,8 +492,8 @@ export function PDFFillWorkspace() {
                       if (field.kind === 'checkbox') {
                         return (
                           <div key={field.name} className="flex items-center justify-between gap-2 rounded-lg border border-border/60 px-3 py-2">
-                            <Label htmlFor={fieldDomId} className="text-[11px] font-mono text-muted-foreground cursor-pointer">
-                              {field.name}
+                            <Label htmlFor={fieldDomId} className="text-xs leading-snug text-muted-foreground cursor-pointer">
+                              {field.label}
                             </Label>
                             <Checkbox
                               id={fieldDomId}
@@ -491,15 +508,15 @@ export function PDFFillWorkspace() {
                       if (field.kind === 'select' && field.options && field.options.length > 0) {
                         return (
                           <div key={field.name} className="space-y-1">
-                            <Label htmlFor={fieldDomId} className="text-[11px] text-muted-foreground font-mono">
-                              {field.name}
+                            <Label htmlFor={fieldDomId} className="text-xs leading-snug text-muted-foreground">
+                              {field.label}
                             </Label>
                             <Select
                               value={String(fieldValues[field.name] || '')}
                               onValueChange={(value) => setFieldValues((prev) => ({ ...prev, [field.name]: value }))}
                             >
                               <SelectTrigger id={fieldDomId} className="h-8 text-xs font-medium">
-                                <SelectValue placeholder={t.fmt('select', { f: field.name })} />
+                                <SelectValue placeholder={t.fmt('select', { f: field.label })} />
                               </SelectTrigger>
                               <SelectContent>
                                 {field.options.map((opt) => (
@@ -514,12 +531,13 @@ export function PDFFillWorkspace() {
                       }
                       return (
                         <div key={field.name} className="space-y-1">
-                          <Label htmlFor={fieldDomId} className="text-[11px] text-muted-foreground font-mono">
-                            {field.name}
+                          <Label htmlFor={fieldDomId} className="text-xs leading-snug text-muted-foreground">
+                            {field.label}
                           </Label>
                           <Input
                             id={fieldDomId}
-                            placeholder={t.fmt('enter', { f: field.name })}
+                            maxLength={field.maxLength}
+                            placeholder={t.fmt('enter', { f: field.label })}
                             value={String(fieldValues[field.name] || '')}
                             onChange={(e) => setFieldValues(prev => ({ ...prev, [field.name]: e.target.value }))}
                             className="h-8 text-xs font-medium"

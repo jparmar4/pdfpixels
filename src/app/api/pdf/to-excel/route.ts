@@ -2,23 +2,39 @@ import { apiError } from '@/lib/api-response';
 import { openEditablePdf, pdfTextErrorMessage, pdfTextErrorStatus, sanitizeDownloadFileName } from '@/lib/pdf-api';
 import { NextRequest, NextResponse } from 'next/server';
 import JSZip from 'jszip';
-import { extractPdfLines, extractPdfTextItems, itemsToTableRows, type PdfTextItem } from '@/lib/pdf-text';
+import { extractPdfLines, extractPdfTextItems, type PdfTextItem } from '@/lib/pdf-text';
+import { buildSheetRows } from '@/lib/pdf-layout';
 
 export const maxDuration = 60;
 export const runtime = 'nodejs';
 
-function parseCellNumber(rawVal: string): string | null {
-  const trimmed = rawVal.trim();
+// Style indexes in xl/styles.xml.
+const STYLE_INT_GROUPED = 2;
+const STYLE_DEC_GROUPED = 3;
+const STYLE_DEC = 4;
+const STYLE_PCT = 5;
+const STYLE_PCT_DEC = 6;
+const STYLE_CURRENCY = 7;
+const CURRENCIES = ['$', '€', '£', '¥', '₹'];
+
+function parseCellNumber(rawVal: string): { value: string; style: number } | null {
+  const trimmed = rawVal.trim().replace(/^−/, '-');
   if (!trimmed) return null;
-  const isPercent = trimmed.endsWith('%');
-  const cleaned = trimmed
-    .replace(/[$€£¥₹\s,']/g, '')
-    .replace(/%$/, '');
-  if (!/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(cleaned)) return null;
-  if (cleaned.replace(/[^0-9]/g, '').length > 15) return null;
-  const num = Number(cleaned);
+  const match = /^(-)?([$€£¥₹])?\s?(-)?(\d{1,3}(?:,\d{2,3})*,\d{3}|0|[1-9]\d*)(\.\d+)?(%|\s?[$€£¥₹])?$/.exec(trimmed);
+  if (!match) return null;
+  const [, signA, prefix, signB, whole, fraction = '', suffix = ''] = match;
+  const isPercent = suffix === '%';
+  const currency = prefix || (isPercent ? '' : suffix.trim());
+  if ((signA && signB) || (prefix && suffix)) return null;
+  const digits = whole.replace(/,/g, '');
+  if ((digits + fraction).replace('.', '').length > 15) return null;
+  const num = Number(`${signA || signB ? '-' : ''}${digits}${fraction}`);
   if (!Number.isFinite(num)) return null;
-  return String(isPercent ? num / 100 : num);
+  if (isPercent) return { value: String(Number((num / 100).toPrecision(12))), style: fraction ? STYLE_PCT_DEC : STYLE_PCT };
+  if (currency) return { value: String(num), style: STYLE_CURRENCY + CURRENCIES.indexOf(currency) * 2 + (fraction ? 1 : 0) };
+  const grouped = whole.includes(',');
+  const style = grouped ? (fraction ? STYLE_DEC_GROUPED : STYLE_INT_GROUPED) : fraction.length === 3 ? STYLE_DEC : 0;
+  return { value: String(num), style };
 }
 
 function escapeXml(unsafe: string): string {
@@ -47,10 +63,13 @@ interface SheetPayload {
 }
 
 function buildWorksheetXml(rows: string[][]): string {
-  const maxCols = Math.max(1, ...rows.map((r) => r.length));
+  const maxCols = rows.reduce((max, r) => Math.max(max, r.length), 1);
+  const hasTable = rows.some((r) => r.filter(Boolean).length >= 2);
   const colWidths = Array.from({ length: maxCols }, (_, colIdx) => {
     let longest = 10;
     for (let r = 0; r < Math.min(rows.length, 300); r++) {
+      // Titles and prose overflow into empty neighbours instead of widening column A.
+      if (hasTable && rows[r].length === 1) continue;
       const len = (rows[r]?.[colIdx] ?? '').length;
       if (len > longest) longest = len;
     }
@@ -61,21 +80,26 @@ function buildWorksheetXml(rows: string[][]): string {
     .map((w, idx) => `<col min="${idx + 1}" max="${idx + 1}" width="${w}" customWidth="1"/>`)
     .join('')}</cols>`;
 
+  // The header is the first multi-column row, even when a title sits above it.
+  const firstTableRow = rows.findIndex((r) => r.filter(Boolean).length >= 2);
+  const headerIndex = firstTableRow >= 0 && !rows[firstTableRow].some((c) => c && parseCellNumber(c)) ? firstTableRow : -1;
+
   let sheetDataXml = '';
   for (let r = 0; r < rows.length; r++) {
     const rowNumber = r + 1;
     const row = rows[r];
-    const isHeader = r === 0 && row.filter(Boolean).length >= 2;
+    const isHeader = r === headerIndex;
     let rowCellsXml = '';
 
     for (let c = 0; c < row.length; c++) {
       const cellRef = `${colIndexToLetters(c)}${rowNumber}`;
       const rawVal = row[c] ?? '';
       const numeric = !isHeader ? parseCellNumber(rawVal) : null;
-      const styleAttr = isHeader ? ' s="1"' : '';
+      const style = isHeader ? 1 : numeric?.style || 0;
+      const styleAttr = style ? ` s="${style}"` : '';
 
       if (numeric !== null) {
-        rowCellsXml += `<c r="${cellRef}"${styleAttr}><v>${numeric}</v></c>`;
+        rowCellsXml += `<c r="${cellRef}"${styleAttr}><v>${numeric.value}</v></c>`;
       } else {
         rowCellsXml += `<c r="${cellRef}"${styleAttr} t="inlineStr"><is><t>${escapeXml(rawVal)}</t></is></c>`;
       }
@@ -166,6 +190,8 @@ ${wbSheetsXml}
     'xl/styles.xml',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <numFmts count="${CURRENCIES.length * 2}">${CURRENCIES.map((symbol, i) =>
+    `<numFmt numFmtId="${164 + i * 2}" formatCode="&quot;${symbol}&quot;#,##0"/><numFmt numFmtId="${165 + i * 2}" formatCode="&quot;${symbol}&quot;#,##0.00"/>`).join('')}</numFmts>
   <fonts count="2">
     <font><name val="Calibri"/><sz val="11"/><color rgb="FF1E293B"/></font>
     <font><b/><name val="Calibri"/><sz val="11"/><color rgb="FF1E1B4B"/></font>
@@ -180,9 +206,11 @@ ${wbSheetsXml}
     <border><bottom style="thin"><color rgb="FFCBD5E1"/></bottom></border>
   </borders>
   <cellStyleXfs count="1"><xf/></cellStyleXfs>
-  <cellXfs count="2">
+  <cellXfs count="${STYLE_CURRENCY + CURRENCIES.length * 2}">
     <xf fontId="0" fillId="0" borderId="0"/>
     <xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/>
+    ${[3, 4, 2, 9, 10, ...Array.from({ length: CURRENCIES.length * 2 }, (_, i) => 164 + i)]
+      .map((id) => `<xf numFmtId="${id}" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>`).join('')}
   </cellXfs>
 </styleSheet>`,
   );
@@ -208,7 +236,7 @@ export async function POST(request: NextRequest) {
     const { buffer } = opened;
 
     const items = await extractPdfTextItems(buffer).catch(() => [] as PdfTextItem[]);
-    const tableRows: string[][] = items.length > 0 ? itemsToTableRows(items) : [];
+    const tableRows: string[][] = items.length > 0 ? buildSheetRows(items) : [];
 
     if (tableRows.length === 0) {
       const rawLines = await extractPdfLines(buffer).catch(() => [] as string[]);
@@ -251,9 +279,11 @@ export async function POST(request: NextRequest) {
     const baseName = file?.name ? file.name.replace(/\.pdf$/i, '') : 'financial-table';
 
     if (format === 'csv') {
-      const csvContent = tableRows
-        .map((row) => row.map((c) => `"${c.replace(/"/g, '""')}"`).join(','))
-        .join('\n');
+      // Pad to a rectangle so strict CSV readers accept it; the BOM keeps accents intact in Excel.
+      const width = tableRows.reduce((max, row) => Math.max(max, row.length), 1);
+      const csvContent = '\ufeff' + tableRows
+        .map((row) => Array.from({ length: width }, (_, c) => `"${(row[c] ?? '').replace(/"/g, '""')}"`).join(','))
+        .join('\r\n');
       return new NextResponse(csvContent, {
         status: 200,
         headers: {
@@ -275,7 +305,7 @@ export async function POST(request: NextRequest) {
       }
       const pageSheets: SheetPayload[] = [];
       for (const pageNum of [...byPage.keys()].sort((a, b) => a - b)) {
-        const rows = itemsToTableRows(byPage.get(pageNum) || []);
+        const rows = buildSheetRows(byPage.get(pageNum) || []);
         if (rows.length > 0) {
           pageSheets.push({ name: `Page ${pageNum}`, rows });
         }

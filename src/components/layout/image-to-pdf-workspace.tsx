@@ -275,6 +275,8 @@ export function ImageToPDFWorkspace() {
   };
 
   if (!activeTool) return null;
+  const isTiffTool = activeTool.id === 'tiff-to-pdf';
+  const formats = isTiffTool ? ['TIF', 'TIFF'] : ['JPG', 'PNG', 'WebP', 'HEIC'];
 
   return (
     <motion.div
@@ -298,7 +300,7 @@ export function ImageToPDFWorkspace() {
 
       <div className="mb-3">
         <ToolLimitNotice
-          limits={[t.l1, t.l2, t.l3, 'JPG, PNG, WebP, HEIC']}
+          limits={[t.l1, t.l2, t.l3, formats.join(', ')]}
         />
       </div>
 
@@ -316,7 +318,7 @@ export function ImageToPDFWorkspace() {
             <input
               ref={inputRef}
               type="file"
-              accept="image/*,.heic,.heif,image/heic,image/heif"
+              accept={isTiffTool ? '.tif,.tiff,image/tiff' : 'image/*,.heic,.heif,.tif,.tiff,image/heic,image/heif'}
               multiple
               onChange={handleFileSelect}
               aria-label={t.upload}
@@ -333,10 +335,9 @@ export function ImageToPDFWorkspace() {
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground mt-4">
-              <Badge variant="secondary" className="text-[11px]">JPG</Badge>
-              <Badge variant="secondary" className="text-[11px]">PNG</Badge>
-              <Badge variant="secondary" className="text-[11px]">WebP</Badge>
-              <Badge variant="secondary" className="text-[11px]">HEIC</Badge>
+              {formats.map((format) => (
+                <Badge key={format} variant="secondary" className="text-[11px]">{format}</Badge>
+              ))}
             </div>
           </motion.div>
 
@@ -364,11 +365,19 @@ export function ImageToPDFWorkspace() {
                     className="group relative rounded-xl border border-border overflow-hidden bg-muted/50"
                   >
                     <div className="aspect-[4/3] relative">
-                      <img
-                        src={file.preview}
-                        alt={file.name}
-                        className="w-full h-full object-contain"
-                      />
+                      {/\.tiff?$/i.test(file.name) || file.file.type === 'image/tiff' ? (
+                        // Most browsers cannot preview TIFF.
+                        <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-muted-foreground">
+                          <FileText className="w-10 h-10" />
+                          <span className="text-xs font-semibold">TIFF</span>
+                        </div>
+                      ) : (
+                        <img
+                          src={file.preview}
+                          alt={file.name}
+                          className="w-full h-full object-contain"
+                        />
+                      )}
                       <div className="absolute inset-x-0 bottom-0 bg-black/50 py-1.5 md:inset-0 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-opacity flex items-center justify-center gap-2">
                         <Button
                           variant="secondary"

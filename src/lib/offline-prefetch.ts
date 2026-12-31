@@ -2,7 +2,9 @@ import type { OfflineDep } from '@/lib/offline-tools';
 
 /** Must match STATIC_CACHE in public/sw.js. */
 const STATIC_CACHE = 'pdfpixels-static-v3';
-const PDF_WORKER = '/pdf.worker.min.mjs';
+// Keep the .js extension: the production host serves .mjs as text/plain,
+// which browsers refuse to run as a module worker.
+const PDF_WORKER = '/pdf.worker.min.js';
 const STANDARD_FONTS = ['LiberationSans-Regular.ttf', 'LiberationSans-Bold.ttf', 'FoxitFixed.pfb', 'FoxitSerif.pfb', 'FoxitSymbol.pfb'];
 const JP_CMAPS = ['UniJIS-UCS2-H', 'UniJIS-UTF16-H', '90ms-RKSJ-H', 'Adobe-Japan1-UCS2'];
 

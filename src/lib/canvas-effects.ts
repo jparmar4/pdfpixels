@@ -1,5 +1,7 @@
 /** Resolution-independent canvas effects, so preview and export match. */
 
+import { pickPalette } from '@/lib/image-trace';
+
 type Source = CanvasImageSource;
 
 function surface(w: number, h: number) {
@@ -29,10 +31,16 @@ function shrink(src: Source, sx: number, sy: number, sw: number, sh: number, tw:
   return out.canvas;
 }
 
-export function pixelate(ctx: CanvasRenderingContext2D, src: Source, x: number, y: number, w: number, h: number, block: number) {
+export function pixelate(ctx: CanvasRenderingContext2D, src: Source, x: number, y: number, w: number, h: number, block: number, adjust?: (d: Uint8ClampedArray) => void) {
   const cols = Math.max(1, Math.round(w / block));
   const rows = Math.max(1, Math.round(h / block));
   const tiny = shrink(src, x, y, w, h, cols, rows);
+  if (adjust) {
+    const tctx = tiny.getContext('2d', { willReadFrequently: true })!;
+    const img = tctx.getImageData(0, 0, tiny.width, tiny.height);
+    adjust(img.data);
+    tctx.putImageData(img, 0, 0);
+  }
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(x, y, w, h);
@@ -68,11 +76,16 @@ export function gaussianBlur(ctx: CanvasRenderingContext2D, src: Source, w: numb
   const img = sctx.getImageData(0, 0, small.width, small.height);
   const a = img.data;
   const b = new Uint8ClampedArray(a.length);
+  // Blur premultiplied color so transparent pixels don't darken the edges.
+  let clear = false;
+  for (let i = 3; i < a.length; i += 4) if (a[i] < 255) { clear = true; break; }
+  if (clear) for (let i = 0; i < a.length; i += 4) { const k2 = a[i + 3] / 255; a[i] *= k2; a[i + 1] *= k2; a[i + 2] *= k2; }
   const r = Math.max(1, Math.round(sigma * k * 0.9));
   for (let i = 0; i < 3; i++) {
     boxPass(a, b, small.width, small.height, r, true);
     boxPass(b, a, small.width, small.height, r, false);
   }
+  if (clear) for (let i = 0; i < a.length; i += 4) { if (a[i + 3]) { const k2 = 255 / a[i + 3]; a[i] *= k2; a[i + 1] *= k2; a[i + 2] *= k2; } }
   sctx.putImageData(img, 0, 0);
   ctx.save();
   ctx.clearRect(0, 0, w, h);
@@ -84,15 +97,61 @@ export function gaussianBlur(ctx: CanvasRenderingContext2D, src: Source, w: numb
 export function motionBlur(ctx: CanvasRenderingContext2D, src: Source, w: number, h: number, distance: number, angleDeg: number) {
   const rad = (angleDeg * Math.PI) / 180;
   const steps = Math.max(8, Math.min(40, Math.round(distance)));
-  ctx.save();
-  ctx.drawImage(src, 0, 0, w, h);
-  for (let i = 0; i < steps; i++) {
-    const t = (i / (steps - 1) - 0.5) * distance;
-    // Running average keeps the result fully opaque.
-    ctx.globalAlpha = 1 / (i + 1);
-    ctx.drawImage(src, Math.cos(rad) * t, Math.sin(rad) * t, w, h);
+  // Work smaller for long streaks; the result is soft anyway.
+  const k = Math.min(1, 1600 / Math.max(w, h));
+  const { canvas, ctx: sctx } = surface(w * k, h * k);
+  const W = canvas.width, H = canvas.height;
+  sctx.drawImage(src, 0, 0, W, H);
+  const img = sctx.getImageData(0, 0, W, H);
+  const d = img.data;
+  const acc = new Float32Array(d.length);
+  let opaque = true;
+  for (let i = 3; i < d.length; i += 4) if (d[i] < 255) { opaque = false; break; }
+  for (let s = 0; s < steps; s++) {
+    const t = ((s / (steps - 1) - 0.5) * distance * W) / w;
+    const ox = Math.round(Math.cos(rad) * t), oy = Math.round(Math.sin(rad) * t);
+    for (let y = 0; y < H; y++) {
+      let sy = y + oy;
+      if (sy < 0 || sy >= H) { if (!opaque) continue; sy = sy < 0 ? 0 : H - 1; }
+      for (let x = 0; x < W; x++) {
+        let sx = x + ox;
+        if (sx < 0 || sx >= W) { if (!opaque) continue; sx = sx < 0 ? 0 : W - 1; }
+        const i = (y * W + x) * 4, j = (sy * W + sx) * 4;
+        const a = d[j + 3];
+        acc[i] += d[j] * a; acc[i + 1] += d[j + 1] * a; acc[i + 2] += d[j + 2] * a; acc[i + 3] += a;
+      }
+    }
   }
+  for (let i = 0; i < d.length; i += 4) {
+    const a = acc[i + 3];
+    if (a) { d[i] = acc[i] / a; d[i + 1] = acc[i + 1] / a; d[i + 2] = acc[i + 2] / a; }
+    d[i + 3] = a / steps;
+  }
+  sctx.putImageData(img, 0, 0);
+  ctx.save();
+  ctx.clearRect(0, 0, w, h);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(canvas, 0, 0, w, h);
   ctx.restore();
+}
+
+/** Reduces colors to a small palette taken from the image, for a retro pixel-art look. */
+export function posterize(d: Uint8ClampedArray) {
+  for (let i = 0; i < d.length; i += 4) {
+    // A little extra saturation and contrast before quantizing.
+    const g = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+    for (let c = 0; c < 3; c++) d[i + c] = (g + (d[i + c] - g) * 1.2 - 128) * 1.08 + 128;
+  }
+  const palette = pickPalette(d, 16);
+  if (!palette.length) return;
+  for (let i = 0; i < d.length; i += 4) {
+    let best = palette[0], bd = Infinity;
+    for (const c of palette) {
+      const v = 2 * (c[0] - d[i]) ** 2 + 4 * (c[1] - d[i + 1]) ** 2 + 3 * (c[2] - d[i + 2]) ** 2;
+      if (v < bd) { bd = v; best = c; }
+    }
+    d[i] = best[0]; d[i + 1] = best[1]; d[i + 2] = best[2];
+  }
 }
 
 export type CensorStyle = 'solid' | 'blur' | 'pixelate';

@@ -17,3 +17,4 @@ Caddyfile text eol=lf
 *.heic binary
 *.heif binary
 *.ico binary
+*.onnx binary

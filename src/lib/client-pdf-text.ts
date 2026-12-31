@@ -61,7 +61,7 @@ export function assembleTextLines(pieces: TextPiece[]): string {
 /** Extract selectable text from a PDF in the browser via pdf.js. */
 export async function extractPdfTextClient(data: ArrayBuffer | Uint8Array): Promise<{ text: string; pageCount: number }> {
   const pdfjs = await import('pdfjs-dist');
-  pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+  pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
   const source = data instanceof Uint8Array ? data : new Uint8Array(data);
   const bytes = source.slice();
   const loaded = await pdfjs.getDocument({

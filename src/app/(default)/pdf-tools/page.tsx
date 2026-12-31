@@ -146,6 +146,21 @@ export default function PdfToolsPage() {
     ],
   };
 
+  const speakableSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': `${pageUrl}#webpage`,
+    url: pageUrl,
+    name: 'All Online PDF Tools - Free Suite',
+    description:
+      `Browse our complete suite of ${TOOL_COUNTS.pdf} free online PDF tools for organizing, compressing, converting, signing, and securing documents.`,
+    isPartOf: { '@id': websiteId() },
+    speakable: {
+      '@type': 'SpeakableSpecification',
+      cssSelector: ['h1', '#direct-answer'],
+    },
+  };
+
   const howToCompressSchema = {
     '@context': 'https://schema.org',
     '@type': 'HowTo',
@@ -191,6 +206,11 @@ export default function PdfToolsPage() {
         id="pdf-howto-compress-schema"
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(howToCompressSchema).replace(/</g, '\\u003c') }}
+      />
+      <script
+        id="pdf-speakable-schema"
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(speakableSchema).replace(/</g, '\\u003c') }}
       />
 
       <main id="main-content" className="flex-1">

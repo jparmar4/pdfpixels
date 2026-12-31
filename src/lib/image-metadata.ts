@@ -314,6 +314,27 @@ function readExif(t: Uint8Array, meta: ImageMeta) {
   if (res && unit !== 1) meta.dpi = Math.round(unit === 3 ? res * 2.54 : res);
 }
 
+const unxml = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Math.min(0x10ffff, Number(n)))).replace(/&amp;/g, '&').trim();
+
+/** Reads the descriptive XMP fields that writeImageMeta stores. */
+function readXmp(xmp: string, meta: ImageMeta) {
+  const has = (key: string) => meta.entries.some((e) => e.key === key);
+  const get = (name: string) => {
+    const attr = new RegExp(`${name}="([^"]{1,2000})"`).exec(xmp);
+    if (attr) return unxml(attr[1]);
+    const el = new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]{0,4000}?)</${name}>`).exec(xmp)?.[1];
+    if (!el) return '';
+    const li = /<rdf:li(?:\s[^>]*)?>([^<]*)<\/rdf:li>/.exec(el);
+    return unxml(li ? li[1] : el.includes('<') ? '' : el).slice(0, 500);
+  };
+  const add = (category: string, key: string, value: string) => { if (value && !has(key)) meta.entries.push({ key, value, category }); };
+  add('Description', 'Title', get('dc:title'));
+  add('Description', 'Image Description', get('dc:description'));
+  add('Description', 'Artist', get('dc:creator'));
+  add('Description', 'Copyright', get('dc:rights'));
+  add('Camera', 'Software', get('xmp:CreatorTool'));
+}
+
 export function readImageMeta(b: Uint8Array): ImageMeta {
   const meta: ImageMeta = { kind: detectKind(b), entries: [], orientation: 1, dpi: null, gps: null };
   if (!meta.kind) return meta;
@@ -330,7 +351,7 @@ export function readImageMeta(b: Uint8Array): ImageMeta {
         if (isJfif(b, s) && body.length >= 12) {
           const x = u16(body, 8);
           if (!meta.dpi && x > 1 && (body[7] === 1 || body[7] === 2)) meta.dpi = Math.round(body[7] === 2 ? x * 2.54 : x);
-        } else if (s.marker === 0xe1 && startsWith(body, 0, 'http://ns.adobe.com/xap')) add('Other', 'XMP', 'Present');
+        } else if (s.marker === 0xe1 && startsWith(body, 0, 'http://ns.adobe.com/xap')) { readXmp(dec(body), meta); add('Other', 'XMP', 'Present'); }
         else if (s.marker === 0xe2 && startsWith(body, 0, 'ICC_PROFILE')) icc = true;
         else if (s.marker === 0xed) add('Other', 'IPTC / Photoshop', 'Present');
         else if (s.marker === 0xeb) add('Other', 'Content credentials (C2PA)', 'Present');
@@ -342,6 +363,7 @@ export function readImageMeta(b: Uint8Array): ImageMeta {
       for (const c of pngChunks(b)) {
         if (c.type === 'pHYs' && c.data[8] === 1) meta.dpi = Math.round(u32(c.data, 0) * 0.0254);
         else if (c.type === 'iCCP') add('Image', 'Color profile', 'Embedded ICC profile');
+        else if (c.type === 'caBX') add('Other', 'Content credentials (C2PA)', 'Present');
         else if (c.type === 'tIME') add('Date', 'Date modified', `${u16(c.data, 0)}-${String(c.data[2]).padStart(2, '0')}-${String(c.data[3]).padStart(2, '0')} ${[4, 5, 6].map((i) => String(c.data[i]).padStart(2, '0')).join(':')}`);
         else if (c.type === 'tEXt' || c.type === 'iTXt' || c.type === 'zTXt') {
           const z = c.data.indexOf(0);
@@ -359,7 +381,7 @@ export function readImageMeta(b: Uint8Array): ImageMeta {
       }
     } else {
       for (const c of webpChunks(b)) {
-        if (c.type === 'XMP ') add('Other', 'XMP', 'Present');
+        if (c.type === 'XMP ') { readXmp(dec(c.data), meta); add('Other', 'XMP', 'Present'); }
         if (c.type === 'ICCP') add('Image', 'Color profile', 'Embedded ICC profile');
       }
     }
@@ -451,7 +473,7 @@ const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 export function writeImageMeta(b: Uint8Array, f: EditableMeta): Uint8Array | null {
   const kind = detectKind(b);
   if (!kind) return null;
-  const { orientation } = readImageMeta(b);
+  const { orientation, dpi } = readImageMeta(b);
   const orient: NewTag[] = orientation > 1 && orientation <= 8 ? [{ tag: 0x0112, type: 3, value: orientation }] : [];
   const val = (s: string) => s.trim();
   try {
@@ -461,7 +483,7 @@ export function writeImageMeta(b: Uint8Array, f: EditableMeta): Uint8Array | nul
       if (orient.length) extra.unshift(pngChunk('eXIf', buildTiff(orient)));
       return writePng(b, extra);
     }
-    const tags: NewTag[] = [...orient];
+    const tags: NewTag[] = [...orient, ...(dpi && dpi !== 72 ? dpiTags(dpi) : [])];
     const desc = val(f.description) || val(f.title);
     if (desc) tags.push({ tag: 0x010e, type: 2, value: desc });
     if (val(f.software)) tags.push({ tag: 0x0131, type: 2, value: val(f.software) });

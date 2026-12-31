@@ -55,6 +55,14 @@ function getTargetFormat(toolId: string): OutputFormat | null {
   return null;
 }
 
+/** PNG stays lossless; WebP and AVIF need lower values to actually save space. */
+function defaultQuality(format: OutputFormat | null): number {
+  if (format === 'png') return 100;
+  if (format === 'webp') return 80;
+  if (format === 'avif') return 60;
+  return format ? 90 : 95;
+}
+
 function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -121,16 +129,17 @@ export function ConvertWorkspace() {
   const copy = getConvertDictionary(locale);
   const pagesCopy = getPdfPagesCopy(locale);
   const isPdfTool = activeTool?.id === 'pdf-to-image' || activeTool?.id === 'pdf-to-png';
-  const formatInfo = {
+  const formatInfo = useMemo(() => ({
     jpg: { name: formatNames.jpg, description: copy.jpgDesc },
     png: { name: formatNames.png, description: isPdfTool ? pagesCopy.pngDesc : copy.pngDesc },
     webp: { name: formatNames.webp, description: copy.webpDesc },
     avif: { name: formatNames.avif, description: copy.avifDesc },
-  };
+  }), [copy.avifDesc, copy.jpgDesc, copy.pngDesc, copy.webpDesc, isPdfTool, pagesCopy.pngDesc]);
   const toolHref = (slug: string) => (locale === 'en' ? `/tools/${slug}` : `/${locale}/tools/${slug}`);
   const lockedFormat = activeTool ? getTargetFormat(activeTool.id) : null;
   const [outputFormat, setOutputFormat] = useState<OutputFormat>(lockedFormat || 'jpg');
-  const [quality, setQuality] = useState(95);
+  const initialQuality = defaultQuality(isPdfTool ? null : lockedFormat);
+  const [quality, setQuality] = useState(initialQuality);
   const [background, setBackground] = useState('#ffffff');
   const featureCopy = getFeatureCopy(locale);
   const canPickBackground = outputFormat === 'jpg' && ['png-to-jpg', 'webp-to-jpg', 'svg-to-jpg', 'avif-to-jpg'].includes(activeTool?.id ?? '');
@@ -202,7 +211,7 @@ export function ConvertWorkspace() {
   const resultFormat = pdfResult?.format ?? outputFormat;
   const availableFormats = useMemo(
     () => (isPdfToImage ? PDF_OUTPUT_FORMATS : (Object.keys(formatInfo) as OutputFormat[])),
-    [isPdfToImage],
+    [formatInfo, isPdfToImage],
   );
 
   useEffect(() => {
@@ -291,6 +300,11 @@ export function ConvertWorkspace() {
     try {
       if (!isPdfToImage) {
         const { requestProcessedImage } = await import('@/lib/image-process-client');
+        if (/svg/i.test(uploadedFile.type) || /\.svg$/i.test(uploadedFile.name)) {
+          const { rasterizeSvgWithText } = await import('@/lib/svg-raster-client');
+          const raster = await rasterizeSvgWithText(uploadedFile);
+          if (raster) formData.set('image', raster);
+        }
         const data = await requestProcessedImage(formData, setProgress, controller.signal);
         setProgress(100);
         setProcessedImage(data.imageUrl);
@@ -414,7 +428,7 @@ export function ConvertWorkspace() {
     revokeBlobUrls();
     reset();
     setOutputFormat(lockedFormat || (isPdfToImage ? 'jpg' : 'jpg'));
-    setQuality(isPdfToImage ? 95 : 92);
+    setQuality(initialQuality);
     setDpi(300);
     setPageRange('');
     setPdfResult(null);
@@ -424,7 +438,7 @@ export function ConvertWorkspace() {
     setPdfPageCount(0);
     setConvertedPageCount(0);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [isPdfToImage, lockedFormat, reset, revokeBlobUrls]);
+  }, [initialQuality, isPdfToImage, lockedFormat, reset, revokeBlobUrls]);
 
   if (!activeTool) return null;
 
@@ -646,10 +660,10 @@ export function ConvertWorkspace() {
               {!(isPdfToImage && outputFormat === 'png') ? (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="quality">{outputFormat === 'png' ? copy.compressionLevel : copy.quality}</Label>
+                  <Label htmlFor="quality">{outputFormat === 'png' && isPdfToImage ? copy.compressionLevel : copy.quality}</Label>
                   <span className="text-sm font-mono text-primary">{quality}%</span>
                 </div>
-                <Slider id="quality" aria-label={outputFormat === 'png' ? copy.compressionLevel : copy.quality} value={[isPdfToImage ? Math.max(30, quality) : quality]} onValueChange={([value]) => setQuality(value)} min={isPdfToImage ? 30 : 10} max={100} step={5} />
+                <Slider id="quality" aria-label={copy.quality} value={[isPdfToImage ? Math.max(30, quality) : quality]} onValueChange={([value]) => setQuality(value)} min={isPdfToImage ? 30 : 10} max={100} step={5} />
                 <div className="flex justify-between text-xs text-muted-foreground">
                   <span>{copy.smallerFile}</span>
                   <span>{copy.higherFidelity}</span>

@@ -277,7 +277,7 @@ export function WorkflowPipelineRunner({ slug }: { slug: string }) {
       </div>
 
       {/* ── Single Upload + Config Workspace ── */}
-      <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.15fr_0.85fr]">
         {/* Dropzone & Staged Queue */}
         <div className="section-panel rounded-[1.75rem] border border-border/50 bg-card/85 p-5 sm:p-6 shadow-sm space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -529,18 +529,18 @@ export function WorkflowPipelineRunner({ slug }: { slug: string }) {
             <span className="text-xs text-muted-foreground">{checkpoints.length} stage artifact(s) verified</span>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {checkpoints.map((cp, idx) => (
-              <div key={`${cp.stepId}-${idx}`} className="rounded-2xl border border-border/50 bg-background/70 p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
+              <div key={`${cp.stepId}-${idx}`} className="min-w-0 rounded-2xl border border-border/50 bg-background/70 p-3.5 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-foreground">
                     Step {idx + 1}: {cp.stepTitle}
                   </span>
-                  <Badge variant="outline" className="text-[10px] shrink-0">
+                  <Badge variant="outline" className="text-[10px] max-w-full whitespace-normal break-all">
                     {cp.summaryBadge}
                   </Badge>
                 </div>
-                <p className="text-[11px] text-muted-foreground">{cp.note}</p>
+                <p className="text-[11px] text-muted-foreground break-words">{cp.note}</p>
                 <p className="text-[10px] font-medium uppercase tracking-wider text-primary">{cp.engineLabel}</p>
 
                 {cp.previewImageUrl && (
@@ -575,12 +575,12 @@ export function WorkflowPipelineRunner({ slug }: { slug: string }) {
         <div className="space-y-4">
           <div className="rounded-[1.75rem] border border-emerald-500/35 bg-emerald-50/40 dark:bg-emerald-950/20 p-5 sm:p-6 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="space-y-1">
+              <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <FileCheck2 className="w-5 h-5 text-emerald-600" />
                   <h3 className="text-lg font-bold text-foreground">Pipeline Complete — Final Deliverable Ready</h3>
                 </div>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-muted-foreground break-words">
                   {result.primaryFile.name} · {formatBytes(result.primaryFile.size)} · {result.pageCountOrDims} · SHA-256: <code className="font-mono">{result.sha256.slice(0, 20)}...</code>
                 </p>
               </div>
@@ -588,7 +588,7 @@ export function WorkflowPipelineRunner({ slug }: { slug: string }) {
               <div className="flex flex-wrap items-center gap-2.5">
                 <Button size="lg" onClick={handleDownloadPrimary} className="btn-premium rounded-2xl gap-2">
                   <Download className="w-4 h-4" />
-                  {recipe.outputLabel}
+                  {result.outputLabel ?? recipe.outputLabel}
                 </Button>
                 {result.companionFiles.map((comp) => (
                   <Button

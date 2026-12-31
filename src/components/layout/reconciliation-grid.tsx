@@ -52,6 +52,26 @@ interface ReconciliationGridProps {
   onDeleteRow?: (idx: number) => void;
   isLoading?: boolean;
   errorFallbackText?: string;
+  /** Credit card statements: balances are owed, so debits raise them. */
+  creditCard?: boolean;
+}
+
+const rowMove = (row: ReconciliationRow) => parseMoney(row.credit) - parseMoney(row.debit);
+
+/** True when the newest transaction is listed first. */
+function isNewestFirst(rows: ReconciliationRow[]): boolean {
+  let forward = 0;
+  let backward = 0;
+  for (let i = 1; i < rows.length; i += 1) {
+    const a = rows[i - 1];
+    const b = rows[i];
+    if (!hasNumericValue(a.balance) || !hasNumericValue(b.balance)) continue;
+    const diff = parseMoney(b.balance) - parseMoney(a.balance);
+    if (Math.abs(diff) < 0.005) continue;
+    if (Math.abs(diff - rowMove(b)) < 0.015) forward += 1;
+    if (Math.abs(-diff - rowMove(a)) < 0.015) backward += 1;
+  }
+  return backward > forward;
 }
 
 export function ReconciliationGrid({
@@ -66,6 +86,7 @@ export function ReconciliationGrid({
   onDeleteRow,
   isLoading,
   errorFallbackText,
+  creditCard = false,
 }: ReconciliationGridProps) {
   const locale = resolveDictionaryLocale(useActiveTool().activeTool?.locale);
   const t = getBankCopy(locale);
@@ -74,25 +95,34 @@ export function ReconciliationGrid({
   const [openingOverride, setOpeningOverride] = useState<string | null>(null);
   const [closingOverride, setClosingOverride] = useState<string | null>(null);
 
-  const inferredOpening = useMemo(() => {
-    const first = transactions[0];
-    if (!first || !hasNumericValue(first.balance)) return 0;
-    const b0 = parseMoney(first.balance);
-    const c0 = parseMoney(first.credit);
-    const d0 = parseMoney(first.debit);
-    return Number((b0 + d0 - c0).toFixed(2));
-  }, [transactions]);
+  const direction = creditCard ? -1 : 1;
+  const newestFirst = useMemo(() => isNewestFirst(transactions), [transactions]);
+  const order = useMemo(() => {
+    const idx = transactions.map((_, i) => i);
+    return newestFirst ? idx.reverse() : idx;
+  }, [transactions, newestFirst]);
 
-  const inferredClosing = useMemo(() => {
-    for (let i = transactions.length - 1; i >= 0; i -= 1) {
+  // Work back from the first printed balance; some banks print one per day.
+  const inferredOpening = useMemo(() => {
+    let moved = 0;
+    for (const i of order) {
+      moved += direction * rowMove(transactions[i]);
       if (hasNumericValue(transactions[i].balance)) {
-        return Number(parseMoney(transactions[i].balance).toFixed(2));
+        return Number((parseMoney(transactions[i].balance) - moved).toFixed(2));
       }
     }
-    const sumCredits = transactions.reduce((s, r) => s + parseMoney(r.credit), 0);
-    const sumDebits = transactions.reduce((s, r) => s + parseMoney(r.debit), 0);
-    return Number((inferredOpening + sumCredits - sumDebits).toFixed(2));
-  }, [transactions, inferredOpening]);
+    return 0;
+  }, [transactions, order, direction]);
+
+  const inferredClosing = useMemo(() => {
+    let running = inferredOpening;
+    for (const i of order) {
+      running = hasNumericValue(transactions[i].balance)
+        ? parseMoney(transactions[i].balance)
+        : running + direction * rowMove(transactions[i]);
+    }
+    return Number(running.toFixed(2));
+  }, [transactions, order, direction, inferredOpening]);
 
   const openingValue = openingOverride !== null ? parseMoney(openingOverride) : inferredOpening;
   const closingValue = closingOverride !== null ? parseMoney(closingOverride) : inferredClosing;
@@ -109,20 +139,21 @@ export function ReconciliationGrid({
       mismatch: boolean;
     }> = [];
 
-    for (const row of transactions) {
+    for (const i of order) {
+      const row = transactions[i];
       const debit = parseMoney(row.debit);
       const credit = parseMoney(row.credit);
       totalCredits += credit;
       totalDebits += debit;
-      running = Number((running + credit - debit).toFixed(2));
+      running = Number((running + direction * (credit - debit)).toFixed(2));
       const stated = hasNumericValue(row.balance) ? parseMoney(row.balance) : null;
       const delta = stated !== null ? Number((stated - running).toFixed(2)) : 0;
       const mismatch = stated !== null && Math.abs(delta) > 0.01;
       if (mismatch) discrepancyCount += 1;
-      rowChecks.push({ expectedBalance: running, statedBalance: stated, delta, mismatch });
+      rowChecks[i] = { expectedBalance: running, statedBalance: stated, delta, mismatch };
     }
 
-    const expectedClosing = Number((openingValue + totalCredits - totalDebits).toFixed(2));
+    const expectedClosing = Number((openingValue + direction * (totalCredits - totalDebits)).toFixed(2));
     const overallDiff = Number((closingValue - expectedClosing).toFixed(2));
     const isBalanced = Math.abs(overallDiff) <= 0.01 && discrepancyCount === 0;
 
@@ -135,7 +166,7 @@ export function ReconciliationGrid({
       isBalanced,
       rowChecks,
     };
-  }, [transactions, openingValue, closingValue]);
+  }, [transactions, order, direction, openingValue, closingValue]);
 
   const indexedRows = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -161,7 +192,7 @@ export function ReconciliationGrid({
   // Build SVG Sparkline coordinates for running balance across rows
   const sparkPoints = useMemo(() => {
     if (reconciliation.rowChecks.length === 0) return '';
-    const values = [openingValue, ...reconciliation.rowChecks.map((c) => c.expectedBalance)];
+    const values = [openingValue, ...order.map((i) => reconciliation.rowChecks[i]?.expectedBalance ?? openingValue)];
     const min = Math.min(...values);
     const max = Math.max(...values);
     const span = max - min || 1;
@@ -174,7 +205,7 @@ export function ReconciliationGrid({
         return `${x.toFixed(1)},${y.toFixed(1)}`;
       })
       .join(' ');
-  }, [openingValue, reconciliation.rowChecks]);
+  }, [openingValue, order, reconciliation.rowChecks]);
 
   const cashMax = Math.max(1, reconciliation.totalCredits, reconciliation.totalDebits);
   const creditBarPct = Math.round((reconciliation.totalCredits / cashMax) * 100);
@@ -240,7 +271,7 @@ export function ReconciliationGrid({
             </div>
 
             <p className="text-[11px] font-mono text-muted-foreground">
-              {t.gFormula} {money(openingValue)} + {money(reconciliation.totalCredits)} − {money(reconciliation.totalDebits)} ={' '}
+              {t.gFormula} {money(openingValue)} + {money(creditCard ? reconciliation.totalDebits : reconciliation.totalCredits)} − {money(creditCard ? reconciliation.totalCredits : reconciliation.totalDebits)} ={' '}
               <strong className="text-foreground">{money(reconciliation.expectedClosing)}</strong> {t.gVs}{' '}
               <strong className="text-foreground">{money(closingValue)}</strong>
             </p>

@@ -99,11 +99,13 @@ export function MetadataWorkspace() {
         setMetadata(entries);
         setInfo(meta);
         const find = (...keys: string[]) => meta.entries.find((e) => keys.includes(e.key))?.value || '';
+        const title = find('Title');
+        const description = find('Description', 'Image Description');
         setFields({
-          title: find('Title'),
+          title,
           author: find('Author', 'Artist'),
           copyright: find('Copyright'),
-          description: find('Description', 'Image Description'),
+          description: description === title ? '' : description,
           software: find('Software') || 'PdfPixels',
         });
       } catch {

@@ -107,7 +107,7 @@ export function PdfAccessibilityWorkspace() {
       let extractedChars = 0;
       try {
         const pdfjs = await import('pdfjs-dist');
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
         const jsDoc = await pdfjs.getDocument({
           data: new Uint8Array(buf),
           cMapUrl: '/pdfjs/cmaps/',

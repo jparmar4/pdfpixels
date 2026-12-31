@@ -45,6 +45,7 @@ export function CompressWorkspace() {
   const copy = getImageCompressDictionary(locale);
   const toolHref = (slug: string) => localeToolHref(locale === 'en' ? null : locale, slug);
   const [targetSize, setTargetSize] = useState('100');
+  const [keepDimensions, setKeepDimensions] = useState(false);
   const [result, setResult] = useState<CompressionResult | null>(null);
   const resultBlobUrlRef = useRef<string | null>(null);
 
@@ -90,6 +91,8 @@ export function CompressWorkspace() {
     formData.append('targetSize', targetSize);
     if (isIncrease) {
       formData.append('sizeMode', 'increase');
+    } else if (keepDimensions) {
+      formData.append('keepDimensions', 'true');
     }
 
     try {
@@ -121,7 +124,9 @@ export function CompressWorkspace() {
               ? copy.alreadyAt(formatSize(data.processedSize), targetSize)
               : copy.increasedTo(formatSize(data.processedSize), targetSize)
             : copy.reached(formatSize(data.processedSize), targetSize)
-          : copy.compressed(savedPercent),
+          : data.processedSize > Number.parseInt(targetSize, 10) * 1024
+            ? `${formatSize(data.processedSize)} — still above ${targetSize} KB`
+            : copy.compressed(savedPercent),
       );
       requestAnimationFrame(() => {
         document.getElementById('image-compress-result')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -131,7 +136,7 @@ export function CompressWorkspace() {
     } finally {
       setIsProcessing(false);
     }
-  }, [activeTool?.id, copy, revokeResultBlobUrl, setIsProcessing, setProcessedImage, setProgress, targetSize, uploadedFile]);
+  }, [activeTool?.id, copy, keepDimensions, revokeResultBlobUrl, setIsProcessing, setProcessedImage, setProgress, targetSize, uploadedFile]);
 
   const handleDownload = useCallback(() => {
     if (!processedImage || !uploadedFile || !result) return;
@@ -220,6 +225,17 @@ export function CompressWorkspace() {
                     </button>
                   ))}
                 </div>
+                {!isIncrease ? (
+                  <label className="mt-4 flex cursor-pointer items-center justify-center gap-2 text-sm text-foreground">
+                    <input
+                      type="checkbox"
+                      checked={keepDimensions}
+                      onChange={(event) => setKeepDimensions(event.target.checked)}
+                      className="h-4 w-4 accent-primary"
+                    />
+                    {copy.keepDimensions}
+                  </label>
+                ) : null}
               </div>
             </div>
 

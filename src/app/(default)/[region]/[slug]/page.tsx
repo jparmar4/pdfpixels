@@ -88,6 +88,8 @@ export default async function IndianExamPage({ params }: IndianExamPageProps) {
   const { photoSpec: photo, signatureSpec: signature } = exam;
   const verified = Boolean(exam.sources?.length);
   const isLive = photo.noUpload === 'live';
+  const examAnswer = buildExamSeo(exam).description;
+  const examUrl = absoluteUrl(`/in/${exam.slug}`);
 
   const relatedExams = INDIAN_EXAM_PRESETS
     .filter((e) => e.slug !== exam.slug && (e.category === exam.category || e.category === 'SSC' || e.category === 'UPSC'))
@@ -102,7 +104,7 @@ export default async function IndianExamPage({ params }: IndianExamPageProps) {
         name: exam.name,
         applicationCategory: 'MultimediaApplication',
         operatingSystem: 'All',
-        url: absoluteUrl(`/in/${exam.slug}`),
+        url: examUrl,
         offers: {
           '@type': 'Offer',
           price: '0',
@@ -129,9 +131,21 @@ export default async function IndianExamPage({ params }: IndianExamPageProps) {
             '@type': 'ListItem',
             position: 3,
             name: exam.shortName,
-            item: absoluteUrl(`/in/${exam.slug}`),
+            item: examUrl,
           },
         ],
+      },
+      {
+        '@type': 'WebPage',
+        '@id': `${examUrl}#webpage`,
+        url: examUrl,
+        name: exam.name,
+        description: examAnswer,
+        inLanguage: 'en-IN',
+        speakable: {
+          '@type': 'SpeakableSpecification',
+          cssSelector: ['h1', '#direct-answer'],
+        },
       },
       {
         '@type': 'FAQPage',
@@ -169,6 +183,15 @@ export default async function IndianExamPage({ params }: IndianExamPageProps) {
 
       {/* Main Interactive Tool Workspace */}
       <IndianExamBundleWorkspace exam={exam} />
+
+      <section aria-labelledby="exam-answer-heading" className="container mx-auto max-w-5xl px-4 pt-2 lg:px-8">
+        <h2 id="exam-answer-heading" className="text-base font-bold tracking-tight text-foreground">
+          What is {exam.name}?
+        </h2>
+        <p id="direct-answer" className="mt-1.5 max-w-3xl text-sm leading-6 text-muted-foreground">
+          {examAnswer}
+        </p>
+      </section>
 
       <div className="container mx-auto px-4 lg:px-8 max-w-5xl">
         <AdUnit placement="below-tool" className="my-6" eager />
@@ -246,6 +269,7 @@ export default async function IndianExamPage({ params }: IndianExamPageProps) {
                   <li>• Follow the limits shown on the upload screen.</li>
                 )}
                 {exam.thumbSpec && <li>• Thumb Impression: {exam.thumbSpec.description}</li>}
+                {exam.declarationSpec && <li>• Declaration: {exam.declarationSpec.description}</li>}
                 {!isLive && <li>• Record Copy: Use the 1-click exam pack to keep a printable PDF copy.</li>}
               </ul>
             </div>

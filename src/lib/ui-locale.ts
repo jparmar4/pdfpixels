@@ -15,11 +15,28 @@ export function normalizeUiLocale(locale?: string | null): UiLocale {
 
 const PATH_UI_LOCALES = new Set<UiLocale>(['de', 'fr', 'jp', 'es', 'pt', 'it', 'nl']);
 
-/** Locale implied by a URL path, when the first segment is a site locale. */
+/** Region hubs that reuse an existing UI language pack. */
+const REGION_UI_LOCALES: Record<string, UiLocale> = {
+  mx: 'es',
+  at: 'de',
+  ch: 'de',
+  be: 'nl',
+};
+
+/** Locale implied by a URL path, when the first segment is a site locale or localized region hub. */
 export function localeFromPathname(pathname?: string | null): UiLocale | undefined {
   const first = (pathname || '').split('/').filter(Boolean)[0];
-  if (first && PATH_UI_LOCALES.has(first as UiLocale)) return first as UiLocale;
-  return undefined;
+  if (!first) return undefined;
+  if (PATH_UI_LOCALES.has(first as UiLocale)) return first as UiLocale;
+  return REGION_UI_LOCALES[first];
+}
+
+function localeFromDocumentLang(): UiLocale | undefined {
+  if (typeof document === 'undefined') return undefined;
+  const lang = document.documentElement.lang;
+  if (!lang || lang === 'en' || lang.toLowerCase().startsWith('en-')) return undefined;
+  const normalized = normalizeUiLocale(lang);
+  return normalized === 'en' ? undefined : normalized;
 }
 
 /** Locale implied by the current URL, when the first path segment is a site locale. */
@@ -35,7 +52,12 @@ export function localeFromBrowserPath(): UiLocale | undefined {
  */
 export function resolveUiLocale(pathname?: string | null): UiLocale {
   if (typeof window !== 'undefined') {
-    return localeFromPathname(window.location.pathname) ?? localeFromPathname(pathname) ?? 'en';
+    return (
+      localeFromPathname(window.location.pathname) ??
+      localeFromPathname(pathname) ??
+      localeFromDocumentLang() ??
+      'en'
+    );
   }
   return localeFromPathname(pathname) ?? 'en';
 }

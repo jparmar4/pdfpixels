@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ShieldCheck, Table2, HelpCircle, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Table2, HelpCircle, CheckCircle2, ArrowRight } from 'lucide-react';
 import { buildToolGeoData } from '@/lib/tool-geo';
 import { normalizeDisplayText } from '@/lib/display-text';
 import type { Tool } from '@/lib/tools-data';
@@ -12,33 +12,19 @@ interface ToolGeoSectionProps {
 
 export function ToolGeoSection({ tool, content }: ToolGeoSectionProps) {
   const cleanName = normalizeDisplayText(tool.name);
-  const { answerSummary, specs, faqs } = buildToolGeoData(tool, content);
+  const { specs, faqs } = buildToolGeoData(tool, content);
 
   return (
     <section
-      aria-labelledby="tool-geo-heading"
+      aria-labelledby="tool-specs-heading"
       className="container mx-auto px-4 lg:px-8 py-10 border-t border-border/30"
     >
       <div className="max-w-4xl mx-auto space-y-8">
-        {/* 40-50 Word Answer-First Overview */}
-        <article className="rounded-2xl border border-primary/20 bg-card/75 p-6 shadow-xs">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-primary mb-2">
-            <ShieldCheck className="w-4 h-4" />
-            <span>Quick Overview</span>
-          </div>
-          <h2 id="tool-geo-heading" className="text-xl font-bold text-foreground mb-3">
-            What is {cleanName}?
-          </h2>
-          <p id="direct-answer" className="text-base leading-relaxed text-foreground/95 font-medium">
-            {answerSummary}
-          </p>
-        </article>
-
         {/* Semantic HTML Technical Specifications Table */}
         <div className="rounded-2xl border border-border/60 bg-card/60 overflow-hidden shadow-xs">
           <div className="flex items-center gap-2.5 border-b border-border/50 bg-muted/30 px-6 py-4">
             <Table2 className="w-4 h-4 text-primary" />
-            <h2 className="text-lg font-bold text-foreground">
+            <h2 id="tool-specs-heading" className="text-lg font-bold text-foreground">
               Technical Specifications
             </h2>
           </div>

@@ -1,10 +1,5 @@
 import { extractPdfTextItems, type PdfTextItem } from '@/lib/pdf-text';
-import {
-  clusterPdfLines,
-  headingLevel,
-  listMarker,
-  medianLineHeight,
-} from '@/lib/pdf-markdown';
+import { buildLayoutBlocks } from '@/lib/pdf-layout';
 
 function escapeHtml(text: string): string {
   return text
@@ -32,6 +27,10 @@ function wrapHtmlDocument(title: string, body: string): string {
     p { margin: 0 0 0.85rem; }
     ul, ol { margin: 0 0 1rem 1.25rem; padding: 0; }
     li { margin: 0.2rem 0; }
+    .table-wrap { overflow-x: auto; margin: 0 0 1.25rem; }
+    table { border-collapse: collapse; width: 100%; font: 14px/1.45 Inter, Segoe UI, sans-serif; }
+    th, td { border: 1px solid #e2e8f0; padding: 6px 10px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; }
     section { margin: 0 0 1.75rem; }
     .page-label { font: 700 11px/1 Inter, Segoe UI, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #64748b; margin-bottom: 0.75rem; }
     hr { border: 0; border-top: 1px solid #e2e8f0; margin: 1.5rem 0; }
@@ -47,56 +46,56 @@ ${body}
 }
 
 export function pdfItemsToHtml(items: PdfTextItem[], title = 'Converted PDF'): string {
-  const lines = clusterPdfLines(items);
-  if (!lines.length) return '';
+  const blocks = buildLayoutBlocks(items);
+  if (!blocks.length) return '';
 
-  const bodyHeight = medianLineHeight(lines.map((line) => line.height));
   const parts: string[] = [];
-  let lastPage = lines[0].page;
-  let lastY = lines[0].y;
+  let lastPage = blocks[0].page;
   let listKind: 'ul' | 'ol' | null = null;
   let documentTitle = title;
 
   const closeList = () => {
     if (!listKind) return;
-    parts.push(`    </${listKind}>`);
+    parts.push(`      </${listKind}>`);
     listKind = null;
   };
 
   parts.push(`    <section data-page="${lastPage}">`);
   parts.push(`      <div class="page-label">Page ${lastPage}</div>`);
 
-  for (const line of lines) {
-    if (line.page !== lastPage) {
+  for (const block of blocks) {
+    if (block.page !== lastPage) {
       closeList();
       parts.push('    </section>');
       parts.push('    <hr />');
-      parts.push(`    <section data-page="${line.page}">`);
-      parts.push(`      <div class="page-label">Page ${line.page}</div>`);
-    } else if (lastY - line.y > bodyHeight * 1.85 && parts.length) {
-      closeList();
+      parts.push(`    <section data-page="${block.page}">`);
+      parts.push(`      <div class="page-label">Page ${block.page}</div>`);
+      lastPage = block.page;
     }
 
-    const heading = headingLevel(line, bodyHeight);
-    const list = listMarker(line.text);
-    if (heading) {
-      closeList();
-      if (documentTitle === title && heading === 1) documentTitle = line.text;
-      parts.push(`      <h${heading}>${escapeHtml(line.text)}</h${heading}>`);
-    } else if (list) {
-      if (listKind !== list.kind) {
+    if (block.kind === 'li') {
+      const kind = block.ordered ? 'ol' : 'ul';
+      if (listKind !== kind) {
         closeList();
-        parts.push(`      <${list.kind}>`);
-        listKind = list.kind;
+        parts.push(kind === 'ol' && block.start !== 1 ? `      <ol start="${block.start}">` : `      <${kind}>`);
+        listKind = kind;
       }
-      parts.push(`        <li>${escapeHtml(list.body)}</li>`);
-    } else {
-      closeList();
-      parts.push(`      <p>${escapeHtml(line.text)}</p>`);
+      parts.push(`        <li>${escapeHtml(block.text)}</li>`);
+      continue;
     }
-
-    lastPage = line.page;
-    lastY = line.y;
+    closeList();
+    if (block.kind === 'heading') {
+      if (documentTitle === title && block.level === 1) documentTitle = block.text;
+      parts.push(`      <h${block.level}>${escapeHtml(block.text)}</h${block.level}>`);
+    } else if (block.kind === 'table') {
+      const row = (cells: string[], tag: string) => `          <tr>${cells.map((cell) => `<${tag}>${escapeHtml(cell)}</${tag}>`).join('')}</tr>`;
+      parts.push('      <div class="table-wrap"><table>');
+      parts.push('        <thead>', row(block.rows[0], 'th'), '        </thead>', '        <tbody>');
+      for (const cells of block.rows.slice(1)) parts.push(row(cells, 'td'));
+      parts.push('        </tbody>', '      </table></div>');
+    } else {
+      parts.push(`      <p>${escapeHtml(block.text)}</p>`);
+    }
   }
 
   closeList();

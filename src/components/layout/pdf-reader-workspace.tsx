@@ -11,8 +11,14 @@ import { ToolLimitNotice } from './tool-limit-notice';
 import { PostDownloadPanel } from '@/components/layout/post-download-panel';
 import { toast } from 'sonner';
 
-const MIN_SCALE = 0.5;
+const MIN_SCALE = 0.4;
 const MAX_SCALE = 4;
+
+/** Default zoom, reduced on narrow screens so the whole page width is visible. */
+function fitScale(pageWidth: number) {
+  const available = Math.min(window.innerWidth, 1152) - 72;
+  return Math.min(1.25, Math.max(MIN_SCALE, Math.floor((available / pageWidth) * 100) / 100));
+}
 
 export function PDFReaderWorkspace() {
   const { activeTool, reset } = useActiveTool();
@@ -25,6 +31,7 @@ export function PDFReaderWorkspace() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const renderTaskRef = useRef<{ cancel: () => void } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const fitRef = useRef(1.25);
   // Bump to re-render the current page at the same page/scale.
 
   // Render the current page whenever doc/page/scale changes.
@@ -35,7 +42,7 @@ export function PDFReaderWorkspace() {
     (async () => {
       const pdfjs = await import('pdfjs-dist');
       // Worker + CJK cmaps; standard fonts come from the matching CDN version.
-      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
 
       const currentDoc = doc as unknown as import('pdfjs-dist').PDFDocumentProxy;
       const page = await currentDoc.getPage(Math.min(Math.max(1, pageNumber), currentDoc.numPages));
@@ -49,6 +56,7 @@ export function PDFReaderWorkspace() {
       canvas.width = Math.floor(viewport.width * ratio);
       canvas.height = Math.floor(viewport.height * ratio);
       canvas.style.width = `${Math.floor(viewport.width)}px`;
+      canvas.style.height = `${Math.floor(viewport.height)}px`;
 
       renderTaskRef.current?.cancel();
       const task = page.render({
@@ -87,7 +95,7 @@ export function PDFReaderWorkspace() {
     try {
       setRendering(true);
       const pdfjs = await import('pdfjs-dist');
-      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
 
       const data = await file.arrayBuffer();
       const loaded = await pdfjs.getDocument({
@@ -97,6 +105,9 @@ export function PDFReaderWorkspace() {
         standardFontDataUrl: '/pdfjs/standard_fonts/',
       }).promise;
 
+      const firstPage = await loaded.getPage(1);
+      fitRef.current = fitScale(firstPage.getViewport({ scale: 1 }).width);
+      setScale(fitRef.current);
       setDoc(loaded as unknown as { numPages: number; destroy: () => void });
       setFileName(file.name);
       setPageNumber(1);
@@ -247,7 +258,7 @@ export function PDFReaderWorkspace() {
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => setScale(1.25)}
+                onClick={() => setScale(fitRef.current)}
                 className="text-xs text-muted-foreground gap-1"
                 aria-label="Reset zoom"
               >
@@ -256,12 +267,12 @@ export function PDFReaderWorkspace() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-border bg-muted/40 overflow-auto p-4 flex justify-center min-h-[420px] max-h-[75vh]">
+          <div className="rounded-2xl border border-border bg-muted/40 overflow-auto p-4 flex items-start min-h-[420px] max-h-[75vh]">
             <canvas
               ref={canvasRef}
               role="img"
               aria-label={`PDF page ${pageNumber} preview`}
-              className="rounded-lg shadow-lg bg-white max-w-none"
+              className="rounded-lg shadow-lg bg-white max-w-none shrink-0 mx-auto"
             />
           </div>
 

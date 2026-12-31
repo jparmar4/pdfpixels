@@ -149,7 +149,9 @@ export function ResultCard({
 
         {/* Wide high-CPM post-download banner (728x90 when >=728px, 320x50 otherwise — zero overflow) */}
         {showAdColumn && (
-          <AdUnit placement="post-download" refreshKey={runKey !== undefined ? String(runKey) : undefined} wide eager />
+          <div className="pt-4">
+            <AdUnit placement="post-download" refreshKey={runKey !== undefined ? String(runKey) : undefined} wide />
+          </div>
         )}
 
         {!isEmbed && (

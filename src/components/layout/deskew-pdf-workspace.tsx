@@ -93,41 +93,49 @@ function applyDeskewAndClean(
   const ctx = targetCanvas.getContext('2d');
   if (!ctx) return;
 
-  // Fill exposed corners with the paper tone so cleanup treats them as paper.
-  const edge = srcCanvas.getContext('2d')?.getImageData(Math.floor(w / 2), Math.min(h - 1, 4), 1, 1).data;
-  ctx.fillStyle = cleanMode !== 'none' && edge ? `rgb(${edge[0]},${edge[1]},${edge[2]})` : '#ffffff';
+  const clean = (canvas: HTMLCanvasElement) => {
+    if (cleanMode === 'none' && contrast === 1) return;
+    const c = canvas.getContext('2d');
+    if (!c) return;
+    const imageData = c.getImageData(0, 0, w, h);
+    const d = imageData.data;
+    if (cleanMode !== 'none') {
+      enhanceScan(d, w, h, cleanMode === 'bw' ? 'bw' : 'boosted');
+      if (cleanMode === 'grayscale') enhanceScan(d, w, h, 'gray');
+    }
+    const gain = cleanMode === 'none' ? contrast : cleanMode === 'bw' ? 1 : 1 + (contrast - 1) * 0.6;
+    if (gain !== 1) {
+      for (let i = 0; i < d.length; i += 4) {
+        d[i] = (d[i] - 160) * gain + 160;
+        d[i + 1] = (d[i + 1] - 160) * gain + 160;
+        d[i + 2] = (d[i + 2] - 160) * gain + 160;
+      }
+    }
+    c.putImageData(imageData, 0, 0);
+  };
+
+  // Clean before rotating: shadows are then measured on the real page and
+  // the corners exposed by rotation stay plain white.
+  let source = srcCanvas;
+  if (cleanMode !== 'none' && angleDeg !== 0) {
+    const cleaned = document.createElement('canvas');
+    cleaned.width = w;
+    cleaned.height = h;
+    cleaned.getContext('2d')?.drawImage(srcCanvas, 0, 0);
+    clean(cleaned);
+    source = cleaned;
+  }
+
+  ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, w, h);
   ctx.save();
   ctx.translate(w / 2, h / 2);
   ctx.rotate((angleDeg * Math.PI) / 180);
-  ctx.drawImage(srcCanvas, -w / 2, -h / 2);
+  ctx.drawImage(source, -w / 2, -h / 2);
   ctx.restore();
 
-  if (cleanMode === 'none' && contrast === 1) return;
-
-  const imageData = ctx.getImageData(0, 0, w, h);
-  const d = imageData.data;
-  if (cleanMode !== 'none') {
-    enhanceScan(d, w, h, cleanMode === 'bw' ? 'bw' : 'boosted');
-    if (cleanMode === 'grayscale') enhanceScan(d, w, h, 'gray');
-  }
-  const gain = cleanMode === 'none' ? contrast : cleanMode === 'bw' ? 1 : 1 + (contrast - 1) * 0.6;
-
-  for (let i = 0; i < d.length; i += 4) {
-    let r = d[i];
-    let g = d[i + 1];
-    let b = d[i + 2];
-
-    r = (r - 160) * gain + 160;
-    g = (g - 160) * gain + 160;
-    b = (b - 160) * gain + 160;
-
-    d[i] = r;
-    d[i + 1] = g;
-    d[i + 2] = b;
-  }
-
-  ctx.putImageData(imageData, 0, 0);
+  if (source === srcCanvas) clean(targetCanvas);
+  else source.width = source.height = 0;
 }
 
 export function DeskewPdfWorkspace() {
@@ -137,7 +145,7 @@ export function DeskewPdfWorkspace() {
   const [angle, setAngle] = useState(0);
   const [cleanMode, setCleanMode] = useState<CleanMode>('whiten');
   const [contrast, setContrast] = useState(1.25);
-  const [quality, setQuality] = useState(0.95);
+  const [quality, setQuality] = useState(0.85);
   const [isExporting, setIsExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
@@ -161,7 +169,7 @@ export function DeskewPdfWorkspace() {
     if (!pdfBytesRef.current) return;
     try {
       const pdfjs = await import('pdfjs-dist');
-      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
       const doc = await pdfjs.getDocument({
         data: new Uint8Array(pdfBytesRef.current.slice(0)),
         cMapUrl: '/pdfjs/cmaps/',
@@ -237,7 +245,7 @@ export function DeskewPdfWorkspace() {
     setExportProgress(0);
     try {
       const pdfjs = await import('pdfjs-dist');
-      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
       const { PDFDocument } = await import('pdf-lib');
 
       const doc = await pdfjs.getDocument({
@@ -414,7 +422,7 @@ export function DeskewPdfWorkspace() {
 
             <div className="space-y-1.5">
               <Label htmlFor="deskew-quality" className="text-xs font-bold">
-                Output Compression ({Math.round(quality * 100)}%)
+                Output Quality ({Math.round(quality * 100)}%)
               </Label>
               <input
                 id="deskew-quality"

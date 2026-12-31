@@ -146,6 +146,7 @@ function ResizeTool() {
         setWidth(Math.round((image.width / dpi) * 100) / 100);
         setHeight(Math.round((image.height / dpi) * 100) / 100);
       } else {
+        setUnit('px');
         setWidth(image.width);
         setHeight(image.height);
       }
@@ -177,6 +178,7 @@ function ResizeTool() {
   const handleScaleChange = useCallback((percent: number) => {
     setScalePercent(percent);
     if (originalDimensions.width > 0 && originalDimensions.height > 0) {
+      setUnit('px');
       setWidth(Math.round(originalDimensions.width * percent / 100));
       setHeight(Math.round(originalDimensions.height * percent / 100));
     }
@@ -206,6 +208,21 @@ function ResizeTool() {
     }
     return pixelDimensions;
   }, [isDpiTool, originalDimensions, pixelDimensions, preservePixels]);
+
+  const toPixels = useCallback((value: number, from: typeof unit) => (
+    from === 'cm' ? (value / 2.54) * dpi : from === 'inch' ? value * dpi : value
+  ), [dpi]);
+
+  const fromPixels = useCallback((px: number, to: typeof unit) => (
+    to === 'px' ? Math.round(px) : Math.round((to === 'cm' ? (px / dpi) * 2.54 : px / dpi) * 100) / 100
+  ), [dpi]);
+
+  // Convert the numbers so switching units keeps the same output size.
+  const handleUnitChange = useCallback((next: typeof unit) => {
+    if (width > 0) setWidth(fromPixels(toPixels(width, unit), next));
+    if (height > 0) setHeight(fromPixels(toPixels(height, unit), next));
+    setUnit(next);
+  }, [fromPixels, height, toPixels, unit, width]);
 
   const handleDpiChange = useCallback((nextDpi: number) => {
     setDpi(nextDpi);
@@ -284,12 +301,12 @@ function ResizeTool() {
     const link = document.createElement('a');
     link.href = processedImage;
     const extension = (result?.format || 'jpg').replace('jpeg', 'jpg');
-    link.download = isDpiTool && preservePixels ? `${base}-${dpi}dpi.${extension}` : `${base}-${effectiveDimensions.width}x${effectiveDimensions.height}.${extension}`;
+    link.download = isDpiTool && preservePixels ? `${base}-${dpi}dpi.${extension}` : `${base}-${result?.newDimensions.width ?? effectiveDimensions.width}x${result?.newDimensions.height ?? effectiveDimensions.height}.${extension}`;
     document.body.appendChild(link);
     link.click();
     link.remove();
     toast.success(copy.downloadStarted);
-  }, [copy.downloadStarted, dpi, effectiveDimensions.height, effectiveDimensions.width, isDpiTool, preservePixels, processedImage, result?.format, uploadedFile]);
+  }, [copy.downloadStarted, dpi, effectiveDimensions.height, effectiveDimensions.width, isDpiTool, preservePixels, processedImage, result, uploadedFile]);
 
   const handleReset = useCallback(() => {
     revokeResultBlobUrl();
@@ -389,7 +406,7 @@ function ResizeTool() {
                 resultUrl={processedImage}
                 resultFileName={
                   uploadedFile?.name
-                    ? `${uploadedFile.name.replace(/\.[^.]+$/, '')}-${effectiveDimensions.width}x${effectiveDimensions.height}.${(result.format || 'jpg').replace('jpeg', 'jpg')}`
+                    ? `${uploadedFile.name.replace(/\.[^.]+$/, '')}-${result.newDimensions.width}x${result.newDimensions.height}.${(result.format || 'jpg').replace('jpeg', 'jpg')}`
                     : undefined
                 }
                 nextActions={[
@@ -423,7 +440,7 @@ function ResizeTool() {
               <TabsContent value="dimensions" className="mt-5 space-y-4">
                 <div className="space-y-2">
                   <Label id="unit">{copy.unit}</Label>
-                  <Select aria-labelledby="unit" value={unit} onValueChange={(value) => setUnit(value as typeof unit)}>
+                  <Select aria-labelledby="unit" value={unit} onValueChange={(value) => handleUnitChange(value as typeof unit)}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>

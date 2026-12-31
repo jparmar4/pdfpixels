@@ -61,7 +61,7 @@ export function PDFExtractWorkspace() {
         }
 
         const pdfjs = await import('pdfjs-dist');
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
         const previewCopy = buffer.slice(0);
         const doc = await pdfjs.getDocument({
           data: new Uint8Array(previewCopy),

@@ -1,7 +1,9 @@
 import { apiError } from '@/lib/api-response';
 import { getBankColumns, normalizeEditedAmount } from '@/lib/bank-statement-locale';
 import { normalizeUiLocale } from '@/lib/locale-ui';
-import { parseBankStatement, parseFailureMessage, type TransactionRow } from '@/lib/bank-statement';
+import { parseBankStatement, parseFailureMessage, type BankStatementParseResult, type TransactionRow } from '@/lib/bank-statement';
+import { parseStatementLayout } from '@/lib/bank-statement-layout';
+import { completeStatementDates, excelDateColumn, type DateOrder } from '@/lib/bank-statement-dates';
 import { openEditablePdf, pdfTextErrorMessage, pdfTextErrorStatus, sanitizeDownloadFileName } from '@/lib/pdf-api';
 import { extractPdfTextItems, itemsToLines, itemsToTableRows } from '@/lib/pdf-text';
 
@@ -60,8 +62,37 @@ function scoreParse(rows: TransactionRow[]): number {
   return rows.length * 10 + directed * 2 + withBalance;
 }
 
-async function buildFinancialXlsx(rows: TransactionRow[], locale = 'en'): Promise<Buffer> {
+/** True when the rows carry the opening balance through to the closing balance. */
+function reconciles(result: BankStatementParseResult): boolean {
+  const rows = result.transactions;
+  const { openingBalance, closingBalance, netChange = 0, creditCard } = result.summary ?? {};
+  const move = (r: TransactionRow) => (Number(r.credit) || 0) - (Number(r.debit) || 0);
+  let running: number | undefined;
+  let checked = 0;
+  for (const r of rows) {
+    if (running !== undefined) running += move(r);
+    if (!r.balance) continue;
+    if (running !== undefined) {
+      if (Math.abs(running - Number(r.balance)) > 0.015) return false;
+      checked++;
+    }
+    running = Number(r.balance);
+  }
+  if (openingBalance !== undefined && closingBalance !== undefined) {
+    return Math.abs(openingBalance + (creditCard ? -netChange : netChange) - closingBalance) <= 0.015;
+  }
+  return checked >= 2;
+}
+
+/** Accounting imports reject balance-only rows, which carry no amount. */
+function movementRows(rows: TransactionRow[]): TransactionRow[] {
+  const moving = rows.filter((r) => Number(r.debit) > 0 || Number(r.credit) > 0);
+  return moving.length ? moving : rows;
+}
+
+async function buildFinancialXlsx(rows: TransactionRow[], locale = 'en', dateOrder?: DateOrder): Promise<Buffer> {
   const cols = getBankColumns(locale);
+  const dates = excelDateColumn(rows.map((r) => r.date), dateOrder, locale);
   const zip = new JSZip();
 
   zip.file(
@@ -107,7 +138,7 @@ async function buildFinancialXlsx(rows: TransactionRow[], locale = 'en'): Promis
     'xl/styles.xml',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-  <numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts>
+  <numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.00"/><numFmt numFmtId="165" formatCode="${escapeXml(dates.format)}"/></numFmts>
   <fonts count="3">
     <font><name val="Calibri"/><sz val="11"/></font>
     <font><b/><name val="Calibri"/><sz val="11"/><color rgb="FFFFFFFF"/></font>
@@ -123,12 +154,13 @@ async function buildFinancialXlsx(rows: TransactionRow[], locale = 'en'): Promis
     <border><left/><right/><top style="thin"><color auto="1"/></top><bottom style="double"><color auto="1"/></bottom><diagonal/></border>
   </borders>
   <cellStyleXfs count="1"><xf/></cellStyleXfs>
-  <cellXfs count="5">
+  <cellXfs count="6">
     <xf fontId="0" fillId="0" borderId="0"/>
     <xf fontId="1" fillId="2" borderId="0" applyFont="1" applyFill="1"/>
     <xf fontId="0" fillId="0" borderId="0" numFmtId="164" applyNumberFormat="1"/>
     <xf fontId="2" fillId="0" borderId="1" applyFont="1" applyBorder="1"/>
     <xf fontId="2" fillId="0" borderId="1" numFmtId="164" applyFont="1" applyNumberFormat="1" applyBorder="1"/>
+    <xf fontId="0" fillId="0" borderId="0" numFmtId="165" applyNumberFormat="1"/>
   </cellXfs>
 </styleSheet>`
   );
@@ -160,7 +192,10 @@ async function buildFinancialXlsx(rows: TransactionRow[], locale = 'en'): Promis
       const rawVal = vals[c] || '';
       const isNum = c >= 2 && Number.isFinite(Number(rawVal)) && rawVal.trim() !== '';
 
-      if (isNum) {
+      const serial = c === 0 ? dates.serials[r] : null;
+      if (serial !== null && serial !== undefined) {
+        rowXml += `<c r="${cellRef}" s="5"><v>${serial}</v></c>`;
+      } else if (isNum) {
         rowXml += `<c r="${cellRef}" s="2"><v>${rawVal.trim()}</v></c>`;
       } else {
         rowXml += `<c r="${cellRef}" t="inlineStr"><is><t>${escapeXml(rawVal)}</t></is></c>`;
@@ -219,6 +254,9 @@ export async function POST(request: NextRequest) {
 
     let transactions: TransactionRow[] = [];
     let summary: import('@/lib/bank-statement').StatementSummary | undefined;
+    const tool = String(formData.get('tool') ?? '').slice(0, 80);
+    const sentOrder = formData.get('dateOrder');
+    let dateOrder: DateOrder | undefined = sentOrder === 'dmy' || sentOrder === 'mdy' ? sentOrder : undefined;
     const baseName = file?.name ? file.name.replace(/\.pdf$/i, '') : 'bank-statement';
 
     // If client supplied edited transactions for download
@@ -267,20 +305,45 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const tableLines = itemsToTableRows(items).map(row => row.join('\t'));
-      const plainLines = itemsToLines(items);
-      const tableParsed = parseBankStatement(tableLines);
-      const lineParsed = parseBankStatement(plainLines);
+      let layoutParsed: BankStatementParseResult | null = null;
+      try {
+        layoutParsed = parseStatementLayout(items);
+      } catch (error) {
+        console.error('Bank statement layout parse failed:', error);
+      }
+      let parsed = layoutParsed;
+      if (!parsed || !reconciles(parsed)) {
+        const tableLines = itemsToTableRows(items).map(row => row.join('\t'));
+        const plainLines = itemsToLines(items);
+        const tableParsed = parseBankStatement(tableLines);
+        const lineParsed = parseBankStatement(plainLines);
 
-      const parsed = scoreParse(tableParsed.transactions) >= scoreParse(lineParsed.transactions)
-        ? tableParsed
-        : lineParsed;
+        const legacy = scoreParse(tableParsed.transactions) >= scoreParse(lineParsed.transactions)
+          ? tableParsed
+          : lineParsed;
+        const count = (r: BankStatementParseResult) => r.transactions.filter((t) => t.debit || t.credit).length;
+        // Trust the layout reading unless it clearly missed most of the statement.
+        const moving = legacy.transactions.filter((t) => t.debit || t.credit);
+        const hasBalances = moving.filter((t) => t.balance).length > moving.length * 0.8;
+        if (!parsed || (reconciles(legacy) && count(legacy) >= count(parsed)) || (hasBalances && count(legacy) > count(parsed) * 2 + 2)) {
+          parsed = legacy;
+        }
+      }
 
       transactions = parsed.transactions;
       summary = parsed.summary;
+      if (transactions.length) {
+        try {
+          const completed = completeStatementDates(transactions, itemsToLines(items), tool, locale);
+          transactions = completed.rows;
+          dateOrder = completed.context.order;
+        } catch (error) {
+          console.error('Bank statement date inference failed:', error);
+        }
+      }
 
       if (transactions.length === 0) {
-        const failureCode = parsed.failure || tableParsed.failure || lineParsed.failure;
+        const failureCode = parsed.failure;
         return NextResponse.json(
           {
             error: parseFailureMessage(failureCode),
@@ -298,6 +361,7 @@ export async function POST(request: NextRequest) {
           transactions,
           totalRows: transactions.length,
           summary,
+          dateOrder,
           fileName: `${sanitizeDownloadFileName(baseName)}.xlsx`,
         },
         { headers: { 'Cache-Control': 'no-store' } }
@@ -306,7 +370,7 @@ export async function POST(request: NextRequest) {
 
     if (format === 'quickbooks' || format === 'quickbooks-3col' || format === 'wave') {
       const qbHeader = 'Date,Description,Amount\n';
-      const qbBody = transactions
+      const qbBody = movementRows(transactions)
         .map(t => {
           const dateStr = (t.date || '').replace(/"/g, '""');
           const descStr = (t.description || '').replace(/"/g, '""');
@@ -333,7 +397,7 @@ export async function POST(request: NextRequest) {
 
     if (format === 'quickbooks-4col') {
       const qb4Header = 'Date,Description,Credit,Debit\n';
-      const qb4Body = transactions
+      const qb4Body = movementRows(transactions)
         .map(t => {
           const dateStr = (t.date || '').replace(/"/g, '""');
           const descStr = (t.description || '').replace(/"/g, '""');
@@ -355,7 +419,7 @@ export async function POST(request: NextRequest) {
 
     if (format === 'xero') {
       const xeroHeader = '*Date,*Amount,Payee,Description\n';
-      const xeroBody = transactions
+      const xeroBody = movementRows(transactions)
         .map(t => {
           const dateStr = (t.date || '').replace(/"/g, '""');
           const descStr = (t.description || '').replace(/"/g, '""');
@@ -382,7 +446,7 @@ export async function POST(request: NextRequest) {
 
     if (format === 'tally') {
       const tallyHeader = 'Date,Particulars,Voucher Type,Debit Amount,Credit Amount,Balance\n';
-      const tallyBody = transactions
+      const tallyBody = movementRows(transactions)
         .map(t => {
           const dateStr = (t.date || '').replace(/"/g, '""');
           const descStr = (t.description || '').replace(/"/g, '""');
@@ -423,7 +487,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const xlsxBuffer = await buildFinancialXlsx(transactions, locale);
+    const xlsxBuffer = await buildFinancialXlsx(transactions, locale, dateOrder);
     const fileName = `${sanitizeDownloadFileName(baseName)}.xlsx`;
 
     return new NextResponse(new Uint8Array(xlsxBuffer), {

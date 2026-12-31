@@ -44,6 +44,9 @@ const SKIP_LABELS: Record<string, string> = {
   it: 'Vai al contenuto principale',
   nl: 'Ga naar hoofdinhoud',
   ja: 'メインコンテンツへ移動',
+  sv: 'Hoppa till huvudinnehållet',
+  nb: 'Hopp til hovedinnholdet',
+  da: 'Spring til hovedindholdet',
 };
 
 export function RootDocumentShell({

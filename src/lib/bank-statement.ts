@@ -15,6 +15,8 @@ export interface StatementSummary {
   totalRows: number;
   openingBalance?: number;
   closingBalance?: number;
+  /** Balances are amounts owed, so spending raises them. */
+  creditCard?: boolean;
 }
 
 export interface BankStatementParseResult {

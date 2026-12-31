@@ -1,8 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useTheme } from 'next-themes';
 import { ShieldCheck, ExternalLink } from 'lucide-react';
 import { ToolPageClient } from '@/components/layout/tool-page-client';
 import type { ToolMeta } from '@/lib/tools-data';
@@ -28,14 +26,6 @@ export function EmbedWidgetFrame({
   const searchParams = useSearchParams();
   const rawTheme = searchParams.get('theme')?.trim().toLowerCase();
   const requestedTheme = rawTheme === 'dark' ? 'dark' : rawTheme === 'light' ? 'light' : null;
-  const { setTheme } = useTheme();
-
-  useEffect(() => {
-    if (!requestedTheme) return;
-    setTheme(requestedTheme);
-    document.documentElement.classList.toggle('dark', requestedTheme === 'dark');
-    document.documentElement.style.colorScheme = requestedTheme;
-  }, [requestedTheme, setTheme]);
 
   return (
     <div
